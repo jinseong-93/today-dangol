@@ -1,0 +1,54 @@
+{
+  "_source": "오늘의단골_경제모델_v1.xlsx (2026-11-02) + 프로토타입 명세서 v1",
+  "grid": {
+    "width": 8,
+    "height": 8
+  },
+  "seatZoneRadius": 1,
+  "initialSeats": [
+    {
+      "x": 2,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 2
+    }
+  ],
+  "expansionSeats": [
+    {
+      "x": 4,
+      "y": 5
+    },
+    {
+      "x": 3,
+      "y": 2
+    }
+  ],
+  "guest": {
+    "eatSeconds": 40,
+    "arrivalDelaySeconds": 8,
+    "autoSeatSeconds": 5
+  },
+  "taste": {
+    "tipBonusPerMatch": 0.15
+  },
+  "manualCraft": {
+    "tapsPerMenu": 6
+  },
+  "offline": {
+    "efficiency": 0.1,
+    "capHours": 4,
+    "requiresAutomation": true
+  },
+  "rewardedAd": {
+    "offlineMultiplier": 2
+  },
+  "expansion": {
+    "costCoins": 12000,
+    "requiredRegulars": 3,
+    "prototypeRequiredRegulars": 2
+  },
+  "startCoins": 0,
+  "_seatNote": "자리 범위 = 테이블 중심 ±1칸(3×3). 시작 자리 2개는 범위가 겹치지 않고, 확장 자리 2개는 각각 기존 자리 하나와 한 줄(3칸)씩 겹쳐서 자리 배분 퍼즐이 생겨요."
+}

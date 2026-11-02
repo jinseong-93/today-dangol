@@ -1,0 +1,9 @@
+{
+  "_note": "자동 제작 시간 = 8 × 0.88^(Lv-1), 가격 배율 = 1 + 0.1 × (Lv-1). Lv0 = 자동화 없음",
+  "levels": [
+    { "level": 0, "cost": 0, "autoCraftSeconds": null, "priceMultiplier": 1.0 },
+    { "level": 1, "cost": 400, "autoCraftSeconds": 8.0, "priceMultiplier": 1.0 },
+    { "level": 2, "cost": 680, "autoCraftSeconds": 7.04, "priceMultiplier": 1.1 },
+    { "level": 3, "cost": 1160, "autoCraftSeconds": 6.2, "priceMultiplier": 1.2 }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_note": "tastes: prop = 소품 태그, mood = lively|quiet|bright|cozy, theme = forest|ocean|retro. 힌트 문구는 texts_ko.json의 hint.<guestId>.<계열>.<direct|metaphor>",
+  "guests": [
+    { "id": "dog_a",     "species": "dog",     "nameKey": "guest.dog_a",     "tutorial": true,  "tastes": { "prop": "cushion", "mood": "lively", "theme": "retro" },  "unlockStage": 0 },
+    { "id": "rabbit_a",  "species": "rabbit",  "nameKey": "guest.rabbit_a",  "tutorial": false, "tastes": { "prop": "book",    "mood": "quiet",  "theme": "forest" }, "unlockStage": 0 },
+    { "id": "cat_a",     "species": "cat",     "nameKey": "guest.cat_a",     "tutorial": false, "tastes": { "prop": "plant",   "mood": "cozy",   "theme": "forest" }, "unlockStage": 0 },
+    { "id": "penguin_a", "species": "penguin", "nameKey": "guest.penguin_a", "tutorial": false, "tastes": { "prop": "cushion", "mood": "bright", "theme": "ocean" },  "unlockStage": 0 },
+    { "id": "cat_b",     "species": "cat",     "nameKey": "guest.cat_b",     "tutorial": false, "tastes": { "prop": "flower",  "mood": "cozy",   "theme": "retro" },  "unlockStage": 0 },
+    { "id": "dog_b",     "species": "dog",     "nameKey": "guest.dog_b",     "tutorial": false, "tastes": { "prop": "snack",   "mood": "lively", "theme": "ocean" },  "unlockStage": 1 }
+  ]
+}

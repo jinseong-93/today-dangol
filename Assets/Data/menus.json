@@ -1,0 +1,7 @@
+{
+  "menus": [
+    { "id": "coffee", "nameKey": "menu.coffee", "price": 10, "unlockStage": 0 },
+    { "id": "tea", "nameKey": "menu.tea", "price": 12, "unlockStage": 0 },
+    { "id": "cookie", "nameKey": "menu.cookie", "price": 15, "unlockStage": 0 }
+  ]
+}
