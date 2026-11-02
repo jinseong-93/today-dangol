@@ -492,6 +492,54 @@
     {
       "key": "ui.tutorial_tip",
       "value": "손님의 말을 잘 듣고, 앉은 테이블 주변 3×3칸에 가구를 놓아보세요"
+    },
+    {
+      "key": "toast.first_match",
+      "value": "첫 취향 적중! 도감에 취향이 기록됐어요"
+    },
+    {
+      "key": "toast.first_regular",
+      "value": "첫 단골이 생겼어요!"
+    },
+    {
+      "key": "toast.first_automation",
+      "value": "자동 제작 시작! 이제 자리를 비워도 가게가 돌아가요"
+    },
+    {
+      "key": "toast.expansion",
+      "value": "카페가 넓어졌어요! 자리가 겹치는 곳을 잘 나눠보세요"
+    },
+    {
+      "key": "ui.seat",
+      "value": "자리"
+    },
+    {
+      "key": "ui.waiting_order",
+      "value": "주문 기다리는 중"
+    },
+    {
+      "key": "ui.seconds",
+      "value": "초"
+    },
+    {
+      "key": "ui.locked_until_expand",
+      "value": "확장 후 해금"
+    },
+    {
+      "key": "ui.selected",
+      "value": "선택됨"
+    },
+    {
+      "key": "ui.cancel",
+      "value": "취소"
+    },
+    {
+      "key": "ui.owned",
+      "value": "보유"
+    },
+    {
+      "key": "ui.max_level_short",
+      "value": "최고"
     }
   ]
 }

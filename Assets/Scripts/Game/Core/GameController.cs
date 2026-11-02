@@ -1,0 +1,147 @@
+using System;
+using TodayDangol.Logic;
+using UnityEngine;
+
+namespace TodayDangol.Game
+{
+    /// <summary>
+    /// 씬 설정 없이 Play만 누르면 게임이 뜨도록, 씬이 로드된 뒤 자동으로 GameController를 만든다.
+    /// </summary>
+    public static class GameBootstrap
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot()
+        {
+            if (UnityEngine.Object.FindAnyObjectByType<GameController>() != null) return;
+            var go = new GameObject("오늘의 단골");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<GameController>();
+            go.AddComponent<GameGui>();
+        }
+    }
+
+    /// <summary>GameSession(순수 로직)을 Unity 시간·저장·광고와 연결한다.</summary>
+    public class GameController : MonoBehaviour
+    {
+        private const float AutoSaveSeconds = 10f;
+        private const float MaxStep = 0.25f;
+
+        public GameSession Session { get; private set; }
+        public ITimeProvider Time { get; private set; }
+        public IRewardedAdService Ads { get; private set; }
+
+        /// <summary>화면 상단에 잠깐 띄울 알림 (키, 남은 시간).</summary>
+        public string ToastKey { get; private set; }
+        public float ToastRemaining { get; private set; }
+        public bool ShowOfflinePopup { get; set; }
+
+        private float _autoSaveTimer;
+
+        private void Awake()
+        {
+            Application.targetFrameRate = 60;
+            Time = new UnityTimeProvider();
+            Ads = new DummyRewardedAdService();
+
+            var db = GameDataLoader.Load();
+            Session = new GameSession(db, Environment.TickCount);
+            Session.OnMilestone += HandleMilestone;
+
+            var save = SaveSystem.Load();
+            if (save != null)
+            {
+                Session.Load(save);
+                CheckOffline(save.lastSavedUnix);
+            }
+            Debug.Log($"[오늘의 단골] 시작. 저장 위치: {SaveSystem.FilePath}");
+        }
+
+        private void Update()
+        {
+            float dt = Time.DeltaTime;
+            // 배속이 높아도 규칙이 어긋나지 않도록 잘게 나눠 진행
+            while (dt > 0f)
+            {
+                float step = Mathf.Min(dt, MaxStep);
+                Session.Tick(step);
+                dt -= step;
+            }
+
+            if (ToastRemaining > 0f) ToastRemaining -= UnityEngine.Time.unscaledDeltaTime;
+
+            _autoSaveTimer += UnityEngine.Time.unscaledDeltaTime;
+            if (_autoSaveTimer >= AutoSaveSeconds)
+            {
+                _autoSaveTimer = 0f;
+                Save();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) Save();
+            else CheckOffline(SaveSystem.Load()?.lastSavedUnix ?? Time.UnixNow);
+        }
+
+        private void OnApplicationQuit() => Save();
+
+        public void Save() => SaveSystem.Save(Session.ToSaveData(Time.UnixNow));
+
+        private void CheckOffline(long lastSavedUnix)
+        {
+            long elapsed = Time.UnixNow - lastSavedUnix;
+            if (elapsed < 60) return;
+            if (Session.CalculateOffline(elapsed) > 0) ShowOfflinePopup = true;
+        }
+
+        /// <summary>디버그: 자리를 비운 상황을 흉내 낸다.</summary>
+        public void SimulateOffline(double seconds)
+        {
+            if (Session.CalculateOffline(seconds) > 0) ShowOfflinePopup = true;
+            else ShowToast("ui.not_enough");
+        }
+
+        public void ClaimOffline(bool watchAd)
+        {
+            if (!watchAd)
+            {
+                Session.ClaimOffline(1f);
+                ShowOfflinePopup = false;
+                return;
+            }
+            Ads.Show(completed =>
+            {
+                Session.ClaimOffline(completed ? Session.Config.rewardedAd.offlineMultiplier : 1f);
+                ShowOfflinePopup = false;
+            });
+        }
+
+        public void ResetSave()
+        {
+            SaveSystem.Delete();
+            Session.Load(null);
+            ShowOfflinePopup = false;
+            Debug.Log("[오늘의 단골] 저장을 초기화했어요.");
+        }
+
+        public void ShowToast(string key)
+        {
+            ToastKey = key;
+            ToastRemaining = 3.5f;
+        }
+
+        private void HandleMilestone(string id)
+        {
+            ShowToast("toast." + id);
+            Debug.Log($"[지표] {id} @ 플레이 {FormatTime(Session.PlaySeconds)}");
+            Save();
+        }
+
+        public static string FormatTime(double seconds)
+        {
+            if (seconds < 0) return "-";
+            int s = (int)seconds;
+            return $"{s / 60:00}:{s % 60:00}";
+        }
+    }
+}

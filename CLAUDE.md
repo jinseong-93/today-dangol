@@ -16,7 +16,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 광고는 유저가 누를 때만(보상형). 강제 광고, 확률형 뽑기, 실패 페널티는 만들지 않는다.
 
 ## 코드 원칙
-- **데이터는 코드에 쓰지 않는다.** 손님·가구·메뉴·업그레이드·설정값은 `Assets/Data/*.json`. 수치 출처는 `오늘의단골_경제모델_v1.xlsx`.
+- **데이터는 코드에 쓰지 않는다.** 손님·가구·메뉴·업그레이드·설정값은 `Assets/Resources/Data/*.json`. 수치 출처는 `오늘의단골_경제모델_v1.xlsx`.
 - **텍스트도 코드에 쓰지 않는다.** 힌트 대사·UI 문구는 JSON 텍스트 테이블에서 읽는다 (나중에 번역 가능하도록).
 - **로직과 표현 분리.** 취향 판정, 경제 계산, 오프라인 수익은 MonoBehaviour가 아닌 순수 C# 클래스로 만들고 `Assets/Tests/EditMode`에 테스트를 둔다.
 - 시간은 `ITimeProvider`로 감싼다 (디버그 배속, 오프라인 테스트용).
@@ -27,3 +27,11 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 마일스톤 단위(M1~M4)로 작업하고, 끝나면 무엇을 했는지·확인 방법을 요약한다.
 - 명세에 없는 설계 판단을 했으면 요약에 "결정한 것"으로 따로 적는다 (Notion 의사결정 로그에 옮기기 위해).
 - 커밋 메시지는 한국어로, 무엇을 왜 바꿨는지 쓴다.
+
+## 현재 구현 구조 (2026-11-02, 프로토타입 1차)
+- `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): 규칙 전부. `GameSession`이 상태·손님 흐름·경제를 담당.
+- `Assets/Scripts/Game` (TodayDangol.Game): `GameBootstrap`이 씬 로드 후 자동 생성 → 씬 설정 없이 Play만 누르면 실행. 화면은 `GameGui`(IMGUI)로 도형만 그림.
+- `Assets/Resources/Data/*.json`: 모든 수치와 문구. `texts_ko.json`에 없는 키는 화면에 키 이름 그대로 보임.
+- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일).
+- 저장 파일: `Application.persistentDataPath/save.json` (디버그 패널의 '저장 초기화'로 삭제).
+- 결정한 것: 손님·가구 이동은 드래그 대신 '눌러서 선택 → 칸 누르기'(IMGUI 단순화, 터치 호환). 힌트는 테이블 위 말풍선 대신 격자 아래 '자리 상태' 줄에 표시(가구 라벨을 가리지 않도록).

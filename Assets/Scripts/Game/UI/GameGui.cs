@@ -1,0 +1,673 @@
+using System.Collections.Generic;
+using System.Text;
+using TodayDangol.Logic;
+using UnityEngine;
+
+namespace TodayDangol.Game
+{
+    /// <summary>
+    /// 프로토타입 화면 전체를 IMGUI(OnGUI)로 그린다. 아트·씬·프리팹 없이 도형만 사용.
+    /// 세로 화면 기준: 상단 HUD → 카페 격자 → 자리 상태(힌트) → 대기 손님·제작 → 보관함.
+    /// </summary>
+    public class GameGui : MonoBehaviour
+    {
+        private enum Panel { None, Shop, Book, Upgrade, Expand, Debug }
+
+        private GameController _c;
+        private Panel _panel = Panel.None;
+        private Vector2 _scroll;
+
+        // 선택 상태
+        private int _selectedInventory = -1;
+        private Cell? _selectedPlaced;
+        private bool _guestSelected;
+
+        // 그리기 자원
+        private Texture2D _circle;
+        private Font _font;
+        private bool _fontTried;
+        private int _stylesForHeight = -1;
+        private GUIStyle _label, _labelCenter, _small, _smallCenter, _title, _button, _box, _bubble;
+
+        private static readonly Color Bg = new Color(0.98f, 0.95f, 0.90f);
+        private static readonly Color FloorA = new Color(0.93f, 0.88f, 0.80f);
+        private static readonly Color FloorB = new Color(0.90f, 0.84f, 0.75f);
+        private static readonly Color TableColor = new Color(0.55f, 0.38f, 0.25f);
+        private static readonly Color Ink = new Color(0.22f, 0.17f, 0.13f);
+        private static readonly Color[] SeatTints =
+        {
+            new Color(0.95f, 0.55f, 0.35f, 0.18f), new Color(0.35f, 0.60f, 0.95f, 0.18f),
+            new Color(0.40f, 0.80f, 0.45f, 0.18f), new Color(0.80f, 0.45f, 0.85f, 0.18f)
+        };
+
+        private GameSession S => _c.Session;
+        private string T(string key) => S.Db.Texts.Get(key);
+
+        private void Awake()
+        {
+            _c = GetComponent<GameController>();
+            _circle = MakeCircle(64);
+        }
+
+        // ================================================================== 공통
+
+        private void EnsureStyles()
+        {
+            if (!_fontTried)
+            {
+                _fontTried = true;
+                _font = FindKoreanFont();
+            }
+            if (_stylesForHeight == Screen.height) return;
+            _stylesForHeight = Screen.height;
+            int fs = Mathf.Max(12, Screen.height / 60);
+
+            GUIStyle Make(GUIStyle baseStyle, int size, TextAnchor anchor, bool wrap = true)
+            {
+                var s = new GUIStyle(baseStyle) { fontSize = size, alignment = anchor, wordWrap = wrap, richText = true };
+                if (_font != null) s.font = _font;
+                s.normal.textColor = Ink;
+                return s;
+            }
+
+            _label = Make(GUI.skin.label, fs, TextAnchor.MiddleLeft);
+            _labelCenter = Make(GUI.skin.label, fs, TextAnchor.MiddleCenter);
+            _small = Make(GUI.skin.label, Mathf.RoundToInt(fs * 0.75f), TextAnchor.MiddleLeft);
+            _smallCenter = Make(GUI.skin.label, Mathf.RoundToInt(fs * 0.7f), TextAnchor.MiddleCenter);
+            _title = Make(GUI.skin.label, Mathf.RoundToInt(fs * 1.3f), TextAnchor.MiddleLeft);
+            _title.fontStyle = FontStyle.Bold;
+            _button = Make(GUI.skin.button, fs, TextAnchor.MiddleCenter);
+            _button.normal.textColor = Color.white;
+            _button.hover.textColor = Color.white;
+            _button.active.textColor = Color.white;
+            if (_font != null) _button.font = _font;
+            _box = new GUIStyle(GUI.skin.box);
+            _bubble = Make(GUI.skin.box, Mathf.RoundToInt(fs * 0.85f), TextAnchor.MiddleLeft);
+            _bubble.normal.textColor = Ink;
+            _bubble.padding = new RectOffset(fs / 2, fs / 2, fs / 4, fs / 4);
+        }
+
+        /// <summary>에디터·PC에서 한글이 깨지지 않도록 OS의 한글 폰트를 찾는다. (모바일 빌드 전에 TMP 폰트로 교체)</summary>
+        private static Font FindKoreanFont()
+        {
+            string[] preferred =
+            {
+                "Apple SD Gothic Neo", "AppleSDGothicNeo-Regular", "AppleGothic",
+                "Malgun Gothic", "맑은 고딕", "NanumGothic", "Noto Sans KR", "Noto Sans CJK KR"
+            };
+            var installed = new HashSet<string>(Font.GetOSInstalledFontNames());
+            foreach (var name in preferred)
+            {
+                if (installed.Contains(name)) return Font.CreateDynamicFontFromOSFont(name, 32);
+            }
+            Debug.LogWarning("[오늘의 단골] 한글 OS 폰트를 찾지 못했어요. 글자가 깨지면 알려주세요.");
+            return null;
+        }
+
+        private static Texture2D MakeCircle(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            float r = size / 2f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r));
+                float a = Mathf.Clamp01(r - d);
+                tex.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private void Fill(Rect r, Color color)
+        {
+            var old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        private void Circle(Rect r, Color color)
+        {
+            var old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(r, _circle);
+            GUI.color = old;
+        }
+
+        private bool Button(Rect r, string text, Color color, bool enabled = true)
+        {
+            var oldBg = GUI.backgroundColor;
+            var oldEnabled = GUI.enabled;
+            GUI.backgroundColor = color;
+            GUI.enabled = enabled;
+            bool clicked = GUI.Button(r, text, _button);
+            GUI.backgroundColor = oldBg;
+            GUI.enabled = oldEnabled;
+            return clicked;
+        }
+
+        private static Color SpeciesColor(string species)
+        {
+            switch (species)
+            {
+                case "dog": return new Color(0.95f, 0.62f, 0.30f);
+                case "rabbit": return new Color(0.95f, 0.60f, 0.72f);
+                case "cat": return new Color(0.62f, 0.50f, 0.85f);
+                case "penguin": return new Color(0.35f, 0.55f, 0.85f);
+                default: return Color.gray;
+            }
+        }
+
+        private static Color FurnitureColor(FurnitureDef f)
+        {
+            switch (f.theme)
+            {
+                case "forest": return new Color(0.55f, 0.75f, 0.50f);
+                case "ocean": return new Color(0.55f, 0.75f, 0.90f);
+                case "retro": return new Color(0.90f, 0.70f, 0.45f);
+                default: return new Color(0.85f, 0.85f, 0.80f);
+            }
+        }
+
+        /// <summary>가구 효과를 사람이 읽을 수 있게: "쿠션 · 바다 · 활기+2"</summary>
+        private string Effects(FurnitureDef f)
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(f.tag)) parts.Add(T("tag." + f.tag));
+            if (!string.IsNullOrEmpty(f.theme)) parts.Add(T("theme." + f.theme));
+            if (f.noise > 0) parts.Add(T("mood.lively") + "+" + f.noise);
+            if (f.noise < 0) parts.Add(T("mood.quiet") + "+" + (-f.noise));
+            if (f.light > 0) parts.Add(T("mood.bright") + "+" + f.light);
+            if (f.light < 0) parts.Add(T("mood.cozy") + "+" + (-f.light));
+            return string.Join(" · ", parts);
+        }
+
+        // ================================================================== 메인
+
+        private void OnGUI()
+        {
+            if (_c == null || S == null) return;
+            EnsureStyles();
+            float W = Screen.width, H = Screen.height;
+            Fill(new Rect(0, 0, W, H), Bg);
+
+            bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
+            DrawHud(W, H, modal);
+            Rect grid = DrawGrid(W, H, modal);
+            float y = DrawSeatStatus(W, H, grid.yMax + H * 0.008f);
+            y = DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
+            DrawInventory(W, H, y + H * 0.006f, modal);
+            DrawToast(W, H);
+
+            if (_c.ShowOfflinePopup) DrawOfflinePopup(W, H);
+            else if (_panel != Panel.None) DrawPanel(W, H);
+        }
+
+        private void DrawHud(float W, float H, bool modal)
+        {
+            float pad = W * 0.03f;
+            string hud = $"<b>{T("ui.coins")} {S.Coins:N0}</b>    {T("ui.level")} {S.UpgradeLevel}    " +
+                         $"{T("ui.regulars")} {S.Collection.RegularCount}";
+            GUI.Label(new Rect(pad, H * 0.012f, W - pad * 2, H * 0.045f), hud, _title);
+
+            string[] names = { T("ui.shop"), T("ui.book"), T("ui.upgrade"), T("ui.expand"), T("ui.debug") };
+            Panel[] panels = { Panel.Shop, Panel.Book, Panel.Upgrade, Panel.Expand, Panel.Debug };
+            float bw = (W - pad * 2 - pad * 0.5f * 4) / 5f;
+            for (int i = 0; i < 5; i++)
+            {
+                var r = new Rect(pad + i * (bw + pad * 0.5f), H * 0.062f, bw, H * 0.045f);
+                Color col = i == 3 && S.CanExpand ? new Color(0.85f, 0.45f, 0.30f) : new Color(0.45f, 0.33f, 0.25f);
+                if (Button(r, names[i], col, !modal))
+                {
+                    _panel = panels[i];
+                    _scroll = Vector2.zero;
+                }
+            }
+        }
+
+        private Rect DrawGrid(float W, float H, bool modal)
+        {
+            int gw = S.Layout.Width, gh = S.Layout.Height;
+            float size = Mathf.Min(W * 0.96f, H * 0.5f);
+            float cell = size / Mathf.Max(gw, gh);
+            var origin = new Vector2((W - cell * gw) / 2f, H * 0.12f);
+            var gridRect = new Rect(origin.x, origin.y, cell * gw, cell * gh);
+
+            Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
+
+            // 바닥
+            for (int x = 0; x < gw; x++)
+            for (int y = 0; y < gh; y++)
+                Fill(CellRect(new Cell(x, y)), (x + y) % 2 == 0 ? FloorA : FloorB);
+
+            // 자리 범위 표시 (겹치는 곳은 색이 진해짐)
+            var tables = S.Layout.Tables;
+            for (int i = 0; i < tables.Count; i++)
+            {
+                var t = tables[i];
+                for (int dx = -S.Layout.ZoneRadius; dx <= S.Layout.ZoneRadius; dx++)
+                for (int dy = -S.Layout.ZoneRadius; dy <= S.Layout.ZoneRadius; dy++)
+                {
+                    var c = new Cell(t.X + dx, t.Y + dy);
+                    if (S.Layout.InBounds(c)) Fill(CellRect(c), SeatTints[i % SeatTints.Length]);
+                }
+            }
+
+            // 가구
+            foreach (var kv in S.Layout.Furniture)
+            {
+                var def = S.Db.GetFurniture(kv.Value);
+                if (def == null) continue;
+                var r = CellRect(kv.Key);
+                var inner = new Rect(r.x + cell * 0.06f, r.y + cell * 0.06f, cell * 0.88f, cell * 0.88f);
+                bool selected = _selectedPlaced.HasValue && _selectedPlaced.Value == kv.Key;
+                if (selected) Fill(new Rect(r.x, r.y, cell, cell), new Color(1f, 0.85f, 0.2f));
+                Fill(inner, FurnitureColor(def));
+                GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height * 0.5f), T(def.nameKey), _smallCenter);
+                GUI.Label(new Rect(inner.x, inner.y + inner.height * 0.45f, inner.width, inner.height * 0.55f), Effects(def), _smallCenter);
+            }
+
+            // 테이블 + 손님
+            for (int i = 0; i < tables.Count; i++)
+            {
+                var r = CellRect(tables[i]);
+                Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
+                var visit = S.Seats[i];
+                if (visit != null)
+                {
+                    Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.12f, cell * 0.76f, cell * 0.76f), SpeciesColor(visit.Guest.species));
+                    GUI.Label(r, T(visit.Guest.nameKey), _smallCenter);
+                }
+                else
+                {
+                    var white = new GUIStyle(_smallCenter);
+                    white.normal.textColor = Color.white;
+                    GUI.Label(r, $"{T("ui.seat")} {i + 1}", white);
+                }
+            }
+
+            // 반응 (+코인, 단골!)
+            foreach (var re in S.Reactions)
+            {
+                var r = CellRect(re.Table);
+                string text = $"+{re.Coins}" + (re.BecameRegular ? $" {T("ui.regular")}" : "");
+                var bubble = new Rect(r.x - cell * 0.5f, r.y - cell * 0.55f, cell * 2f, cell * 0.5f);
+                Fill(bubble, re.BecameRegular ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
+                GUI.Label(bubble, $"<b>{text}</b>", _smallCenter);
+            }
+
+            // 클릭 처리 (그림 위에 투명 버튼)
+            if (!modal)
+            {
+                for (int x = 0; x < gw; x++)
+                for (int y = 0; y < gh; y++)
+                {
+                    var c = new Cell(x, y);
+                    if (GUI.Button(CellRect(c), GUIContent.none, GUIStyle.none)) OnCellClicked(c);
+                }
+            }
+            return gridRect;
+        }
+
+        private void OnCellClicked(Cell c)
+        {
+            int tableIndex = -1;
+            for (int i = 0; i < S.Layout.Tables.Count; i++) if (S.Layout.Tables[i] == c) tableIndex = i;
+
+            if (_guestSelected)
+            {
+                if (tableIndex >= 0 && S.SeatWaiting(tableIndex)) _guestSelected = false;
+                return;
+            }
+            if (_selectedInventory >= 0)
+            {
+                if (S.PlaceFromInventory(_selectedInventory, c)) _selectedInventory = -1;
+                else if (S.Layout.FurnitureAt(c) != null) { _selectedInventory = -1; _selectedPlaced = c; }
+                return;
+            }
+            if (_selectedPlaced.HasValue)
+            {
+                var from = _selectedPlaced.Value;
+                if (from == c) { _selectedPlaced = null; return; }
+                if (S.Layout.IsEmpty(c)) { S.MoveFurniture(from, c); _selectedPlaced = null; return; }
+                if (S.Layout.FurnitureAt(c) != null) { _selectedPlaced = c; return; }
+                _selectedPlaced = null;
+                return;
+            }
+            if (S.Layout.FurnitureAt(c) != null) _selectedPlaced = c;
+        }
+
+        private float DrawSeatStatus(float W, float H, float y)
+        {
+            float pad = W * 0.03f;
+            float lineH = H * 0.034f;
+            for (int i = 0; i < S.Seats.Length; i++)
+            {
+                var v = S.Seats[i];
+                var r = new Rect(pad, y, W - pad * 2, lineH);
+                Fill(new Rect(r.x, r.y + 2, lineH * 0.35f, r.height - 4), new Color(SeatTints[i % SeatTints.Length].r, SeatTints[i % SeatTints.Length].g, SeatTints[i % SeatTints.Length].b, 1f));
+                string text;
+                if (v == null)
+                {
+                    text = $"{T("ui.seat")} {i + 1}  -";
+                }
+                else
+                {
+                    string state = v.Phase == VisitPhase.Eating
+                        ? $"{T("ui.eating")} {Mathf.CeilToInt(v.EatRemaining)}{T("ui.seconds")}"
+                        : T("ui.waiting_order");
+                    text = $"{T("ui.seat")} {i + 1}  <b>{T(v.Guest.nameKey)}</b> · {state}   “{T(v.HintKey)}”";
+                }
+                GUI.Label(new Rect(r.x + lineH * 0.5f, r.y, r.width - lineH * 0.5f, r.height), text, _small);
+                y += lineH;
+            }
+
+            // 반응 대사
+            foreach (var re in S.Reactions)
+            {
+                var r = new Rect(pad, y, W - pad * 2, lineH);
+                GUI.Label(r, $"<b>{T(re.GuestNameKey)}</b>: “{T(re.TextKey)}”  (+{re.Coins})", _small);
+                y += lineH;
+            }
+            return y;
+        }
+
+        private float DrawQueueAndCraft(float W, float H, float y, bool modal)
+        {
+            float pad = W * 0.03f;
+            float h = H * 0.1f;
+            var area = new Rect(pad, y, W - pad * 2, h);
+            Fill(area, new Color(1f, 1f, 1f, 0.6f));
+
+            // 대기 손님
+            var queueRect = new Rect(area.x, area.y, area.width * 0.38f, h);
+            GUI.Label(new Rect(queueRect.x + pad * 0.5f, queueRect.y, queueRect.width, h * 0.3f), T("ui.queue"), _small);
+            var w = S.Waiting;
+            if (w != null)
+            {
+                float d = h * 0.55f;
+                var cr = new Rect(queueRect.x + pad * 0.5f, queueRect.y + h * 0.32f, d, d);
+                if (_guestSelected) Circle(new Rect(cr.x - 4, cr.y - 4, d + 8, d + 8), new Color(1f, 0.85f, 0.2f));
+                Circle(cr, SpeciesColor(w.Guest.species));
+                string sub = _guestSelected ? T("ui.seat_hint") : $"{T(w.Guest.nameKey)} ({Mathf.CeilToInt(w.AutoSeatRemaining)})";
+                GUI.Label(new Rect(cr.xMax + pad * 0.3f, cr.y, queueRect.width - d - pad, d), sub, _small);
+                if (!modal && GUI.Button(new Rect(queueRect.x, queueRect.y, queueRect.width, h), GUIContent.none, GUIStyle.none))
+                {
+                    _guestSelected = !_guestSelected;
+                    _selectedInventory = -1;
+                    _selectedPlaced = null;
+                }
+            }
+
+            // 제작
+            var craft = new Rect(area.x + area.width * 0.4f, area.y + h * 0.08f, area.width * 0.58f, h * 0.84f);
+            string orderText;
+            if (S.Orders.Count == 0) orderText = T("ui.no_order");
+            else
+            {
+                var o = S.Orders[0];
+                orderText = $"{T(o.Menu != null ? o.Menu.nameKey : "ui.no_order")} → {T(o.Guest.nameKey)}" +
+                            (S.Orders.Count > 1 ? $"  (+{S.Orders.Count - 1})" : "") +
+                            (S.IsAutomated ? $"  · {T("ui.auto")}" : "");
+            }
+            GUI.Label(new Rect(craft.x, craft.y, craft.width, craft.height * 0.3f), orderText, _small);
+            var bar = new Rect(craft.x, craft.y + craft.height * 0.32f, craft.width, craft.height * 0.12f);
+            Fill(bar, new Color(0.85f, 0.8f, 0.75f));
+            Fill(new Rect(bar.x, bar.y, bar.width * S.CraftProgress, bar.height), new Color(0.85f, 0.5f, 0.3f));
+            var btn = new Rect(craft.x, craft.y + craft.height * 0.5f, craft.width, craft.height * 0.5f);
+            if (Button(btn, T("ui.craft"), new Color(0.80f, 0.45f, 0.30f), !modal && S.Orders.Count > 0)) S.TapCraft();
+            return area.yMax;
+        }
+
+        private void DrawInventory(float W, float H, float y, bool modal)
+        {
+            float pad = W * 0.03f;
+            string header = T("ui.inventory");
+            if (_selectedInventory >= 0) header += "  · " + T("ui.place_hint");
+            else if (_selectedPlaced.HasValue) header += "  · " + T("ui.move_hint");
+            else if (S.Metrics.guestsServed == 0) header += "  · " + T("ui.tutorial_tip");
+            GUI.Label(new Rect(pad, y, W - pad * 2, H * 0.03f), header, _small);
+            y += H * 0.032f;
+
+            if (_selectedPlaced.HasValue)
+            {
+                if (Button(new Rect(pad, y, W * 0.3f, H * 0.04f), T("ui.recall"), new Color(0.5f, 0.4f, 0.35f), !modal))
+                {
+                    S.Recall(_selectedPlaced.Value);
+                    _selectedPlaced = null;
+                }
+                if (Button(new Rect(pad + W * 0.32f, y, W * 0.3f, H * 0.04f), T("ui.cancel"), new Color(0.6f, 0.6f, 0.6f), !modal))
+                    _selectedPlaced = null;
+                return;
+            }
+
+            if (S.Inventory.Count == 0)
+            {
+                GUI.Label(new Rect(pad, y, W - pad * 2, H * 0.04f), T("ui.no_furniture"), _small);
+                return;
+            }
+
+            float bw = (W - pad * 2) / 4f - 4;
+            float bh = H * 0.045f;
+            for (int i = 0; i < S.Inventory.Count; i++)
+            {
+                var def = S.Db.GetFurniture(S.Inventory[i]);
+                int col = i % 4, row = i / 4;
+                var r = new Rect(pad + col * (bw + 4), y + row * (bh + 4), bw, bh);
+                if (r.yMax > H) break;
+                Color c = i == _selectedInventory ? new Color(0.95f, 0.7f, 0.2f) : new Color(0.45f, 0.55f, 0.40f);
+                if (Button(r, def != null ? T(def.nameKey) : S.Inventory[i], c, !modal))
+                {
+                    _selectedInventory = _selectedInventory == i ? -1 : i;
+                    _selectedPlaced = null;
+                    _guestSelected = false;
+                }
+            }
+        }
+
+        private void DrawToast(float W, float H)
+        {
+            if (_c.ToastRemaining <= 0f || string.IsNullOrEmpty(_c.ToastKey)) return;
+            var r = new Rect(W * 0.08f, H * 0.12f, W * 0.84f, H * 0.05f);
+            Fill(r, new Color(0.25f, 0.18f, 0.12f, 0.9f));
+            var s = new GUIStyle(_labelCenter);
+            s.normal.textColor = Color.white;
+            GUI.Label(r, T(_c.ToastKey), s);
+        }
+
+        // ================================================================== 패널
+
+        private Rect PanelFrame(float W, float H, string title)
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
+            var r = new Rect(W * 0.05f, H * 0.1f, W * 0.9f, H * 0.8f);
+            Fill(r, Bg);
+            GUI.Label(new Rect(r.x + W * 0.04f, r.y + H * 0.01f, r.width * 0.7f, H * 0.05f), title, _title);
+            if (Button(new Rect(r.xMax - W * 0.22f, r.y + H * 0.012f, W * 0.18f, H * 0.045f), T("ui.close"), new Color(0.5f, 0.4f, 0.35f)))
+                _panel = Panel.None;
+            return new Rect(r.x + W * 0.04f, r.y + H * 0.07f, r.width - W * 0.08f, r.height - H * 0.09f);
+        }
+
+        private void DrawPanel(float W, float H)
+        {
+            switch (_panel)
+            {
+                case Panel.Shop: DrawShop(W, H); break;
+                case Panel.Book: DrawBook(W, H); break;
+                case Panel.Upgrade: DrawUpgrade(W, H); break;
+                case Panel.Expand: DrawExpand(W, H); break;
+                case Panel.Debug: DrawDebug(W, H); break;
+            }
+        }
+
+        private void DrawShop(float W, float H)
+        {
+            var body = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
+            float rowH = H * 0.075f;
+            var items = S.Db.Furniture;
+            var view = new Rect(0, 0, body.width - 20, rowH * items.Count);
+            _scroll = GUI.BeginScrollView(body, _scroll, view);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var f = items[i];
+                var r = new Rect(0, i * rowH, view.width, rowH - 4);
+                Fill(r, new Color(1, 1, 1, 0.7f));
+                Fill(new Rect(r.x, r.y, rowH * 0.15f, r.height), FurnitureColor(f));
+                bool unlocked = S.IsFurnitureUnlocked(f);
+                int owned = CountOwned(f.id);
+                GUI.Label(new Rect(r.x + rowH * 0.3f, r.y, r.width * 0.6f, r.height * 0.5f),
+                    $"<b>{T(f.nameKey)}</b>  {f.price:N0}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
+                GUI.Label(new Rect(r.x + rowH * 0.3f, r.y + r.height * 0.5f, r.width * 0.6f, r.height * 0.5f), Effects(f), _small);
+                var br = new Rect(r.xMax - W * 0.25f, r.y + r.height * 0.15f, W * 0.23f, r.height * 0.7f);
+                if (!unlocked) GUI.Label(br, T("ui.locked_until_expand"), _smallCenter);
+                else if (Button(br, T("ui.buy"), new Color(0.80f, 0.45f, 0.30f), S.Coins >= f.price)) S.Buy(f.id);
+            }
+            GUI.EndScrollView();
+        }
+
+        private int CountOwned(string id)
+        {
+            int n = 0;
+            foreach (var x in S.Inventory) if (x == id) n++;
+            foreach (var kv in S.Layout.Furniture) if (kv.Value == id) n++;
+            return n;
+        }
+
+        private void DrawBook(float W, float H)
+        {
+            var body = PanelFrame(W, H, T("ui.book"));
+            float rowH = H * 0.1f;
+            var guests = S.Db.Guests;
+            var view = new Rect(0, 0, body.width - 20, rowH * guests.Count);
+            _scroll = GUI.BeginScrollView(body, _scroll, view);
+            for (int i = 0; i < guests.Count; i++)
+            {
+                var g = guests[i];
+                var rec = S.Collection.Get(g.id);
+                var r = new Rect(0, i * rowH, view.width, rowH - 6);
+                Fill(r, rec.regular ? new Color(1f, 0.93f, 0.7f) : new Color(1, 1, 1, 0.7f));
+                float d = r.height * 0.7f;
+                Circle(new Rect(r.x + 8, r.y + (r.height - d) / 2, d, d), rec.visits > 0 ? SpeciesColor(g.species) : Color.gray);
+                string name = rec.visits > 0 ? T(g.nameKey) : "???";
+                string star = rec.regular ? $"  ★ {T("ui.regular")}" : "";
+                GUI.Label(new Rect(r.x + d + 20, r.y, r.width - d - 30, r.height * 0.45f),
+                    $"<b>{name}</b>{star}   {T("ui.visits")} {rec.visits}", _label);
+
+                string Slot(TasteFamily fam, string label, string valueKey) =>
+                    $"{label}: " + (rec.IsRevealed(fam) ? $"<b>{T(valueKey)}</b>" : T("ui.unknown"));
+                string tastes = Slot(TasteFamily.Prop, T("ui.prop"), "tag." + g.tastes.prop) + "   " +
+                                Slot(TasteFamily.Mood, T("ui.mood"), "mood." + g.tastes.mood) + "   " +
+                                Slot(TasteFamily.Theme, T("ui.theme"), "theme." + g.tastes.theme);
+                GUI.Label(new Rect(r.x + d + 20, r.y + r.height * 0.45f, r.width - d - 30, r.height * 0.5f), tastes, _small);
+            }
+            GUI.EndScrollView();
+        }
+
+        private void DrawUpgrade(float W, float H)
+        {
+            var body = PanelFrame(W, H, T("ui.upgrade"));
+            float lh = H * 0.045f;
+            float y = body.y;
+            float auto = S.AutoCraftSeconds;
+            GUI.Label(new Rect(body.x, y, body.width, lh), $"{T("ui.level")} <b>{S.UpgradeLevel}</b>", _label); y += lh;
+            GUI.Label(new Rect(body.x, y, body.width, lh), $"{T("ui.auto_seconds")}: {(auto > 0 ? auto.ToString("0.0") : "-")}", _label); y += lh;
+            GUI.Label(new Rect(body.x, y, body.width, lh), $"{T("ui.price_mult")}: ×{S.PriceMultiplier:0.0}", _label); y += lh * 1.5f;
+
+            int cost = S.Upgrades.NextCost(S.UpgradeLevel);
+            if (cost < 0)
+            {
+                GUI.Label(new Rect(body.x, y, body.width, lh), T("ui.max_level"), _label);
+                return;
+            }
+            var next = S.Upgrades.Get(S.UpgradeLevel + 1);
+            GUI.Label(new Rect(body.x, y, body.width, lh),
+                $"{T("ui.next_level")} {next.level}: {T("ui.auto_seconds")} {next.autoCraftSeconds:0.0} · ×{next.priceMultiplier:0.0}", _label);
+            y += lh * 1.2f;
+            if (Button(new Rect(body.x, y, body.width * 0.6f, lh * 1.4f), $"{T("ui.buy")}  ({cost:N0})",
+                    new Color(0.80f, 0.45f, 0.30f), S.Coins >= cost))
+                S.BuyUpgrade();
+        }
+
+        private void DrawExpand(float W, float H)
+        {
+            var body = PanelFrame(W, H, T("ui.expand"));
+            float lh = H * 0.045f;
+            float y = body.y;
+            if (S.Expanded)
+            {
+                GUI.Label(new Rect(body.x, y, body.width, lh), T("ui.expanded"), _label);
+                return;
+            }
+            GUI.Label(new Rect(body.x, y, body.width, lh * 2), T("ui.expand_desc"), _label); y += lh * 2;
+            GUI.Label(new Rect(body.x, y, body.width, lh), $"{T("ui.cost")}: {S.Config.expansion.costCoins:N0}  ({T("ui.coins")} {S.Coins:N0})", _label); y += lh;
+            GUI.Label(new Rect(body.x, y, body.width, lh), $"{T("ui.need_regulars")}: {S.Collection.RegularCount} / {S.RequiredRegularsForExpansion}", _label); y += lh * 1.5f;
+            if (Button(new Rect(body.x, y, body.width * 0.6f, lh * 1.4f), T("ui.expand"), new Color(0.80f, 0.45f, 0.30f), S.CanExpand))
+            {
+                if (S.Expand()) _panel = Panel.None;
+            }
+        }
+
+        private void DrawDebug(float W, float H)
+        {
+            var body = PanelFrame(W, H, T("ui.debug"));
+            float lh = H * 0.05f;
+            float y = body.y;
+            float bw = body.width / 3f - 6;
+
+            GUI.Label(new Rect(body.x, y, body.width, lh * 0.8f), $"{T("ui.speed")}: ×{_c.Time.Speed:0}", _label); y += lh * 0.8f;
+            float[] speeds = { 1f, 10f, 60f };
+            for (int i = 0; i < 3; i++)
+            {
+                if (Button(new Rect(body.x + i * (bw + 6), y, bw, lh), "×" + speeds[i], new Color(0.45f, 0.33f, 0.25f)))
+                    _c.Time.Speed = speeds[i];
+            }
+            y += lh * 1.3f;
+
+            if (Button(new Rect(body.x, y, bw, lh), T("ui.add_coins"), new Color(0.45f, 0.33f, 0.25f))) S.DebugAddCoins(1000);
+            string mode = S.MetaphorHints ? T("ui.hint_metaphor") : T("ui.hint_direct");
+            if (Button(new Rect(body.x + bw + 6, y, bw * 2 + 6, lh), $"{T("ui.hint_mode")}: {mode}", new Color(0.45f, 0.33f, 0.25f)))
+                S.MetaphorHints = !S.MetaphorHints;
+            y += lh * 1.3f;
+
+            if (Button(new Rect(body.x, y, bw, lh), T("ui.sim_offline") + " 1h", new Color(0.45f, 0.33f, 0.25f)))
+            { _panel = Panel.None; _c.SimulateOffline(3600); }
+            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.sim_offline") + " 4h", new Color(0.45f, 0.33f, 0.25f)))
+            { _panel = Panel.None; _c.SimulateOffline(4 * 3600); }
+            if (Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.reset"), new Color(0.75f, 0.30f, 0.25f)))
+            { _c.ResetSave(); ClearSelection(); _panel = Panel.None; }
+            y += lh * 1.5f;
+
+            var m = S.Metrics;
+            var sb = new StringBuilder();
+            sb.AppendLine($"<b>{T("ui.metrics")}</b>  (플레이 {GameController.FormatTime(S.PlaySeconds)})");
+            sb.AppendLine($"첫 힌트 {GameController.FormatTime(m.firstHintAt)} · 첫 적중 {GameController.FormatTime(m.firstMatchAt)}");
+            sb.AppendLine($"첫 자동화 {GameController.FormatTime(m.firstAutomationAt)} · 첫 단골 {GameController.FormatTime(m.firstRegularAt)}");
+            sb.AppendLine($"확장 {GameController.FormatTime(m.expansionAt)} · 손님 {m.guestsServed} · 배치 {m.furniturePlaced} · 이동 {m.furnitureMoves}");
+            GUI.Label(new Rect(body.x, y, body.width, body.yMax - y), sb.ToString(), _small);
+        }
+
+        private void DrawOfflinePopup(float W, float H)
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
+            var r = new Rect(W * 0.1f, H * 0.32f, W * 0.8f, H * 0.3f);
+            Fill(r, Bg);
+            float lh = H * 0.05f;
+            GUI.Label(new Rect(r.x, r.y + lh * 0.3f, r.width, lh), T("ui.offline_title"), new GUIStyle(_title) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + lh * 1.3f, r.width, lh), T("ui.offline_body"), _labelCenter);
+            GUI.Label(new Rect(r.x, r.y + lh * 2.1f, r.width, lh), $"<b>+{S.PendingOfflineCoins:N0}</b>", new GUIStyle(_title) { alignment = TextAnchor.MiddleCenter });
+            float bw = r.width * 0.4f;
+            if (Button(new Rect(r.x + r.width * 0.07f, r.yMax - lh * 1.4f, bw, lh), T("ui.offline_claim"), new Color(0.5f, 0.4f, 0.35f)))
+                _c.ClaimOffline(false);
+            if (Button(new Rect(r.xMax - r.width * 0.07f - bw, r.yMax - lh * 1.4f, bw, lh), T("ui.offline_double"), new Color(0.80f, 0.45f, 0.30f), _c.Ads.IsReady))
+                _c.ClaimOffline(true);
+        }
+
+        private void ClearSelection()
+        {
+            _selectedInventory = -1;
+            _selectedPlaced = null;
+            _guestSelected = false;
+        }
+    }
+}
