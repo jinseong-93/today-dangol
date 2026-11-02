@@ -69,7 +69,7 @@
 | 강아지 해랑 | 쿠키 진열대 + 다트판 + 조개 램프 + 조개 쿠션 | 확장 후에만 가능 |
 
 ## 5. 기술 구조
-- Unity 6 LTS, Universal 2D 템플릿, 세로 1080×1920
+- Unity 6.3 LTS, Universal 2D 템플릿, 세로 1080×1920
 - 데이터·텍스트는 JSON (`Assets/Data`), 코드에 하드코딩 금지
 - 취향 판정·경제·오프라인 계산은 순수 C# + EditMode 테스트
 - `ITimeProvider`(배속·오프라인 테스트), `IRewardedAdService`(더미 구현)
