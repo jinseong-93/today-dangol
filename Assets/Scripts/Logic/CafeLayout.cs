@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+
+namespace TodayDangol.Logic
+{
+    public struct Cell : IEquatable<Cell>
+    {
+        public readonly int X;
+        public readonly int Y;
+
+        public Cell(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public bool Equals(Cell other) => X == other.X && Y == other.Y;
+        public override bool Equals(object obj) => obj is Cell c && Equals(c);
+        public override int GetHashCode() => (X * 397) ^ Y;
+        public override string ToString() => $"({X},{Y})";
+        public static bool operator ==(Cell a, Cell b) => a.Equals(b);
+        public static bool operator !=(Cell a, Cell b) => !a.Equals(b);
+    }
+
+    /// <summary>
+    /// 카페 격자: 테이블(자리) 위치와 배치된 가구. 화면과 무관한 순수 데이터.
+    /// 자리 범위 = 테이블 중심 ±radius칸 (radius 1 → 3×3).
+    /// </summary>
+    public class CafeLayout
+    {
+        public int Width { get; }
+        public int Height { get; }
+        public int ZoneRadius { get; }
+
+        private readonly List<Cell> _tables = new List<Cell>();
+        private readonly Dictionary<Cell, string> _furniture = new Dictionary<Cell, string>();
+
+        public IReadOnlyList<Cell> Tables => _tables;
+        public IReadOnlyDictionary<Cell, string> Furniture => _furniture;
+
+        public CafeLayout(int width, int height, int zoneRadius)
+        {
+            Width = width;
+            Height = height;
+            ZoneRadius = zoneRadius;
+        }
+
+        public bool InBounds(Cell c) => c.X >= 0 && c.Y >= 0 && c.X < Width && c.Y < Height;
+        public bool IsTable(Cell c) => _tables.Contains(c);
+
+        public string FurnitureAt(Cell c)
+        {
+            string id;
+            return _furniture.TryGetValue(c, out id) ? id : null;
+        }
+
+        public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c);
+
+        /// <summary>테이블을 추가한다. 그 칸에 가구가 있으면 그 가구 id를 돌려준다(보관함으로 돌려보내야 함).</summary>
+        public string AddTable(Cell c)
+        {
+            if (!InBounds(c) || IsTable(c)) return null;
+            string displaced = FurnitureAt(c);
+            if (displaced != null) _furniture.Remove(c);
+            _tables.Add(c);
+            return displaced;
+        }
+
+        public bool Place(string furnitureId, Cell c)
+        {
+            if (string.IsNullOrEmpty(furnitureId) || !IsEmpty(c)) return false;
+            _furniture[c] = furnitureId;
+            return true;
+        }
+
+        /// <summary>가구를 치운다. 치운 가구 id(없으면 null).</summary>
+        public string Remove(Cell c)
+        {
+            string id = FurnitureAt(c);
+            if (id != null) _furniture.Remove(c);
+            return id;
+        }
+
+        public bool Move(Cell from, Cell to)
+        {
+            string id = FurnitureAt(from);
+            if (id == null || !IsEmpty(to)) return false;
+            _furniture.Remove(from);
+            _furniture[to] = id;
+            return true;
+        }
+
+        public bool IsInZone(Cell table, Cell c) =>
+            Math.Abs(c.X - table.X) <= ZoneRadius && Math.Abs(c.Y - table.Y) <= ZoneRadius;
+
+        /// <summary>테이블 주변 범위 안에 있는 가구 id 목록.</summary>
+        public List<string> FurnitureInZone(Cell table)
+        {
+            var result = new List<string>();
+            foreach (var kv in _furniture)
+            {
+                if (IsInZone(table, kv.Key)) result.Add(kv.Value);
+            }
+            return result;
+        }
+    }
+}

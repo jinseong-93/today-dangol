@@ -45,3 +45,8 @@ crashlytics-build.properties
 *.jks
 google-services.json
 GoogleService-Info.plist
+
+# 순수 로직 테스트 프로젝트(tools/)는 커밋
+!tools/**/*.csproj
+tools/**/bin/
+tools/**/obj/

@@ -1,0 +1,497 @@
+{
+  "_note": "한국어 텍스트 테이블. 코드에 문구를 직접 쓰지 않고 키로 읽어요.",
+  "entries": [
+    {
+      "key": "menu.coffee",
+      "value": "커피"
+    },
+    {
+      "key": "menu.tea",
+      "value": "홍차"
+    },
+    {
+      "key": "menu.cookie",
+      "value": "쿠키"
+    },
+    {
+      "key": "furn.beanbag",
+      "value": "빈백 쿠션"
+    },
+    {
+      "key": "furn.shell_cushion",
+      "value": "조개 쿠션"
+    },
+    {
+      "key": "furn.gramophone",
+      "value": "축음기"
+    },
+    {
+      "key": "furn.cookie_stand",
+      "value": "쿠키 진열대"
+    },
+    {
+      "key": "furn.bookshelf",
+      "value": "원목 책장"
+    },
+    {
+      "key": "furn.monstera",
+      "value": "몬스테라 화분"
+    },
+    {
+      "key": "furn.wildflower",
+      "value": "들꽃 화병"
+    },
+    {
+      "key": "furn.curtain",
+      "value": "두꺼운 커튼"
+    },
+    {
+      "key": "furn.shell_lamp",
+      "value": "조개 램프"
+    },
+    {
+      "key": "furn.dartboard",
+      "value": "다트판"
+    },
+    {
+      "key": "furn.fireplace",
+      "value": "벽난로"
+    },
+    {
+      "key": "furn.rose_vase",
+      "value": "장미 화병"
+    },
+    {
+      "key": "guest.dog_a",
+      "value": "강아지 보리"
+    },
+    {
+      "key": "guest.dog_b",
+      "value": "강아지 해랑"
+    },
+    {
+      "key": "guest.rabbit_a",
+      "value": "토끼 책벌레"
+    },
+    {
+      "key": "guest.cat_a",
+      "value": "고양이 모카"
+    },
+    {
+      "key": "guest.cat_b",
+      "value": "고양이 로즈"
+    },
+    {
+      "key": "guest.penguin_a",
+      "value": "펭귄 뿌우"
+    },
+    {
+      "key": "tag.cushion",
+      "value": "쿠션"
+    },
+    {
+      "key": "tag.music",
+      "value": "음악"
+    },
+    {
+      "key": "tag.snack",
+      "value": "간식"
+    },
+    {
+      "key": "tag.book",
+      "value": "책"
+    },
+    {
+      "key": "tag.plant",
+      "value": "식물"
+    },
+    {
+      "key": "tag.flower",
+      "value": "꽃"
+    },
+    {
+      "key": "mood.lively",
+      "value": "활기"
+    },
+    {
+      "key": "mood.quiet",
+      "value": "조용함"
+    },
+    {
+      "key": "mood.bright",
+      "value": "밝음"
+    },
+    {
+      "key": "mood.cozy",
+      "value": "아늑함"
+    },
+    {
+      "key": "theme.forest",
+      "value": "숲속"
+    },
+    {
+      "key": "theme.ocean",
+      "value": "바다"
+    },
+    {
+      "key": "theme.retro",
+      "value": "레트로"
+    },
+    {
+      "key": "reaction.none",
+      "value": "음… 그냥 그래요"
+    },
+    {
+      "key": "reaction.some",
+      "value": "꽤 마음에 들어요!"
+    },
+    {
+      "key": "reaction.all",
+      "value": "여기 딱 제 자리예요! 또 올게요"
+    },
+    {
+      "key": "hint.all_revealed",
+      "value": "늘 앉던 자리, 오늘도 좋네요"
+    },
+    {
+      "key": "ui.regular",
+      "value": "단골!"
+    },
+    {
+      "key": "ui.offline_title",
+      "value": "가게는 쉬지 않았어요"
+    },
+    {
+      "key": "ui.offline_double",
+      "value": "2배 받기"
+    },
+    {
+      "key": "ui.offline_claim",
+      "value": "받기"
+    },
+    {
+      "key": "hint.dog_a.prop.direct",
+      "value": "푹신한 데 앉고 싶어요!"
+    },
+    {
+      "key": "hint.dog_a.prop.metaphor",
+      "value": "구름 위에 앉은 기분이면 좋겠다~"
+    },
+    {
+      "key": "hint.dog_a.mood.direct",
+      "value": "신나는 분위기가 좋아요!"
+    },
+    {
+      "key": "hint.dog_a.mood.metaphor",
+      "value": "발이 저절로 들썩였으면!"
+    },
+    {
+      "key": "hint.dog_a.theme.direct",
+      "value": "옛날 느낌 나는 물건이 좋아요"
+    },
+    {
+      "key": "hint.dog_a.theme.metaphor",
+      "value": "할머니 댁 다락방 냄새가 그리워요"
+    },
+    {
+      "key": "hint.dog_b.prop.direct",
+      "value": "맛있는 간식이 보이면 좋겠어요"
+    },
+    {
+      "key": "hint.dog_b.prop.metaphor",
+      "value": "입이 심심하지 않은 자리면…"
+    },
+    {
+      "key": "hint.dog_b.mood.direct",
+      "value": "시끌벅적한 게 좋아요!"
+    },
+    {
+      "key": "hint.dog_b.mood.metaphor",
+      "value": "놀이공원에 온 것 같으면 좋겠다!"
+    },
+    {
+      "key": "hint.dog_b.theme.direct",
+      "value": "바다 느낌이 나면 좋겠어요"
+    },
+    {
+      "key": "hint.dog_b.theme.metaphor",
+      "value": "파도 소리가 들리는 것 같으면…"
+    },
+    {
+      "key": "hint.rabbit_a.prop.direct",
+      "value": "책이 있는 자리면 좋겠어요"
+    },
+    {
+      "key": "hint.rabbit_a.prop.metaphor",
+      "value": "종이 냄새가 나는 곳이면…"
+    },
+    {
+      "key": "hint.rabbit_a.mood.direct",
+      "value": "조용히 있고 싶어요"
+    },
+    {
+      "key": "hint.rabbit_a.mood.metaphor",
+      "value": "내 숨소리만 들릴 만큼이면 좋겠어요"
+    },
+    {
+      "key": "hint.rabbit_a.theme.direct",
+      "value": "숲속 같은 분위기가 좋아요"
+    },
+    {
+      "key": "hint.rabbit_a.theme.metaphor",
+      "value": "나뭇잎 사이로 햇살이 드는 곳이면…"
+    },
+    {
+      "key": "hint.cat_a.prop.direct",
+      "value": "초록 잎이 보이면 좋겠어요"
+    },
+    {
+      "key": "hint.cat_a.prop.metaphor",
+      "value": "살아 숨 쉬는 무언가 곁에 있고 싶어"
+    },
+    {
+      "key": "hint.cat_a.mood.direct",
+      "value": "아늑하고 어둑한 곳이 좋아요"
+    },
+    {
+      "key": "hint.cat_a.mood.metaphor",
+      "value": "따뜻하고 어두운 구석이 최고야"
+    },
+    {
+      "key": "hint.cat_a.theme.direct",
+      "value": "숲속 오두막 같았으면"
+    },
+    {
+      "key": "hint.cat_a.theme.metaphor",
+      "value": "이끼 냄새가 나는 곳이면…"
+    },
+    {
+      "key": "hint.cat_b.prop.direct",
+      "value": "꽃이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.cat_b.prop.metaphor",
+      "value": "꽃향기가 나면 기분이 좋아질 텐데"
+    },
+    {
+      "key": "hint.cat_b.mood.direct",
+      "value": "아늑한 자리가 좋아요"
+    },
+    {
+      "key": "hint.cat_b.mood.metaphor",
+      "value": "촛불 하나 켜둔 밤 같았으면…"
+    },
+    {
+      "key": "hint.cat_b.theme.direct",
+      "value": "레트로한 게 좋아요"
+    },
+    {
+      "key": "hint.cat_b.theme.metaphor",
+      "value": "옛날 영화 속 카페 같았으면…"
+    },
+    {
+      "key": "hint.penguin_a.prop.direct",
+      "value": "푹신한 쿠션이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.penguin_a.prop.metaphor",
+      "value": "폭신폭신 눈밭 같은 자리면!"
+    },
+    {
+      "key": "hint.penguin_a.mood.direct",
+      "value": "환한 자리가 좋아요"
+    },
+    {
+      "key": "hint.penguin_a.mood.metaphor",
+      "value": "한낮의 햇볕을 듬뿍 받고 싶어요"
+    },
+    {
+      "key": "hint.penguin_a.theme.direct",
+      "value": "바다 느낌이 좋아요"
+    },
+    {
+      "key": "hint.penguin_a.theme.metaphor",
+      "value": "바닷가 모래사장에 누운 느낌이면!"
+    },
+    {
+      "key": "ui.coins",
+      "value": "코인"
+    },
+    {
+      "key": "ui.level",
+      "value": "도구 Lv"
+    },
+    {
+      "key": "ui.regulars",
+      "value": "단골"
+    },
+    {
+      "key": "ui.shop",
+      "value": "상점"
+    },
+    {
+      "key": "ui.book",
+      "value": "도감"
+    },
+    {
+      "key": "ui.upgrade",
+      "value": "업그레이드"
+    },
+    {
+      "key": "ui.expand",
+      "value": "확장"
+    },
+    {
+      "key": "ui.debug",
+      "value": "디버그"
+    },
+    {
+      "key": "ui.close",
+      "value": "닫기"
+    },
+    {
+      "key": "ui.buy",
+      "value": "구매"
+    },
+    {
+      "key": "ui.place_hint",
+      "value": "빈 칸을 눌러 배치해요"
+    },
+    {
+      "key": "ui.recall",
+      "value": "회수"
+    },
+    {
+      "key": "ui.move_hint",
+      "value": "옮길 빈 칸을 눌러요"
+    },
+    {
+      "key": "ui.inventory",
+      "value": "보관함"
+    },
+    {
+      "key": "ui.queue",
+      "value": "대기 손님"
+    },
+    {
+      "key": "ui.seat_hint",
+      "value": "테이블을 눌러 앉혀요"
+    },
+    {
+      "key": "ui.craft",
+      "value": "탭해서 만들기"
+    },
+    {
+      "key": "ui.no_order",
+      "value": "주문 없음"
+    },
+    {
+      "key": "ui.auto",
+      "value": "자동 제작 중"
+    },
+    {
+      "key": "ui.eating",
+      "value": "식사 중"
+    },
+    {
+      "key": "ui.max_level",
+      "value": "최고 레벨이에요"
+    },
+    {
+      "key": "ui.next_level",
+      "value": "다음 레벨"
+    },
+    {
+      "key": "ui.cost",
+      "value": "비용"
+    },
+    {
+      "key": "ui.auto_seconds",
+      "value": "자동 제작 시간(초)"
+    },
+    {
+      "key": "ui.price_mult",
+      "value": "가격 배율"
+    },
+    {
+      "key": "ui.expand_desc",
+      "value": "자리 2개가 늘어나고 새 가구와 손님이 열려요"
+    },
+    {
+      "key": "ui.need_regulars",
+      "value": "필요한 단골"
+    },
+    {
+      "key": "ui.expanded",
+      "value": "확장 완료!"
+    },
+    {
+      "key": "ui.not_enough",
+      "value": "코인이 부족해요"
+    },
+    {
+      "key": "ui.unknown",
+      "value": "?"
+    },
+    {
+      "key": "ui.visits",
+      "value": "방문"
+    },
+    {
+      "key": "ui.prop",
+      "value": "소품"
+    },
+    {
+      "key": "ui.mood",
+      "value": "분위기"
+    },
+    {
+      "key": "ui.theme",
+      "value": "테마"
+    },
+    {
+      "key": "ui.offline_body",
+      "value": "자리를 비운 동안 번 코인"
+    },
+    {
+      "key": "ui.speed",
+      "value": "시간 배속"
+    },
+    {
+      "key": "ui.add_coins",
+      "value": "+1,000 코인"
+    },
+    {
+      "key": "ui.hint_mode",
+      "value": "힌트 난이도"
+    },
+    {
+      "key": "ui.hint_direct",
+      "value": "직접"
+    },
+    {
+      "key": "ui.hint_metaphor",
+      "value": "은유"
+    },
+    {
+      "key": "ui.sim_offline",
+      "value": "오프라인 시뮬"
+    },
+    {
+      "key": "ui.reset",
+      "value": "저장 초기화"
+    },
+    {
+      "key": "ui.metrics",
+      "value": "지표"
+    },
+    {
+      "key": "ui.no_furniture",
+      "value": "없음"
+    },
+    {
+      "key": "ui.tutorial_tip",
+      "value": "손님의 말을 잘 듣고, 앉은 테이블 주변 3×3칸에 가구를 놓아보세요"
+    }
+  ]
+}
