@@ -62,6 +62,7 @@ namespace TodayDangol.Game
             }
             if (_stylesForHeight == Screen.height) return;
             _stylesForHeight = Screen.height;
+            _fitStyles.Clear();
             int fs = Mathf.Max(12, Screen.height / 60);
 
             GUIStyle Make(GUIStyle baseStyle, int size, TextAnchor anchor, bool wrap = true)
@@ -269,57 +270,8 @@ namespace TodayDangol.Game
                 }
             }
 
-            // 가구
-            foreach (var kv in S.Layout.Furniture)
-            {
-                var def = S.Db.GetFurniture(kv.Value);
-                if (def == null) continue;
-                var r = CellRect(kv.Key);
-                var inner = new Rect(r.x + cell * 0.06f, r.y + cell * 0.06f, cell * 0.88f, cell * 0.88f);
-                bool selected = _selectedPlaced.HasValue && _selectedPlaced.Value == kv.Key;
-                if (selected) Fill(new Rect(r.x, r.y, cell, cell), new Color(1f, 0.85f, 0.2f));
-                if (DrawSprite(_sprites.Furniture(def.id), new Rect(r.x, r.y, cell, cell * 0.8f), gridScale: px))
-                {
-                    // 그림 모드: 그림은 위쪽, 효과(태그·축)는 아래 띠에 작게. 이름은 보관함·상점에서 확인
-                    var strip = new Rect(r.x, r.yMax - cell * 0.22f, cell, cell * 0.22f);
-                    Fill(strip, new Color(1f, 1f, 1f, 0.75f));
-                    GUI.Label(strip, Effects(def), _smallCenter);
-                    continue;
-                }
-                Fill(inner, FurnitureColor(def));
-                GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height * 0.5f), T(def.nameKey), _smallCenter);
-                GUI.Label(new Rect(inner.x, inner.y + inner.height * 0.45f, inner.width, inner.height * 0.55f), Effects(def), _smallCenter);
-            }
-
-            // 테이블 + 손님
-            for (int i = 0; i < tables.Count; i++)
-            {
-                var r = CellRect(tables[i]);
-                if (!DrawSprite(_sprites.Table(), new Rect(r.x, r.y, cell, cell * 0.92f), gridScale: px))
-                    Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
-                var visit = S.Seats[i];
-                if (visit != null)
-                {
-                    // 그림 모드: 손님은 테이블 칸 아래 기준, 머리가 위 칸으로 넘침
-                    if (DrawSprite(_sprites.Guest(visit.Guest.id), new Rect(r.x, r.y, cell, cell * 0.8f), gridScale: px))
-                    {
-                        var tag = new Rect(r.x - cell * 0.2f, r.yMax - cell * 0.22f, cell * 1.4f, cell * 0.22f);
-                        Fill(tag, new Color(1f, 1f, 1f, 0.75f));
-                        GUI.Label(tag, T(visit.Guest.nameKey), _smallCenter);
-                    }
-                    else
-                    {
-                        Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.12f, cell * 0.76f, cell * 0.76f), SpeciesColor(visit.Guest.species));
-                        GUI.Label(r, T(visit.Guest.nameKey), _smallCenter);
-                    }
-                }
-                else
-                {
-                    var white = new GUIStyle(_smallCenter);
-                    white.normal.textColor = Color.white;
-                    GUI.Label(r, $"{T("ui.seat")} {i + 1}", white);
-                }
-            }
+            if (_useSprites) DrawGridSprites(tables, CellRect, cell, px);
+            else DrawGridShapes(tables, CellRect, cell);
 
             // 반응 (+코인, 단골!)
             foreach (var re in S.Reactions)
@@ -342,6 +294,153 @@ namespace TodayDangol.Game
                 }
             }
             return gridRect;
+        }
+
+        // ---------------------------------------------------------------- 격자: 도형 모드 (명세 기본)
+
+        private void DrawGridShapes(IReadOnlyList<Cell> tables, System.Func<Cell, Rect> cellRect, float cell)
+        {
+            foreach (var kv in S.Layout.Furniture)
+            {
+                var def = S.Db.GetFurniture(kv.Value);
+                if (def == null) continue;
+                var r = cellRect(kv.Key);
+                var inner = new Rect(r.x + cell * 0.06f, r.y + cell * 0.06f, cell * 0.88f, cell * 0.88f);
+                if (IsSelectedPlaced(kv.Key)) Fill(r, new Color(1f, 0.85f, 0.2f));
+                Fill(inner, FurnitureColor(def));
+                GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height * 0.5f), T(def.nameKey), _smallCenter);
+                GUI.Label(new Rect(inner.x, inner.y + inner.height * 0.45f, inner.width, inner.height * 0.55f), Effects(def), _smallCenter);
+            }
+            for (int i = 0; i < tables.Count; i++)
+            {
+                var r = cellRect(tables[i]);
+                Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
+                var visit = S.Seats[i];
+                if (visit != null)
+                {
+                    Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.12f, cell * 0.76f, cell * 0.76f), SpeciesColor(visit.Guest.species));
+                    GUI.Label(r, T(visit.Guest.nameKey), _smallCenter);
+                }
+                else DrawEmptySeatLabel(r, i);
+            }
+        }
+
+        // ---------------------------------------------------------------- 격자: 도트 그림 모드
+
+        /// <summary>
+        /// 1) 그림을 위 줄부터 아래 줄 순서로 그려 키 큰 가구·손님 머리가 위 칸을 자연스럽게 덮게 하고
+        /// 2) 라벨은 그림을 다 그린 뒤 맨 위에 그려 그림에 가려지지 않게 한다.
+        /// </summary>
+        private void DrawGridSprites(IReadOnlyList<Cell> tables, System.Func<Cell, Rect> cellRect, float cell, float px)
+        {
+            var items = new List<(Cell c, FurnitureDef def, int seat)>();
+            foreach (var kv in S.Layout.Furniture)
+            {
+                var def = S.Db.GetFurniture(kv.Value);
+                if (def != null) items.Add((kv.Key, def, -1));
+            }
+            for (int i = 0; i < tables.Count; i++) items.Add((tables[i], null, i));
+            items.Sort((a, b) => a.c.Y != b.c.Y ? a.c.Y.CompareTo(b.c.Y) : a.c.X.CompareTo(b.c.X));
+
+            foreach (var it in items)
+            {
+                var r = cellRect(it.c);
+                var spriteBox = new Rect(r.x, r.y, cell, cell * 0.8f);
+                if (it.def != null)
+                {
+                    if (IsSelectedPlaced(it.c)) Fill(r, new Color(1f, 0.85f, 0.2f, 0.8f));
+                    if (!DrawSprite(_sprites.Furniture(it.def.id), spriteBox, gridScale: px))
+                        Fill(new Rect(r.x + cell * 0.06f, r.y + cell * 0.06f, cell * 0.88f, cell * 0.7f), FurnitureColor(it.def));
+                }
+                else
+                {
+                    if (!DrawSprite(_sprites.Table(), new Rect(r.x, r.y, cell, cell * 0.92f), gridScale: px))
+                        Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
+                    var visit = S.Seats[it.seat];
+                    if (visit != null && !DrawSprite(_sprites.Guest(visit.Guest.id), spriteBox, gridScale: px))
+                        Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.06f, cell * 0.7f, cell * 0.7f), SpeciesColor(visit.Guest.species));
+                }
+            }
+
+            var labelBg = new Color(1f, 1f, 1f, 0.82f);
+            foreach (var it in items)
+            {
+                var r = cellRect(it.c);
+                if (it.def != null)
+                {
+                    // 두 줄: 태그·테마 / 분위기 축. 칸 너비에 맞게 글자 크기를 줄인다
+                    string top = TagLine(it.def), bottom = MoodLine(it.def);
+                    int lines = (top.Length > 0 ? 1 : 0) + (bottom.Length > 0 ? 1 : 0);
+                    if (lines == 0) continue;
+                    float lh = cell * 0.17f;
+                    var strip = new Rect(r.x + 1, r.yMax - lh * lines, cell - 2, lh * lines);
+                    Fill(strip, labelBg);
+                    float ly = strip.y;
+                    if (top.Length > 0) { FitLabel(new Rect(strip.x, ly, strip.width, lh), top); ly += lh; }
+                    if (bottom.Length > 0) FitLabel(new Rect(strip.x, ly, strip.width, lh), bottom);
+                }
+                else
+                {
+                    var visit = S.Seats[it.seat];
+                    if (visit == null) { DrawEmptySeatLabel(r, it.seat); continue; }
+                    float lh = cell * 0.19f;
+                    var tag = new Rect(r.x - cell * 0.15f, r.yMax - lh, cell * 1.3f, lh);
+                    Fill(tag, labelBg);
+                    FitLabel(tag, $"<b>{T(visit.Guest.nameKey)}</b>");
+                }
+            }
+        }
+
+        private bool IsSelectedPlaced(Cell c) => _selectedPlaced.HasValue && _selectedPlaced.Value == c;
+
+        private void DrawEmptySeatLabel(Rect r, int seat)
+        {
+            var white = new GUIStyle(_smallCenter);
+            white.normal.textColor = _useSprites ? Ink : Color.white;
+            GUI.Label(r, $"{T("ui.seat")} {seat + 1}", white);
+        }
+
+        private string TagLine(FurnitureDef f)
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(f.tag)) parts.Add(T("tag." + f.tag));
+            if (!string.IsNullOrEmpty(f.theme)) parts.Add(T("theme." + f.theme));
+            return string.Join(" · ", parts);
+        }
+
+        private string MoodLine(FurnitureDef f)
+        {
+            var parts = new List<string>();
+            if (f.noise > 0) parts.Add(T("mood.lively") + "+" + f.noise);
+            if (f.noise < 0) parts.Add(T("mood.quiet") + "+" + (-f.noise));
+            if (f.light > 0) parts.Add(T("mood.bright") + "+" + f.light);
+            if (f.light < 0) parts.Add(T("mood.cozy") + "+" + (-f.light));
+            return string.Join(" ", parts);
+        }
+
+        private readonly Dictionary<int, GUIStyle> _fitStyles = new Dictionary<int, GUIStyle>();
+
+        /// <summary>한 줄 라벨: 칸에 들어갈 때까지 글자 크기를 줄여서 가운데에 그린다 (최소 8px).</summary>
+        private void FitLabel(Rect r, string text)
+        {
+            int size = Mathf.Min(_smallCenter.fontSize, Mathf.FloorToInt(r.height * 0.8f));
+            GUIStyle st = null;
+            for (; size >= 8; size--)
+            {
+                st = FitStyle(size);
+                if (st.CalcSize(new GUIContent(text)).x <= r.width) break;
+            }
+            GUI.Label(r, text, st ?? FitStyle(8));
+        }
+
+        private GUIStyle FitStyle(int size)
+        {
+            size = Mathf.Max(8, size);
+            if (_fitStyles.TryGetValue(size, out var st)) return st;
+            st = new GUIStyle(_smallCenter) { fontSize = size, wordWrap = false, clipping = TextClipping.Overflow,
+                padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
+            _fitStyles[size] = st;
+            return st;
         }
 
         private void OnCellClicked(Cell c)
