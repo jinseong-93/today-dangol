@@ -543,7 +543,7 @@ namespace TodayDangol.Game
             for (int i = 0; i < S.Seats.Length; i++)
             {
                 var v = S.Seats[i];
-                if (v == null || i == _balloonSeat) continue;
+                if (v == null || i == _balloonSeat || !_room.IsSeatSettled(i)) continue;   // 걸어오는 중에는 말풍선 없음
                 string icon = v.Phase == VisitPhase.Ordered && v.Menu != null ? "menu_" + v.Menu.id : "think";
                 var br = DrawIconBubble(_room.GuiAboveSeatGuest(i), icon, k, v.Phase == VisitPhase.Ordered && v.Menu != null ? T(v.Menu.nameKey) : "…");
                 bubbleHits.Add((br, i));
@@ -557,7 +557,8 @@ namespace TodayDangol.Game
             {
                 var r = _room.CellToGuiRect(re.Table);
                 string icon = re.Matches == 0 ? "react_meh" : re.BecameRegular || re.Matches >= 3 ? "react_heart" : "react_smile";
-                var tip = new Vector2(r.center.x, r.y - r.height * 1.6f);
+                // 반응은 떠나가는 손님 머리 위를 따라감 (이미 사라졌으면 테이블 위)
+                var tip = _room.TryGetLeavingHeadGui(re.Table, out var head) ? head : new Vector2(r.center.x, r.y - r.height * 1.6f);
                 var br = DrawIconBubble(tip, icon, k, "");
                 string text = $"+{re.Coins}" + (re.BecameRegular ? $"  {T("ui.regular")}" : "");
                 var label = new Rect(br.xMax + 2, br.y + br.height * 0.15f, region.width * 0.3f, br.height * 0.5f);
@@ -605,7 +606,7 @@ namespace TodayDangol.Game
                     {
                         int seat = SeatAt(cell);
                         bool idle = !_guestSelected && _selectedInventory < 0 && !_selectedPlaced.HasValue;
-                        if (idle && seat >= 0 && S.Seats[seat] != null) ToggleBalloon(seat);
+                        if (idle && seat >= 0 && S.Seats[seat] != null && _room.IsSeatSettled(seat)) ToggleBalloon(seat);
                         else OnCellClicked(cell);
                         e.Use();
                     }
@@ -624,6 +625,7 @@ namespace TodayDangol.Game
             for (int i = 0; i < S.Seats.Length; i++)
             {
                 var v = S.Seats[i];
+                if (v != null && !_room.IsSeatSettled(i)) continue;   // 테이블에 도착해 앉은 뒤에 말을 건다
                 if (v != null && v != _seenVisits[i])
                 {
                     _balloonSeat = i;

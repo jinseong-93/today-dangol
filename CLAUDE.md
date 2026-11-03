@@ -32,7 +32,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): 규칙 전부. `GameSession`이 상태·손님 흐름·경제를 담당.
 - `Assets/Scripts/Game` (TodayDangol.Game): `GameBootstrap`이 씬 로드 후 자동 생성 → 씬 설정 없이 Play만 누르면 실행. 화면은 `GameGui`(IMGUI)로 도형만 그림.
 - `Assets/Resources/Data/*.json`: 모든 수치와 문구. `texts_ko.json`에 없는 키는 화면에 키 이름 그대로 보임.
-- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일).
+- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일, 33개).
 - 저장 파일: `Application.persistentDataPath/save.json` (디버그 패널의 '저장 초기화'로 삭제).
 - 결정한 것: 손님·가구 이동은 드래그 대신 '눌러서 선택 → 칸 누르기'(IMGUI 단순화, 터치 호환). 힌트는 테이블 위 말풍선 대신 격자 아래 '자리 상태' 줄에 표시(가구 라벨을 가리지 않도록).
 
@@ -56,6 +56,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 결정한 것: 방 배율을 정수로 고정하지 않음 — 도트 크기가 2·3픽셀로 살짝 섞이지만 점 필터라 흐려지지 않고, 카페를 크게 보이는 쪽을 우선.
 - 카페 세로 확장(2026-11-03, 사용자 결정 A안): 바닥 8×8·규칙은 그대로 두고 장면만 세로로 — 뒷벽 17→38복셀(칠판 메뉴판·머그잔 선반·액자·시계·큰 창문·전구 줄), 앞 모서리 밖 입구 데크 5칸(발매트 = 대기 손님 자리, 화분 2개, 가구 못 놓음). 방 화면 레이아웃: 아래부터 가구 바 → 정보 줄 → 카운터(0.13H)를 쌓고 남는 세로 전부 카페(GameGui.CounterTop/BarStackTop).
 - 결정한 것: 쿼터뷰에서 직사각형 격자는 화면에서 항상 2:1 마름모라, '세로로 긴 카페'는 바닥 모양 변경(B)·확대 이동(C) 대신 벽·입구로 장면을 키우는 A안으로. 방 화면의 '자리 1~4' 글자 줄 삭제 → 손님이 앉으면 힌트 대사 풍선이 5초 자동으로 뜨고(나중에 앉은 손님 우선), 손님·말풍선을 누르면 다시 봄. 글자 줄은 격자 디버그 화면에만.
+- 손님 이동(2026-11-03, A안 폴짝 이동, Unity 미검증): 규칙은 즉시 착석·퇴장 그대로, 화면만 CafeRoomView의 Actor가 밖→발매트→(가구·테이블 피해) 테이블 뒤, 떠날 때 테이블→발매트→밖(페이드). 길 찾기 `Logic/GridPath`(4방향 BFS, 테스트 5개). 72px/초, 칸마다 폴짝 5px + 착지 납작. 걸어오는 중엔 말풍선·힌트 없음(앉은 뒤 자동 힌트), 반응 말풍선은 떠나는 손님을 따라감. 러그 칸은 지나갈 수 있음. 디버그 배속은 최대 8배까지 반영. 미리보기: tools/design/walk_preview.py.
 - 컴파일 검사: `dotnet build tools/UnityCompileCheck` (NuGet UnityEngine.Modules 2021.3로 Logic+Game 컴파일만 확인).
 - 다음 작업 순서: 쿼터뷰 ①방·②가구 바·③말풍선·HUD·④도트 UI 스킨(완료, Unity 확인 필요) → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
 
