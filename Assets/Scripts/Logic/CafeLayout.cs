@@ -66,6 +66,25 @@ namespace TodayDangol.Logic
             return displaced;
         }
 
+        /// <summary>테이블을 빈 칸으로 옮긴다. 순서(자리 번호)는 그대로.</summary>
+        public bool MoveTable(Cell from, Cell to)
+        {
+            int i = _tables.IndexOf(from);
+            if (i < 0 || !IsEmpty(to)) return false;
+            _tables[i] = to;
+            return true;
+        }
+
+        /// <summary>테이블을 치운다. 치운 테이블의 자리 번호(없으면 -1).</summary>
+        public int RemoveTable(Cell c)
+        {
+            int i = _tables.IndexOf(c);
+            if (i >= 0) _tables.RemoveAt(i);
+            return i;
+        }
+
+        public int TableIndex(Cell c) => _tables.IndexOf(c);
+
         public bool Place(string furnitureId, Cell c)
         {
             if (string.IsNullOrEmpty(furnitureId) || !IsEmpty(c)) return false;

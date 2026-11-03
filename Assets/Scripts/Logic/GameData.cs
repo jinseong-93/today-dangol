@@ -62,6 +62,14 @@ namespace TodayDangol.Logic
         public int prototypeRequiredRegulars = 2;
     }
 
+    /// <summary>v2: 테이블도 가구처럼 자유롭게 놓는다. 놓을 수 있는 개수 = 시작 개수 + 확장 보너스.</summary>
+    [Serializable]
+    public class TableConfig
+    {
+        public int startLimit = 2;
+        public int expansionBonus = 2;
+    }
+
     [Serializable]
     public class GameConfig
     {
@@ -75,6 +83,7 @@ namespace TodayDangol.Logic
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
         public ExpansionConfig expansion = new ExpansionConfig();
+        public TableConfig tables = new TableConfig();
         public int startCoins;
     }
 

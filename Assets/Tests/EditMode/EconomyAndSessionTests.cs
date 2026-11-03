@@ -123,12 +123,16 @@ namespace TodayDangol.Tests
             s.Collection.Get("dog_a").regular = true;
             s.Collection.Get("rabbit_a").regular = true;
             Assert.IsTrue(s.CanExpand);
-            s.Layout.Place("beanbag", new Cell(4, 5)); // 확장 테이블 자리에 있던 가구는 보관함으로
+            Assert.AreEqual(0, s.SpareTables);
             Assert.IsTrue(s.Expand());
+            Assert.AreEqual(1, s.Stage);
+            // v2: 확장하면 테이블 2개를 원하는 곳에 놓을 수 있다
+            Assert.AreEqual(2, s.SpareTables);
+            Assert.IsTrue(s.PlaceTable(new Cell(0, 0)));
+            Assert.IsTrue(s.PlaceTable(new Cell(7, 7)));
+            Assert.IsFalse(s.PlaceTable(new Cell(4, 4)), "상한 초과");
             Assert.AreEqual(4, s.Layout.Tables.Count);
             Assert.AreEqual(4, s.Seats.Length);
-            Assert.Contains("beanbag", s.Inventory);
-            Assert.AreEqual(1, s.Stage);
         }
 
         [Test]
@@ -148,6 +152,78 @@ namespace TodayDangol.Tests
             Assert.AreEqual(1, t.UpgradeLevel);
             Assert.AreEqual("monstera", t.Layout.FurnitureAt(new Cell(0, 0)));
             Assert.IsTrue(t.Collection.Get("cat_a").propRevealed);
+        }
+
+        // ------------------------------------------------------------------ v2: 자유 배치 테이블 + 손님이 자리 고르기
+
+        [Test]
+        public void 손님은_취향에_가장_맞는_빈자리를_스스로_고른다()
+        {
+            var s = NewSession();
+            // 강아지(쿠션·활기·레트로) 취향 가구를 (5,2) 테이블 주변에만
+            s.DebugAddCoins(1000);
+            Assert.IsTrue(s.Buy("beanbag"));
+            Assert.IsTrue(s.Buy("gramophone"));
+            Assert.IsTrue(s.PlaceFromInventory(0, new Cell(4, 2)));
+            Assert.IsTrue(s.PlaceFromInventory(0, new Cell(6, 2)));
+            Run(s, 8.5f);
+            Assert.AreEqual("dog_a", s.Waiting.Guest.id);
+            Run(s, 5.5f);   // 둘러보고 스스로 착석
+            Assert.IsNull(s.Seats[0]);
+            Assert.IsNotNull(s.Seats[1]);
+            Assert.AreEqual("dog_a", s.Seats[1].Guest.id);
+        }
+
+        [Test]
+        public void 대기_손님을_누르면_바로_자기가_고른_자리에_앉는다()
+        {
+            var s = NewSession();
+            Run(s, 8.5f);
+            Assert.IsTrue(s.SeatWaitingNow());
+            Assert.IsNull(s.Waiting);
+            Assert.AreEqual(1, s.Orders.Count);
+        }
+
+        [Test]
+        public void 테이블은_옮기고_보관할_수_있지만_손님이_앉아_있으면_안_된다()
+        {
+            var s = NewSession();
+            var t0 = s.Layout.Tables[0];
+            Assert.IsTrue(s.MoveTable(t0, new Cell(0, 0)));
+            Assert.AreEqual(new Cell(0, 0), s.Layout.Tables[0]);
+            Assert.IsFalse(s.MoveTable(new Cell(0, 0), s.Layout.Tables[1]), "다른 테이블 칸으로는 못 옮김");
+
+            Run(s, 8.5f);
+            int seat = s.PickSeat(s.Waiting.Guest);
+            Assert.IsTrue(s.SeatWaiting(seat));
+            var busy = s.Layout.Tables[seat];
+            Assert.IsTrue(s.IsTableOccupied(busy));
+            Assert.IsFalse(s.MoveTable(busy, new Cell(3, 3)), "손님이 앉은 테이블");
+            Assert.IsFalse(s.RecallTable(busy), "손님이 앉은 테이블");
+
+            var free = s.Layout.Tables[1 - seat];
+            Assert.IsTrue(s.RecallTable(free));
+            Assert.AreEqual(1, s.Layout.Tables.Count);
+            Assert.AreEqual(1, s.Seats.Length);
+            Assert.AreEqual(1, s.SpareTables);
+            Assert.IsFalse(s.RecallTable(s.Layout.Tables[0]), "마지막 테이블은 남김");
+        }
+
+        [Test]
+        public void 테이블_위치도_저장되고_v1_저장은_기본_자리로_불러온다()
+        {
+            var s = NewSession();
+            Assert.IsTrue(s.MoveTable(s.Layout.Tables[0], new Cell(1, 1)));
+            var save = s.ToSaveData(1000);
+            var t = NewSession();
+            t.Load(save);
+            Assert.AreEqual(new Cell(1, 1), t.Layout.Tables[0]);
+
+            save.version = 1; save.tables = null; save.expanded = true;
+            var u = NewSession();
+            u.Load(save);
+            Assert.AreEqual(4, u.Layout.Tables.Count, "v1 확장 저장 = 기본 2 + 예전 확장 자리 2");
+            Assert.AreEqual(new Cell(2, 5), u.Layout.Tables[0]);
         }
 
         [Test]

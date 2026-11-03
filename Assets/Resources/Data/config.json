@@ -50,5 +50,10 @@
     "prototypeRequiredRegulars": 2
   },
   "startCoins": 0,
-  "_seatNote": "자리 범위 = 테이블 중심 ±1칸(3×3). 시작 자리 2개는 범위가 겹치지 않고, 확장 자리 2개는 각각 기존 자리 하나와 한 줄(3칸)씩 겹쳐서 자리 배분 퍼즐이 생겨요."
+  "_seatNote": "(v1) 자리 범위 = 테이블 중심 ±1칸(3×3). v2부터 테이블 위치는 플레이어가 정함 — _tablesNote 참고.",
+  "tables": {
+    "startLimit": 2,
+    "expansionBonus": 2
+  },
+  "_tablesNote": "v2(2026-11-03): 테이블을 가구처럼 자유 배치. initialSeats = 새 게임 시작 위치, expansionSeats = v1 저장 호환용. 확장하면 테이블 상한 +expansionBonus. 손님은 대기 후 autoSeatSeconds 뒤 취향에 가장 맞는 빈자리를 스스로 고름."
 }

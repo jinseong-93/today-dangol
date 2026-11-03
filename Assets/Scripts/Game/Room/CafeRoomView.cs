@@ -64,6 +64,10 @@ namespace TodayDangol.Game
         public bool HighlightFreeSeats { get; set; }
         /// <summary>대기 손님을 고른 상태 (입구 손님을 살짝 강조).</summary>
         public bool WaitingSelected { get; set; }
+        /// <summary>v2: 자리 범위(3×3)는 가구·테이블을 놓거나 옮길 때만 보인다.</summary>
+        public bool ShowZones { get; set; }
+        /// <summary>고른 테이블 → 그 테이블의 범위를 진하게.</summary>
+        public Cell? FocusTable { get; set; }
         /// <summary>그림 1픽셀이 화면 몇 픽셀인지 (방을 화면 폭에 맞추므로 정수가 아닐 수 있음).</summary>
         public float PixelScale => _ppx;
         /// <summary>방 그림 크기(픽셀). 화면 배치에서 영역 높이를 정할 때 쓴다.</summary>
@@ -184,12 +188,20 @@ namespace TodayDangol.Game
         {
             var tables = S.Layout.Tables;
             int r = S.Layout.ZoneRadius;
-            for (int i = 0; i < tables.Count; i++)
-            for (int dx = -r; dx <= r; dx++)
-            for (int dy = -r; dy <= r; dy++)
+            if (ShowZones)
             {
-                var c = new Cell(tables[i].X + dx, tables[i].Y + dy);
-                if (S.Layout.InBounds(c)) Put(_diamond, FloorCenter(c), -9000 + i, SeatTints[i % SeatTints.Length]);
+                for (int i = 0; i < tables.Count; i++)
+                {
+                    bool focus = FocusTable.HasValue && FocusTable.Value == tables[i];
+                    var tint = SeatTints[i % SeatTints.Length];
+                    if (!focus && FocusTable.HasValue) tint.a *= 0.35f;   // 고른 테이블만 또렷하게
+                    for (int dx = -r; dx <= r; dx++)
+                    for (int dy = -r; dy <= r; dy++)
+                    {
+                        var c = new Cell(tables[i].X + dx, tables[i].Y + dy);
+                        if (S.Layout.InBounds(c)) Put(_diamond, FloorCenter(c), -9000 + i, tint);
+                    }
+                }
             }
             if (SelectedCell.HasValue) Put(_diamond, FloorCenter(SelectedCell.Value), -8000, SelectTint);
             if (HighlightFreeSeats)
@@ -281,6 +293,7 @@ namespace TodayDangol.Game
                 int goal = a.Leaving ? GoalOut : GoalOfVisit(a.Visit);
                 if (goal == GoalOut && !a.Leaving) a.Leaving = true;   // 식사를 마치고 떠남
                 if (goal == a.Goal) continue;
+                if (goal >= 0 && a.Goal >= 0 && S.Layout.Tables[goal] == a.Table) { a.Goal = goal; continue; }   // 다른 테이블을 보관해 자리 번호만 바뀜
                 a.Goal = goal;
                 if (goal >= 0) { a.Table = S.Layout.Tables[goal]; SetPath(a, CellOf(a), a.Table, SitPos(a.Table)); }
                 else if (goal == GoalMat) SetPath(a, EntranceCell, EntranceCell, MatPos);

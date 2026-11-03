@@ -522,9 +522,12 @@ namespace TodayDangol.Game
         {
             var e = Event.current;
             if (e.type == EventType.Repaint) _room.SetRegion(region);
-            _room.SelectedCell = _selectedPlaced;
-            _room.HighlightFreeSeats = _guestSelected && S.Waiting != null;
-            _room.WaitingSelected = _guestSelected;
+            _room.SelectedCell = _selectedPlaced ?? _selectedTable;
+            // v2: 자리 범위(3×3)는 가구·테이블을 놓거나 옮길 때만 보임 → 평소엔 자유로운 카페
+            _room.ShowZones = _selectedInventory >= 0 || _selectedPlaced.HasValue || _selectedTable.HasValue || _barFocusId != null;
+            _room.FocusTable = _selectedTable;
+            _room.HighlightFreeSeats = false;
+            _room.WaitingSelected = false;
             if (S.Waiting == null) _guestSelected = false;
             if (e.type == EventType.Layout) AutoBalloonOnSeat();
             if (_balloonSeat >= 0 && (Time.unscaledTime > _balloonUntil || _balloonSeat >= S.Seats.Length || S.Seats[_balloonSeat] == null))
@@ -578,13 +581,12 @@ namespace TodayDangol.Game
             var wr = _room.WaitingGuestGuiRect();
             if (S.Waiting != null && wr.width > 0)
             {
-                string tag = _guestSelected ? T("ui.seat_hint")
-                    : string.Format(T("ui.waiting_tag"), T(S.Waiting.Guest.nameKey), Mathf.CeilToInt(S.Waiting.AutoSeatRemaining));
+                string tag = string.Format(T("ui.waiting_tag"), T(S.Waiting.Guest.nameKey), Mathf.CeilToInt(S.Waiting.AutoSeatRemaining));
                 var size = _small.CalcSize(new GUIContent(tag));
                 // 손님 오른쪽 빈 곳(방 앞 모서리 바깥)에 이름표
                 var tr = new Rect(wr.xMax + 4, wr.yMax - wr.height * 0.45f, size.x + 12, size.y + 4);
                 if (tr.xMax > region.xMax) tr.x = region.xMax - tr.width;
-                Fill(tr, _guestSelected ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
+                Fill(tr, new Color(1f, 1f, 1f, 0.9f));
                 GUI.Label(tr, tag, _smallCenter);
             }
 
@@ -594,9 +596,8 @@ namespace TodayDangol.Game
                 var m = e.mousePosition;
                 if (S.Waiting != null && wr.Contains(m))
                 {
-                    bool was = _guestSelected;
-                    ClearSelection();
-                    _guestSelected = !was;
+                    // v2: 손님이 스스로 자리를 고름. 누르면 기다리지 않고 바로 들어옴
+                    S.SeatWaitingNow();
                     e.Use();
                 }
                 else
@@ -610,10 +611,7 @@ namespace TodayDangol.Game
                     }
                     if (e.type == EventType.MouseDown && region.Contains(m) && _room.TryGuiToCell(m, out var cell))
                     {
-                        int seat = SeatAt(cell);
-                        bool idle = !_guestSelected && _selectedInventory < 0 && !_selectedPlaced.HasValue;
-                        if (idle && seat >= 0 && S.Seats[seat] != null && _room.IsSeatSettled(seat)) ToggleBalloon(seat);
-                        else OnCellClicked(cell);
+                        OnRoomCellClicked(cell);
                         e.Use();
                     }
                 }
@@ -639,6 +637,37 @@ namespace TodayDangol.Game
                 }
                 _seenVisits[i] = v;
             }
+        }
+
+        /// <summary>
+        /// 방 화면의 칸 누르기 (v2). 테이블은 가구처럼 놓고·옮기고·보관한다.
+        /// 손님이 앉은 테이블을 누르면 힌트 풍선, 빈 테이블을 누르면 그 테이블을 고름.
+        /// </summary>
+        private void OnRoomCellClicked(Cell cell)
+        {
+            int seat = SeatAt(cell);
+            if (_selectedTable.HasValue)
+            {
+                var from = _selectedTable.Value;
+                if (cell == from) _selectedTable = null;
+                else if (S.MoveTable(from, cell)) _selectedTable = null;
+                else if (seat >= 0 && S.Seats[seat] == null) _selectedTable = cell;   // 다른 빈 테이블로 바꿔 고름
+                else _selectedTable = null;
+                return;
+            }
+            if (_barFocusId == TableId)
+            {
+                if (S.PlaceTable(cell) && S.SpareTables == 0) ClearSelection();
+                return;
+            }
+            bool idle = _selectedInventory < 0 && !_selectedPlaced.HasValue;
+            if (idle && seat >= 0)
+            {
+                if (S.Seats[seat] != null) { if (_room.IsSeatSettled(seat)) ToggleBalloon(seat); }
+                else { ClearSelection(); _selectedTable = cell; }
+                return;
+            }
+            OnCellClicked(cell);
         }
 
         private int SeatAt(Cell c)
@@ -1001,7 +1030,9 @@ namespace TodayDangol.Game
         private static readonly Color Wood = new Color(0.54f, 0.35f, 0.23f);
         private static readonly Color WoodLight = new Color(0.78f, 0.57f, 0.36f);
         private static readonly Color Paper = new Color(0.96f, 0.89f, 0.78f);
-        private string _barFocusId;   // 바에서 고른 가구 종류 (정보 줄에 표시)
+        private string _barFocusId;   // 바에서 고른 가구 종류 (정보 줄에 표시). 테이블은 TableId
+        private const string TableId = "__table";
+        private Cell? _selectedTable;  // 옮기거나 보관하려고 고른 빈 테이블
         private int _barPage;
 
         /// <summary>
@@ -1016,7 +1047,7 @@ namespace TodayDangol.Game
             if (_selectedPlaced.HasValue) _barFocusId = null;
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기 모드
-            if (_barFocusId != null && _selectedInventory < 0 && !_selectedPlaced.HasValue)
+            if (_barFocusId != null && _barFocusId != TableId && _selectedInventory < 0 && !_selectedPlaced.HasValue)
                 _selectedInventory = S.Inventory.IndexOf(_barFocusId);
 
             // ---- 정보 줄
@@ -1028,7 +1059,24 @@ namespace TodayDangol.Game
             var b1 = new Rect(b2.x - bw - 6, b2.y, bw, b2.height);
             var text = new Rect(info.x + 10, info.y, b1.x - info.x - 14, info.height);
 
-            if (_selectedPlaced.HasValue && S.Layout.Furniture.TryGetValue(_selectedPlaced.Value, out var placedId))
+            if (_selectedTable.HasValue)
+            {
+                GUI.Label(text, $"<b>{T("ui.table")}</b>  {T("ui.table_info")}", _small);
+                if (Button(b1, T("ui.recall"), Wood, !modal && S.Layout.Tables.Count > 1))
+                {
+                    S.RecallTable(_selectedTable.Value);
+                    _selectedTable = null;
+                }
+                if (Button(b2, T("ui.cancel"), new Color(0.6f, 0.6f, 0.6f), !modal)) _selectedTable = null;
+            }
+            else if (_barFocusId == TableId)
+            {
+                string line = $"<b>{T("ui.table")}</b>  {T("ui.table_info")}\n" +
+                              (S.SpareTables > 0 ? string.Format(T("ui.bar_place"), S.SpareTables) : T("ui.table_full"));
+                GUI.Label(text, line, _small);
+                if (Button(b2, T("ui.cancel"), new Color(0.6f, 0.6f, 0.6f), !modal)) ClearSelection();
+            }
+            else if (_selectedPlaced.HasValue && S.Layout.Furniture.TryGetValue(_selectedPlaced.Value, out var placedId))
             {
                 var def = S.Db.GetFurniture(placedId);
                 GUI.Label(text, def != null ? $"<b>{T(def.nameKey)}</b>  {Effects(def)}" : placedId, _small);
@@ -1061,13 +1109,14 @@ namespace TodayDangol.Game
 
             // ---- 칸 줄 (화살표로 넘김)
             var items = S.Db.Furniture;
+            int slotCount = items.Count + 1;   // 맨 앞 칸은 테이블
             float barH = H * BarH;
             var bar = new Rect(pad, y, W - pad * 2, barH);
             WoodPanel(bar);
             float arrowW = W * 0.075f;
             float wk = 5 * PixelSkin.Scale;   // 나무 테두리 두께만큼 안쪽
             int perPage = 5;
-            int pages = Mathf.Max(1, (items.Count + perPage - 1) / perPage);
+            int pages = Mathf.Max(1, (slotCount + perPage - 1) / perPage);
             _barPage = Mathf.Clamp(_barPage, 0, pages - 1);
             if (Button(new Rect(bar.x + wk, bar.y + wk, arrowW - wk, barH - wk * 2), "◀", WoodLight, !modal && _barPage > 0)) _barPage--;
             if (Button(new Rect(bar.xMax - arrowW, bar.y + wk, arrowW - wk, barH - wk * 2), "▶", WoodLight, !modal && _barPage < pages - 1)) _barPage++;
@@ -1076,10 +1125,15 @@ namespace TodayDangol.Game
             float slotW = slotsW / perPage;
             for (int k = 0; k < perPage; k++)
             {
-                int i = _barPage * perPage + k;
+                int i = _barPage * perPage + k - 1;   // -1 = 테이블 칸
                 if (i >= items.Count) break;
-                var f = items[i];
                 var slot = new Rect(bar.x + arrowW + k * slotW + 4, bar.y + wk, slotW - 8, barH - wk * 2);
+                if (i < 0)
+                {
+                    DrawTableSlot(slot, modal);
+                    continue;
+                }
+                var f = items[i];
                 bool focused = _barFocusId == f.id;
                 bool unlocked = S.IsFurnitureUnlocked(f);
                 int spare = CountInInventory(f.id);
@@ -1100,6 +1154,24 @@ namespace TodayDangol.Game
                     _barFocusId = f.id;
                     _selectedInventory = S.Inventory.IndexOf(f.id);   // 보유가 없으면 -1 → 정보 줄에서 구매
                 }
+            }
+        }
+
+        /// <summary>가구 바 맨 앞 칸: 테이블 (남은 개수 / 놓은 개수·상한).</summary>
+        private void DrawTableSlot(Rect slot, bool modal)
+        {
+            bool focused = _barFocusId == TableId;
+            PaperPanel(slot, focused ? new Color(1f, 0.86f, 0.40f) : (Color?)null);
+            var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.78f);
+            float iconScale = Mathf.Max(1f, icon.height / TallestFurniturePx());
+            DrawSprite(_sprites.Table(), icon, 1f, null, iconScale);
+            string badge = S.SpareTables > 0 ? $"×{S.SpareTables}" : $"{S.Layout.Tables.Count}/{S.TableLimit}";
+            GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
+            if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none))
+            {
+                bool was = focused;
+                ClearSelection();
+                if (!was) _barFocusId = TableId;
             }
         }
 
@@ -1357,6 +1429,7 @@ namespace TodayDangol.Game
             _selectedPlaced = null;
             _guestSelected = false;
             _barFocusId = null;
+            _selectedTable = null;
         }
     }
 }

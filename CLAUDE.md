@@ -5,10 +5,11 @@
 Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 1인 개발, 회사와 병행.
 
 현재 단계는 **네모 프로토타입**이다. 아트·애니메이션·사운드 없이 도형으로 핵심 루프의 재미를 검증한다.
-상세 명세는 `docs/prototype-spec-v1.md`(Notion "프로토타입 명세서 v1"의 사본, 다르면 Notion이 기준)를 따른다. 명세와 다르게 구현해야 하면 먼저 물어본다.
+상세 명세는 `docs/prototype-spec-v1.md`(Notion "프로토타입 명세서 v1"의 사본, 다르면 Notion이 기준) + 변경점 `docs/prototype-spec-v2-changes.md`를 따른다. 명세와 다르게 구현해야 하면 먼저 물어본다.
 
 ## 핵심 규칙 (기획 확정 사항)
 - 자리 = 테이블 1개 + 주변 3×3칸. 취향 판정은 손님이 앉은 자리 범위 안의 가구로만 한다.
+- (v2, 2026-11-03, 검토중) 테이블은 가구처럼 자유 배치(상한 = 시작 2 + 확장 2). 손님은 빈자리 중 취향 충족 수가 가장 큰 자리를 스스로 고른다. 3×3 범위는 배치할 때만 표시. 상세: docs/prototype-spec-v2-changes.md
 - 소품: 해당 태그 가구가 1개 이상 / 분위기: 소음축·빛축 점수 합의 부호(0이면 불충족) / 테마: 해당 테마 가구 수가 최다(동점이면 불충족).
 - 한 번 방문에서 3개 모두 충족하면 단골. 틀려도 페널티 없음.
 - 코인 = 메뉴 가격 × 가격 배율(도구 레벨) × (1 + 0.15 × 충족 수).
@@ -32,7 +33,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): 규칙 전부. `GameSession`이 상태·손님 흐름·경제를 담당.
 - `Assets/Scripts/Game` (TodayDangol.Game): `GameBootstrap`이 씬 로드 후 자동 생성 → 씬 설정 없이 Play만 누르면 실행. 화면은 `GameGui`(IMGUI)로 도형만 그림.
 - `Assets/Resources/Data/*.json`: 모든 수치와 문구. `texts_ko.json`에 없는 키는 화면에 키 이름 그대로 보임.
-- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일, 33개).
+- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일, 37개).
 - 저장 파일: `Application.persistentDataPath/save.json` (디버그 패널의 '저장 초기화'로 삭제).
 - 결정한 것: 손님·가구 이동은 드래그 대신 '눌러서 선택 → 칸 누르기'(IMGUI 단순화, 터치 호환). 힌트는 테이블 위 말풍선 대신 격자 아래 '자리 상태' 줄에 표시(가구 라벨을 가리지 않도록).
 

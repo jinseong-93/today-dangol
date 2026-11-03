@@ -28,12 +28,14 @@ namespace TodayDangol.Logic
     [Serializable]
     public class SaveData
     {
-        public int version = 1;
+        public int version = 2;
         public long coins;
         public int upgradeLevel;
         public bool expanded;
         public List<string> inventory = new List<string>();
         public List<PlacedItem> placed = new List<PlacedItem>();
+        /// <summary>v2: 플레이어가 놓은 테이블 위치. v1 저장에는 없음 → 설정의 기본 자리로.</summary>
+        public List<CellData> tables;
         public List<GuestRecord> collection = new List<GuestRecord>();
         public long lastSavedUnix;
         public double playSeconds;
@@ -120,7 +122,9 @@ namespace TodayDangol.Logic
         public void Load(SaveData save)
         {
             Layout = new CafeLayout(Config.grid.width, Config.grid.height, Config.seatZoneRadius);
-            foreach (var c in Config.initialSeats) Layout.AddTable(new Cell(c.x, c.y));
+            bool savedTables = save != null && save.version >= 2 && save.tables != null;
+            if (savedTables) foreach (var c in save.tables) Layout.AddTable(new Cell(c.x, c.y));
+            else foreach (var c in Config.initialSeats) Layout.AddTable(new Cell(c.x, c.y));
 
             if (save == null)
             {
@@ -143,7 +147,7 @@ namespace TodayDangol.Logic
                 PlaySeconds = save.playSeconds;
                 AvgCoinsPerGuest = save.avgCoinsPerGuest;
                 Metrics = save.metrics ?? new PlayMetrics();
-                if (Expanded) AddExpansionTables();
+                if (Expanded && !savedTables) AddExpansionTables();   // v1 저장: 확장 자리는 예전 고정 위치로
                 if (save.placed != null)
                 {
                     foreach (var p in save.placed)
@@ -180,6 +184,8 @@ namespace TodayDangol.Logic
             {
                 s.placed.Add(new PlacedItem { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
             }
+            s.tables = new List<CellData>();
+            foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });
             return s;
         }
 
@@ -244,7 +250,7 @@ namespace TodayDangol.Logic
                 Waiting.AutoSeatRemaining -= dt;
                 if (Waiting.AutoSeatRemaining <= 0)
                 {
-                    int seat = RandomFreeSeat();
+                    int seat = PickSeat(Waiting.Guest);   // v2: 손님이 카페를 둘러보고 마음에 드는 자리를 고름
                     if (seat >= 0) SeatWaiting(seat);
                 }
             }
@@ -278,12 +284,26 @@ namespace TodayDangol.Logic
             return n;
         }
 
-        private int RandomFreeSeat()
+        /// <summary>
+        /// v2: 손님이 빈자리 중 자기 취향(숨은 취향 3개)에 가장 잘 맞는 자리를 고른다. 같으면 무작위. 빈자리가 없으면 -1.
+        /// 플레이어는 손님이 어디로 가는지를 보고 취향을 추리할 수 있다.
+        /// </summary>
+        public int PickSeat(GuestDef guest)
         {
-            var free = new List<int>();
-            for (int i = 0; i < Seats.Length; i++) if (Seats[i] == null) free.Add(i);
-            return free.Count == 0 ? -1 : free[_rng.Next(free.Count)];
+            int best = -1;
+            var ties = new List<int>();
+            for (int i = 0; i < Seats.Length; i++)
+            {
+                if (Seats[i] != null) continue;
+                int m = TasteEvaluator.EvaluateAtTable(guest.tastes, Layout, Layout.Tables[i], Db).MatchCount;
+                if (best < 0 || m > best) { best = m; ties.Clear(); ties.Add(i); }
+                else if (m == best) ties.Add(i);
+            }
+            return ties.Count == 0 ? -1 : ties[_rng.Next(ties.Count)];
         }
+
+        /// <summary>대기 손님을 지금 바로 들여보낸다 (손님이 고른 자리로).</summary>
+        public bool SeatWaitingNow() => Waiting != null && SeatWaiting(PickSeat(Waiting.Guest));
 
         private bool IsPresent(string guestId)
         {
@@ -432,6 +452,49 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        // ------------------------------------------------------------------ 테이블 (v2: 가구처럼 자유 배치)
+
+        public int TableLimit => Config.tables.startLimit + (Expanded ? Config.tables.expansionBonus : 0);
+        public int SpareTables => Math.Max(0, TableLimit - Layout.Tables.Count);
+
+        public bool PlaceTable(Cell cell)
+        {
+            if (SpareTables <= 0 || !Layout.IsEmpty(cell)) return false;
+            Layout.AddTable(cell);
+            var seats = new Visit[Layout.Tables.Count];
+            Array.Copy(Seats, seats, Seats.Length);
+            Seats = seats;
+            Metrics.furniturePlaced++;
+            return true;
+        }
+
+        /// <summary>손님이 앉아 있지 않은 테이블만 옮길 수 있다.</summary>
+        public bool MoveTable(Cell from, Cell to)
+        {
+            int i = Layout.TableIndex(from);
+            if (i < 0 || Seats[i] != null || !Layout.MoveTable(from, to)) return false;
+            Metrics.furnitureMoves++;
+            return true;
+        }
+
+        /// <summary>빈 테이블을 보관한다. 마지막 한 개는 남겨 둔다 (손님이 앉을 곳이 없어지지 않게).</summary>
+        public bool RecallTable(Cell cell)
+        {
+            int i = Layout.TableIndex(cell);
+            if (i < 0 || Seats[i] != null || Layout.Tables.Count <= 1) return false;
+            Layout.RemoveTable(cell);
+            var seats = new List<Visit>(Seats);
+            seats.RemoveAt(i);
+            Seats = seats.ToArray();
+            return true;
+        }
+
+        public bool IsTableOccupied(Cell cell)
+        {
+            int i = Layout.TableIndex(cell);
+            return i >= 0 && Seats[i] != null;
+        }
+
         // ------------------------------------------------------------------ 업그레이드 / 확장
 
         public bool BuyUpgrade()
@@ -457,16 +520,13 @@ namespace TodayDangol.Logic
         {
             if (!CanExpand) return false;
             Coins -= Config.expansion.costCoins;
-            Expanded = true;
-            AddExpansionTables();
-            var newSeats = new Visit[Layout.Tables.Count];
-            Array.Copy(Seats, newSeats, Seats.Length);
-            Seats = newSeats;
+            Expanded = true;   // v2: 테이블 상한이 늘어남 → 플레이어가 원하는 곳에 놓는다 (SpareTables)
             Metrics.expansionAt = PlaySeconds;
             OnMilestone?.Invoke("expansion");
             return true;
         }
 
+        /// <summary>v1 저장 호환: 확장했던 저장은 예전 고정 확장 자리에 테이블을 놓는다.</summary>
         private void AddExpansionTables()
         {
             foreach (var c in Config.expansionSeats)
