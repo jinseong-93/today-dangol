@@ -219,7 +219,8 @@ namespace TodayDangol.Game
             Rect grid = DrawGrid(W, H, modal);
             float y = DrawSeatStatus(W, H, grid.yMax + H * 0.008f);
             y = DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
-            DrawInventory(W, H, y + H * 0.006f, modal);
+            if (_view == View.Room) DrawFurnitureBar(W, H, y + H * 0.008f, modal);
+            else DrawInventory(W, H, y + H * 0.006f, modal);
             DrawToast(W, H);
 
             if (_c.ShowOfflinePopup) DrawOfflinePopup(W, H);
@@ -256,7 +257,13 @@ namespace TodayDangol.Game
             var origin = new Vector2((W - cell * gw) / 2f, H * 0.12f);
             var gridRect = new Rect(origin.x, origin.y, cell * gw, cell * gh);
 
-            if (_view == View.Room) return DrawRoomOverlay(gridRect, modal);
+            if (_view == View.Room)
+            {
+                var rs = _room.RoomSize;
+                float k = Mathf.Max(1f, Mathf.Floor(W * 0.96f / rs.x));
+                float rh = Mathf.Min(H * 0.5f, rs.y * k + H * 0.02f);
+                return DrawRoomOverlay(new Rect(W * 0.02f, H * 0.11f, W * 0.96f, rh), modal);
+            }
 
             Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
             float px = SpriteLibrary.GridScale(cell);
@@ -650,6 +657,117 @@ namespace TodayDangol.Game
             }
         }
 
+        // ---------------------------------------------------------------- 아래 가구 바 (쿼터뷰 방 화면)
+
+        private static readonly Color Wood = new Color(0.54f, 0.35f, 0.23f);
+        private static readonly Color WoodLight = new Color(0.78f, 0.57f, 0.36f);
+        private static readonly Color Paper = new Color(0.96f, 0.89f, 0.78f);
+        private string _barFocusId;   // 바에서 고른 가구 종류 (정보 줄에 표시)
+        private int _barPage;
+
+        /// <summary>
+        /// 가구 종류별 칸이 한 줄로 나온다. 보유(아직 안 놓은 것)가 있으면 눌러서 바로 놓기, 없으면 정보 줄의 [구매]로 사서 놓기.
+        /// 놓인 가구를 누르면 정보 줄이 [회수]/[취소]로 바뀐다. 방 안에는 라벨이 없으므로 효과는 이 정보 줄에서 본다.
+        /// </summary>
+        private void DrawFurnitureBar(float W, float H, float y, bool modal)
+        {
+            float pad = W * 0.03f;
+            // 시안처럼 화면 맨 아래에 붙임 (엄지로 누르기 쉬움). 위 내용이 길면 그 아래로 밀림
+            y = Mathf.Max(y, H - (H * 0.045f + H * 0.006f + H * 0.095f) - H * 0.03f);
+            if (_selectedPlaced.HasValue) _barFocusId = null;
+
+            // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기 모드
+            if (_barFocusId != null && _selectedInventory < 0 && !_selectedPlaced.HasValue)
+                _selectedInventory = S.Inventory.IndexOf(_barFocusId);
+
+            // ---- 정보 줄
+            float infoH = H * 0.045f;
+            var info = new Rect(pad, y, W - pad * 2, infoH);
+            Fill(info, Paper);
+            float bw = W * 0.2f;
+            var b2 = new Rect(info.xMax - bw - 4, info.y + 4, bw, info.height - 8);
+            var b1 = new Rect(b2.x - bw - 6, b2.y, bw, b2.height);
+            var text = new Rect(info.x + 10, info.y, b1.x - info.x - 14, info.height);
+
+            if (_selectedPlaced.HasValue && S.Layout.Furniture.TryGetValue(_selectedPlaced.Value, out var placedId))
+            {
+                var def = S.Db.GetFurniture(placedId);
+                GUI.Label(text, def != null ? $"<b>{T(def.nameKey)}</b>  {Effects(def)}" : placedId, _small);
+                if (Button(b1, T("ui.recall"), Wood, !modal)) { S.Recall(_selectedPlaced.Value); _selectedPlaced = null; }
+                if (Button(b2, T("ui.cancel"), new Color(0.6f, 0.6f, 0.6f), !modal)) _selectedPlaced = null;
+            }
+            else if (_barFocusId != null && S.Db.GetFurniture(_barFocusId) is FurnitureDef fd)
+            {
+                int spare = CountInInventory(fd.id);
+                string line = $"<b>{T(fd.nameKey)}</b>  {Effects(fd)}";
+                if (spare > 0) line += "\n" + string.Format(T("ui.bar_place"), spare);
+                else if (S.IsFurnitureUnlocked(fd)) line += $"\n{fd.price:N0} {T("ui.coins")}";
+                GUI.Label(text, line, _small);
+                if (spare == 0)
+                {
+                    if (!S.IsFurnitureUnlocked(fd)) GUI.Label(b1, T("ui.locked_until_expand"), _smallCenter);
+                    else if (Button(b1, T("ui.buy"), new Color(0.80f, 0.45f, 0.30f), !modal && S.Coins >= fd.price))
+                    {
+                        if (S.Buy(fd.id)) _selectedInventory = S.Inventory.IndexOf(fd.id);
+                    }
+                }
+                if (Button(b2, T("ui.cancel"), new Color(0.6f, 0.6f, 0.6f), !modal)) ClearSelection();
+            }
+            else
+            {
+                string tip = _guestSelected ? T("ui.seat_hint") : T("ui.bar_tip");
+                GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), tip, _small);
+            }
+            y += infoH + H * 0.006f;
+
+            // ---- 칸 줄 (화살표로 넘김)
+            var items = S.Db.Furniture;
+            float barH = H * 0.095f;
+            var bar = new Rect(pad, y, W - pad * 2, barH);
+            Fill(bar, Wood);
+            float arrowW = W * 0.07f;
+            int perPage = 5;
+            int pages = Mathf.Max(1, (items.Count + perPage - 1) / perPage);
+            _barPage = Mathf.Clamp(_barPage, 0, pages - 1);
+            if (Button(new Rect(bar.x + 3, bar.y + 3, arrowW - 6, barH - 6), "◀", WoodLight, !modal && _barPage > 0)) _barPage--;
+            if (Button(new Rect(bar.xMax - arrowW + 3, bar.y + 3, arrowW - 6, barH - 6), "▶", WoodLight, !modal && _barPage < pages - 1)) _barPage++;
+
+            float slotsW = bar.width - arrowW * 2;
+            float slotW = slotsW / perPage;
+            for (int k = 0; k < perPage; k++)
+            {
+                int i = _barPage * perPage + k;
+                if (i >= items.Count) break;
+                var f = items[i];
+                var slot = new Rect(bar.x + arrowW + k * slotW + 3, bar.y + 5, slotW - 6, barH - 10);
+                bool focused = _barFocusId == f.id;
+                bool unlocked = S.IsFurnitureUnlocked(f);
+                int spare = CountInInventory(f.id);
+                Fill(slot, focused ? new Color(1f, 0.85f, 0.3f) : Paper);
+
+                var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.72f);
+                if (!DrawSprite(_sprites.Furniture(f.id), icon, 1f, unlocked ? (Color?)null : new Color(0.3f, 0.3f, 0.3f, 0.5f)))
+                    Fill(new Rect(icon.x + icon.width * 0.2f, icon.y + icon.height * 0.2f, icon.width * 0.6f, icon.height * 0.6f), FurnitureColor(f));
+                string badge = !unlocked ? T("ui.locked_short") : spare > 0 ? $"×{spare}" : $"{f.price:N0}";
+                GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
+
+                if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none))
+                {
+                    if (focused) { ClearSelection(); continue; }
+                    ClearSelection();
+                    _barFocusId = f.id;
+                    _selectedInventory = S.Inventory.IndexOf(f.id);   // 보유가 없으면 -1 → 정보 줄에서 구매
+                }
+            }
+        }
+
+        private int CountInInventory(string id)
+        {
+            int n = 0;
+            foreach (var x in S.Inventory) if (x == id) n++;
+            return n;
+        }
+
         private void DrawToast(float W, float H)
         {
             if (_c.ToastRemaining <= 0f || string.IsNullOrEmpty(_c.ToastKey)) return;
@@ -880,6 +998,7 @@ namespace TodayDangol.Game
             _selectedInventory = -1;
             _selectedPlaced = null;
             _guestSelected = false;
+            _barFocusId = null;
         }
     }
 }

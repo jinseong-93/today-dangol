@@ -61,6 +61,8 @@ namespace TodayDangol.Game
         /// <summary>노란색으로 표시할 칸 (선택한 가구).</summary>
         public Cell? SelectedCell { get; set; }
         public int PixelScale => _ppx;
+        /// <summary>방 그림 크기(픽셀). 화면 배치에서 영역 높이를 정할 때 쓴다.</summary>
+        public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(392f, 260f);
 
         private GameSession S => _c.Session;
 

@@ -502,6 +502,18 @@
       "value": "화면"
     },
     {
+      "key": "ui.locked_short",
+      "value": "확장 후"
+    },
+    {
+      "key": "ui.bar_tip",
+      "value": "아래 가구를 눌러 효과를 보고, 바닥 칸에 놓아 보세요"
+    },
+    {
+      "key": "ui.bar_place",
+      "value": "바닥 칸을 눌러 놓아요 · 남은 {0}개"
+    },
+    {
       "key": "ui.look_room",
       "value": "쿼터뷰 방"
     },

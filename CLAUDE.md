@@ -47,7 +47,9 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 플레이테스트 도구: 디버그 '지표 복사'(클립보드 + persistentDataPath/playtest_log.txt), 가이드 docs/playtest-guide.md, Notion「플레이테스트 기록」DB(collection://41d72755-9ad8-45dd-a07d-f110d5bc74f2).
 - 결정한 것(2026-11-03): 격자 프로토타입이 "할 맛이 안 난다"는 본인 플레이 결과로, 본 제작의 '쿼터뷰 화면 전환'을 플레이테스트 앞으로 당김. 규칙·수치는 그대로, 화면만 교체. 격자 화면은 디버그용으로 유지.
 - 쿼터뷰 방 1단계(2026-11-03, Unity 미검증): `Game/Room/CafeRoomView`가 월드 스프라이트로 방·가구·테이블·손님·자리 범위를 그림(월드 1 = 1픽셀, 칸 중심 ((x-y)*24, -(x+y)*12), 카메라 정수 배율). 입력·말풍선·선택 정보는 GameGui.DrawRoomOverlay. 배치 데이터 `Resources/Data/sprite_layout.json`과 `Sprites/Room/room_bg.png`는 `tools/design/export_room.py`로 생성. 디버그 '화면' 버튼: 쿼터뷰 방 → 격자+도형 → 격자+도트.
-- 다음 작업 순서: 쿼터뷰 ①방(완료, 확인 필요) → ②아래 가구 바·놓기 조작 → ③말풍선 아이콘 힌트·상단 HUD → ④도트 UI 스킨 → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
+- 쿼터뷰 2단계 가구 바(2026-11-03, Unity 미검증): GameGui.DrawFurnitureBar — 화면 맨 아래, 가구 종류별 칸(보유 ×N / 가격 / 확장 후), 화살표로 넘김. 칸 누르기 → 정보 줄(이름·효과) → 보유 있으면 바닥 누르기로 놓기(남으면 계속 놓기), 없으면 [구매] 후 놓기. 놓인 가구 누르면 [회수]/[취소]. 방 화면 영역 높이는 방 그림 크기에 맞춤.
+- 컴파일 검사: `dotnet build tools/UnityCompileCheck` (NuGet UnityEngine.Modules 2021.3로 Logic+Game 컴파일만 확인).
+- 다음 작업 순서: 쿼터뷰 ①방·②가구 바(완료, Unity 확인 필요) → ③말풍선 아이콘 힌트·상단 HUD → ④도트 UI 스킨 → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)
