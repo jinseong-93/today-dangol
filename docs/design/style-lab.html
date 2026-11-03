@@ -1,0 +1,481 @@
+<title>보리 스타일 랩</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 조절판 + 오른쪽 큰 미리보기, 아래에 고정한 시안들의 비교판 (폰에서는 한 줄로 쌓임) */
+:root {
+  --bg: #F1EEE6;
+  --surface: #FBF9F4;
+  --line: #DCD3C3;
+  --fg: #2E2620;
+  --muted: #7A6D61;
+  --accent: #C9483F;
+  --accent-ink: #FFFFFF;
+  --chip: #E9E3D7;
+  --font-display: "Jua", "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1C1916; --surface: #26211D; --line: #3D352E; --fg: #F1E8DB; --muted: #B3A595;
+    --accent: #E9675D; --accent-ink: #1C1916; --chip: #332C26; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1C1916; --surface: #26211D; --line: #3D352E; --fg: #F1E8DB; --muted: #B3A595;
+  --accent: #E9675D; --accent-ink: #1C1916; --chip: #332C26; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 .tag { display: inline-block; font-family: var(--font-mono); font-size: 13px; letter-spacing: .04em; color: var(--accent); vertical-align: middle; margin-left: 10px; border: 1.5px solid var(--accent); border-radius: 6px; padding: 1px 7px; }
+header p { margin: 0; color: var(--muted); max-width: 62ch; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 0; }
+.studio { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .studio { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
+.group { display: grid; gap: 6px; }
+.group > span { font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button {
+  font: inherit; font-size: 14px; color: var(--fg); background: var(--chip); border: 1.5px solid transparent;
+  border-radius: 9px; padding: 5px 11px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible, .btn:focus-visible, .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { display: grid; gap: 12px; min-width: 0; }
+.canvas-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+canvas { display: block; width: 100%; height: auto; border-radius: 9px; image-rendering: pixelated; }
+.summary { font-family: var(--font-mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: inherit; font-size: 14px; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1.5px solid var(--fg); background: transparent; color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.board-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; min-width: 0; }
+.card .label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card .label b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
+.card .summary { font-size: 12px; }
+.card .row { display: flex; gap: 6px; }
+.mini { font: inherit; font-size: 13px; border-radius: 8px; padding: 4px 10px; cursor: pointer; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
+.note { font-size: 13px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 14px; }
+textarea { width: 100%; font-family: var(--font-mono); font-size: 12px; background: var(--chip); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>보리 스타일 랩 <span class="tag">오늘의 단골</span></h1>
+    <p>같은 강아지 보리와 빈백 쿠션을 그리는 방식만 바꿔서 비교해요. 왼쪽에서 조합을 고르고, 마음에 들면 비교판에 고정하세요. 고정한 시안은 이 브라우저에 저장돼요.</p>
+  </header>
+
+  <section class="studio" aria-label="스타일 조절">
+    <div class="panel" id="controls"></div>
+    <div class="stage">
+      <div class="canvas-box"><canvas id="main" width="960" height="640" aria-label="현재 조합 미리보기"></canvas></div>
+      <div class="summary" id="mainSummary"></div>
+      <div class="actions">
+        <button class="btn primary" id="pin">비교판에 고정</button>
+        <button class="btn" id="random">무작위 6개 뽑기</button>
+        <button class="btn" id="copy">스타일 메모 복사</button>
+      </div>
+      <textarea id="memo" rows="7" readonly aria-label="스타일 메모"></textarea>
+    </div>
+  </section>
+
+  <section class="grid" aria-label="비교판" style="display:grid;gap:14px">
+    <div class="board-head">
+      <h2>비교판</h2>
+      <p id="boardNote"></p>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+</div>
+
+<script>
+// ---------------------------------------------------------------- 팔레트
+const PALETTES = {
+  warm:    { name: "따뜻한", fur:"#D9A35B", light:"#F3D2A0", ear:"#9C6A35", red:"#D9544D", ink:"#3B2A20", cheek:"#F2A08F", tongue:"#E8737A", bean:"#E7D3B5", seam:"#B89A70", floorA:"#E9C9A0", floorB:"#E2BE92", floorLine:"#D2AB7E", wall:"#F6E3C6", wallBand:"#D9B48A" },
+  pastel:  { name: "파스텔", fur:"#F0C48E", light:"#FCE9CF", ear:"#C99467", red:"#F28B8B", ink:"#6B5246", cheek:"#F7B8B0", tongue:"#F49AA0", bean:"#F3E6D3", seam:"#D9BFA0", floorA:"#F6E1C8", floorB:"#F0D6B8", floorLine:"#E6C8A4", wall:"#FDF1E1", wallBand:"#EBCFAE" },
+  vintage: { name: "빈티지", fur:"#C49A62", light:"#E3CDA6", ear:"#7D5C3E", red:"#B5584B", ink:"#2F2620", cheek:"#D99A8A", tongue:"#C9737A", bean:"#D8C6A8", seam:"#A48E6C", floorA:"#CDB592", floorB:"#C3A984", floorLine:"#AF9470", wall:"#E7D7BB", wallBand:"#B99A72" },
+  vivid:   { name: "선명", fur:"#F0A43A", light:"#FFE0B0", ear:"#A85F22", red:"#F0453A", ink:"#2B1D14", cheek:"#FF8E80", tongue:"#FF6B7A", bean:"#F5DEB8", seam:"#C99B62", floorA:"#F2C990", floorB:"#E8B97A", floorLine:"#D4A060", wall:"#FFE9C7", wallBand:"#E2A867" },
+};
+const hexToRgb = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+const rgbToHex = c => "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => { const A = hexToRgb(a), B = hexToRgb(b); return rgbToHex(A.map((v, i) => v + (B[i] - v) * t)); };
+
+// ---------------------------------------------------------------- 조절 항목
+const CONTROLS = [
+  { key: "mode", label: "그리는 방식", opts: [["vector","벡터"],["pixel","도트"]] },
+  { key: "res", label: "도트 해상도 (보리 키)", opts: [[16,"16px"],[24,"24px"],[32,"32px"],[48,"48px"]], when: c => c.mode === "pixel" },
+  { key: "outline", label: "외곽선", opts: [["none","없음"],["thin","얇게"],["normal","보통"],["thick","굵게"]] },
+  { key: "outlineColor", label: "외곽선 색", opts: [["ink","잉크"],["tone","같은 계열"]], when: c => c.outline !== "none" },
+  { key: "ratio", label: "머리 : 몸", opts: [["chibi","큰 머리"],["even","1 : 1"],["tall","작은 머리"]] },
+  { key: "eyes", label: "눈", opts: [["dot","점"],["sparkle","반짝"],["smile","웃는 눈"],["bean","콩"]] },
+  { key: "shade", label: "명암", opts: [[0,"없음"],[1,"1단"],[2,"2단"]] },
+  { key: "palette", label: "팔레트", opts: Object.entries(PALETTES).map(([k, p]) => [k, p.name]) },
+  { key: "view", label: "바닥 시점", opts: [["front","정면"],["quarter","쿼터뷰"]] },
+];
+const DEFAULT = { mode:"vector", res:32, outline:"normal", outlineColor:"ink", ratio:"even", eyes:"dot", shade:0, palette:"warm", view:"quarter" };
+const PRESETS = [
+  { name:"추천 1. 포근한 스티커", reason:"같은 계열 외곽선이라 부드럽고, 큰 머리·반짝 눈이 작은 화면에서도 표정이 살아요. 명암 1단이라 24명 작업량도 무난해요.", cfg:{ mode:"vector", res:32, outline:"normal", outlineColor:"tone", ratio:"chibi", eyes:"sparkle", shade:1, palette:"warm", view:"quarter" } },
+  { name:"추천 2. 부드러운 파스텔", reason:"힐링 분위기가 가장 강한 조합이에요. 얇은 선이라 가구가 많아져도 화면이 덜 복잡해요.", cfg:{ mode:"vector", res:32, outline:"thin", outlineColor:"tone", ratio:"chibi", eyes:"dot", shade:2, palette:"pastel", view:"quarter" } },
+  { name:"추천 3. 또렷한 스티커", reason:"굵은 잉크 선과 명암 없음으로 폰에서 가장 잘 읽혀요. 그리기도 가장 빨라요.", cfg:{ mode:"vector", res:32, outline:"thick", outlineColor:"ink", ratio:"chibi", eyes:"bean", shade:0, palette:"vivid", view:"quarter" } },
+  { name:"추천 4. 도트 32 클래식", reason:"도트의 기본형이에요. 개체는 색만 바꿔 빨리 만들 수 있어요.", cfg:{ mode:"pixel", res:32, outline:"normal", outlineColor:"ink", ratio:"chibi", eyes:"dot", shade:1, palette:"warm", view:"quarter" } },
+  { name:"추천 5. 아기자기 도트 24", reason:"픽셀이 커서 귀엽고, 손님 한 마리를 찍는 시간이 가장 짧아요.", cfg:{ mode:"pixel", res:24, outline:"normal", outlineColor:"tone", ratio:"chibi", eyes:"bean", shade:1, palette:"pastel", view:"quarter" } },
+  { name:"추천 6. 빈티지 도트 48", reason:"레트로 카페 감성이 진해요. 대신 디테일이 많아 작업량이 가장 커요.", cfg:{ mode:"pixel", res:48, outline:"normal", outlineColor:"tone", ratio:"even", eyes:"dot", shade:2, palette:"vintage", view:"quarter" } },
+  { name:"비교용. 추천 1의 정면", reason:"추천 1과 스타일은 같고 시점만 정면이에요. 시점 결정용으로 나란히 보세요.", cfg:{ mode:"vector", res:32, outline:"normal", outlineColor:"tone", ratio:"chibi", eyes:"sparkle", shade:1, palette:"warm", view:"front" } },
+  { name:"기준. 지금 Figma 시안", reason:"처음 그린 시안이에요. 다른 조합이 이보다 나은지 비교하는 기준이에요.", cfg:{ ...DEFAULT } },
+];
+
+const label = (key, val) => (CONTROLS.find(c => c.key === key).opts.find(o => o[0] === val) || [, val])[1];
+function describe(c) {
+  const parts = [c.mode === "pixel" ? `도트 ${c.res}px` : "벡터"];
+  parts.push(c.outline === "none" ? "외곽선 없음" : `외곽선 ${label("outline", c.outline)}·${label("outlineColor", c.outlineColor)}`);
+  parts.push(`머리 ${label("ratio", c.ratio)}`, `${label("eyes", c.eyes)} 눈`, `명암 ${label("shade", c.shade)}`, `${PALETTES[c.palette].name} 팔레트`, label("view", c.view));
+  return parts.join(" · ");
+}
+const OUTLINE_W = { none: 0, thin: 4, normal: 7, thick: 11 };
+function memo(c) {
+  const P = PALETTES[c.palette];
+  return [
+    `[오늘의 단골 스타일 메모] ${describe(c)}`,
+    `- 방식: ${c.mode === "pixel" ? `도트, 손님 키 ${c.res}px (가구 1칸은 약 ${Math.round(c.res * 0.75)}px)` : "플랫 벡터, 손님 캔버스 512×512"}`,
+    `- 외곽선: ${c.outline === "none" ? "없음" : (c.mode === "pixel" ? (c.outline === "thick" ? "2px" : "1px") : `512 기준 ${OUTLINE_W[c.outline]}px`) + (c.outline !== "none" ? (c.outlineColor === "ink" ? ", 잉크색 " + P.ink : ", 칠한 색보다 진한 같은 계열") : "")}`,
+    `- 머리:몸 = ${{ chibi: "약 1.3 : 1 (큰 머리)", even: "1 : 1", tall: "약 0.8 : 1" }[c.ratio]} / 눈: ${label("eyes", c.eyes)}`,
+    `- 명암: ${{ 0: "없음 (단색)", 1: "1단 그림자, 빛은 왼쪽 위", 2: "그림자 + 하이라이트 2단, 빛은 왼쪽 위" }[c.shade]}`,
+    `- 팔레트: 털 ${P.fur} / 밝은 털 ${P.light} / 귀 ${P.ear} / 반다나 ${P.red} / 잉크 ${P.ink}`,
+    `- 바닥 시점: ${label("view", c.view)}`,
+  ].join("\n");
+}
+
+// ---------------------------------------------------------------- 보리 그리기 (512 모델 좌표)
+function drawScene(ctx, W, H, c, P, o) {
+  // 바닥
+  if (c.view === "front") {
+    const wallH = H * 0.36;
+    ctx.fillStyle = P.wall; ctx.fillRect(0, 0, W, wallH);
+    ctx.fillStyle = P.wallBand; ctx.fillRect(0, wallH - H * 0.06, W, H * 0.06);
+    const tw = W / 8, th = (H - wallH) / 5;
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) {
+      ctx.fillStyle = (x + y) % 2 ? P.floorB : P.floorA;
+      ctx.fillRect(x * tw, wallH + y * th, tw + 1, th + 1);
+    }
+    ctx.strokeStyle = P.floorLine; ctx.lineWidth = Math.max(1, o.unit);
+    if (!o.pixel || c.res >= 32) for (let y = 0; y <= 5; y++) { ctx.beginPath(); ctx.moveTo(0, wallH + y * th); ctx.lineTo(W, wallH + y * th); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = P.wall; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = P.wallBand; ctx.fillRect(0, H * 0.28, W, H * 0.04);
+    const tw = W / 5.2, th = tw / 2, ox = W / 2, oy = H * 0.3;
+    for (let y = -1; y < 7; y++) for (let x = -1; x < 7; x++) {
+      const cx = ox + (x - y) * tw / 2, cy = oy + (x + y) * th / 2;
+      if (cy > H + th) continue;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + tw / 2, cy + th / 2); ctx.lineTo(cx, cy + th); ctx.lineTo(cx - tw / 2, cy + th / 2); ctx.closePath();
+      ctx.fillStyle = (x + y) % 2 ? P.floorB : P.floorA; ctx.fill();
+      if (!o.pixel || c.res >= 32) { ctx.strokeStyle = P.floorLine; ctx.lineWidth = Math.max(1, o.unit); ctx.stroke(); }
+    }
+  }
+}
+
+function drawCharacters(ctx, W, H, c, P, o) {
+  const floorY = c.view === "front" ? H * 0.86 : H * 0.84;
+  // 그림자
+  ctx.fillStyle = "rgba(59,42,32,0.16)";
+  ctx.beginPath(); ctx.ellipse(W * 0.4, floorY, W * 0.17, H * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W * 0.75, floorY, W * 0.12, H * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+  drawBean(ctx, W * 0.75, floorY, H * 0.36, c, P, o);
+  drawBori(ctx, W * 0.4, floorY, H * 0.74, c, P, o);
+}
+
+// 모양 칠하기: 단색 / 1단 / 2단 명암 + (벡터일 때) 외곽선
+function paint(ctx, path, fill, c, P, o, opts = {}) {
+  const shadeOK = opts.shade !== false && c.shade > 0;
+  const dark = mix(fill, P.ink, 0.22), lite = mix(fill, "#FFFFFF", 0.32);
+  o.colors.add(fill);
+  if (!shadeOK) { ctx.fillStyle = fill; ctx.fill(path); }
+  else {
+    o.colors.add(dark);
+    const k = 16, h = 9;
+    ctx.save(); ctx.clip(path);
+    ctx.fillStyle = dark; ctx.fill(path);
+    ctx.translate(-k, -k); ctx.clip(path); ctx.translate(k, k);
+    if (c.shade === 2) {
+      o.colors.add(lite);
+      ctx.fillStyle = lite; ctx.fill(path);
+      ctx.translate(h, h); ctx.clip(path); ctx.translate(-h, -h);
+    }
+    ctx.fillStyle = fill; ctx.fill(path);
+    ctx.restore();
+  }
+  if (!o.pixel && c.outline !== "none" && opts.stroke !== false) {
+    ctx.lineWidth = OUTLINE_W[c.outline] * (opts.lineScale || 1);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = c.outlineColor === "ink" ? P.ink : mix(fill, P.ink, 0.55);
+    ctx.stroke(path);
+  }
+  if (o.pixel && opts.inner && c.outline !== "none") {   // 도트: 귀·주둥이 같은 안쪽 경계선만 1픽셀로
+    const col = c.outlineColor === "ink" ? P.ink : mix(fill, P.ink, 0.55);
+    o.colors.add(col);
+    ctx.lineWidth = o.unitModel; ctx.strokeStyle = col; ctx.stroke(path);
+  }
+}
+
+const E = (cx, cy, rx, ry) => { const p = new Path2D(); p.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); return p; };
+
+function drawBori(ctx, ax, ay, targetH, c, P, o) {
+  const R = { chibi: { sh: 1.16, sb: 0.86 }, even: { sh: 1, sb: 1 }, tall: { sh: 0.84, sb: 1.12 } }[c.ratio];
+  const { sh, sb } = R;
+  const B = (x, y) => [256 + (x - 256) * sb, 460 + (y - 460) * sb];
+  const bodyTop = 460 + (320 - 460) * sb;
+  const hc = [256, bodyTop + 12 - 112 * sh];
+  const Hp = (dx, dy) => [hc[0] + dx * sh, hc[1] + dy * sh];
+  const top = hc[1] - 112 * sh - 34, bottom = 476;
+  const g = targetH / (bottom - top);
+  ctx.save();
+  ctx.translate(ax, ay); ctx.scale(g, g); ctx.translate(-256, -476);
+  o.unitModel = o.unit / g;
+
+  const Eb = (x, y, rx, ry) => { const [X, Y] = B(x, y); return E(X, Y, rx * sb, ry * sb); };
+  const Eh = (dx, dy, rx, ry) => { const [X, Y] = Hp(dx, dy); return E(X, Y, rx * sh, ry * sh); };
+  // 꼬리
+  const tail = new Path2D(); { const p = [[330,444],[392,452],[424,420],[404,392]].map(q => B(...q)); tail.moveTo(...p[0]); tail.bezierCurveTo(...p[1], ...p[2], ...p[3]); }
+  ctx.lineCap = "round";
+  if (!o.pixel && c.outline !== "none") { ctx.lineWidth = (18 + OUTLINE_W[c.outline] * 2) * sb; ctx.strokeStyle = c.outlineColor === "ink" ? P.ink : mix(P.fur, P.ink, 0.55); ctx.stroke(tail); }
+  ctx.lineWidth = 18 * sb; ctx.strokeStyle = P.fur; ctx.stroke(tail); o.colors.add(P.fur);
+  // 몸
+  paint(ctx, Eb(172, 426, 46, 36), P.fur, c, P, o);
+  paint(ctx, Eb(340, 426, 46, 36), P.fur, c, P, o);
+  paint(ctx, Eb(256, 392, 100, 72), P.fur, c, P, o);
+  paint(ctx, Eb(256, 404, 50, 44), P.light, c, P, o, { stroke: false, shade: false });
+  paint(ctx, Eb(226, 454, 26, 16), P.light, c, P, o, { shade: false });
+  paint(ctx, Eb(286, 454, 26, 16), P.light, c, P, o, { shade: false });
+  // 반다나
+  const band = new Path2D(); {
+    const p = [[-60,-2],[0,22],[60,-2],[12,54],[0,66],[-12,54]].map(([dx, dy]) => [256 + dx * sb, bodyTop + dy * sb]);
+    band.moveTo(...p[0]); band.quadraticCurveTo(...p[1], ...p[2]); band.lineTo(...p[3]); band.quadraticCurveTo(...p[4], ...p[5]); band.closePath();
+  }
+  paint(ctx, band, P.red, c, P, o, { shade: false, inner: true });
+  o.colors.add("#FFF6E9"); ctx.fillStyle = "#FFF6E9";
+  for (const [dx, dy] of [[-24, 16], [0, 10], [24, 16], [0, 38]]) { ctx.beginPath(); ctx.arc(256 + dx * sb, bodyTop + dy * sb, Math.max(4.5 * sb, o.unitModel * 0.7), 0, Math.PI * 2); ctx.fill(); }
+  // 머리
+  paint(ctx, E(hc[0], hc[1], 128 * sh, 112 * sh), P.fur, c, P, o);
+  const ear = (side) => {
+    const pts = [[-106,-78],[-146,-76],[-164,4],[-144,66],[-134,94],[-96,86],[-90,54],[-84,14],[-80,-46],[-106,-78]].map(([dx, dy]) => Hp(dx * side, dy));
+    const p = new Path2D(); p.moveTo(...pts[0]);
+    p.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]); p.bezierCurveTo(...pts[4], ...pts[5], ...pts[6]); p.bezierCurveTo(...pts[7], ...pts[8], ...pts[9]); p.closePath();
+    return p;
+  };
+  paint(ctx, ear(1), P.ear, c, P, o, { inner: true });
+  paint(ctx, ear(-1), P.ear, c, P, o, { inner: true });
+  // 볼
+  o.colors.add(P.cheek); ctx.fillStyle = P.cheek;
+  ctx.fill(Eh(-74, 34, 18, 10)); ctx.fill(Eh(74, 34, 18, 10));
+  // 주둥이·코·입
+  paint(ctx, Eh(0, 44, 60, 42), P.light, c, P, o, { shade: false, inner: !o.pixel, lineScale: 0.75 });
+  o.colors.add(P.tongue); ctx.fillStyle = P.tongue;
+  const tg = new Path2D(); { const a = Hp(-8, 58), b = Hp(0, 78), d = Hp(8, 58); tg.moveTo(...a); tg.quadraticCurveTo(...b, ...d); tg.closePath(); } ctx.fill(tg);
+  o.colors.add(P.ink); ctx.fillStyle = P.ink; ctx.fill(Eh(0, 26, 17, 12));
+  ctx.strokeStyle = P.ink; ctx.lineWidth = Math.max(5 * sh, o.pixel ? o.unitModel : 0); ctx.lineCap = "round";
+  const m = new Path2D(); { const s = Hp(0, 36), t = Hp(0, 50), l1 = Hp(-12, 66), l2 = Hp(-26, 56), r1 = Hp(12, 66), r2 = Hp(26, 56);
+    m.moveTo(...s); m.lineTo(...t); m.quadraticCurveTo(...l1, ...l2); m.moveTo(...t); m.quadraticCurveTo(...r1, ...r2); }
+  ctx.stroke(m);
+  // 이마 털
+  const tuft = new Path2D(); { const a = Hp(-20, -104), b = Hp(0, -124), d = Hp(20, -104); tuft.moveTo(...a); tuft.quadraticCurveTo(...b, ...d); }
+  if (c.outline !== "none" || !o.pixel) { ctx.lineWidth = Math.max(5 * sh, o.pixel ? o.unitModel : 0); ctx.stroke(tuft); }
+  // 눈
+  o.colors.add("#FFFFFF");
+  for (const side of [-1, 1]) {
+    const [ex, ey] = Hp(52 * side, -12);
+    if (c.eyes === "dot") { ctx.fillStyle = P.ink; ctx.fill(E(ex, ey, 13 * sh, 19 * sh)); ctx.fillStyle = "#FFFFFF"; ctx.fill(E(ex + 4 * sh, ey - 8 * sh, 5 * sh, 5 * sh)); o.eyes.push([ex, ey, "dot"]); }
+    if (c.eyes === "bean") { ctx.fillStyle = P.ink; ctx.fill(E(ex, ey, 10 * sh, 10 * sh)); o.eyes.push([ex, ey, "bean"]); }
+    if (c.eyes === "sparkle") { ctx.fillStyle = P.ink; ctx.fill(E(ex, ey, 19 * sh, 25 * sh)); ctx.fillStyle = "#FFFFFF"; ctx.fill(E(ex + 6 * sh, ey - 9 * sh, 7.5 * sh, 7.5 * sh)); ctx.fill(E(ex - 6 * sh, ey + 9 * sh, 3.5 * sh, 3.5 * sh)); o.eyes.push([ex, ey, "sparkle"]); }
+    if (c.eyes === "smile") { ctx.strokeStyle = P.ink; ctx.lineWidth = Math.max(7 * sh, o.pixel ? o.unitModel : 0); ctx.beginPath(); ctx.moveTo(ex - 14 * sh, ey + 4 * sh); ctx.quadraticCurveTo(ex, ey - 16 * sh, ex + 14 * sh, ey + 4 * sh); ctx.stroke(); }
+  }
+  if (o.pixel) o.mat = ctx.getTransform();
+  ctx.restore();
+}
+
+function drawBean(ctx, ax, ay, targetH, c, P, o) {
+  const g = targetH / 150;
+  ctx.save(); ctx.translate(ax, ay); ctx.scale(g, g); ctx.translate(-128, -222);
+  o.unitModel = o.unit / g;
+  const p = new Path2D("M44 196 C 30 150, 60 92, 110 84 C 150 78, 196 100, 210 140 C 224 178, 214 214, 168 220 C 130 226, 70 228, 44 196 Z");
+  paint(ctx, p, P.bean, c, P, o);
+  const dent = new Path2D("M84 150 C 104 128, 162 126, 186 150 C 168 170, 104 172, 84 150 Z");
+  const dc = mix(P.bean, P.ink, 0.12); o.colors.add(dc); ctx.fillStyle = dc; ctx.fill(dent);
+  if (!o.pixel || c.res >= 48) {
+    o.colors.add(P.seam); ctx.strokeStyle = P.seam; ctx.lineWidth = Math.max(3, o.pixel ? o.unitModel : 0); ctx.setLineDash(o.pixel ? [] : [6, 6]);
+    ctx.stroke(new Path2D("M128 88 C 120 120, 124 170, 132 222")); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- 도트 후처리
+function quantize(ctx, w, h, colors) {
+  const pal = [...colors].map(hexToRgb);
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 120) { d[i + 3] = 0; continue; }
+    let best = 0, bd = 1e9;
+    for (let k = 0; k < pal.length; k++) { const p = pal[k]; const dd = (d[i]-p[0])**2 + (d[i+1]-p[1])**2 + (d[i+2]-p[2])**2; if (dd < bd) { bd = dd; best = k; } }
+    d[i] = pal[best][0]; d[i+1] = pal[best][1]; d[i+2] = pal[best][2]; d[i+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function outlinePass(ctx, w, h, c, P) {
+  const img = ctx.getImageData(0, 0, w, h), d = img.data, src = new Uint8ClampedArray(d);
+  const at = (x, y) => (y * w + x) * 4;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = at(x, y); if (src[i + 3]) continue;
+    let n = -1;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = at(X, Y); if (src[j + 3]) { n = j; break; } }
+    if (n < 0) continue;
+    const col = c.outlineColor === "ink" ? hexToRgb(P.ink) : hexToRgb(mix(rgbToHex([src[n], src[n+1], src[n+2]]), P.ink, 0.55));
+    d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function stampEyes(ctx, o, c, P) {
+  if (!o.mat) return;
+  const ew = Math.max(1, Math.round(c.res / 16)), eh = Math.max(c.eyes === "bean" ? 1 : 2, Math.round(c.res / (c.eyes === "sparkle" ? 9 : 11)));
+  for (const [x, y, kind] of o.eyes) {
+    const p = o.mat.transformPoint(new DOMPoint(x, y));
+    const w = kind === "sparkle" ? ew + 1 : ew, hh = kind === "bean" ? Math.max(1, ew) : eh;
+    const X = Math.round(p.x - w / 2), Y = Math.round(p.y - hh / 2);
+    ctx.fillStyle = P.ink; ctx.fillRect(X, Y, w, hh);
+    if (kind !== "bean" && c.res >= 24) { ctx.fillStyle = "#FFFFFF"; ctx.fillRect(X + w - 1, Y, 1, 1); }
+  }
+}
+
+// ---------------------------------------------------------------- 렌더
+function render(cv, c) {
+  const W = cv.width, H = cv.height, P = PALETTES[c.palette];
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (c.mode === "vector") {
+    const o = { pixel: false, unit: 1, colors: new Set(), eyes: [] };
+    drawScene(ctx, W, H, c, P, o);
+    drawCharacters(ctx, W, H, c, P, o);
+    return;
+  }
+  // 도트: 보리 키가 c.res 픽셀이 되도록 저해상도로 그린 뒤 확대
+  const boriH = H * 0.74 * 0.92;
+  const ps = boriH / c.res;
+  const w = Math.max(8, Math.round(W / ps)), h = Math.max(8, Math.round(H / ps));
+  const mk = () => { const x = document.createElement("canvas"); x.width = w; x.height = h; return x; };
+  const floor = mk(), chars = mk();
+  const fctx = floor.getContext("2d"), cctx = chars.getContext("2d", { willReadFrequently: true });
+  const o1 = { pixel: true, unit: 1, colors: new Set(), eyes: [] };
+  fctx.scale(w / W, h / H); drawScene(fctx, W, H, c, P, { ...o1, pixel: true, unit: W / w });
+  const o2 = { pixel: true, unit: W / w, colors: new Set(), eyes: [] };
+  cctx.scale(w / W, h / H);
+  // 그림자는 바닥 층에 그림
+  const floorY = c.view === "front" ? H * 0.86 : H * 0.84;
+  fctx.fillStyle = mix(P.floorA, P.ink, 0.18);
+  fctx.beginPath(); fctx.ellipse(W * 0.4, floorY, W * 0.17, H * 0.035, 0, 0, Math.PI * 2); fctx.fill();
+  fctx.beginPath(); fctx.ellipse(W * 0.75, floorY, W * 0.12, H * 0.03, 0, 0, Math.PI * 2); fctx.fill();
+  fctx.setTransform(1, 0, 0, 1, 0, 0);
+  quantize(fctx, w, h, new Set([P.floorA, P.floorB, P.floorLine, P.wall, P.wallBand, mix(P.floorA, P.ink, 0.18)]));
+  drawBean(cctx, W * 0.75, floorY, H * 0.36, c, P, o2);
+  drawBori(cctx, W * 0.4, floorY, H * 0.74, c, P, o2);
+  cctx.setTransform(1, 0, 0, 1, 0, 0);
+  quantize(cctx, w, h, o2.colors);
+  stampEyes(cctx, o2, c, P);
+  if (c.outline !== "none") { outlinePass(cctx, w, h, c, P); if (c.outline === "thick") outlinePass(cctx, w, h, c, P); }
+  fctx.drawImage(chars, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(floor, 0, 0, W, H);
+}
+
+// ---------------------------------------------------------------- 화면
+let state = { ...DEFAULT };
+const STORE = "bori-style-lab-board-v2";
+let board = [];
+try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (Array.isArray(s) && s.length) board = s; } catch (e) {}
+if (!board.length) board = PRESETS.map(p => ({ name: p.name, reason: p.reason, cfg: { ...p.cfg } }));
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(board)); } catch (e) {} };
+
+const controls = document.getElementById("controls");
+function buildControls() {
+  controls.innerHTML = "";
+  for (const ctl of CONTROLS) {
+    if (ctl.when && !ctl.when(state)) continue;
+    const g = document.createElement("div"); g.className = "group";
+    const s = document.createElement("span"); s.textContent = ctl.label; s.id = "lbl-" + ctl.key; g.appendChild(s);
+    const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", s.id);
+    for (const [val, txt] of ctl.opts) {
+      const b = document.createElement("button"); b.type = "button"; b.id = `opt-${ctl.key}-${val}`; b.textContent = txt;
+      b.setAttribute("aria-pressed", String(state[ctl.key] === val));
+      b.addEventListener("click", () => { state[ctl.key] = val; update(); });
+      seg.appendChild(b);
+    }
+    g.appendChild(seg); controls.appendChild(g);
+  }
+}
+const mainCv = document.getElementById("main");
+function update() {
+  buildControls();
+  render(mainCv, state);
+  document.getElementById("mainSummary").textContent = describe(state);
+  document.getElementById("memo").value = memo(state);
+}
+const boardEl = document.getElementById("board");
+function renderBoard() {
+  boardEl.innerHTML = "";
+  board.forEach((item, i) => {
+    const card = document.createElement("article"); card.className = "card";
+    const lab = document.createElement("div"); lab.className = "label";
+    const b = document.createElement("b"); b.textContent = item.name; lab.appendChild(b);
+    card.appendChild(lab);
+    if (item.reason) { const rs = document.createElement("p"); rs.className = "note"; rs.style.margin = "0"; rs.textContent = item.reason; card.appendChild(rs); }
+    const cv = document.createElement("canvas"); cv.width = 480; cv.height = 320; cv.setAttribute("aria-label", item.name); card.appendChild(cv);
+    const sm = document.createElement("div"); sm.className = "summary"; sm.textContent = describe(item.cfg); card.appendChild(sm);
+    const row = document.createElement("div"); row.className = "row";
+    const load = document.createElement("button"); load.className = "mini"; load.type = "button"; load.textContent = "조절판에 불러오기";
+    load.addEventListener("click", () => { state = { ...item.cfg }; update(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    const del = document.createElement("button"); del.className = "mini"; del.type = "button"; del.textContent = "빼기";
+    del.addEventListener("click", () => { board.splice(i, 1); save(); renderBoard(); });
+    row.append(load, del); card.appendChild(row);
+    boardEl.appendChild(card);
+    render(cv, item.cfg);
+  });
+  document.getElementById("boardNote").textContent = `${board.length}개 · 최대 12개 · 추천 6개와 비교용 2개로 시작해요`;
+}
+let pinCount = 0;
+document.getElementById("pin").addEventListener("click", () => {
+  if (board.length >= 12) board.pop();
+  pinCount++;
+  board.unshift({ name: `내 조합 ${pinCount}`, cfg: { ...state } }); save(); renderBoard(); toast("비교판 맨 앞에 고정했어요");
+});
+document.getElementById("random").addEventListener("click", () => {
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)][0];
+  board = Array.from({ length: 6 }, (_, i) => {
+    const cfg = {}; for (const ctl of CONTROLS) cfg[ctl.key] = pick(ctl.opts);
+    return { name: `무작위 ${i + 1}`, cfg };
+  });
+  save(); renderBoard(); toast("무작위 조합 6개를 뽑았어요");
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const ta = document.getElementById("memo");
+  try { await navigator.clipboard.writeText(ta.value); toast("스타일 메모를 복사했어요"); }
+  catch (e) { ta.focus(); ta.select(); toast("메모를 선택했어요. 복사해서 붙여넣으세요"); }
+});
+let tt;
+function toast(msg) {
+  let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 1800);
+}
+update(); renderBoard();
+document.fonts && document.fonts.ready.then(() => {});
+</script>
