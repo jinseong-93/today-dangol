@@ -33,7 +33,8 @@ namespace TodayDangol.Game
         private Font _font;
         private bool _fontTried;
         private int _stylesForHeight = -1;
-        private GUIStyle _label, _labelCenter, _small, _smallCenter, _title, _button, _box, _bubble;
+        private GUIStyle _label, _labelCenter, _small, _smallCenter, _title, _button, _box, _bubble, _bold, _buttonText;
+        private Font _fontBold;
 
         private static readonly Color Bg = new Color(0.98f, 0.95f, 0.90f);
         private static readonly Color FloorA = new Color(0.93f, 0.88f, 0.80f);
@@ -64,36 +65,57 @@ namespace TodayDangol.Game
             if (!_fontTried)
             {
                 _fontTried = true;
-                _font = FindKoreanFont();
+                // 한글 도트 폰트 Galmuri (SIL OFL 1.1, Resources/Fonts). 없으면 OS 한글 폰트
+                _font = Resources.Load<Font>("Fonts/Galmuri11");
+                _fontBold = Resources.Load<Font>("Fonts/Galmuri11-Bold");
+                if (_font == null) _font = FindKoreanFont();
+                if (_fontBold == null) _fontBold = _font;
+                Font.textureRebuilt += OnFontTextureRebuilt;
             }
             if (_stylesForHeight == Screen.height) return;
             _stylesForHeight = Screen.height;
             _fitStyles.Clear();
-            int fs = Mathf.Max(12, Screen.height / 60);
+            _balloonStyle = null;
+            // 도트 폰트는 12px의 정수배에서 가장 또렷함 (1920 높이 → 36)
+            int unit = 12 * Mathf.Max(1, Mathf.RoundToInt(Screen.height / 720f));
+            int fs = unit;
+            int small = Mathf.Max(12, unit - 12);
 
-            GUIStyle Make(GUIStyle baseStyle, int size, TextAnchor anchor, bool wrap = true)
+            GUIStyle Make(GUIStyle baseStyle, int size, TextAnchor anchor, bool wrap = true, Font font = null)
             {
                 var s = new GUIStyle(baseStyle) { fontSize = size, alignment = anchor, wordWrap = wrap, richText = true };
-                if (_font != null) s.font = _font;
+                s.font = font != null ? font : _font;
                 s.normal.textColor = Ink;
                 return s;
             }
 
             _label = Make(GUI.skin.label, fs, TextAnchor.MiddleLeft);
             _labelCenter = Make(GUI.skin.label, fs, TextAnchor.MiddleCenter);
-            _small = Make(GUI.skin.label, Mathf.RoundToInt(fs * 0.75f), TextAnchor.MiddleLeft);
-            _smallCenter = Make(GUI.skin.label, Mathf.RoundToInt(fs * 0.7f), TextAnchor.MiddleCenter);
-            _title = Make(GUI.skin.label, Mathf.RoundToInt(fs * 1.3f), TextAnchor.MiddleLeft);
-            _title.fontStyle = FontStyle.Bold;
+            _small = Make(GUI.skin.label, small, TextAnchor.MiddleLeft);
+            _smallCenter = Make(GUI.skin.label, small, TextAnchor.MiddleCenter);
+            _title = Make(GUI.skin.label, fs + 12, TextAnchor.MiddleLeft, true, _fontBold);
+            _bold = Make(GUI.skin.label, fs, TextAnchor.MiddleLeft, false, _fontBold);
             _button = Make(GUI.skin.button, fs, TextAnchor.MiddleCenter);
             _button.normal.textColor = Color.white;
             _button.hover.textColor = Color.white;
             _button.active.textColor = Color.white;
-            if (_font != null) _button.font = _font;
+            _buttonText = Make(GUI.skin.label, fs, TextAnchor.MiddleCenter, false, _fontBold);
+            _buttonText.clipping = TextClipping.Overflow;
             _box = new GUIStyle(GUI.skin.box);
-            _bubble = Make(GUI.skin.box, Mathf.RoundToInt(fs * 0.85f), TextAnchor.MiddleLeft);
+            _bubble = Make(GUI.skin.box, small, TextAnchor.MiddleLeft);
             _bubble.normal.textColor = Ink;
             _bubble.padding = new RectOffset(fs / 2, fs / 2, fs / 4, fs / 4);
+            SetFontPoint();
+        }
+
+        private void OnDestroy() => Font.textureRebuilt -= OnFontTextureRebuilt;
+        private void OnFontTextureRebuilt(Font f) { if (f == _font || f == _fontBold) SetFontPoint(); }
+
+        /// <summary>도트 폰트 글자 텍스처를 번지지 않게.</summary>
+        private void SetFontPoint()
+        {
+            foreach (var f in new[] { _font, _fontBold })
+                if (f != null && f.material != null && f.material.mainTexture != null) f.material.mainTexture.filterMode = FilterMode.Point;
         }
 
         /// <summary>에디터·PC에서 한글이 깨지지 않도록 OS의 한글 폰트를 찾는다. (모바일 빌드 전에 TMP 폰트로 교체)</summary>
@@ -156,16 +178,69 @@ namespace TodayDangol.Game
             GUI.color = old;
         }
 
+        /// <summary>
+        /// 도트 버튼: 밝은 조각에 색을 곱해 칠하고, 누르는 동안은 눌린 조각 + 글자 2도트 아래로.
+        /// GUI.Button 대신 직접 컨트롤 ID로 처리해 눌림 상태를 알 수 있게 함 (터치도 같은 이벤트).
+        /// </summary>
         private bool Button(Rect r, string text, Color color, bool enabled = true)
         {
-            var oldBg = GUI.backgroundColor;
-            var oldEnabled = GUI.enabled;
-            GUI.backgroundColor = color;
-            GUI.enabled = enabled;
-            bool clicked = GUI.Button(r, text, _button);
-            GUI.backgroundColor = oldBg;
-            GUI.enabled = oldEnabled;
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            var e = Event.current;
+            bool clicked = false;
+            switch (e.GetTypeForControl(id))
+            {
+                case EventType.MouseDown:
+                    if (enabled && GUI.enabled && r.Contains(e.mousePosition)) { GUIUtility.hotControl = id; e.Use(); }
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl == id)
+                    {
+                        GUIUtility.hotControl = 0;
+                        e.Use();
+                        clicked = enabled && r.Contains(e.mousePosition);
+                    }
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl == id) e.Use();
+                    break;
+                case EventType.Repaint:
+                    bool pressed = GUIUtility.hotControl == id && r.Contains(e.mousePosition);
+                    int k = PixelSkin.Scale;
+                    var tint = enabled ? color : new Color(0.78f, 0.75f, 0.72f);
+                    var tex = _sprites.Ui(pressed ? "ui_button_down" : "ui_button");
+                    if (tex != null) PixelSkin.Nine(r, tex, PixelSkin.ButtonSlice, k, tint);
+                    else Fill(r, tint);
+                    // 글자: 버튼 몸통(아래 두께 제외) 가운데, 눌리면 2도트 아래. 진한 그림자로 밝은 색 위에서도 읽힘
+                    var body = new Rect(r.x, r.y + (pressed ? 2 * k : 0), r.width, r.height - 3 * k);
+                    var old = _buttonText.normal.textColor;
+                    _buttonText.normal.textColor = new Color(0.23f, 0.16f, 0.12f, enabled ? 0.85f : 0.3f);
+                    GUI.Label(new Rect(body.x, body.y + k, body.width, body.height), text, _buttonText);
+                    _buttonText.normal.textColor = enabled ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+                    GUI.Label(body, text, _buttonText);
+                    _buttonText.normal.textColor = old;
+                    break;
+            }
             return clicked;
+        }
+
+        /// <summary>나무 테두리 패널 (속은 종이색). 안쪽 내용 영역을 돌려준다.</summary>
+        private Rect WoodPanel(Rect r, int scale = 0)
+        {
+            int k = scale > 0 ? scale : PixelSkin.Scale;
+            var tex = _sprites.Ui("ui_wood");
+            if (tex != null) PixelSkin.Nine(r, tex, PixelSkin.WoodSlice, k, Color.white);
+            else { Fill(r, Wood); Fill(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), Paper); }
+            float inset = 5 * k;
+            return new Rect(r.x + inset, r.y + inset, r.width - inset * 2, r.height - inset * 2);
+        }
+
+        /// <summary>얇은 종이 칸. tint로 강조색(선택 = 노랑).</summary>
+        private void PaperPanel(Rect r, Color? tint = null, int scale = 0)
+        {
+            int k = scale > 0 ? scale : PixelSkin.Scale;
+            var tex = _sprites.Ui("ui_paper");
+            if (tex != null) PixelSkin.Nine(r, tex, PixelSkin.PaperSlice, k, tint ?? Color.white);
+            else Fill(r, tint ?? Paper);
         }
 
         private static Color SpeciesColor(string species)
@@ -231,7 +306,7 @@ namespace TodayDangol.Game
         {
             float pad = W * 0.03f;
             // 상태 칩 3개: 코인 / 단골 / 도구 레벨 (아이콘 + 숫자)
-            float chipH = H * 0.045f, gap = pad * 0.5f;
+            float chipH = H * 0.05f, gap = pad * 0.5f;
             float chipY = H * 0.012f;
             float x = pad;
             x = DrawStatChip(new Rect(x, chipY, W * 0.40f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
@@ -243,7 +318,7 @@ namespace TodayDangol.Game
             float bw = (W - pad * 2 - pad * 0.5f * 4) / 5f;
             for (int i = 0; i < 5; i++)
             {
-                var r = new Rect(pad + i * (bw + pad * 0.5f), H * 0.065f, bw, H * 0.04f);
+                var r = new Rect(pad + i * (bw + pad * 0.5f), H * 0.068f, bw, H * 0.04f);
                 Color col = i == 3 && S.CanExpand ? new Color(0.85f, 0.45f, 0.30f) : new Color(0.45f, 0.33f, 0.25f);
                 if (Button(r, names[i], col, !modal))
                 {
@@ -253,21 +328,19 @@ namespace TodayDangol.Game
             }
         }
 
-        /// <summary>나무 테두리 칩: 아이콘(정수 배율) + 글자. 오른쪽 끝 x를 돌려준다.</summary>
+        /// <summary>나무 테두리 칩: 아이콘(정수 배율) + 굵은 글자. 오른쪽 끝 x를 돌려준다.</summary>
         private float DrawStatChip(Rect r, string icon, string text)
         {
-            Fill(r, Wood);
-            var inner = new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
-            Fill(inner, Paper);
+            var inner = WoodPanel(r, Mathf.Max(1, PixelSkin.Scale - 1));
             float iconSize = 0f;
             var tex = _sprites.Icon(icon);
             if (tex != null)
             {
-                float k = Mathf.Max(1f, Mathf.Floor(inner.height * 0.8f / tex.height));
+                float k = Mathf.Max(1f, Mathf.Floor(r.height * 0.7f / tex.height));
                 iconSize = tex.width * k;
-                GUI.DrawTexture(new Rect(inner.x + 6, inner.center.y - tex.height * k / 2f, iconSize, tex.height * k), tex);
+                GUI.DrawTexture(new Rect(Mathf.Round(inner.x + 2), Mathf.Round(r.center.y - tex.height * k / 2f), iconSize, tex.height * k), tex);
             }
-            GUI.Label(new Rect(inner.x + iconSize + 12, inner.y, inner.width - iconSize - 14, inner.height), $"<b>{text}</b>", _label);
+            GUI.Label(new Rect(inner.x + iconSize + 16, r.y, inner.xMax - inner.x - iconSize - 16, r.height), text, _bold);
             return r.xMax;
         }
 
@@ -680,10 +753,19 @@ namespace TodayDangol.Game
         {
             float pad = W * 0.03f;
             float lineH = H * 0.034f;
+            bool room = _view == View.Room;
+            if (room)
+            {
+                // 방 화면: 종이 칸 한 장에 자리별 힌트 줄. 떠날 때 반응은 방 안 말풍선으로 보이므로 줄로는 안 씀
+                float k = PixelSkin.Scale;
+                PaperPanel(new Rect(pad, y, W - pad * 2, lineH * S.Seats.Length + 4 * k));
+                y += 2 * k;
+            }
             for (int i = 0; i < S.Seats.Length; i++)
             {
                 var v = S.Seats[i];
-                var r = new Rect(pad, y, W - pad * 2, lineH);
+                float inset = room ? 3 * PixelSkin.Scale : 0f;
+                var r = new Rect(pad + inset, y, W - pad * 2 - inset * 2, lineH);
                 Fill(new Rect(r.x, r.y + 2, lineH * 0.35f, r.height - 4), new Color(SeatTints[i % SeatTints.Length].r, SeatTints[i % SeatTints.Length].g, SeatTints[i % SeatTints.Length].b, 1f));
                 string text;
                 if (v == null)
@@ -700,6 +782,8 @@ namespace TodayDangol.Game
                 GUI.Label(new Rect(r.x + lineH * 0.5f, r.y, r.width - lineH * 0.5f, r.height), text, _small);
                 y += lineH;
             }
+
+            if (room) return y + 2 * PixelSkin.Scale;
 
             // 반응 대사
             foreach (var re in S.Reactions)
@@ -758,46 +842,78 @@ namespace TodayDangol.Game
             return area.yMax;
         }
 
+        private float _ownerHopUntil;   // 만들기를 누르면 사장님이 잠깐 폴짝
+
         /// <summary>
-        /// 방 화면용 주문·제작: 대기 손님은 방 입구에 보이므로 여기서는 주문 줄(메뉴 아이콘)과 만들기 버튼만.
+        /// 방 화면용 카운터: 왼쪽에 카피바라 사장님(카운터 뒤), 오른쪽에 주문 메뉴 아이콘 줄 + 만들기 버튼.
+        /// 대기 손님은 방 입구에 보이므로 여기에는 없다.
         /// </summary>
         private float DrawOrderPanel(float W, float H, float y, bool modal)
         {
             float pad = W * 0.03f;
-            float h = H * 0.085f;
+            float h = H * 0.19f;   // 탭이 핵심 동작이라 버튼을 크게. 확장 후 힌트 줄 4개여도 가구 바와 겹치지 않는 높이
             var area = new Rect(pad, y, W - pad * 2, h);
-            Fill(area, Wood);
-            var inner = new Rect(area.x + 3, area.y + 3, area.width - 6, area.height - 6);
-            Fill(inner, Paper);
+            var inner = WoodPanel(area);
+            int px = PixelSkin.Scale;
 
-            // 왼쪽: 주문 줄
-            var left = new Rect(inner.x + 8, inner.y, inner.width * 0.42f, inner.height);
-            GUI.Label(new Rect(left.x, left.y, left.width, left.height * 0.38f), T("ui.orders") + (S.IsAutomated ? $" · {T("ui.auto")}" : ""), _small);
+            // ---- 왼쪽: 사장님 + 카운터 상판
+            float ownerBoxW = inner.height * 0.95f;
+            var ownerBox = new Rect(inner.x, inner.y, ownerBoxW, inner.height);
+            var owner = _sprites.Owner("owner_base");
+            float counterH = inner.height * 0.32f;
+            if (owner != null)
+            {
+                float k = Mathf.Max(1f, Mathf.Floor((inner.height - counterH * 0.4f) / owner.height));
+                bool hop = Time.unscaledTime < _ownerHopUntil
+                           || (S.IsAutomated && S.Orders.Count > 0 && Mathf.FloorToInt(Time.unscaledTime * 3f) % 2 == 0);
+                float ow = owner.width * k, oh = owner.height * k;
+                var ownerRect = new Rect(Mathf.Round(ownerBox.center.x - ow / 2f), Mathf.Round(inner.yMax - counterH * 0.6f - oh - (hop ? k * 2 : 0)), ow, oh);
+                GUI.BeginGroup(new Rect(inner.x, inner.y, ownerBoxW, inner.height));   // 패널 밖으로 삐져나오지 않게
+                GUI.DrawTexture(new Rect(ownerRect.x - inner.x, ownerRect.y - inner.y, ownerRect.width, ownerRect.height), owner);
+                GUI.EndGroup();
+            }
+            var counter = new Rect(inner.x - 2 * px, inner.yMax - counterH, ownerBoxW + 4 * px, counterH + 2 * px);
+            Fill(counter, new Color(0.66f, 0.45f, 0.25f));
+            Fill(new Rect(counter.x, counter.y, counter.width, 2 * px), new Color(0.90f, 0.75f, 0.56f));   // 상판 밝은 줄
+            Fill(new Rect(counter.x, counter.y + 2 * px, counter.width, px), Ink);
+
+            // ---- 오른쪽: 주문 줄 + 만들기
+            var right = new Rect(ownerBox.xMax + 4 * px, inner.y, inner.xMax - ownerBox.xMax - 4 * px, inner.height);
+            float rowH = right.height * 0.36f;
+            GUI.Label(new Rect(right.x, right.y, right.width * 0.3f, rowH), T("ui.orders"), _bold);
+            var icons = new Rect(right.x + right.width * 0.3f, right.y, right.width * 0.7f, rowH);
             if (S.Orders.Count == 0)
-                GUI.Label(new Rect(left.x, left.y + left.height * 0.38f, left.width, left.height * 0.55f), T("ui.no_order"), _small);
+                GUI.Label(icons, T("ui.no_order"), _small);
             else
             {
-                float iconPx = left.height * 0.5f;
+                var sample = _sprites.Icon("menu_coffee");
+                float ik = sample != null ? Mathf.Max(1f, Mathf.Floor(rowH * 0.85f / sample.height)) : 2f;
+                float iconPx = 16f * ik;
                 for (int i = 0; i < S.Orders.Count && i < 5; i++)
                 {
                     var o = S.Orders[i];
                     var tex = o.Menu != null ? _sprites.Icon("menu_" + o.Menu.id) : null;
-                    var ir = new Rect(left.x + i * (iconPx + 4), left.y + left.height * 0.4f, iconPx, iconPx);
-                    if (i == 0) Fill(new Rect(ir.x - 2, ir.y - 2, ir.width + 4, ir.height + 4), new Color(1f, 0.85f, 0.3f));
+                    var ir = new Rect(Mathf.Round(icons.x + i * (iconPx + 2 * px)), Mathf.Round(icons.center.y - iconPx / 2f), iconPx, iconPx);
+                    if (i == 0) PaperPanel(new Rect(ir.x - px, ir.y - px, ir.width + 2 * px, ir.height + 2 * px), new Color(1f, 0.85f, 0.35f), 1);
                     if (tex != null) GUI.DrawTexture(ir, tex);
                     else GUI.Label(ir, o.Menu != null ? T(o.Menu.nameKey) : "?", _smallCenter);
                 }
             }
-
-            // 오른쪽: 만들기 버튼 + 진행 막대
-            var craft = new Rect(inner.x + inner.width * 0.45f, inner.y + 4, inner.width * 0.55f - 6, inner.height - 8);
-            var bar = new Rect(craft.x, craft.yMax - craft.height * 0.16f, craft.width, craft.height * 0.16f);
-            var btn = new Rect(craft.x, craft.y, craft.width, craft.height * 0.78f);
+            string auto = S.IsAutomated ? $" · {T("ui.auto")}" : "";
+            var btn = new Rect(right.x, right.y + rowH + px, right.width, right.height - rowH - 5 * px);
             string label = T("ui.craft");
-            if (S.Orders.Count > 0 && S.Orders[0].Menu != null) label = $"{T(S.Orders[0].Menu.nameKey)} · {label}";
-            if (Button(btn, label, new Color(0.80f, 0.45f, 0.30f), !modal && S.Orders.Count > 0)) S.TapCraft();
-            Fill(bar, new Color(0.85f, 0.8f, 0.75f));
-            Fill(new Rect(bar.x, bar.y, bar.width * S.CraftProgress, bar.height), new Color(0.85f, 0.5f, 0.3f));
+            if (S.Orders.Count > 0 && S.Orders[0].Menu != null) label = $"{T(S.Orders[0].Menu.nameKey)} · {label}{auto}";
+            if (Button(btn, label, new Color(0.88f, 0.52f, 0.33f), !modal && S.Orders.Count > 0))
+            {
+                S.TapCraft();
+                _ownerHopUntil = Time.unscaledTime + 0.12f;
+            }
+            // 진행 막대 (버튼 아래 얇게, 도트 테두리)
+            var bar = new Rect(right.x, right.yMax - 3 * px, right.width, 3 * px);
+            Fill(bar, Ink);
+            var barIn = new Rect(bar.x + px, bar.y + px, bar.width - 2 * px, bar.height - 2 * px);
+            Fill(barIn, new Color(0.86f, 0.80f, 0.72f));
+            Fill(new Rect(barIn.x, barIn.y, Mathf.Round(barIn.width * S.CraftProgress), barIn.height), new Color(0.92f, 0.55f, 0.30f));
             return area.yMax;
         }
 
@@ -863,7 +979,7 @@ namespace TodayDangol.Game
         {
             float pad = W * 0.03f;
             // 시안처럼 화면 맨 아래에 붙임 (엄지로 누르기 쉬움). 위 내용이 길면 그 아래로 밀림
-            y = Mathf.Max(y, H - (H * 0.045f + H * 0.006f + H * 0.095f) - H * 0.03f);
+            y = Mathf.Max(y, H - (H * 0.045f + H * 0.006f + H * 0.11f) - H * 0.025f);
             if (_selectedPlaced.HasValue) _barFocusId = null;
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기 모드
@@ -873,7 +989,7 @@ namespace TodayDangol.Game
             // ---- 정보 줄
             float infoH = H * 0.045f;
             var info = new Rect(pad, y, W - pad * 2, infoH);
-            Fill(info, Paper);
+            PaperPanel(info);
             float bw = W * 0.2f;
             var b2 = new Rect(info.xMax - bw - 4, info.y + 4, bw, info.height - 8);
             var b1 = new Rect(b2.x - bw - 6, b2.y, bw, b2.height);
@@ -912,15 +1028,16 @@ namespace TodayDangol.Game
 
             // ---- 칸 줄 (화살표로 넘김)
             var items = S.Db.Furniture;
-            float barH = H * 0.095f;
+            float barH = H * 0.11f;
             var bar = new Rect(pad, y, W - pad * 2, barH);
-            Fill(bar, Wood);
-            float arrowW = W * 0.07f;
+            WoodPanel(bar);
+            float arrowW = W * 0.075f;
+            float wk = 5 * PixelSkin.Scale;   // 나무 테두리 두께만큼 안쪽
             int perPage = 5;
             int pages = Mathf.Max(1, (items.Count + perPage - 1) / perPage);
             _barPage = Mathf.Clamp(_barPage, 0, pages - 1);
-            if (Button(new Rect(bar.x + 3, bar.y + 3, arrowW - 6, barH - 6), "◀", WoodLight, !modal && _barPage > 0)) _barPage--;
-            if (Button(new Rect(bar.xMax - arrowW + 3, bar.y + 3, arrowW - 6, barH - 6), "▶", WoodLight, !modal && _barPage < pages - 1)) _barPage++;
+            if (Button(new Rect(bar.x + wk, bar.y + wk, arrowW - wk, barH - wk * 2), "◀", WoodLight, !modal && _barPage > 0)) _barPage--;
+            if (Button(new Rect(bar.xMax - arrowW, bar.y + wk, arrowW - wk, barH - wk * 2), "▶", WoodLight, !modal && _barPage < pages - 1)) _barPage++;
 
             float slotsW = bar.width - arrowW * 2;
             float slotW = slotsW / perPage;
@@ -929,14 +1046,16 @@ namespace TodayDangol.Game
                 int i = _barPage * perPage + k;
                 if (i >= items.Count) break;
                 var f = items[i];
-                var slot = new Rect(bar.x + arrowW + k * slotW + 3, bar.y + 5, slotW - 6, barH - 10);
+                var slot = new Rect(bar.x + arrowW + k * slotW + 4, bar.y + wk, slotW - 8, barH - wk * 2);
                 bool focused = _barFocusId == f.id;
                 bool unlocked = S.IsFurnitureUnlocked(f);
                 int spare = CountInInventory(f.id);
-                Fill(slot, focused ? new Color(1f, 0.85f, 0.3f) : Paper);
+                PaperPanel(slot, focused ? new Color(1f, 0.86f, 0.40f) : (Color?)null);
 
-                var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.72f);
-                if (!DrawSprite(_sprites.Furniture(f.id), icon, 1f, unlocked ? (Color?)null : new Color(0.3f, 0.3f, 0.3f, 0.5f)))
+                var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.78f);
+                // 모든 칸을 같은 정수 배율로 (가장 키 큰 가구 기준) → 가구끼리 크기 비교가 됨
+                float iconScale = Mathf.Max(1f, Mathf.Floor(icon.height / TallestFurniturePx()));
+                if (!DrawSprite(_sprites.Furniture(f.id), icon, 1f, unlocked ? (Color?)null : new Color(0.3f, 0.3f, 0.3f, 0.5f), iconScale))
                     Fill(new Rect(icon.x + icon.width * 0.2f, icon.y + icon.height * 0.2f, icon.width * 0.6f, icon.height * 0.6f), FurnitureColor(f));
                 string badge = !unlocked ? T("ui.locked_short") : spare > 0 ? $"×{spare}" : $"{f.price:N0}";
                 GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
@@ -951,6 +1070,22 @@ namespace TodayDangol.Game
             }
         }
 
+        private float _tallestFurniture = -1f;
+
+        /// <summary>가구 그림 중 가장 큰 높이(픽셀). 가구 바 아이콘 배율 계산용.</summary>
+        private float TallestFurniturePx()
+        {
+            if (_tallestFurniture > 0f) return _tallestFurniture;
+            float max = 1f;
+            foreach (var f in S.Db.Furniture)
+            {
+                var t = _sprites.Furniture(f.id);
+                if (t != null) max = Mathf.Max(max, t.height);
+            }
+            _tallestFurniture = max;
+            return max;
+        }
+
         private int CountInInventory(string id)
         {
             int n = 0;
@@ -961,10 +1096,9 @@ namespace TodayDangol.Game
         private void DrawToast(float W, float H)
         {
             if (_c.ToastRemaining <= 0f || string.IsNullOrEmpty(_c.ToastKey)) return;
-            var r = new Rect(W * 0.08f, H * 0.12f, W * 0.84f, H * 0.05f);
-            Fill(r, new Color(0.25f, 0.18f, 0.12f, 0.9f));
+            var r = new Rect(W * 0.08f, H * 0.12f, W * 0.84f, H * 0.055f);
+            PaperPanel(r, new Color(1f, 0.93f, 0.75f));
             var s = new GUIStyle(_labelCenter);
-            s.normal.textColor = Color.white;
             GUI.Label(r, T(_c.ToastKey), s);
         }
 
@@ -974,7 +1108,7 @@ namespace TodayDangol.Game
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
             var r = new Rect(W * 0.05f, H * 0.1f, W * 0.9f, H * 0.8f);
-            Fill(r, Bg);
+            WoodPanel(r);
             GUI.Label(new Rect(r.x + W * 0.04f, r.y + H * 0.01f, r.width * 0.7f, H * 0.05f), title, _title);
             if (Button(new Rect(r.xMax - W * 0.22f, r.y + H * 0.012f, W * 0.18f, H * 0.045f), T("ui.close"), new Color(0.5f, 0.4f, 0.35f)))
                 _panel = Panel.None;
@@ -1004,8 +1138,9 @@ namespace TodayDangol.Game
             {
                 var f = items[i];
                 var r = new Rect(0, i * rowH, view.width, rowH - 4);
-                Fill(r, new Color(1, 1, 1, 0.7f));
-                Fill(new Rect(r.x, r.y, rowH * 0.15f, r.height), FurnitureColor(f));
+                PaperPanel(r);
+                var ficon = new Rect(r.x + 6, r.y + 6, rowH * 0.26f - 6, r.height - 12);
+                if (!DrawSprite(_sprites.Furniture(f.id), ficon)) Fill(new Rect(r.x + 6, r.y + 6, rowH * 0.12f, r.height - 12), FurnitureColor(f));
                 bool unlocked = S.IsFurnitureUnlocked(f);
                 int owned = CountOwned(f.id);
                 GUI.Label(new Rect(r.x + rowH * 0.3f, r.y, r.width * 0.6f, r.height * 0.5f),
@@ -1038,7 +1173,7 @@ namespace TodayDangol.Game
                 var g = guests[i];
                 var rec = S.Collection.Get(g.id);
                 var r = new Rect(0, i * rowH, view.width, rowH - 6);
-                Fill(r, rec.regular ? new Color(1f, 0.93f, 0.7f) : new Color(1, 1, 1, 0.7f));
+                PaperPanel(r, rec.regular ? new Color(1f, 0.90f, 0.62f) : (Color?)null);
                 float d = r.height * 0.7f;
                 var face = new Rect(r.x + 8, r.y + (r.height - d) / 2, d, d);
                 // 아직 안 온 손님은 실루엣(검게)으로
@@ -1171,7 +1306,7 @@ namespace TodayDangol.Game
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
             var r = new Rect(W * 0.1f, H * 0.32f, W * 0.8f, H * 0.3f);
-            Fill(r, Bg);
+            WoodPanel(r);
             float lh = H * 0.05f;
             GUI.Label(new Rect(r.x, r.y + lh * 0.3f, r.width, lh), T("ui.offline_title"), new GUIStyle(_title) { alignment = TextAnchor.MiddleCenter });
             GUI.Label(new Rect(r.x, r.y + lh * 1.3f, r.width, lh), T("ui.offline_body"), _labelCenter);

@@ -16,6 +16,9 @@ namespace TodayDangol.Game
         public Texture2D Table() => Load("Sprites/Furniture/table");
         /// <summary>UI 아이콘 (Sprites/Icons/{name}): menu_{메뉴 id}, react_heart/smile/meh, think, bubble, hud_coin, hud_tool.</summary>
         public Texture2D Icon(string name) => Load("Sprites/Icons/" + name);
+        /// <summary>도트 UI 조각 (Sprites/UI/{name}): ui_button, ui_button_down, ui_wood, ui_paper.</summary>
+        public Texture2D Ui(string name) => Load("Sprites/UI/" + name);
+        public Texture2D Owner(string id) => Load("Sprites/Owner/" + id);
 
         private Texture2D Load(string path)
         {

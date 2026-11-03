@@ -50,12 +50,13 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 쿼터뷰 2단계 가구 바(2026-11-03, Unity 미검증): GameGui.DrawFurnitureBar — 화면 맨 아래, 가구 종류별 칸(보유 ×N / 가격 / 확장 후), 화살표로 넘김. 칸 누르기 → 정보 줄(이름·효과) → 보유 있으면 바닥 누르기로 놓기(남으면 계속 놓기), 없으면 [구매] 후 놓기. 놓인 가구 누르면 [회수]/[취소]. 방 화면 영역 높이는 방 그림 크기에 맞춤.
 - 쿼터뷰 3단계(2026-11-03, Unity 미검증): 말풍선(주문 중 = 메뉴 아이콘, 식사 중 = …, 떠날 때 = 하트/웃음/무표정 + 코인), 손님·말풍선 누르면 힌트 대사 풍선 4초, 대기 손님은 방 앞 모서리 밖(EntranceCell = (W,H))에 서서 이름·자동 착석 초 표시 → 누르면 빈 테이블 노란 강조 → 테이블 누르기. 식사 중·대기 손님 1px 까딱임. 상단 HUD = 코인/단골/도구 Lv 칩(아이콘). 방 화면 주문 패널 = 주문 메뉴 아이콘 줄 + 만들기 버튼. 아이콘은 tools/design/icons_px.py(아스키 도트) → Sprites/Icons.
 - 결정한 것: 말풍선 아이콘은 취향 정답(태그·테마)을 직접 보여주지 않는다(추리가 사라지므로). 주문 메뉴와 반응만 아이콘, 힌트는 대사 그대로.
+- 쿼터뷰 4단계 도트 UI 스킨(2026-11-03, Unity 미검증): 폰트 Galmuri11/Bold(SIL OFL, `Resources/Fonts`, 라이선스 파일 동봉, 12px 정수배 크기). UI 조각 ui_button/ui_button_down/ui_wood/ui_paper(tools/design/ui_px.py) → `PixelSkin.Nine` 9칸 늘이기(배율 = 화면너비/360). 버튼은 직접 컨트롤 ID로 눌림 표시. 카운터 패널: 카피바라 사장님 + 주문 아이콘 + 큰 만들기 버튼(누르면 사장님 폴짝, 자동화 중엔 까딱). 가구 바 아이콘은 가장 큰 가구 기준 같은 배율. 창(상점·도감 등)·오프라인 팝업·토스트도 같은 조각.
 - 컴파일 검사: `dotnet build tools/UnityCompileCheck` (NuGet UnityEngine.Modules 2021.3로 Logic+Game 컴파일만 확인).
-- 다음 작업 순서: 쿼터뷰 ①방·②가구 바·③말풍선·HUD(완료, Unity 확인 필요) → ④도트 UI 스킨 → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
+- 다음 작업 순서: 쿼터뷰 ①방·②가구 바·③말풍선·HUD·④도트 UI 스킨(완료, Unity 확인 필요) → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)
-- tools/design/furniture_px.py: 가구 30개 복셀 모델과 쿼터뷰 렌더러. compose_scene.py: 카페 장면 합성. export_room.py: Unity용 방 배경·가구 기준점 내보내기, room_preview.py: 같은 규칙의 미리보기, screen_mock.py: 전체 화면 배치 미리보기, icons_px.py: UI 아이콘
+- tools/design/furniture_px.py: 가구 30개 복셀 모델과 쿼터뷰 렌더러. compose_scene.py: 카페 장면 합성. export_room.py: Unity용 방 배경·가구 기준점 내보내기, room_preview.py: 같은 규칙의 미리보기, screen_mock.py: 전체 화면 배치 미리보기, icons_px.py: UI 아이콘, ui_px.py: 9칸 UI 조각
 - tools/design/sheet_to_px.py: Gem 시트(여러 캐릭터+이름표) → 캐릭터별 48px 자동 변환. repixel.py, capy_clean.py: 단일 시안 변환. hedgehog_touchup.py: 다수결에 묻힌 작은 소품을 손으로 다시 찍기
 - tools/design/guests24.py: 손님 24명 풀이 가능성 검증. tools/economy/build_econ.py: 경제 모델 엑셀 생성
 - 실행 환경: Python 3 + Pillow, 한글 라벨은 NanumGothic 폰트(apt fonts-nanum)

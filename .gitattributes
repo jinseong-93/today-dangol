@@ -22,3 +22,5 @@
 docs/**/*.png !filter !diff !merge binary
 # 48px 도트 스프라이트도 작아서 일반 파일로 (같은 이유)
 Assets/Resources/Sprites/**/*.png !filter !diff !merge binary
+# 게임에 넣는 도트 폰트(Galmuri, OFL)도 일반 파일로 (같은 이유)
+Assets/Resources/Fonts/*.ttf !filter !diff !merge binary
