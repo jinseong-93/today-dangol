@@ -51,3 +51,4 @@ GoogleService-Info.plist
 tools/**/bin/
 tools/**/obj/
 __pycache__/
+*.slnx

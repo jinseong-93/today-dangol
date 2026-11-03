@@ -8,7 +8,7 @@
 
 ## 처음 받는 컴퓨터에서
 1. Git LFS 설치 후 `git lfs install`
-2. 이 저장소를 clone (또는 Unity로 만든 빈 프로젝트 폴더에서 pull)
+2. 이 저장소를 clone (ProjectSettings·Packages 포함, 2026-11-03부터)
 3. Unity Hub → Add → 이 폴더 선택 (모든 컴퓨터에서 **같은 Unity 버전** 사용)
 
 ## 실행
