@@ -1,7 +1,7 @@
 """AI 시안 시트(여러 캐릭터 + 이름표) → 캐릭터별 48px 도트.
 1) 배경·그림자·글자를 빼고 캐릭터 덩어리를 찾는다  2) 각각 색을 줄이고 격자 다수결로 축소
 3) 외곽 어두운 선은 같은 계열 진한 색으로, 안쪽 어두운 선(눈 등)은 유지  4) 48×48에 아래 정렬
-사용: python3 sheet_to_px.py <시트 이미지> <출력 폴더> <id1,id2,...> [최소 덩어리 크기]
+사용: python3 sheet_to_px.py <시트 이미지> <출력 폴더> <id1,id2,...> [최소 덩어리 크기] [색 수]
 """
 import os, sys
 from collections import Counter, deque
@@ -9,6 +9,7 @@ from PIL import Image
 
 src, OUT, ids = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
 MINAREA = int(sys.argv[4]) if len(sys.argv) > 4 else 4000
+COLORS = int(sys.argv[5]) if len(sys.argv) > 5 else 14   # 작은 소품 색(꽃·체크무늬)이 묻히면 올린다
 os.makedirs(OUT, exist_ok=True)
 INK = (59, 42, 32)
 mix = lambda a, b, t: tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
@@ -61,8 +62,16 @@ print("found", len(ordered), "expected", len(ids))
 
 for gid, (x0, y0, x1, y1, _) in zip(ids, ordered):
     crop = im.crop((x0, y0, x1, y1)); cw, ch = crop.size; cp = crop.load()
-    fgm = [[is_fg(cp[x, y]) for x in range(cw)] for y in range(ch)]
-    q = crop.quantize(colors=14, method=Image.Quantize.MEDIANCUT); pal = q.getpalette(); qp = q.load()
+    # 배경 = 가장자리에서 배경색끼리 이어진 영역. 외곽선 안쪽의 흰색(선원 모자 등)은 배경색과 비슷해도 살린다
+    bgm = [[not is_fg(cp[x, y]) for x in range(cw)] for y in range(ch)]
+    fgm = [[True] * cw for _ in range(ch)]
+    q = deque((x, y) for x in range(cw) for y in (0, ch - 1)) + deque((x, y) for y in range(ch) for x in (0, cw - 1))
+    while q:
+        x, y = q.popleft()
+        if not (0 <= x < cw and 0 <= y < ch) or not fgm[y][x] or not bgm[y][x]: continue
+        fgm[y][x] = False
+        q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    q = crop.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT); pal = q.getpalette(); qp = q.load()
     scale = max(cw, ch) / 46.0
     tw, th = max(1, round(cw / scale)), max(1, round(ch / scale))
     grid = [[None] * tw for _ in range(th)]
