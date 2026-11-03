@@ -218,7 +218,7 @@ namespace TodayDangol.Game
             DrawHud(W, H, modal);
             Rect grid = DrawGrid(W, H, modal);
             float y = DrawSeatStatus(W, H, grid.yMax + H * 0.008f);
-            y = DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
+            y = _view == View.Room ? DrawOrderPanel(W, H, y + H * 0.006f, modal) : DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
             if (_view == View.Room) DrawFurnitureBar(W, H, y + H * 0.008f, modal);
             else DrawInventory(W, H, y + H * 0.006f, modal);
             DrawToast(W, H);
@@ -230,16 +230,20 @@ namespace TodayDangol.Game
         private void DrawHud(float W, float H, bool modal)
         {
             float pad = W * 0.03f;
-            string hud = $"<b>{T("ui.coins")} {S.Coins:N0}</b>    {T("ui.level")} {S.UpgradeLevel}    " +
-                         $"{T("ui.regulars")} {S.Collection.RegularCount}";
-            GUI.Label(new Rect(pad, H * 0.012f, W - pad * 2, H * 0.045f), hud, _title);
+            // 상태 칩 3개: 코인 / 단골 / 도구 레벨 (아이콘 + 숫자)
+            float chipH = H * 0.045f, gap = pad * 0.5f;
+            float chipY = H * 0.012f;
+            float x = pad;
+            x = DrawStatChip(new Rect(x, chipY, W * 0.40f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
+            x = DrawStatChip(new Rect(x, chipY, W * 0.24f, chipH), "react_heart", $"{T("ui.regulars")} {S.Collection.RegularCount}") + gap;
+            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_tool", $"{T("ui.level")} {S.UpgradeLevel}" + (S.IsAutomated ? $" · {T("ui.auto")}" : ""));
 
             string[] names = { T("ui.shop"), T("ui.book"), T("ui.upgrade"), T("ui.expand"), T("ui.debug") };
             Panel[] panels = { Panel.Shop, Panel.Book, Panel.Upgrade, Panel.Expand, Panel.Debug };
             float bw = (W - pad * 2 - pad * 0.5f * 4) / 5f;
             for (int i = 0; i < 5; i++)
             {
-                var r = new Rect(pad + i * (bw + pad * 0.5f), H * 0.062f, bw, H * 0.045f);
+                var r = new Rect(pad + i * (bw + pad * 0.5f), H * 0.065f, bw, H * 0.04f);
                 Color col = i == 3 && S.CanExpand ? new Color(0.85f, 0.45f, 0.30f) : new Color(0.45f, 0.33f, 0.25f);
                 if (Button(r, names[i], col, !modal))
                 {
@@ -247,6 +251,24 @@ namespace TodayDangol.Game
                     _scroll = Vector2.zero;
                 }
             }
+        }
+
+        /// <summary>나무 테두리 칩: 아이콘(정수 배율) + 글자. 오른쪽 끝 x를 돌려준다.</summary>
+        private float DrawStatChip(Rect r, string icon, string text)
+        {
+            Fill(r, Wood);
+            var inner = new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
+            Fill(inner, Paper);
+            float iconSize = 0f;
+            var tex = _sprites.Icon(icon);
+            if (tex != null)
+            {
+                float k = Mathf.Max(1f, Mathf.Floor(inner.height * 0.8f / tex.height));
+                iconSize = tex.width * k;
+                GUI.DrawTexture(new Rect(inner.x + 6, inner.center.y - tex.height * k / 2f, iconSize, tex.height * k), tex);
+            }
+            GUI.Label(new Rect(inner.x + iconSize + 12, inner.y, inner.width - iconSize - 14, inner.height), $"<b>{text}</b>", _label);
+            return r.xMax;
         }
 
         private Rect DrawGrid(float W, float H, bool modal)
@@ -261,7 +283,7 @@ namespace TodayDangol.Game
             {
                 var rs = _room.RoomSize;
                 float k = Mathf.Max(1f, Mathf.Floor(W * 0.96f / rs.x));
-                float rh = Mathf.Min(H * 0.5f, rs.y * k + H * 0.02f);
+                float rh = Mathf.Min(H * 0.5f, rs.y * k + H * 0.03f);
                 return DrawRoomOverlay(new Rect(W * 0.02f, H * 0.11f, W * 0.96f, rh), modal);
             }
 
@@ -409,11 +431,19 @@ namespace TodayDangol.Game
 
         // ---------------------------------------------------------------- 쿼터뷰 방 화면 (그림은 CafeRoomView, 여기는 입력과 화면 위 표시)
 
+        private int _balloonSeat = -1;      // 힌트 풍선을 띄운 자리
+        private float _balloonUntil;
+
         private Rect DrawRoomOverlay(Rect region, bool modal)
         {
             var e = Event.current;
             if (e.type == EventType.Repaint) _room.SetRegion(region);
             _room.SelectedCell = _selectedPlaced;
+            _room.HighlightFreeSeats = _guestSelected && S.Waiting != null;
+            _room.WaitingSelected = _guestSelected;
+            if (S.Waiting == null) _guestSelected = false;
+            if (_balloonSeat >= 0 && (Time.unscaledTime > _balloonUntil || _balloonSeat >= S.Seats.Length || S.Seats[_balloonSeat] == null))
+                _balloonSeat = -1;
 
             // 선택한 가구 정보 (방 안에는 라벨이 없으므로)
             if (_selectedPlaced.HasValue && S.Layout.Furniture.TryGetValue(_selectedPlaced.Value, out var fid))
@@ -427,25 +457,142 @@ namespace TodayDangol.Game
                 }
             }
 
-            // 반응 (+코인, 단골!)
+            int k = BubbleScale();
+            var bubbleHits = new List<(Rect r, int seat)>();
+
+            // 앉은 손님 말풍선: 주문 중 = 메뉴 아이콘, 식사 중 = "…" (누르면 힌트 풍선)
+            for (int i = 0; i < S.Seats.Length; i++)
+            {
+                var v = S.Seats[i];
+                if (v == null || i == _balloonSeat) continue;
+                string icon = v.Phase == VisitPhase.Ordered && v.Menu != null ? "menu_" + v.Menu.id : "think";
+                var br = DrawIconBubble(_room.GuiAboveSeatGuest(i), icon, k, v.Phase == VisitPhase.Ordered && v.Menu != null ? T(v.Menu.nameKey) : "…");
+                bubbleHits.Add((br, i));
+            }
+
+            // 힌트 풍선 (손님을 누르면 4초)
+            if (_balloonSeat >= 0) DrawHintBalloon(_balloonSeat, region);
+
+            // 떠날 때 반응: 하트(전부) / 웃음(일부) / 무표정(없음) + 코인
             foreach (var re in S.Reactions)
             {
                 var r = _room.CellToGuiRect(re.Table);
-                string text = $"+{re.Coins}" + (re.BecameRegular ? $" {T("ui.regular")}" : "");
-                var bubble = new Rect(r.center.x - r.width, r.y - r.height * 2.2f, r.width * 2f, r.height);
-                Fill(bubble, re.BecameRegular ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
-                GUI.Label(bubble, $"<b>{text}</b>", _smallCenter);
+                string icon = re.Matches == 0 ? "react_meh" : re.BecameRegular || re.Matches >= 3 ? "react_heart" : "react_smile";
+                var tip = new Vector2(r.center.x, r.y - r.height * 1.6f);
+                var br = DrawIconBubble(tip, icon, k, "");
+                string text = $"+{re.Coins}" + (re.BecameRegular ? $"  {T("ui.regular")}" : "");
+                var label = new Rect(br.xMax + 2, br.y + br.height * 0.15f, region.width * 0.3f, br.height * 0.5f);
+                var size = _label.CalcSize(new GUIContent($"<b>{text}</b>"));
+                label.width = size.x + 12;
+                Fill(label, re.BecameRegular ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
+                GUI.Label(label, $"<b>{text}</b>", _labelCenter);
             }
 
-            // 칸 누르기
-            if (!modal && e.type == EventType.MouseDown && region.Contains(e.mousePosition)
-                && _room.TryGuiToCell(e.mousePosition, out var cell))
+            // 입구 대기 손님: 이름·자동 착석까지 남은 초
+            var wr = _room.WaitingGuestGuiRect();
+            if (S.Waiting != null && wr.width > 0)
             {
-                OnCellClicked(cell);
-                e.Use();
+                string tag = _guestSelected ? T("ui.seat_hint")
+                    : string.Format(T("ui.waiting_tag"), T(S.Waiting.Guest.nameKey), Mathf.CeilToInt(S.Waiting.AutoSeatRemaining));
+                var size = _small.CalcSize(new GUIContent(tag));
+                // 손님 오른쪽 빈 곳(방 앞 모서리 바깥)에 이름표
+                var tr = new Rect(wr.xMax + 4, wr.yMax - wr.height * 0.45f, size.x + 12, size.y + 4);
+                if (tr.xMax > region.xMax) tr.x = region.xMax - tr.width;
+                Fill(tr, _guestSelected ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
+                GUI.Label(tr, tag, _smallCenter);
+            }
+
+            // ---- 누르기 (우선순위: 입구 손님 → 말풍선 → 칸)
+            if (!modal && e.type == EventType.MouseDown)
+            {
+                var m = e.mousePosition;
+                if (S.Waiting != null && wr.Contains(m))
+                {
+                    bool was = _guestSelected;
+                    ClearSelection();
+                    _guestSelected = !was;
+                    e.Use();
+                }
+                else
+                {
+                    foreach (var hit in bubbleHits)
+                    {
+                        if (!hit.r.Contains(m)) continue;
+                        ToggleBalloon(hit.seat);
+                        e.Use();
+                        break;
+                    }
+                    if (e.type == EventType.MouseDown && region.Contains(m) && _room.TryGuiToCell(m, out var cell))
+                    {
+                        int seat = SeatAt(cell);
+                        bool idle = !_guestSelected && _selectedInventory < 0 && !_selectedPlaced.HasValue;
+                        if (idle && seat >= 0 && S.Seats[seat] != null) ToggleBalloon(seat);
+                        else OnCellClicked(cell);
+                        e.Use();
+                    }
+                }
             }
             return region;
         }
+
+        private int SeatAt(Cell c)
+        {
+            for (int i = 0; i < S.Layout.Tables.Count; i++) if (S.Layout.Tables[i] == c) return i;
+            return -1;
+        }
+
+        private void ToggleBalloon(int seat)
+        {
+            if (_balloonSeat == seat) { _balloonSeat = -1; return; }
+            _balloonSeat = seat;
+            _balloonUntil = Time.unscaledTime + 4f;
+        }
+
+        /// <summary>말풍선은 방보다 한 단계 크게 (휴대폰에서 아이콘이 너무 작지 않게).</summary>
+        private int BubbleScale() => Mathf.Max(2, _room.PixelScale + 1);
+
+        /// <summary>꼬리 끝이 tip에 오도록 말풍선 + 아이콘. 아이콘 그림이 없으면 글자로. 그린 영역을 돌려준다.</summary>
+        private Rect DrawIconBubble(Vector2 tip, string icon, int k, string fallback)
+        {
+            var bubble = _sprites.Icon("bubble");
+            float bw = (bubble != null ? bubble.width : 22) * k, bh = (bubble != null ? bubble.height : 20) * k;
+            var r = new Rect(Mathf.Round(tip.x - bw / 2f), Mathf.Round(tip.y - bh), bw, bh);
+            if (bubble != null) GUI.DrawTexture(r, bubble);
+            else Fill(r, Color.white);
+            var tex = _sprites.Icon(icon);
+            if (tex != null)
+            {
+                // 말풍선 몸통(꼬리 제외 위 16px)의 가운데
+                var ir = new Rect(r.x + (bw - tex.width * k) / 2f, r.y + 1 * k, tex.width * k, tex.height * k);
+                GUI.DrawTexture(ir, tex);
+            }
+            else if (!string.IsNullOrEmpty(fallback)) GUI.Label(new Rect(r.x, r.y, r.width, r.height * 0.8f), fallback, _smallCenter);
+            return r;
+        }
+
+        /// <summary>손님 머리 위 힌트 대사 풍선 (영역 안으로 들어오게 좌우를 맞춤).</summary>
+        private void DrawHintBalloon(int seat, Rect region)
+        {
+            var v = S.Seats[seat];
+            if (v == null) return;
+            string text = $"<b>{T(v.Guest.nameKey)}</b>\n“{T(v.HintKey)}”";
+            float maxW = region.width * 0.6f;
+            var content = new GUIContent(text);
+            if (_balloonStyle == null || _balloonStyle.fontSize != _small.fontSize)
+                _balloonStyle = new GUIStyle(_small) { wordWrap = true, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 6, 6) };
+            float w = Mathf.Min(maxW, _balloonStyle.CalcSize(content).x + 4);
+            float h = _balloonStyle.CalcHeight(content, w) + 2;
+            var tip = _room.GuiAboveSeatGuest(seat);
+            var r = new Rect(tip.x - w / 2f, tip.y - h - 10, w, h);
+            r.x = Mathf.Clamp(r.x, region.x, region.xMax - r.width);
+            r.y = Mathf.Max(region.y, r.y);
+            Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), Ink);
+            Fill(r, Color.white);
+            Fill(new Rect(Mathf.Clamp(tip.x, r.x + 6, r.xMax - 14) - 4, r.yMax, 8, 8), Ink);   // 꼬리
+            GUI.Label(r, text, _balloonStyle);
+        }
+
+        private GUIStyle _balloonStyle;
 
         private static float H_Info(Rect region) => Mathf.Max(24f, region.height * 0.06f);
 
@@ -608,6 +755,49 @@ namespace TodayDangol.Game
             Fill(new Rect(bar.x, bar.y, bar.width * S.CraftProgress, bar.height), new Color(0.85f, 0.5f, 0.3f));
             var btn = new Rect(craft.x, craft.y + craft.height * 0.5f, craft.width, craft.height * 0.5f);
             if (Button(btn, T("ui.craft"), new Color(0.80f, 0.45f, 0.30f), !modal && S.Orders.Count > 0)) S.TapCraft();
+            return area.yMax;
+        }
+
+        /// <summary>
+        /// 방 화면용 주문·제작: 대기 손님은 방 입구에 보이므로 여기서는 주문 줄(메뉴 아이콘)과 만들기 버튼만.
+        /// </summary>
+        private float DrawOrderPanel(float W, float H, float y, bool modal)
+        {
+            float pad = W * 0.03f;
+            float h = H * 0.085f;
+            var area = new Rect(pad, y, W - pad * 2, h);
+            Fill(area, Wood);
+            var inner = new Rect(area.x + 3, area.y + 3, area.width - 6, area.height - 6);
+            Fill(inner, Paper);
+
+            // 왼쪽: 주문 줄
+            var left = new Rect(inner.x + 8, inner.y, inner.width * 0.42f, inner.height);
+            GUI.Label(new Rect(left.x, left.y, left.width, left.height * 0.38f), T("ui.orders") + (S.IsAutomated ? $" · {T("ui.auto")}" : ""), _small);
+            if (S.Orders.Count == 0)
+                GUI.Label(new Rect(left.x, left.y + left.height * 0.38f, left.width, left.height * 0.55f), T("ui.no_order"), _small);
+            else
+            {
+                float iconPx = left.height * 0.5f;
+                for (int i = 0; i < S.Orders.Count && i < 5; i++)
+                {
+                    var o = S.Orders[i];
+                    var tex = o.Menu != null ? _sprites.Icon("menu_" + o.Menu.id) : null;
+                    var ir = new Rect(left.x + i * (iconPx + 4), left.y + left.height * 0.4f, iconPx, iconPx);
+                    if (i == 0) Fill(new Rect(ir.x - 2, ir.y - 2, ir.width + 4, ir.height + 4), new Color(1f, 0.85f, 0.3f));
+                    if (tex != null) GUI.DrawTexture(ir, tex);
+                    else GUI.Label(ir, o.Menu != null ? T(o.Menu.nameKey) : "?", _smallCenter);
+                }
+            }
+
+            // 오른쪽: 만들기 버튼 + 진행 막대
+            var craft = new Rect(inner.x + inner.width * 0.45f, inner.y + 4, inner.width * 0.55f - 6, inner.height - 8);
+            var bar = new Rect(craft.x, craft.yMax - craft.height * 0.16f, craft.width, craft.height * 0.16f);
+            var btn = new Rect(craft.x, craft.y, craft.width, craft.height * 0.78f);
+            string label = T("ui.craft");
+            if (S.Orders.Count > 0 && S.Orders[0].Menu != null) label = $"{T(S.Orders[0].Menu.nameKey)} · {label}";
+            if (Button(btn, label, new Color(0.80f, 0.45f, 0.30f), !modal && S.Orders.Count > 0)) S.TapCraft();
+            Fill(bar, new Color(0.85f, 0.8f, 0.75f));
+            Fill(new Rect(bar.x, bar.y, bar.width * S.CraftProgress, bar.height), new Color(0.85f, 0.5f, 0.3f));
             return area.yMax;
         }
 

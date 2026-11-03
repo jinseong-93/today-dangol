@@ -60,6 +60,10 @@ namespace TodayDangol.Game
         public bool Active { get; set; } = true;
         /// <summary>노란색으로 표시할 칸 (선택한 가구).</summary>
         public Cell? SelectedCell { get; set; }
+        /// <summary>true면 빈 테이블을 노란색으로 표시 (대기 손님을 고른 상태).</summary>
+        public bool HighlightFreeSeats { get; set; }
+        /// <summary>대기 손님을 고른 상태 (입구 손님을 살짝 강조).</summary>
+        public bool WaitingSelected { get; set; }
         public int PixelScale => _ppx;
         /// <summary>방 그림 크기(픽셀). 화면 배치에서 영역 높이를 정할 때 쓴다.</summary>
         public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(392f, 260f);
@@ -184,6 +188,11 @@ namespace TodayDangol.Game
                 if (S.Layout.InBounds(c)) Put(_diamond, FloorCenter(c), -9000 + i, SeatTints[i % SeatTints.Length]);
             }
             if (SelectedCell.HasValue) Put(_diamond, FloorCenter(SelectedCell.Value), -8000, SelectTint);
+            if (HighlightFreeSeats)
+            {
+                for (int i = 0; i < tables.Count; i++)
+                    if (S.Seats[i] == null) Put(_diamond, FloorCenter(tables[i]), -8000, SelectTint);
+            }
         }
 
         private void DrawObjects()
@@ -206,9 +215,55 @@ namespace TodayDangol.Game
                 var visit = S.Seats[i];
                 if (visit == null) continue;
                 var g = GuestSprite(visit.Guest.id);
-                // 손님은 테이블 바로 뒤에 앉음 → 테이블이 아랫몸을 가림
-                if (g != null) Put(g, center + new Vector2(0f, _layout.guestBackOffset), depth * 10 + 1, Color.white);
+                // 손님은 테이블 바로 뒤에 앉음 → 테이블이 아랫몸을 가림. 식사 중에는 1픽셀씩 까딱
+                if (g != null) Put(g, center + new Vector2(0f, _layout.guestBackOffset + Bob(i, visit.Phase == VisitPhase.Eating ? 1.6f : 0f)), depth * 10 + 1, Color.white);
             }
+
+            // 대기 손님: 방 앞쪽 입구(바닥 밖 한 칸)에 서서 기다림
+            var w = S.Waiting;
+            if (w != null)
+            {
+                var g = GuestSprite(w.Guest.id);
+                var e = EntranceCell;
+                if (g != null) Put(g, WaitingFeet(), (e.X + e.Y) * 10 + 1, WaitingSelected ? new Color(1f, 0.95f, 0.75f) : Color.white);
+            }
+        }
+
+        /// <summary>대기 손님이 서는 곳: 방 앞쪽 모서리 바로 바깥 (방을 바라보며 입장 대기). 바닥 칸이 아니라 자리로 오해하지 않음.</summary>
+        public Cell EntranceCell => new Cell(S.Layout.Width, S.Layout.Height);
+
+        private Vector2 WaitingFeet() => CellCenter(EntranceCell) + new Vector2(0f, Bob(99, 2.2f));
+
+        /// <summary>까딱임: 초당 speed번 0↔1픽셀. 자리마다 박자를 어긋나게.</summary>
+        private static float Bob(int seed, float speed)
+        {
+            if (speed <= 0f) return 0f;
+            return Mathf.FloorToInt(Time.time * speed + seed * 0.37f) % 2 == 0 ? 0f : 1f;
+        }
+
+        // ---------------------------------------------------------------- 화면 위 표시용 좌표 (IMGUI)
+
+        private Vector2 WorldToGui(Vector2 world)
+        {
+            if (_cam == null) return Vector2.zero;
+            var sp = _cam.WorldToScreenPoint(world);
+            return new Vector2(sp.x, Screen.height - sp.y);
+        }
+
+        /// <summary>앉은 손님 머리 바로 위 (말풍선 꼬리 끝).</summary>
+        public Vector2 GuiAboveSeatGuest(int seat)
+        {
+            var t = S.Layout.Tables[seat];
+            return WorldToGui(CellCenter(t) + new Vector2(0f, _layout.guestBackOffset + 46f));
+        }
+
+        /// <summary>대기 손님이 차지하는 화면 사각형 (누르기 판정용).</summary>
+        public Rect WaitingGuestGuiRect()
+        {
+            if (S.Waiting == null || _cam == null) return new Rect();
+            var feet = WorldToGui(WaitingFeet());
+            float w = 40f * _ppx, h = 46f * _ppx;
+            return new Rect(feet.x - w / 2f, feet.y - h, w, h);
         }
 
         private void Put(Sprite sprite, Vector2 pos, int order, Color tint)

@@ -502,12 +502,20 @@
       "value": "화면"
     },
     {
+      "key": "ui.orders",
+      "value": "주문"
+    },
+    {
+      "key": "ui.waiting_tag",
+      "value": "{0} · {1}초 뒤 자동 착석"
+    },
+    {
       "key": "ui.locked_short",
       "value": "확장 후"
     },
     {
       "key": "ui.bar_tip",
-      "value": "아래 가구를 눌러 효과를 보고, 바닥 칸에 놓아 보세요"
+      "value": "가구를 눌러 효과를 보고 바닥에 놓아요 · 손님을 누르면 힌트를 다시 봐요"
     },
     {
       "key": "ui.bar_place",
