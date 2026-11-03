@@ -5,7 +5,7 @@ OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 INK = (59, 42, 32)
 hx = lambda h: tuple(int(h[i:i+2], 16) for i in (1, 3, 5))
 mix = lambda a, b, t: tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
-g = json.load(open("ref/capy_grid.json"))["grid"]
+g = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref", "capy_grid.json")))["grid"]
 H, W = len(g), len(g[0])
 sym = "0123456789abcdefghijklmn"
 ROLE = {}

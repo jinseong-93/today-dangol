@@ -50,3 +50,4 @@ GoogleService-Info.plist
 !tools/**/*.csproj
 tools/**/bin/
 tools/**/obj/
+__pycache__/
