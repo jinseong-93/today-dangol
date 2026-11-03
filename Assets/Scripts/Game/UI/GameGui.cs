@@ -779,13 +779,33 @@ namespace TodayDangol.Game
                 _useSprites = !_useSprites;
             y += lh * 1.5f;
 
+            if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))
+                CopyMetrics();
+            y += lh * 1.5f;
+
             var m = S.Metrics;
-            var sb = new StringBuilder();
-            sb.AppendLine($"<b>{T("ui.metrics")}</b>  (플레이 {GameController.FormatTime(S.PlaySeconds)})");
-            sb.AppendLine($"첫 힌트 {GameController.FormatTime(m.firstHintAt)} · 첫 적중 {GameController.FormatTime(m.firstMatchAt)}");
-            sb.AppendLine($"첫 자동화 {GameController.FormatTime(m.firstAutomationAt)} · 첫 단골 {GameController.FormatTime(m.firstRegularAt)}");
-            sb.AppendLine($"확장 {GameController.FormatTime(m.expansionAt)} · 손님 {m.guestsServed} · 배치 {m.furniturePlaced} · 이동 {m.furnitureMoves}");
+            string F(double sec) => GameController.FormatTime(sec);
+            var sb = new StringBuilder(string.Format(T("ui.metrics_view"), F(S.PlaySeconds), F(m.firstHintAt), F(m.firstMatchAt),
+                F(m.firstAutomationAt), F(m.firstRegularAt), F(m.expansionAt), m.guestsServed, m.furniturePlaced, m.furnitureMoves));
             GUI.Label(new Rect(body.x, y, body.width, body.yMax - y), sb.ToString(), _small);
+        }
+
+        /// <summary>플레이테스트용: 지표 한 줄을 클립보드에 복사하고 persistentDataPath/playtest_log.txt에도 남긴다 (노션 '플레이테스트 기록'의 열 순서).</summary>
+        private void CopyMetrics()
+        {
+            var m = S.Metrics;
+            string Min(double sec) => sec < 0 ? "-" : (sec / 60.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            string line = string.Format(T("ui.metrics_copy_format"), Min(S.PlaySeconds), Min(m.firstMatchAt), Min(m.firstAutomationAt),
+                Min(m.firstRegularAt), Min(m.expansionAt), Min(m.firstHintAt), m.guestsServed, m.furniturePlaced, m.furnitureMoves);
+            GUIUtility.systemCopyBuffer = line;
+            try
+            {
+                string path = System.IO.Path.Combine(Application.persistentDataPath, "playtest_log.txt");
+                System.IO.File.AppendAllText(path, System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  " + line + "\n");
+                Debug.Log("[지표] " + line + "  → " + path);
+            }
+            catch (System.Exception e) { Debug.LogWarning("[지표] 파일 저장 실패: " + e.Message); }
+            _c.ShowToast("ui.metrics_copied");
         }
 
         private void DrawOfflinePopup(float W, float H)

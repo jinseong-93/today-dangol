@@ -44,6 +44,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 손님 24명 설계(취향·성격·힌트): docs/design/guests_v1.json, Notion "손님 설계 v1 (24명)".
 - 스프라이트 연결(2026-11-03, Unity 미검증): `Assets/Resources/Sprites/{Guests,Furniture,Owner}/{id}.png`(드래프트 복사본, 접두사 없음, table.png 포함). `SpriteLibrary`가 id로 로드, 없으면 도형. `Assets/Editor/PixelSpriteImporter.cs`가 점 필터·무압축 설정. 디버그 패널 '화면: 도형/도트 그림' 토글(기본 도형 = 명세 유지). 격자에서는 모든 그림을 같은 정수 배율(칸/48px)로 아래 정렬, 키 큰 가구는 위 칸으로 넘침.
 - Mac 첫 실행 확인(2026-11-03): 컴파일·플레이·도트 모드 정상, 단골 2명까지 진행. 도트 모드 라벨 수정 확인, EditMode 테스트 25개 통과, ProjectSettings·Packages 커밋(df733f3).
+- 플레이테스트 도구: 디버그 '지표 복사'(클립보드 + persistentDataPath/playtest_log.txt), 가이드 docs/playtest-guide.md, Notion「플레이테스트 기록」DB(collection://41d72755-9ad8-45dd-a07d-f110d5bc74f2).
 - 다음 작업 순서: ①(완료) → ②혼자 플레이 메모 → ③지인 3~5명 플레이테스트(명세 7장) → ④결과로 규칙·수치 조정 → 통과 시 본 제작(Unity 씬 전환 → 배경 타일 → 움직임 → UI 스킨 → 효과 → 손님 24·가구 30 데이터 → 광고·출시 준비).
 
 ## 도구 스크립트
