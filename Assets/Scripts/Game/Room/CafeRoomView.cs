@@ -13,7 +13,7 @@ namespace TodayDangol.Game
         public int cellHalfH = 12;
         public float roomPivotX, roomPivotY;
         public float floorOffsetX, floorOffsetY;
-        public float guestPivotX = 24, guestPivotY = 1, guestBackOffset = 7;
+        public float guestPivotX = 24, guestPivotY = 1, guestBackOffset = 10;
         public List<FurniturePivot> furniture = new List<FurniturePivot>();
     }
 
@@ -195,17 +195,33 @@ namespace TodayDangol.Game
             }
         }
 
+        /// <summary>손님을 가리는 앞쪽 가구의 투명도 (쿼터뷰에서 손님이 안 보이면 퍼즐을 못 하므로).</summary>
+        private static readonly Color SeeThrough = new Color(1f, 1f, 1f, 0.4f);
+        private readonly List<(Rect body, int depth)> _guestBodies = new List<(Rect, int)>();
+
         private void DrawObjects()
         {
+            // 손님 몸통 영역(머리~몸, 월드 좌표)과 깊이를 먼저 모은다
+            _guestBodies.Clear();
+            var tables = S.Layout.Tables;
+            for (int i = 0; i < tables.Count; i++)
+            {
+                if (S.Seats[i] == null) continue;
+                var feet = CellCenter(tables[i]) + new Vector2(0f, _layout.guestBackOffset);
+                _guestBodies.Add((GuestBody(feet), tables[i].X + tables[i].Y));
+            }
+            if (S.Waiting != null) _guestBodies.Add((GuestBody(WaitingFeet()), EntranceCell.X + EntranceCell.Y));
+
             foreach (var kv in S.Layout.Furniture)
             {
                 var sp = FurnitureSprite(kv.Value, out bool flat);
                 if (sp == null) continue;
                 int depth = kv.Key.X + kv.Key.Y;
-                Put(sp, CellCenter(kv.Key), flat ? -7000 + depth : depth * 10, Color.white);
+                var pos = CellCenter(kv.Key);
+                var tint = !flat && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
+                Put(sp, pos, flat ? -7000 + depth : depth * 10, tint);
             }
 
-            var tables = S.Layout.Tables;
             var tableSprite = FurnitureSprite("table", out _);
             for (int i = 0; i < tables.Count; i++)
             {
@@ -227,6 +243,19 @@ namespace TodayDangol.Game
                 var e = EntranceCell;
                 if (g != null) Put(g, WaitingFeet(), (e.X + e.Y) * 10 + 1, WaitingSelected ? new Color(1f, 0.95f, 0.75f) : Color.white);
             }
+        }
+
+        /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>
+        private static Rect GuestBody(Vector2 feet) => new Rect(feet.x - 16f, feet.y + 6f, 32f, 38f);
+
+        /// <summary>이 가구가 자기보다 뒤(깊이가 작은)에 있는 손님의 몸통과 겹치면 true.</summary>
+        private bool CoversGuest(Sprite sp, Vector2 pos, int depth)
+        {
+            var b = sp.bounds;
+            var r = new Rect(pos.x + b.min.x, pos.y + b.min.y, b.size.x, b.size.y);
+            foreach (var g in _guestBodies)
+                if (depth > g.depth && r.Overlaps(g.body)) return true;
+            return false;
         }
 
         /// <summary>대기 손님이 서는 곳: 방 앞쪽 모서리 바로 바깥 (방을 바라보며 입장 대기). 바닥 칸이 아니라 자리로 오해하지 않음.</summary>

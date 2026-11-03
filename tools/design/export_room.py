@@ -110,7 +110,7 @@ layout = {
     "cellHalfW": 8 * C // 2, "cellHalfH": 8 * C // 4,
     "roomPivotX": room_pivot[0], "roomPivotY": room_pivot[1],
     "floorOffsetX": floor_off[0], "floorOffsetY": floor_off[1],
-    "guestPivotX": 24, "guestPivotY": 1, "guestBackOffset": 7,
+    "guestPivotX": 24, "guestPivotY": 1, "guestBackOffset": 10,
     "furniture": pivots,
 }
 with open(os.path.join(ROOT, "Assets/Resources/Data/sprite_layout.json"), "w") as fo:

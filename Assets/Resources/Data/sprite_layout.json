@@ -8,7 +8,7 @@
   "floorOffsetY": -1.28,
   "guestPivotX": 24,
   "guestPivotY": 1,
-  "guestBackOffset": 7,
+  "guestBackOffset": 10,
   "furniture": [
     {
       "id": "monstera",
