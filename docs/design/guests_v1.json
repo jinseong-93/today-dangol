@@ -1,0 +1,802 @@
+[
+  {
+    "id": "dog_a",
+    "species": "dog",
+    "speciesKo": "강아지",
+    "name": "보리",
+    "mood": "lively",
+    "prop": "cushion",
+    "theme": "retro",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "빈백 쿠션",
+      "축음기"
+    ],
+    "personality": "첫 손님. 뭐든 신나 하는 동네 강아지",
+    "designPoint": "황토색, 빨간 반다나",
+    "hints": {
+      "prop": [
+        "푹신한 데 앉고 싶어요!",
+        "구름 위에 앉은 기분이면 좋겠다~"
+      ],
+      "mood": [
+        "신나는 분위기가 좋아요!",
+        "발이 저절로 들썩였으면!"
+      ],
+      "theme": [
+        "옛날 느낌 나는 물건이 좋아요",
+        "할머니 댁 다락방 냄새가 그리워요"
+      ]
+    }
+  },
+  {
+    "id": "dog_b",
+    "species": "dog",
+    "speciesKo": "강아지",
+    "name": "해랑",
+    "mood": "lively",
+    "prop": "snack",
+    "theme": "ocean",
+    "unlockStage": 1,
+    "earliestSolvableStage": 1,
+    "minItems": 4,
+    "difficulty": "어려움",
+    "minSolution": [
+      "해초 수조",
+      "조개 쿠션",
+      "축음기",
+      "과일 바구니"
+    ],
+    "personality": "방학마다 바닷가에 가는 활발한 강아지",
+    "designPoint": "하늘색 털끝, 선글라스",
+    "hints": {
+      "prop": [
+        "맛있는 간식이 보이면 좋겠어요",
+        "입이 심심하지 않은 자리면…"
+      ],
+      "mood": [
+        "시끌벅적한 게 좋아요!",
+        "놀이공원에 온 것 같으면 좋겠다!"
+      ],
+      "theme": [
+        "바다 느낌이 나면 좋겠어요",
+        "파도 소리가 들리는 것 같으면…"
+      ]
+    }
+  },
+  {
+    "id": "dog_c",
+    "species": "dog",
+    "speciesKo": "강아지",
+    "name": "단풍",
+    "mood": "lively",
+    "prop": "flower",
+    "theme": "forest",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "들꽃 화병",
+      "다트판"
+    ],
+    "personality": "산책이 취미인 꽃 좋아하는 강아지",
+    "designPoint": "적갈색, 귀에 꽂은 꽃",
+    "hints": {
+      "prop": [
+        "꽃이 있으면 좋겠어요",
+        "향기로운 길을 걷는 기분이면!"
+      ],
+      "mood": [
+        "왁자지껄한 데가 좋아요",
+        "축제 한가운데 있는 것 같았으면!"
+      ],
+      "theme": [
+        "숲 느낌이 좋아요",
+        "산책로 끝에 있는 오두막 같으면…"
+      ]
+    }
+  },
+  {
+    "id": "squirrel_a",
+    "species": "squirrel",
+    "speciesKo": "다람쥐",
+    "name": "도토리",
+    "mood": "lively",
+    "prop": "snack",
+    "theme": "forest",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "과일 바구니",
+      "다트판"
+    ],
+    "personality": "간식을 모아두는 게 취미인 다람쥐",
+    "designPoint": "갈색, 볼에 문 도토리",
+    "hints": {
+      "prop": [
+        "간식이 있는 자리가 좋아요",
+        "겨울잠 준비하듯 배부르고 싶어요"
+      ],
+      "mood": [
+        "활기찬 게 좋아요!",
+        "나무 사이를 뛰어다니는 기분이면!"
+      ],
+      "theme": [
+        "숲속 같은 분위기가 좋아요",
+        "도토리나무 아래 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "squirrel_b",
+    "species": "squirrel",
+    "speciesKo": "다람쥐",
+    "name": "밤톨",
+    "mood": "lively",
+    "prop": "book",
+    "theme": "retro",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 3,
+    "difficulty": "보통",
+    "minSolution": [
+      "원목 책장",
+      "축음기",
+      "쿠키 진열대"
+    ],
+    "personality": "헌책방을 운영하는 수다쟁이 다람쥐",
+    "designPoint": "밤색, 동그란 안경",
+    "hints": {
+      "prop": [
+        "읽을거리가 있으면 좋겠어요",
+        "옛날이야기가 가득한 자리면…"
+      ],
+      "mood": [
+        "떠들썩해야 기운이 나요",
+        "시장 골목처럼 북적였으면!"
+      ],
+      "theme": [
+        "레트로한 게 좋아요",
+        "흑백 사진 속 거리 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "squirrel_c",
+    "species": "squirrel",
+    "speciesKo": "다람쥐",
+    "name": "솔방울",
+    "mood": "lively",
+    "prop": "music",
+    "theme": "ocean",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "소라 오르골",
+      "다트판"
+    ],
+    "personality": "바닷가 버스킹을 하는 다람쥐",
+    "designPoint": "회색, 작은 우쿨렐레",
+    "hints": {
+      "prop": [
+        "음악이 있으면 좋겠어요",
+        "귀가 심심하지 않은 자리면!"
+      ],
+      "mood": [
+        "들썩이는 분위기가 좋아요",
+        "공연장 맨 앞줄 같았으면!"
+      ],
+      "theme": [
+        "바다가 좋아요",
+        "갈매기가 날아다니는 것 같으면…"
+      ]
+    }
+  },
+  {
+    "id": "rabbit_a",
+    "species": "rabbit",
+    "speciesKo": "토끼",
+    "name": "책벌레",
+    "mood": "quiet",
+    "prop": "book",
+    "theme": "forest",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 1,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "원목 책장"
+    ],
+    "personality": "하루 종일 책만 읽는 조용한 토끼",
+    "designPoint": "흰색, 귀에 꽂은 책갈피",
+    "hints": {
+      "prop": [
+        "책이 있는 자리면 좋겠어요",
+        "종이 냄새가 나는 곳이면…"
+      ],
+      "mood": [
+        "조용히 있고 싶어요",
+        "내 숨소리만 들릴 만큼이면 좋겠어요"
+      ],
+      "theme": [
+        "숲속 같은 분위기가 좋아요",
+        "나뭇잎 사이로 햇살이 드는 곳이면…"
+      ]
+    }
+  },
+  {
+    "id": "rabbit_b",
+    "species": "rabbit",
+    "speciesKo": "토끼",
+    "name": "장미",
+    "mood": "quiet",
+    "prop": "flower",
+    "theme": "retro",
+    "unlockStage": 1,
+    "earliestSolvableStage": 1,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "장미 화병",
+      "두꺼운 커튼"
+    ],
+    "personality": "오래된 영화를 좋아하는 멋쟁이 토끼",
+    "designPoint": "분홍빛 회색, 리본 모자",
+    "hints": {
+      "prop": [
+        "꽃이 있으면 좋겠어요",
+        "꽃다발을 받은 날 같았으면…"
+      ],
+      "mood": [
+        "조용한 곳이 좋아요",
+        "영화관 불이 꺼진 순간처럼…"
+      ],
+      "theme": [
+        "옛날 분위기가 좋아요",
+        "엄마의 옛날 앨범 속 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "rabbit_c",
+    "species": "rabbit",
+    "speciesKo": "토끼",
+    "name": "여행가",
+    "mood": "quiet",
+    "prop": "snack",
+    "theme": "ocean",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 4,
+    "difficulty": "어려움",
+    "minSolution": [
+      "해초 수조",
+      "원목 책장",
+      "조개 쿠션",
+      "쿠키 진열대"
+    ],
+    "personality": "세계 일주 중인 여행가 토끼",
+    "designPoint": "베이지, 큰 배낭",
+    "hints": {
+      "prop": [
+        "간식이 있으면 좋겠어요",
+        "여행 중엔 늘 주전부리가 필요하죠"
+      ],
+      "mood": [
+        "조용히 쉬고 싶어요",
+        "파도 말고는 아무 소리도 없었으면…"
+      ],
+      "theme": [
+        "바다 느낌이 좋아요",
+        "항구에 막 도착한 기분이면…"
+      ]
+    }
+  },
+  {
+    "id": "owl_a",
+    "species": "owl",
+    "speciesKo": "부엉이",
+    "name": "부엉 박사",
+    "mood": "quiet",
+    "prop": "book",
+    "theme": "retro",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "잡지 꽂이",
+      "두꺼운 커튼"
+    ],
+    "personality": "밤마다 논문을 쓰는 학자 부엉이",
+    "designPoint": "짙은 갈색, 외눈 안경",
+    "hints": {
+      "prop": [
+        "읽을거리가 필요해요",
+        "지식의 냄새가 나는 자리면…"
+      ],
+      "mood": [
+        "조용해야 집중이 돼요",
+        "도서관 맨 안쪽 자리처럼…"
+      ],
+      "theme": [
+        "옛날 물건이 좋아요",
+        "할아버지 서재 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "owl_b",
+    "species": "owl",
+    "speciesKo": "부엉이",
+    "name": "루나",
+    "mood": "quiet",
+    "prop": "music",
+    "theme": "ocean",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 1,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "소라 오르골"
+    ],
+    "personality": "바다의 자장가를 모으는 부엉이",
+    "designPoint": "남색, 별 모양 목걸이",
+    "hints": {
+      "prop": [
+        "음악이 있으면 좋겠어요",
+        "작은 소리로 노래가 흘렀으면…"
+      ],
+      "mood": [
+        "조용한 곳이 좋아요",
+        "모두가 잠든 새벽처럼…"
+      ],
+      "theme": [
+        "바다 느낌이 좋아요",
+        "달빛 비친 밤바다 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "owl_c",
+    "species": "owl",
+    "speciesKo": "부엉이",
+    "name": "소복",
+    "mood": "quiet",
+    "prop": "plant",
+    "theme": "forest",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "몬스테라 화분",
+      "원목 책장"
+    ],
+    "personality": "숲을 지키는 과묵한 부엉이",
+    "designPoint": "잿빛, 머리 위 작은 잎사귀",
+    "hints": {
+      "prop": [
+        "초록 식물이 있으면 좋겠어요",
+        "살아 있는 잎의 숨소리가 들렸으면…"
+      ],
+      "mood": [
+        "고요한 게 좋아요",
+        "눈 내리는 밤처럼 조용했으면…"
+      ],
+      "theme": [
+        "숲속이 좋아요",
+        "오래된 나무 구멍 속 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "cat_a",
+    "species": "cat",
+    "speciesKo": "고양이",
+    "name": "모카",
+    "mood": "cozy",
+    "prop": "plant",
+    "theme": "forest",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "몬스테라 화분",
+      "두꺼운 커튼"
+    ],
+    "personality": "창가 화분 옆에서 낮잠 자는 고양이",
+    "designPoint": "갈색 얼룩, 초록 목걸이",
+    "hints": {
+      "prop": [
+        "초록 잎이 보이면 좋겠어요",
+        "살아 숨 쉬는 무언가 곁에 있고 싶어"
+      ],
+      "mood": [
+        "아늑하고 어둑한 곳이 좋아요",
+        "따뜻하고 어두운 구석이 최고야"
+      ],
+      "theme": [
+        "숲속 오두막 같았으면",
+        "이끼 냄새가 나는 곳이면…"
+      ]
+    }
+  },
+  {
+    "id": "cat_b",
+    "species": "cat",
+    "speciesKo": "고양이",
+    "name": "로즈",
+    "mood": "cozy",
+    "prop": "flower",
+    "theme": "retro",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 4,
+    "difficulty": "어려움",
+    "minSolution": [
+      "들꽃 화병",
+      "축음기",
+      "쿠키 진열대",
+      "두꺼운 커튼"
+    ],
+    "personality": "옛날 영화 배우를 꿈꾸는 고양이",
+    "designPoint": "크림색, 진주 목걸이",
+    "hints": {
+      "prop": [
+        "꽃이 있으면 좋겠어요",
+        "꽃향기가 나면 기분이 좋아질 텐데"
+      ],
+      "mood": [
+        "아늑한 자리가 좋아요",
+        "촛불 하나 켜둔 밤 같았으면…"
+      ],
+      "theme": [
+        "레트로한 게 좋아요",
+        "옛날 영화 속 카페 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "cat_c",
+    "species": "cat",
+    "speciesKo": "고양이",
+    "name": "나비",
+    "mood": "cozy",
+    "prop": "cushion",
+    "theme": "ocean",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "조개 쿠션",
+      "두꺼운 커튼"
+    ],
+    "personality": "바닷가 마을에서 온 나른한 고양이",
+    "designPoint": "하얀색, 파란 줄무늬 스카프",
+    "hints": {
+      "prop": [
+        "푹신한 데가 좋아요",
+        "하루 종일 파묻혀 있고 싶어"
+      ],
+      "mood": [
+        "어둑한 게 좋아요",
+        "해 질 녘 그늘 같았으면…"
+      ],
+      "theme": [
+        "바다 냄새가 좋아요",
+        "배 위에서 낮잠 자는 기분이면…"
+      ]
+    }
+  },
+  {
+    "id": "bear_a",
+    "species": "bear",
+    "speciesKo": "곰",
+    "name": "꿀단지",
+    "mood": "cozy",
+    "prop": "snack",
+    "theme": "forest",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "과일 바구니",
+      "두꺼운 커튼"
+    ],
+    "personality": "꿀과 간식이면 행복한 느긋한 곰",
+    "designPoint": "황갈색, 꿀단지 가방",
+    "hints": {
+      "prop": [
+        "간식이 있으면 좋겠어요",
+        "달콤한 냄새가 나는 자리면…"
+      ],
+      "mood": [
+        "포근한 곳이 좋아요",
+        "겨울잠 자는 굴 같았으면…"
+      ],
+      "theme": [
+        "숲이 좋아요",
+        "꿀벌이 윙윙대는 숲 같으면…"
+      ]
+    }
+  },
+  {
+    "id": "bear_b",
+    "species": "bear",
+    "speciesKo": "곰",
+    "name": "곰돌 할아버지",
+    "mood": "cozy",
+    "prop": "music",
+    "theme": "retro",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "축음기",
+      "두꺼운 커튼"
+    ],
+    "personality": "옛 노래를 흥얼거리는 할아버지 곰",
+    "designPoint": "회갈색, 중절모",
+    "hints": {
+      "prop": [
+        "음악이 있으면 좋겠구나",
+        "젊은 날 듣던 노래가 그립구나"
+      ],
+      "mood": [
+        "아늑한 데가 좋구나",
+        "난롯가에 앉은 저녁 같았으면…"
+      ],
+      "theme": [
+        "옛날 물건이 좋구나",
+        "내가 젊었을 적 다방 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "bear_c",
+    "species": "bear",
+    "speciesKo": "곰",
+    "name": "몽실",
+    "mood": "cozy",
+    "prop": "book",
+    "theme": "ocean",
+    "unlockStage": 1,
+    "earliestSolvableStage": 1,
+    "minItems": 4,
+    "difficulty": "어려움",
+    "minSolution": [
+      "해초 수조",
+      "원목 책장",
+      "조개 쿠션",
+      "두꺼운 커튼"
+    ],
+    "personality": "바다 이야기책을 좋아하는 아기 곰",
+    "designPoint": "밝은 갈색, 파란 멜빵",
+    "hints": {
+      "prop": [
+        "책 읽고 싶어요",
+        "그림책 속으로 들어가고 싶어요"
+      ],
+      "mood": [
+        "어둑하고 포근한 게 좋아요",
+        "이불 속에서 손전등 켠 것처럼…"
+      ],
+      "theme": [
+        "바다가 좋아요",
+        "고래가 사는 바다 이야기 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "penguin_a",
+    "species": "penguin",
+    "speciesKo": "펭귄",
+    "name": "뿌우",
+    "mood": "bright",
+    "prop": "cushion",
+    "theme": "ocean",
+    "unlockStage": 0,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "빈백 쿠션",
+      "조개 램프"
+    ],
+    "personality": "햇볕 쬐기를 좋아하는 낙천적인 펭귄",
+    "designPoint": "검정·흰색, 노란 튜브",
+    "hints": {
+      "prop": [
+        "푹신한 쿠션이 있으면 좋겠어요",
+        "폭신폭신 눈밭 같은 자리면!"
+      ],
+      "mood": [
+        "환한 자리가 좋아요",
+        "한낮의 햇볕을 듬뿍 받고 싶어요"
+      ],
+      "theme": [
+        "바다 느낌이 좋아요",
+        "바닷가 모래사장에 누운 느낌이면!"
+      ]
+    }
+  },
+  {
+    "id": "penguin_b",
+    "species": "penguin",
+    "speciesKo": "펭귄",
+    "name": "펭돌",
+    "mood": "bright",
+    "prop": "music",
+    "theme": "retro",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "축음기",
+      "네온 간판"
+    ],
+    "personality": "춤추는 걸 좋아하는 펭귄",
+    "designPoint": "검정·흰색, 빨간 나비넥타이",
+    "hints": {
+      "prop": [
+        "음악이 있으면 좋겠어요",
+        "몸이 저절로 흔들리는 자리면!"
+      ],
+      "mood": [
+        "밝은 데가 좋아요",
+        "무대 조명 아래 같았으면!"
+      ],
+      "theme": [
+        "레트로한 게 좋아요",
+        "옛날 댄스홀 같았으면!"
+      ]
+    }
+  },
+  {
+    "id": "penguin_c",
+    "species": "penguin",
+    "speciesKo": "펭귄",
+    "name": "하양",
+    "mood": "bright",
+    "prop": "plant",
+    "theme": "forest",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "몬스테라 화분",
+      "채광창"
+    ],
+    "personality": "남극에선 못 보던 식물에 빠진 펭귄",
+    "designPoint": "검정·흰색, 작은 화분",
+    "hints": {
+      "prop": [
+        "식물이 있으면 좋겠어요",
+        "초록색을 실컷 보고 싶어요!"
+      ],
+      "mood": [
+        "환한 곳이 좋아요",
+        "햇살이 쏟아지는 온실 같았으면!"
+      ],
+      "theme": [
+        "숲이 좋아요",
+        "처음 보는 숲에 온 것 같았으면!"
+      ]
+    }
+  },
+  {
+    "id": "hedgehog_a",
+    "species": "hedgehog",
+    "speciesKo": "고슴도치",
+    "name": "밤송이",
+    "mood": "bright",
+    "prop": "flower",
+    "theme": "forest",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "들꽃 화병",
+      "채광창"
+    ],
+    "personality": "꽃밭 산책이 취미인 수줍은 고슴도치",
+    "designPoint": "밤색 가시, 꽃 머리핀",
+    "hints": {
+      "prop": [
+        "꽃이 있으면 좋겠어요",
+        "꽃잎이 가시에 꽂힐 만큼 가까이…"
+      ],
+      "mood": [
+        "밝은 곳이 좋아요",
+        "봄날 오후처럼 환했으면…"
+      ],
+      "theme": [
+        "숲이 좋아요",
+        "들꽃 핀 숲길 같았으면…"
+      ]
+    }
+  },
+  {
+    "id": "hedgehog_b",
+    "species": "hedgehog",
+    "speciesKo": "고슴도치",
+    "name": "가시",
+    "mood": "bright",
+    "prop": "snack",
+    "theme": "retro",
+    "unlockStage": 2,
+    "earliestSolvableStage": 0,
+    "minItems": 2,
+    "difficulty": "쉬움",
+    "minSolution": [
+      "쿠키 진열대",
+      "네온 간판"
+    ],
+    "personality": "과자 가게 손녀 고슴도치",
+    "designPoint": "연갈색 가시, 체크 앞치마",
+    "hints": {
+      "prop": [
+        "간식이 있으면 좋겠어요",
+        "과자 가게 냄새가 났으면!"
+      ],
+      "mood": [
+        "환한 자리가 좋아요",
+        "가게 간판 불이 켜진 것처럼!"
+      ],
+      "theme": [
+        "레트로한 게 좋아요",
+        "할머니 과자 가게 같았으면!"
+      ]
+    }
+  },
+  {
+    "id": "hedgehog_c",
+    "species": "hedgehog",
+    "speciesKo": "고슴도치",
+    "name": "동글",
+    "mood": "bright",
+    "prop": "book",
+    "theme": "ocean",
+    "unlockStage": 1,
+    "earliestSolvableStage": 0,
+    "minItems": 3,
+    "difficulty": "보통",
+    "minSolution": [
+      "해초 수조",
+      "원목 책장",
+      "조개 램프"
+    ],
+    "personality": "등대지기의 일기를 읽는 고슴도치",
+    "designPoint": "회색 가시, 선원 모자",
+    "hints": {
+      "prop": [
+        "책이 있으면 좋겠어요",
+        "누군가의 일기장을 펼친 것처럼…"
+      ],
+      "mood": [
+        "밝은 곳이 좋아요",
+        "등대 불빛 아래 같았으면…"
+      ],
+      "theme": [
+        "바다가 좋아요",
+        "등대가 보이는 바닷가 같았으면…"
+      ]
+    }
+  }
+]
