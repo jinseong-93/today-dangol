@@ -48,6 +48,11 @@ namespace TodayDangol.Game
         };
 
         private GameSession S => _c.Session;
+
+        // 방 화면 아래 영역 (화면 높이 비율). 아래부터 가구 바 → 정보 줄 → 카운터 순으로 쌓고, 남는 세로는 전부 카페에
+        private const float BottomPadH = 0.015f, BarH = 0.088f, InfoH = 0.038f, GapH = 0.005f, CounterH = 0.13f;
+        private static float BarStackTop(float H) => H - (BottomPadH + BarH + GapH + InfoH) * H;
+        private static float CounterTop(float H) => BarStackTop(H) - (GapH * 2 + CounterH) * H;
         private string T(string key) => S.Db.Texts.Get(key);
 
         private void Awake()
@@ -292,8 +297,9 @@ namespace TodayDangol.Game
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
             DrawHud(W, H, modal);
             Rect grid = DrawGrid(W, H, modal);
-            float y = DrawSeatStatus(W, H, grid.yMax + H * 0.008f);
-            y = _view == View.Room ? DrawOrderPanel(W, H, y + H * 0.006f, modal) : DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
+            // 방 화면은 자리별 글자 줄 없이 말풍선만 (손님이 앉을 때 힌트가 자동으로 뜨고, 누르면 다시 봄)
+            float y = _view == View.Room ? CounterTop(H) : DrawSeatStatus(W, H, grid.yMax + H * 0.008f);
+            y = _view == View.Room ? DrawOrderPanel(W, H, y, modal) : DrawQueueAndCraft(W, H, y + H * 0.006f, modal);
             if (_view == View.Room) DrawFurnitureBar(W, H, y + H * 0.008f, modal);
             else DrawInventory(W, H, y + H * 0.006f, modal);
             DrawToast(W, H);
@@ -354,11 +360,9 @@ namespace TodayDangol.Game
 
             if (_view == View.Room)
             {
-                // 카페가 메인: 화면 폭 98%를 쓰고, 높이는 방 그림 비율대로 (상한 60%)
-                var rs = _room.RoomSize;
-                float k = Mathf.Max(1f, W * 0.98f / rs.x);
-                float rh = Mathf.Min(H * 0.6f, rs.y * k + H * 0.03f);
-                return DrawRoomOverlay(new Rect(W * 0.01f, H * 0.11f, W * 0.98f, rh), modal);
+                // 카페가 메인: 상단 바 아래부터 카운터 위까지 전부. 방은 이 영역 안에서 가로·세로 중 맞는 쪽에 꽉 차게 가운데 정렬
+                float top = H * 0.11f;
+                return DrawRoomOverlay(new Rect(W * 0.01f, top, W * 0.98f, CounterTop(H) - top - GapH * H), modal);
             }
 
             Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
@@ -516,6 +520,7 @@ namespace TodayDangol.Game
             _room.HighlightFreeSeats = _guestSelected && S.Waiting != null;
             _room.WaitingSelected = _guestSelected;
             if (S.Waiting == null) _guestSelected = false;
+            if (e.type == EventType.Layout) AutoBalloonOnSeat();
             if (_balloonSeat >= 0 && (Time.unscaledTime > _balloonUntil || _balloonSeat >= S.Seats.Length || S.Seats[_balloonSeat] == null))
                 _balloonSeat = -1;
 
@@ -607,6 +612,25 @@ namespace TodayDangol.Game
                 }
             }
             return region;
+        }
+
+        private Visit[] _seenVisits = new Visit[0];
+        private const float AutoBalloonSeconds = 5f;
+
+        /// <summary>손님이 새로 앉으면 힌트 대사를 자동으로 띄운다 (손님이 말을 거는 느낌). 여럿이면 나중에 앉은 손님이 우선.</summary>
+        private void AutoBalloonOnSeat()
+        {
+            if (_seenVisits.Length != S.Seats.Length) _seenVisits = new Visit[S.Seats.Length];
+            for (int i = 0; i < S.Seats.Length; i++)
+            {
+                var v = S.Seats[i];
+                if (v != null && v != _seenVisits[i])
+                {
+                    _balloonSeat = i;
+                    _balloonUntil = Time.unscaledTime + AutoBalloonSeconds;
+                }
+                _seenVisits[i] = v;
+            }
         }
 
         private int SeatAt(Cell c)
@@ -852,7 +876,7 @@ namespace TodayDangol.Game
         private float DrawOrderPanel(float W, float H, float y, bool modal)
         {
             float pad = W * 0.03f;
-            float h = H * 0.12f;   // 카페(방)가 메인이라 카운터는 작게. 그래도 만들기 버튼은 엄지로 누르기 충분한 높이
+            float h = H * CounterH;   // 카페(방)가 메인이라 카운터는 작게. 그래도 만들기 버튼은 엄지로 누르기 충분한 높이
             var area = new Rect(pad, y, W - pad * 2, h);
             var inner = WoodPanel(area);
             int px = PixelSkin.Scale;
@@ -980,7 +1004,7 @@ namespace TodayDangol.Game
         {
             float pad = W * 0.03f;
             // 시안처럼 화면 맨 아래에 붙임 (엄지로 누르기 쉬움). 위 내용이 길면 그 아래로 밀림
-            y = Mathf.Max(y, H - (H * 0.038f + H * 0.005f + H * 0.088f) - H * 0.015f);
+            y = Mathf.Max(y, BarStackTop(H));
             if (_selectedPlaced.HasValue) _barFocusId = null;
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기 모드
@@ -988,7 +1012,7 @@ namespace TodayDangol.Game
                 _selectedInventory = S.Inventory.IndexOf(_barFocusId);
 
             // ---- 정보 줄
-            float infoH = H * 0.038f;
+            float infoH = H * InfoH;
             var info = new Rect(pad, y, W - pad * 2, infoH);
             PaperPanel(info);
             float bw = W * 0.2f;
@@ -1025,11 +1049,11 @@ namespace TodayDangol.Game
                 string tip = _guestSelected ? T("ui.seat_hint") : T("ui.bar_tip");
                 GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), tip, _small);
             }
-            y += infoH + H * 0.005f;
+            y += infoH + H * GapH;
 
             // ---- 칸 줄 (화살표로 넘김)
             var items = S.Db.Furniture;
-            float barH = H * 0.088f;
+            float barH = H * BarH;
             var bar = new Rect(pad, y, W - pad * 2, barH);
             WoodPanel(bar);
             float arrowW = W * 0.075f;

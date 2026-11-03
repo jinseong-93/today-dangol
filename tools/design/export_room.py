@@ -47,10 +47,17 @@ def crop_with_pivot(im, ax, ay):
     return im.crop((l, t, r, b)), (ax - l, b - ay)
 
 # ---------------------------------------------------------------- 방 배경
+# 바닥 8×8은 그대로. 세로로 긴 화면을 채우려고 장면을 위아래로 키움:
+#  - 뒷벽을 높이고(17 → 38복셀, 바닥 깊이의 약 60%) 메뉴판·선반·액자·시계·창문·전구 줄 장식
+#  - 앞 모서리 밖에 입구 데크(칸 5개, 방 폭은 넓히지 않음) + 발매트 + 화분 → 대기 손님 자리
 TILE_A, TILE_B, GROUT = hx("#F3E2C4"), hx("#EBD5B0"), hx("#D9BF94")
 WALL, WALL_TOP, WAINS, WAINS_TOP = hx("#F6E3C6"), hx("#8A5A3B"), hx("#C8925C"), hx("#A8743F")
-GLASS, FRAME, BASE = hx("#CDEBF5"), hx("#8A5A3B"), hx("#8A5A3B")
-WALL_H = 17
+GLASS, GLASS2, FRAME, BASE = hx("#CDEBF5"), hx("#E6F6FB"), hx("#8A5A3B"), hx("#8A5A3B")
+BOARD, CHALK = hx("#4F5B4A"), hx("#F4EBDA")
+DECK, DECK2, MAT, MAT2 = hx("#C99A62"), hx("#B8864F"), hx("#C25A4A"), hx("#E8C27A")
+POT, LEAF, LEAF2 = hx("#C2604A"), hx("#5E8F4F"), hx("#7FAE6E")
+BULB, BULB2, WIRE = hx("#FFD45E"), hx("#FF9F5A"), hx("#5A3A24")
+WALL_H, WAINS_H = 38, 7
 room = fp.V()
 S = N * 8
 for x in range(S):
@@ -63,17 +70,72 @@ for x in range(S):
 for i in range(-1, S):
     for z in range(-3, WALL_H + 1):
         if z == WALL_H: c = WALL_TOP
-        elif z <= 4: c = WAINS_TOP if z == 4 else WAINS
+        elif z <= WAINS_H: c = WAINS_TOP if z == WAINS_H else WAINS
         else: c = WALL
         room[(-1, i, z)] = c                     # 왼쪽 뒷벽 (방 쪽 면 = 어두운 오른쪽 면)
         if i >= 0: room[(i, -1, z)] = c          # 오른쪽 뒷벽 (방 쪽 면 = 기본 왼쪽 면)
-for x in range(34, 53):                          # 오른쪽 벽 창문
-    for z in range(8, 15):
-        edge = x in (34, 52) or z in (8, 14) or x == 43
-        room[(x, -1, z)] = FRAME if edge else GLASS
 
-RW, RH = S * C + 40, S * C // 2 + (WALL_H + 6) * C // 2 + 40
-ROX, ROY = RW // 2, (WALL_H + 6) * C // 2 + 20
+DZ = 6                                           # 벽이 높아진 만큼 장식을 위로 (가구 머리 위로 보이게)
+def on_left(y, z, c): room[(0, y, z + DZ)] = c   # 왼쪽 벽에 붙은 장식 (방 쪽으로 1복셀)
+def on_right(x, z, c): room[(x, 0, z + DZ)] = c  # 오른쪽 벽에 붙은 장식
+
+# 왼쪽 벽: 칠판 메뉴판
+for y in range(6, 23):
+    for z in range(18, 26):
+        edge = y in (6, 22) or z in (13, 25)
+        on_left(y, z, FRAME if edge else BOARD)
+for z, (y0, y1) in ((22, (9, 18)), (19, (9, 20)), (16, (9, 16))):
+    for y in range(y0, y1 + 1, 1):
+        if (y - y0) % 4 != 3: on_left(y, z, CHALK)
+# 왼쪽 벽: 머그잔 선반
+for y in range(29, 49): on_left(y, 15, FRAME)
+for y0, col in ((31, hx("#F6F3EE")), (35, hx("#D9544D")), (39, hx("#6CC3B8")), (43, hx("#F2C14E"))):
+    for y in (y0, y0 + 1):
+        for z in (16, 17): on_left(y, z, col)
+# 왼쪽 벽: 액자 (언덕 그림)
+for y in range(52, 60):
+    for z in range(17, 24):
+        edge = y in (52, 59) or z in (17, 23)
+        on_left(y, z, FRAME if edge else (hx("#7FAE6E") if z <= 19 else hx("#BFE3EE")))
+
+# 오른쪽 벽: 큰 창문
+for x in range(30, 55):
+    for z in range(9, 23):
+        edge = x in (30, 54) or z in (9, 22) or x == 42 or z == 16
+        on_right(x, z, FRAME if edge else (GLASS2 if (x + z) % 7 == 0 else GLASS))
+# 오른쪽 벽: 둥근 시계
+for x in range(11, 20):
+    for z in range(18, 27):
+        d = ((x - 15) ** 2 + (z - 22) ** 2) ** 0.5
+        if d <= 4.4: on_right(x, z, FRAME if d > 3.3 else hx("#FBF4E2"))
+on_right(15, 22, INK); on_right(15, 23, INK); on_right(15, 24, INK); on_right(16, 22, INK); on_right(17, 22, INK)
+# 오른쪽 벽: 작은 화분 선반
+for x in range(57, 63): on_right(x, 13, FRAME)
+for x in (59, 60):
+    for z in (14, 15): on_right(x, z, POT)
+for x, z in ((58, 16), (59, 16), (60, 16), (61, 16), (59, 17), (60, 17), (60, 18)): on_right(x, z, LEAF2 if (x + z) % 2 else LEAF)
+# 두 벽 위쪽 전구 줄
+for i in range(0, S):
+    room[(0, i, WALL_H - 2)] = WIRE if i % 5 else (BULB if (i // 5) % 2 else BULB2)
+    room[(i, 0, WALL_H - 2)] = WIRE if i % 5 else (BULB2 if (i // 5) % 2 else BULB)
+
+# 입구 데크: 앞 모서리 바깥 칸 5개 (가구를 놓을 수 있는 바닥이 아님)
+LANDING = [(N, N - 2), (N, N - 1), (N, N), (N - 1, N), (N - 2, N)]
+for cx, cy in LANDING:
+    for x in range(cx * 8, cx * 8 + 8):
+        for y in range(cy * 8, cy * 8 + 8):
+            room[(x, y, -1)] = DECK2 if (x + y) % 4 == 0 else DECK
+            room[(x, y, -2)] = BASE; room[(x, y, -3)] = BASE
+for x in range(N * 8 + 1, N * 8 + 7):           # 발매트 (입구 칸 = 대기 손님 자리)
+    for y in range(N * 8 + 1, N * 8 + 7):
+        room[(x, y, -1)] = MAT2 if x in (N * 8 + 1, N * 8 + 6) or y in (N * 8 + 1, N * 8 + 6) else MAT
+for cx, cy in ((N, N - 2), (N - 2, N)):          # 양쪽 화분
+    bx, by = cx * 8 + 2, cy * 8 + 2
+    room.box(bx, by, 0, bx + 3, by + 3, 3, POT)
+    room.blob(bx + 1.5, by + 1.5, 6, 3.2, 3.2, 3.2, LEAF, LEAF2)
+
+RW, RH = S * C + 80, (S + 24) * C // 2 + (WALL_H + 6) * C // 2 + 80
+ROX, ROY = RW // 2, (WALL_H + 6) * C // 2 + 30
 room_im = draw_vox(room, RW, RH, ROX, ROY)
 riso = iso_fn(ROX, ROY)
 ax, ay = riso(3.5, 3.5)                          # 칸 (0,0) 중심

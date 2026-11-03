@@ -62,8 +62,10 @@ for i, t in enumerate(['상점', '도감', '업그레이드', '확장', '디버�
     button((pad + i * (bw + pad * 0.5), H * 0.068, bw, H * 0.04), t, (217, 128, 77) if i == 3 else (115, 84, 64), font=ImageFont.truetype(FBR, SMALL))
 # 방
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: (p['x'], p['y']) for p in L['furniture']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png'); k = W * 0.98 / bg.width
-region = (W * 0.01, H * 0.11, W * 0.98, min(H * 0.6, bg.height * k + H * 0.03))
+bg = Image.open(R + 'Sprites/Room/room_bg.png')
+BAR_TOP = H - (0.015 + 0.088 + 0.005 + 0.038) * H; COUNTER_TOP = BAR_TOP - (0.01 + 0.13) * H
+region = (W * 0.01, H * 0.11, W * 0.98, COUNTER_TOP - H * 0.11 - 0.005 * H)
+k = max(1, min(region[2] / bg.width, region[3] / bg.height))
 OX = region[0] + region[2] / 2 - (bg.width / 2 - L['roomPivotX']) * k; OY = region[1] + region[3] / 2 + (bg.height / 2 - L['roomPivotY']) * k
 def put(spr, wx, wy, pvx, pvy):
     s = spr.resize((round(spr.width * k), round(spr.height * k)), Image.NEAREST); img.alpha_composite(s, (round(OX + (wx - pvx) * k), round(OY - (wy + (spr.height - pvy)) * k)))
@@ -101,15 +103,9 @@ d.text((rx + 10, ry + 8), lines[0], font=FBS, fill=INK); d.text((rx + 10, ry + 1
 fx, fy = w2g(*cell(8, 8)); tag = '토끼 책벌레 · 3초 뒤 자동 착석'; tw = d.textlength(tag, font=F) + 12
 gw, gh = 40 * k, 46 * k; tx = min(fx + gw / 2 + 4, region[0] + region[2] - tw); ty = fy - gh * 0.45
 d.rectangle([tx, ty, tx + tw, ty + SMALL + 8], fill=(255, 255, 255)); d.text((tx + 6, ty + 4 + SMALL / 2), tag, font=F, fill=INK, anchor='lm')
-# 자리 힌트 줄
-y = region[1] + region[3] + H * 0.008; lineH = H * 0.029
-SEATS = [((242, 140, 89), '자리 1  고슴도치 가시 · 식사 중 12초  “과자 가게 냄새가 났으면!”'), ((89, 153, 242), '자리 2  강아지 보리 · 주문 기다림  “신나는 분위기가 좋아요!”'), ((120, 200, 110), '자리 3  -'), ((200, 110, 215), '자리 4  강아지 해랑 · 식사 중 25초  “시끌벅적한 게 좋아요!”')]
-paper((pad, y, W - pad * 2, lineH * len(SEATS) + 4 * K)); y += 2 * K
-for i, (c, t) in enumerate(SEATS):
-    x0 = pad + 3 * K; d.rectangle([x0, y + 2, x0 + lineH * 0.35, y + lineH - 2], fill=c); d.text((x0 + lineH * 0.5, y + lineH / 2), t, font=F, fill=INK, anchor='lm'); y += lineH
-y += 2 * K + H * 0.006
+y = COUNTER_TOP
 # 카운터
-h = H * 0.12; inner = wood((pad, y, W - pad * 2, h))
+h = H * 0.13; inner = wood((pad, y, W - pad * 2, h))
 ix, iy, iw, ih = inner; ownerW = ih * 0.95; counterH = ih * 0.32
 own = Image.open(R + 'Sprites/Owner/owner_base.png'); ok_ = max(1, int((ih - counterH * 0.4) // own.height))
 o = own.resize((own.width * ok_, own.height * ok_), Image.NEAREST)
