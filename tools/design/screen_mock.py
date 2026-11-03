@@ -62,11 +62,11 @@ for i, t in enumerate(['상점', '도감', '업그레이드', '확장', '디버�
     button((pad + i * (bw + pad * 0.5), H * 0.068, bw, H * 0.04), t, (217, 128, 77) if i == 3 else (115, 84, 64), font=ImageFont.truetype(FBR, SMALL))
 # 방
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: (p['x'], p['y']) for p in L['furniture']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png'); k = int(W * 0.96 // bg.width)
-region = (W * 0.02, H * 0.11, W * 0.96, min(H * 0.5, bg.height * k + H * 0.03))
+bg = Image.open(R + 'Sprites/Room/room_bg.png'); k = W * 0.98 / bg.width
+region = (W * 0.01, H * 0.11, W * 0.98, min(H * 0.6, bg.height * k + H * 0.03))
 OX = region[0] + region[2] / 2 - (bg.width / 2 - L['roomPivotX']) * k; OY = region[1] + region[3] / 2 + (bg.height / 2 - L['roomPivotY']) * k
 def put(spr, wx, wy, pvx, pvy):
-    s = spr.resize((spr.width * k, spr.height * k), Image.NEAREST); img.alpha_composite(s, (int(OX + (wx - pvx) * k), int(OY - (wy + (spr.height - pvy)) * k)))
+    s = spr.resize((round(spr.width * k), round(spr.height * k)), Image.NEAREST); img.alpha_composite(s, (round(OX + (wx - pvx) * k), round(OY - (wy + (spr.height - pvy)) * k)))
 put(bg, 0, 0, L['roomPivotX'], L['roomPivotY'])
 cw, chh = L['cellHalfW'], L['cellHalfH']; cell = lambda x, y: ((x - y) * cw, -(x + y) * chh)
 w2g = lambda wx, wy: (OX + wx * k, OY - wy * k)
@@ -87,7 +87,7 @@ for _, _, x, y, f in sorted(dr):
     if f.startswith('G:'): put(Image.open(R + 'Sprites/Guests/' + f[2:] + '.png'), wx, wy + L['guestBackOffset'], 24, 1)
     elif f.startswith('W:'): put(Image.open(R + 'Sprites/Guests/' + f[2:] + '.png'), wx, wy, 24, 1)
     else: put(Image.open(R + 'Sprites/Furniture/' + f + '.png'), wx, wy, *piv[f])
-bk = k + 1
+bk = max(2, round(k))
 def bubble(tip, ic):
     b = icon('bubble').resize((22 * bk, 20 * bk), Image.NEAREST); x = round(tip[0] - b.width / 2); y = round(tip[1] - b.height)
     img.alpha_composite(b, (x, y)); put_icon(ic, x + (b.width - 16 * bk) / 2, y + bk, bk)
@@ -102,13 +102,14 @@ fx, fy = w2g(*cell(8, 8)); tag = '토끼 책벌레 · 3초 뒤 자동 착석'; t
 gw, gh = 40 * k, 46 * k; tx = min(fx + gw / 2 + 4, region[0] + region[2] - tw); ty = fy - gh * 0.45
 d.rectangle([tx, ty, tx + tw, ty + SMALL + 8], fill=(255, 255, 255)); d.text((tx + 6, ty + 4 + SMALL / 2), tag, font=F, fill=INK, anchor='lm')
 # 자리 힌트 줄
-y = region[1] + region[3] + H * 0.008; lineH = H * 0.034
-paper((pad, y, W - pad * 2, lineH * 2 + 4 * K)); y += 2 * K
-for i, (c, t) in enumerate([((242, 140, 89), '자리 1  고슴도치 가시 · 식사 중 12초  “과자 가게 냄새가 났으면!”'), ((89, 153, 242), '자리 2  강아지 보리 · 주문 기다림  “신나는 분위기가 좋아요!”')]):
+y = region[1] + region[3] + H * 0.008; lineH = H * 0.029
+SEATS = [((242, 140, 89), '자리 1  고슴도치 가시 · 식사 중 12초  “과자 가게 냄새가 났으면!”'), ((89, 153, 242), '자리 2  강아지 보리 · 주문 기다림  “신나는 분위기가 좋아요!”'), ((120, 200, 110), '자리 3  -'), ((200, 110, 215), '자리 4  강아지 해랑 · 식사 중 25초  “시끌벅적한 게 좋아요!”')]
+paper((pad, y, W - pad * 2, lineH * len(SEATS) + 4 * K)); y += 2 * K
+for i, (c, t) in enumerate(SEATS):
     x0 = pad + 3 * K; d.rectangle([x0, y + 2, x0 + lineH * 0.35, y + lineH - 2], fill=c); d.text((x0 + lineH * 0.5, y + lineH / 2), t, font=F, fill=INK, anchor='lm'); y += lineH
 y += 2 * K + H * 0.006
 # 카운터
-h = H * 0.19; inner = wood((pad, y, W - pad * 2, h))
+h = H * 0.12; inner = wood((pad, y, W - pad * 2, h))
 ix, iy, iw, ih = inner; ownerW = ih * 0.95; counterH = ih * 0.32
 own = Image.open(R + 'Sprites/Owner/owner_base.png'); ok_ = max(1, int((ih - counterH * 0.4) // own.height))
 o = own.resize((own.width * ok_, own.height * ok_), Image.NEAREST)
@@ -125,15 +126,15 @@ for i, m in enumerate(['menu_coffee', 'menu_cookie']):
 button((rx, iy + rowH + K, rw, ih - rowH - 5 * K), '커피 · 탭해서 만들기', (224, 133, 84))
 by = iy + ih - 3 * K; d.rectangle([rx, by, rx + rw, by + 3 * K], fill=INK); d.rectangle([rx + K, by + K, rx + rw - K, by + 2 * K], fill=(219, 204, 184)); d.rectangle([rx + K, by + K, rx + K + (rw - 2 * K) * 0.4, by + 2 * K], fill=(235, 140, 77))
 # 가구 바
-y = H - (H * 0.045 + H * 0.006 + H * 0.11) - H * 0.025
-paper((pad, y, W - pad * 2, H * 0.045)); d.text((pad + 10 + K, y + H * 0.0225), '가구를 눌러 효과를 보고 바닥에 놓아요 · 손님을 누르면 힌트를 다시 봐요', font=F, fill=INK, anchor='lm')
-y += H * 0.051; bh = H * 0.11; wood((pad, y, W - pad * 2, bh)); aw = W * 0.075; wk = 5 * K
+y = H - (H * 0.038 + H * 0.005 + H * 0.088) - H * 0.015
+paper((pad, y, W - pad * 2, H * 0.038)); d.text((pad + 10 + K, y + H * 0.019), '가구를 눌러 효과를 보고 바닥에 놓아요 · 손님을 누르면 힌트를 다시 봐요', font=F, fill=INK, anchor='lm')
+y += H * 0.043; bh = H * 0.088; wood((pad, y, W - pad * 2, bh)); aw = W * 0.075; wk = 5 * K
 button((pad + wk, y + wk, aw - wk, bh - 2 * wk), '◀', (199, 146, 92), False); button((W - pad - aw, y + wk, aw - wk, bh - 2 * wk), '▶', (199, 146, 92))
 sw = (W - pad * 2 - aw * 2) / 5
 for kk, (fid, badge) in enumerate([('cookie_stand', '×1'), ('bookshelf', '300'), ('monstera', '×2'), ('wildflower', '120'), ('beanbag', '150')]):
     x = pad + aw + kk * sw + 4; paper((x, y + wk, sw - 8, bh - 2 * wk), (255, 219, 102) if kk == 0 else None)
     t = Image.open(R + 'Sprites/Furniture/' + fid + '.png'); sh = bh - 2 * wk
-    s = max(1, int((sh - 8) * 0.78 // 66)); t = t.resize((t.width * s, t.height * s), Image.NEAREST)
+    s = max(1, (sh - 8) * 0.78 / 66); t = t.resize((round(t.width * s), round(t.height * s)), Image.NEAREST)
     img.alpha_composite(t, (int(x + (sw - 8 - t.width) / 2), int(y + wk + 4 + (sh - 8) * 0.78 - t.height)))
     d.text((x + (sw - 8) / 2, y + wk + sh - sh * 0.15), badge, font=F, fill=INK, anchor='mm')
 img.save(sys.argv[1])

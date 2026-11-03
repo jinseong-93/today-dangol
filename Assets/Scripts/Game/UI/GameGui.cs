@@ -354,10 +354,11 @@ namespace TodayDangol.Game
 
             if (_view == View.Room)
             {
+                // 카페가 메인: 화면 폭 98%를 쓰고, 높이는 방 그림 비율대로 (상한 60%)
                 var rs = _room.RoomSize;
-                float k = Mathf.Max(1f, Mathf.Floor(W * 0.96f / rs.x));
-                float rh = Mathf.Min(H * 0.5f, rs.y * k + H * 0.03f);
-                return DrawRoomOverlay(new Rect(W * 0.02f, H * 0.11f, W * 0.96f, rh), modal);
+                float k = Mathf.Max(1f, W * 0.98f / rs.x);
+                float rh = Mathf.Min(H * 0.6f, rs.y * k + H * 0.03f);
+                return DrawRoomOverlay(new Rect(W * 0.01f, H * 0.11f, W * 0.98f, rh), modal);
             }
 
             Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
@@ -622,7 +623,7 @@ namespace TodayDangol.Game
         }
 
         /// <summary>말풍선은 방보다 한 단계 크게 (휴대폰에서 아이콘이 너무 작지 않게).</summary>
-        private int BubbleScale() => Mathf.Max(2, _room.PixelScale + 1);
+        private int BubbleScale() => Mathf.Max(2, Mathf.RoundToInt(_room.PixelScale));
 
         /// <summary>꼬리 끝이 tip에 오도록 말풍선 + 아이콘. 아이콘 그림이 없으면 글자로. 그린 영역을 돌려준다.</summary>
         private Rect DrawIconBubble(Vector2 tip, string icon, int k, string fallback)
@@ -752,8 +753,8 @@ namespace TodayDangol.Game
         private float DrawSeatStatus(float W, float H, float y)
         {
             float pad = W * 0.03f;
-            float lineH = H * 0.034f;
             bool room = _view == View.Room;
+            float lineH = room ? H * 0.029f : H * 0.034f;
             if (room)
             {
                 // 방 화면: 종이 칸 한 장에 자리별 힌트 줄. 떠날 때 반응은 방 안 말풍선으로 보이므로 줄로는 안 씀
@@ -851,7 +852,7 @@ namespace TodayDangol.Game
         private float DrawOrderPanel(float W, float H, float y, bool modal)
         {
             float pad = W * 0.03f;
-            float h = H * 0.19f;   // 탭이 핵심 동작이라 버튼을 크게. 확장 후 힌트 줄 4개여도 가구 바와 겹치지 않는 높이
+            float h = H * 0.12f;   // 카페(방)가 메인이라 카운터는 작게. 그래도 만들기 버튼은 엄지로 누르기 충분한 높이
             var area = new Rect(pad, y, W - pad * 2, h);
             var inner = WoodPanel(area);
             int px = PixelSkin.Scale;
@@ -979,7 +980,7 @@ namespace TodayDangol.Game
         {
             float pad = W * 0.03f;
             // 시안처럼 화면 맨 아래에 붙임 (엄지로 누르기 쉬움). 위 내용이 길면 그 아래로 밀림
-            y = Mathf.Max(y, H - (H * 0.045f + H * 0.006f + H * 0.11f) - H * 0.025f);
+            y = Mathf.Max(y, H - (H * 0.038f + H * 0.005f + H * 0.088f) - H * 0.015f);
             if (_selectedPlaced.HasValue) _barFocusId = null;
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기 모드
@@ -987,7 +988,7 @@ namespace TodayDangol.Game
                 _selectedInventory = S.Inventory.IndexOf(_barFocusId);
 
             // ---- 정보 줄
-            float infoH = H * 0.045f;
+            float infoH = H * 0.038f;
             var info = new Rect(pad, y, W - pad * 2, infoH);
             PaperPanel(info);
             float bw = W * 0.2f;
@@ -1024,11 +1025,11 @@ namespace TodayDangol.Game
                 string tip = _guestSelected ? T("ui.seat_hint") : T("ui.bar_tip");
                 GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), tip, _small);
             }
-            y += infoH + H * 0.006f;
+            y += infoH + H * 0.005f;
 
             // ---- 칸 줄 (화살표로 넘김)
             var items = S.Db.Furniture;
-            float barH = H * 0.11f;
+            float barH = H * 0.088f;
             var bar = new Rect(pad, y, W - pad * 2, barH);
             WoodPanel(bar);
             float arrowW = W * 0.075f;
@@ -1054,7 +1055,7 @@ namespace TodayDangol.Game
 
                 var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.78f);
                 // 모든 칸을 같은 정수 배율로 (가장 키 큰 가구 기준) → 가구끼리 크기 비교가 됨
-                float iconScale = Mathf.Max(1f, Mathf.Floor(icon.height / TallestFurniturePx()));
+                float iconScale = Mathf.Max(1f, icon.height / TallestFurniturePx());
                 if (!DrawSprite(_sprites.Furniture(f.id), icon, 1f, unlocked ? (Color?)null : new Color(0.3f, 0.3f, 0.3f, 0.5f), iconScale))
                     Fill(new Rect(icon.x + icon.width * 0.2f, icon.y + icon.height * 0.2f, icon.width * 0.6f, icon.height * 0.6f), FurnitureColor(f));
                 string badge = !unlocked ? T("ui.locked_short") : spare > 0 ? $"×{spare}" : $"{f.price:N0}";

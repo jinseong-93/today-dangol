@@ -54,7 +54,7 @@ namespace TodayDangol.Game
         private Camera _cam;
         private Rect _guiRegion;
         private bool _hasRegion;
-        private int _ppx = 1;
+        private float _ppx = 1f;
 
         /// <summary>true면 방을 그린다. false면 숨김(격자 디버그 화면).</summary>
         public bool Active { get; set; } = true;
@@ -64,7 +64,8 @@ namespace TodayDangol.Game
         public bool HighlightFreeSeats { get; set; }
         /// <summary>대기 손님을 고른 상태 (입구 손님을 살짝 강조).</summary>
         public bool WaitingSelected { get; set; }
-        public int PixelScale => _ppx;
+        /// <summary>그림 1픽셀이 화면 몇 픽셀인지 (방을 화면 폭에 맞추므로 정수가 아닐 수 있음).</summary>
+        public float PixelScale => _ppx;
         /// <summary>방 그림 크기(픽셀). 화면 배치에서 영역 높이를 정할 때 쓴다.</summary>
         public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(392f, 260f);
 
@@ -133,7 +134,9 @@ namespace TodayDangol.Game
         {
             if (_bg.sprite == null) return;
             var b = _bg.sprite.bounds;   // 방 그림의 월드 범위 (배경은 원점에 있음)
-            _ppx = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(_guiRegion.width / b.size.x, _guiRegion.height / b.size.y)));
+            // 카페가 메인이라 영역에 꽉 차게 (정수 배율로 묶으면 1080 폭에서 2배에 그쳐 너무 작았음).
+            // 정수가 아니면 도트 크기가 2·3픽셀로 살짝 섞이지만, 점 필터라 흐려지지는 않는다.
+            _ppx = Mathf.Max(1f, Mathf.Min(_guiRegion.width / b.size.x, _guiRegion.height / b.size.y));
             _cam.orthographicSize = Screen.height / (2f * _ppx);
 
             // 방 중심이 영역 중심에 오도록. 화면 좌표 s = (w - p) * ppx + 화면중심 → p = w - (s - 화면중심) / ppx
