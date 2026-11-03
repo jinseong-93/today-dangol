@@ -39,13 +39,13 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 ## 디자인 현황 (2026-11-03)
 - 확정 스타일: 쿼터뷰 도트. 손님 48px · 같은 계열 얇은 외곽선 · 큰 머리 · 점 눈 · 명암 1단 · 따뜻한 팔레트. 가구는 복셀 모델 → 쿼터뷰 도트(윗면 밝게/왼쪽 기본/오른쪽 어둡게).
 - 사장님: 카피바라(앉은 옆모습, 빨간 스카프+앞치마, 머리 위 커피콩). v2 = Gemini 시안을 다시 찍은 버전. v1은 docs/design/drafts/owner/v1_rejected.
-- 초안: 손님 6/24(dog_a, dog_b, rabbit_a, cat_a, cat_b, penguin_a), 가구 30/30, 사장님 3종. 모두 docs/design/drafts.
+- 초안: 손님 18/24 (스크립트 6: dog_a, dog_b, rabbit_a, cat_a, cat_b, penguin_a / Gem 변환 12: drafts/guests_gem). 남은 것: owl_a~c, hedgehog_a~c, 가구 30/30, 사장님 3종. 모두 docs/design/drafts.
 - 손님 24명 설계(취향·성격·힌트): docs/design/guests_v1.json, Notion "손님 설계 v1 (24명)".
 - 다음 작업: 남은 손님 18명. 사용자가 Gemini Gem(정면 앉은 자세, 3마리씩)으로 시안을 만들어 첨부 → repixel.py/capy_clean.py 방식(격자 다운샘플 → 역할 분류 → 팔레트 재채색 → 같은 계열 외곽선)으로 48px 변환.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)
 - tools/design/furniture_px.py: 가구 30개 복셀 모델과 쿼터뷰 렌더러. compose_scene.py: 카페 장면 합성
-- tools/design/repixel.py, capy_clean.py: AI 시안 → 우리 스타일 48px 변환 (capy_clean은 ref/capy_grid.json 사용)
+- tools/design/sheet_to_px.py: Gem 시트(여러 캐릭터+이름표) → 캐릭터별 48px 자동 변환. repixel.py, capy_clean.py: 단일 시안 변환
 - tools/design/guests24.py: 손님 24명 풀이 가능성 검증. tools/economy/build_econ.py: 경제 모델 엑셀 생성
 - 실행 환경: Python 3 + Pillow, 한글 라벨은 NanumGothic 폰트(apt fonts-nanum)
