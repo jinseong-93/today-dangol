@@ -42,7 +42,8 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 초안: 손님 24/24 (스크립트 6: dog_a, dog_b, rabbit_a, cat_a, cat_b, penguin_a / Gem 변환 18: drafts/guests_gem), 가구 30/30, 사장님 3종. 모두 docs/design/drafts.
 - 고슴도치: 첫 Gem 시안(꿀이·도토리·솔이)은 설계와 달라 기각(gem_refs/hedgehogs_v1_rejected.png) → 설계대로 다시 받은 시안(밤송이·가시·동글)을 24색 변환 + hedgehog_touchup.py로 소품 손보정.
 - 손님 24명 설계(취향·성격·힌트): docs/design/guests_v1.json, Notion "손님 설계 v1 (24명)".
-- 다음 작업: 손님 24명 시안 완료. 다음은 스프라이트를 Unity 프로토타입에 연결(Mac에 Unity 설치 후) 또는 손님 다듬기(가시 노이즈 등).
+- 스프라이트 연결(2026-11-03, Unity 미검증): `Assets/Resources/Sprites/{Guests,Furniture,Owner}/{id}.png`(드래프트 복사본, 접두사 없음, table.png 포함). `SpriteLibrary`가 id로 로드, 없으면 도형. `Assets/Editor/PixelSpriteImporter.cs`가 점 필터·무압축 설정. 디버그 패널 '화면: 도형/도트 그림' 토글(기본 도형 = 명세 유지). 격자에서는 모든 그림을 같은 정수 배율(칸/48px)로 아래 정렬, 키 큰 가구는 위 칸으로 넘침.
+- 다음 작업: Mac에서 Unity 실행 확인(컴파일·도트 모드) → 플레이테스트. 그 사이 UI 와이어프레임.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)

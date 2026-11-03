@@ -482,6 +482,18 @@
       "value": "저장 초기화"
     },
     {
+      "key": "ui.look",
+      "value": "화면"
+    },
+    {
+      "key": "ui.look_shape",
+      "value": "도형"
+    },
+    {
+      "key": "ui.look_sprite",
+      "value": "도트 그림"
+    },
+    {
       "key": "ui.metrics",
       "value": "지표"
     },

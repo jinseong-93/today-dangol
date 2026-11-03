@@ -24,6 +24,8 @@ namespace TodayDangol.Game
 
         // 그리기 자원
         private Texture2D _circle;
+        private readonly SpriteLibrary _sprites = new SpriteLibrary();
+        private bool _useSprites;   // 디버그 패널에서 켬. 기본은 명세대로 도형
         private Font _font;
         private bool _fontTried;
         private int _stylesForHeight = -1;
@@ -125,6 +127,18 @@ namespace TodayDangol.Game
             GUI.color = color;
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = old;
+        }
+
+        /// <summary>도트 모드에서 그림이 있으면 그리고 true. 없거나 도형 모드면 false → 호출한 쪽이 도형을 그린다.</summary>
+        private bool DrawSprite(Texture2D tex, Rect box, float maxScale = 1f, Color? tint = null, float gridScale = 0f)
+        {
+            if (!_useSprites || tex == null) return false;
+            var old = GUI.color;
+            if (tint.HasValue) GUI.color = tint.Value;
+            var rect = gridScale > 0f ? SpriteLibrary.AtScale(tex, box, gridScale) : SpriteLibrary.FitBottom(tex, box, maxScale);
+            GUI.DrawTexture(rect, tex, ScaleMode.StretchToFill, true);
+            GUI.color = old;
+            return true;
         }
 
         private void Circle(Rect r, Color color)
@@ -235,6 +249,7 @@ namespace TodayDangol.Game
             var gridRect = new Rect(origin.x, origin.y, cell * gw, cell * gh);
 
             Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
+            float px = SpriteLibrary.GridScale(cell);
 
             // 바닥
             for (int x = 0; x < gw; x++)
@@ -263,6 +278,14 @@ namespace TodayDangol.Game
                 var inner = new Rect(r.x + cell * 0.06f, r.y + cell * 0.06f, cell * 0.88f, cell * 0.88f);
                 bool selected = _selectedPlaced.HasValue && _selectedPlaced.Value == kv.Key;
                 if (selected) Fill(new Rect(r.x, r.y, cell, cell), new Color(1f, 0.85f, 0.2f));
+                if (DrawSprite(_sprites.Furniture(def.id), new Rect(r.x, r.y, cell, cell * 0.8f), gridScale: px))
+                {
+                    // 그림 모드: 그림은 위쪽, 효과(태그·축)는 아래 띠에 작게. 이름은 보관함·상점에서 확인
+                    var strip = new Rect(r.x, r.yMax - cell * 0.22f, cell, cell * 0.22f);
+                    Fill(strip, new Color(1f, 1f, 1f, 0.75f));
+                    GUI.Label(strip, Effects(def), _smallCenter);
+                    continue;
+                }
                 Fill(inner, FurnitureColor(def));
                 GUI.Label(new Rect(inner.x, inner.y, inner.width, inner.height * 0.5f), T(def.nameKey), _smallCenter);
                 GUI.Label(new Rect(inner.x, inner.y + inner.height * 0.45f, inner.width, inner.height * 0.55f), Effects(def), _smallCenter);
@@ -272,12 +295,23 @@ namespace TodayDangol.Game
             for (int i = 0; i < tables.Count; i++)
             {
                 var r = CellRect(tables[i]);
-                Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
+                if (!DrawSprite(_sprites.Table(), new Rect(r.x, r.y, cell, cell * 0.92f), gridScale: px))
+                    Fill(new Rect(r.x + cell * 0.08f, r.y + cell * 0.08f, cell * 0.84f, cell * 0.84f), TableColor);
                 var visit = S.Seats[i];
                 if (visit != null)
                 {
-                    Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.12f, cell * 0.76f, cell * 0.76f), SpeciesColor(visit.Guest.species));
-                    GUI.Label(r, T(visit.Guest.nameKey), _smallCenter);
+                    // 그림 모드: 손님은 테이블 칸 아래 기준, 머리가 위 칸으로 넘침
+                    if (DrawSprite(_sprites.Guest(visit.Guest.id), new Rect(r.x, r.y, cell, cell * 0.8f), gridScale: px))
+                    {
+                        var tag = new Rect(r.x - cell * 0.2f, r.yMax - cell * 0.22f, cell * 1.4f, cell * 0.22f);
+                        Fill(tag, new Color(1f, 1f, 1f, 0.75f));
+                        GUI.Label(tag, T(visit.Guest.nameKey), _smallCenter);
+                    }
+                    else
+                    {
+                        Circle(new Rect(r.x + cell * 0.12f, r.y + cell * 0.12f, cell * 0.76f, cell * 0.76f), SpeciesColor(visit.Guest.species));
+                        GUI.Label(r, T(visit.Guest.nameKey), _smallCenter);
+                    }
                 }
                 else
                 {
@@ -389,7 +423,7 @@ namespace TodayDangol.Game
                 float d = h * 0.55f;
                 var cr = new Rect(queueRect.x + pad * 0.5f, queueRect.y + h * 0.32f, d, d);
                 if (_guestSelected) Circle(new Rect(cr.x - 4, cr.y - 4, d + 8, d + 8), new Color(1f, 0.85f, 0.2f));
-                Circle(cr, SpeciesColor(w.Guest.species));
+                if (!DrawSprite(_sprites.Guest(w.Guest.id), cr)) Circle(cr, SpeciesColor(w.Guest.species));
                 string sub = _guestSelected ? T("ui.seat_hint") : $"{T(w.Guest.nameKey)} ({Mathf.CeilToInt(w.AutoSeatRemaining)})";
                 GUI.Label(new Rect(cr.xMax + pad * 0.3f, cr.y, queueRect.width - d - pad, d), sub, _small);
                 if (!modal && GUI.Button(new Rect(queueRect.x, queueRect.y, queueRect.width, h), GUIContent.none, GUIStyle.none))
@@ -548,7 +582,10 @@ namespace TodayDangol.Game
                 var r = new Rect(0, i * rowH, view.width, rowH - 6);
                 Fill(r, rec.regular ? new Color(1f, 0.93f, 0.7f) : new Color(1, 1, 1, 0.7f));
                 float d = r.height * 0.7f;
-                Circle(new Rect(r.x + 8, r.y + (r.height - d) / 2, d, d), rec.visits > 0 ? SpeciesColor(g.species) : Color.gray);
+                var face = new Rect(r.x + 8, r.y + (r.height - d) / 2, d, d);
+                // 아직 안 온 손님은 실루엣(검게)으로
+                if (!DrawSprite(_sprites.Guest(g.id), face, 1f, rec.visits > 0 ? (Color?)null : new Color(0.2f, 0.2f, 0.2f, 0.6f)))
+                    Circle(face, rec.visits > 0 ? SpeciesColor(g.species) : Color.gray);
                 string name = rec.visits > 0 ? T(g.nameKey) : "???";
                 string star = rec.regular ? $"  ★ {T("ui.regular")}" : "";
                 GUI.Label(new Rect(r.x + d + 20, r.y, r.width - d - 30, r.height * 0.45f),
@@ -636,6 +673,11 @@ namespace TodayDangol.Game
             { _panel = Panel.None; _c.SimulateOffline(4 * 3600); }
             if (Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.reset"), new Color(0.75f, 0.30f, 0.25f)))
             { _c.ResetSave(); ClearSelection(); _panel = Panel.None; }
+            y += lh * 1.3f;
+
+            string look = _useSprites ? T("ui.look_sprite") : T("ui.look_shape");
+            if (Button(new Rect(body.x, y, body.width, lh), $"{T("ui.look")}: {look}", new Color(0.45f, 0.33f, 0.25f)))
+                _useSprites = !_useSprites;
             y += lh * 1.5f;
 
             var m = S.Metrics;

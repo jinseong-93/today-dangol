@@ -20,3 +20,5 @@
 
 # 문서용 작은 이미지는 LFS 없이 일반 파일로 (클라우드 세션에서 LFS 업로드 불가)
 docs/**/*.png !filter !diff !merge binary
+# 48px 도트 스프라이트도 작아서 일반 파일로 (같은 이유)
+Assets/Resources/Sprites/**/*.png !filter !diff !merge binary
