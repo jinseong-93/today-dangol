@@ -19,7 +19,7 @@ def is_fg(c):
     d = sum(abs(a - b) for a, b in zip(c, bg))
     if d < 50: return False
     r, g, b = c
-    if r > 195 and g > 175 and b > 145 and max(c) - min(c) < 60: return False   # 바닥 그림자(연한 베이지)
+    if r > 195 and g > 175 and b > 145 and max(c) - min(c) < 60 and r - b > 25: return False   # 바닥 그림자(따뜻한 베이지만, 회색 털은 제외)
     return True
 
 # 1/4 크기 마스크로 덩어리 찾기
@@ -41,7 +41,16 @@ for y in range(mh):
                 xs = [a for a, _ in pts]; ys = [b for _, b in pts]
                 comps.append((min(xs) * S, min(ys) * S, (max(xs) + 1) * S, (max(ys) + 1) * S, len(pts)))
 # 글자(납작하고 작은 덩어리) 제외, 큰 덩어리만 → 위→아래, 왼→오른 순
-comps = [c for c in comps if (c[3] - c[1]) > 120]
+big = [c for c in comps if (c[3] - c[1]) > 120 and c[4] * S * S > 20000]
+small = [c for c in comps if c not in big and (c[3] - c[1]) > 8]
+merged = []
+for b in big:   # 머리 위 새싹처럼 떨어진 작은 조각은 위·아래로 가까운 큰 덩어리에 합친다
+    x0, y0, x1, y1, a = b
+    for t in small:
+        if t[0] < x1 and t[2] > x0 and t[3] <= y0 + 10 and y0 - t[3] < 60 and t[1] < y0:
+            x0, y0, x1, y1 = min(x0, t[0]), min(y0, t[1]), max(x1, t[2]), max(y1, t[3])
+    merged.append((x0, y0, x1, y1, a))
+comps = merged
 rows = sorted(comps, key=lambda c: c[1])
 ordered, cur = [], []
 for c in rows:
@@ -88,8 +97,8 @@ for gid, (x0, y0, x1, y1, _) in zip(ids, ordered):
                 if edge:
                     inner = [grid[j + b][i + a] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if solid(i + a, j + b) and sum(grid[j + b][i + a]) >= 260]
                     c = mix(inner[0], INK, .55) if inner else mix(c, INK, .3)
-                else:
-                    c = mix(c, INK, .35)
+                elif sum(c) < 120:
+                    c = mix(c, INK, .35)   # 아주 어두운 안쪽 선(눈 등)만 잉크 쪽으로, 남색 같은 어두운 털은 유지
             op[ox + i, oy + j] = c + (255,)
     out.save(os.path.join(OUT, f"guest_{gid}_sit.png"))
 print("ok")
