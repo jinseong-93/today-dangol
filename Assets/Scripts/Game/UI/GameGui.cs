@@ -25,7 +25,11 @@ namespace TodayDangol.Game
         // 그리기 자원
         private Texture2D _circle;
         private readonly SpriteLibrary _sprites = new SpriteLibrary();
-        private bool _useSprites;   // 디버그 패널에서 켬. 기본은 명세대로 도형
+        // 화면 종류: 쿼터뷰 방(기본) / 격자+도형(명세의 네모 프로토타입) / 격자+도트. 디버그 패널에서 바꿈
+        private enum View { Room, GridShapes, GridSprites }
+        private View _view = View.Room;
+        private bool _useSprites => _view != View.GridShapes;
+        private CafeRoomView _room;
         private Font _font;
         private bool _fontTried;
         private int _stylesForHeight = -1;
@@ -49,6 +53,8 @@ namespace TodayDangol.Game
         {
             _c = GetComponent<GameController>();
             _circle = MakeCircle(64);
+            _room = GetComponent<CafeRoomView>();
+            if (_room == null) _room = gameObject.AddComponent<CafeRoomView>();
         }
 
         // ================================================================== 공통
@@ -205,7 +211,8 @@ namespace TodayDangol.Game
             if (_c == null || S == null) return;
             EnsureStyles();
             float W = Screen.width, H = Screen.height;
-            Fill(new Rect(0, 0, W, H), Bg);
+            _room.Active = _view == View.Room;
+            if (_view != View.Room) Fill(new Rect(0, 0, W, H), Bg);   // 방 화면에서는 카메라가 같은 배경색으로 칠함
 
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
             DrawHud(W, H, modal);
@@ -248,6 +255,8 @@ namespace TodayDangol.Game
             float cell = size / Mathf.Max(gw, gh);
             var origin = new Vector2((W - cell * gw) / 2f, H * 0.12f);
             var gridRect = new Rect(origin.x, origin.y, cell * gw, cell * gh);
+
+            if (_view == View.Room) return DrawRoomOverlay(gridRect, modal);
 
             Rect CellRect(Cell c) => new Rect(origin.x + c.X * cell, origin.y + c.Y * cell, cell, cell);
             float px = SpriteLibrary.GridScale(cell);
@@ -390,6 +399,48 @@ namespace TodayDangol.Game
                 }
             }
         }
+
+        // ---------------------------------------------------------------- 쿼터뷰 방 화면 (그림은 CafeRoomView, 여기는 입력과 화면 위 표시)
+
+        private Rect DrawRoomOverlay(Rect region, bool modal)
+        {
+            var e = Event.current;
+            if (e.type == EventType.Repaint) _room.SetRegion(region);
+            _room.SelectedCell = _selectedPlaced;
+
+            // 선택한 가구 정보 (방 안에는 라벨이 없으므로)
+            if (_selectedPlaced.HasValue && S.Layout.Furniture.TryGetValue(_selectedPlaced.Value, out var fid))
+            {
+                var def = S.Db.GetFurniture(fid);
+                if (def != null)
+                {
+                    var info = new Rect(region.x, region.y, region.width, H_Info(region));
+                    Fill(info, new Color(1f, 1f, 1f, 0.85f));
+                    GUI.Label(info, $"<b>{T(def.nameKey)}</b>   {Effects(def)}", _smallCenter);
+                }
+            }
+
+            // 반응 (+코인, 단골!)
+            foreach (var re in S.Reactions)
+            {
+                var r = _room.CellToGuiRect(re.Table);
+                string text = $"+{re.Coins}" + (re.BecameRegular ? $" {T("ui.regular")}" : "");
+                var bubble = new Rect(r.center.x - r.width, r.y - r.height * 2.2f, r.width * 2f, r.height);
+                Fill(bubble, re.BecameRegular ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.9f));
+                GUI.Label(bubble, $"<b>{text}</b>", _smallCenter);
+            }
+
+            // 칸 누르기
+            if (!modal && e.type == EventType.MouseDown && region.Contains(e.mousePosition)
+                && _room.TryGuiToCell(e.mousePosition, out var cell))
+            {
+                OnCellClicked(cell);
+                e.Use();
+            }
+            return region;
+        }
+
+        private static float H_Info(Rect region) => Mathf.Max(24f, region.height * 0.06f);
 
         private bool IsSelectedPlaced(Cell c) => _selectedPlaced.HasValue && _selectedPlaced.Value == c;
 
@@ -774,9 +825,9 @@ namespace TodayDangol.Game
             { _c.ResetSave(); ClearSelection(); _panel = Panel.None; }
             y += lh * 1.3f;
 
-            string look = _useSprites ? T("ui.look_sprite") : T("ui.look_shape");
+            string look = _view == View.Room ? T("ui.look_room") : _view == View.GridSprites ? T("ui.look_sprite") : T("ui.look_shape");
             if (Button(new Rect(body.x, y, body.width, lh), $"{T("ui.look")}: {look}", new Color(0.45f, 0.33f, 0.25f)))
-                _useSprites = !_useSprites;
+                _view = (View)(((int)_view + 1) % 3);
             y += lh * 1.5f;
 
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))

@@ -502,12 +502,16 @@
       "value": "화면"
     },
     {
+      "key": "ui.look_room",
+      "value": "쿼터뷰 방"
+    },
+    {
       "key": "ui.look_shape",
-      "value": "도형"
+      "value": "격자 + 도형"
     },
     {
       "key": "ui.look_sprite",
-      "value": "도트 그림"
+      "value": "격자 + 도트"
     },
     {
       "key": "ui.metrics",

@@ -1,0 +1,200 @@
+{
+  "_note": "export_room.py가 만든 파일. 단위는 그림 픽셀(=Unity 월드 1). 칸 (x,y) 중심 = ((x-y)*cellHalfW, -(x+y)*cellHalfH)",
+  "cellHalfW": 24,
+  "cellHalfH": 12,
+  "roomPivotX": 196.0,
+  "roomPivotY": 192.0,
+  "floorOffsetX": -0.5,
+  "floorOffsetY": -1.28,
+  "guestPivotX": 24,
+  "guestPivotY": 1,
+  "guestBackOffset": 7,
+  "furniture": [
+    {
+      "id": "monstera",
+      "x": 16.0,
+      "y": 9.0,
+      "flat": false
+    },
+    {
+      "id": "seaweed_tank",
+      "x": 19.0,
+      "y": 12.0,
+      "flat": false
+    },
+    {
+      "id": "bookshelf",
+      "x": 25.0,
+      "y": 15.0,
+      "flat": false
+    },
+    {
+      "id": "magazine_rack",
+      "x": 16.0,
+      "y": 10.0,
+      "flat": false
+    },
+    {
+      "id": "beanbag",
+      "x": 19.0,
+      "y": 9.0,
+      "flat": false
+    },
+    {
+      "id": "shell_cushion",
+      "x": 19.0,
+      "y": 9.0,
+      "flat": false
+    },
+    {
+      "id": "wildflower",
+      "x": 10.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "rose_vase",
+      "x": 13.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "gramophone",
+      "x": 22.0,
+      "y": 12.0,
+      "flat": false
+    },
+    {
+      "id": "conch_music_box",
+      "x": 16.0,
+      "y": 10.0,
+      "flat": false
+    },
+    {
+      "id": "cookie_stand",
+      "x": 16.0,
+      "y": 6.0,
+      "flat": false
+    },
+    {
+      "id": "fruit_basket",
+      "x": 16.0,
+      "y": 10.0,
+      "flat": false
+    },
+    {
+      "id": "curtain",
+      "x": 25.0,
+      "y": 13.0,
+      "flat": false
+    },
+    {
+      "id": "sound_panel",
+      "x": 25.0,
+      "y": 15.0,
+      "flat": false
+    },
+    {
+      "id": "neon_sign",
+      "x": 34.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "dartboard",
+      "x": 19.0,
+      "y": 6.0,
+      "flat": false
+    },
+    {
+      "id": "shell_lamp",
+      "x": 26.0,
+      "y": 6.0,
+      "flat": false
+    },
+    {
+      "id": "skylight",
+      "x": 25.0,
+      "y": 15.0,
+      "flat": false
+    },
+    {
+      "id": "fireplace",
+      "x": 36.0,
+      "y": 26.0,
+      "flat": false
+    },
+    {
+      "id": "candle_shelf",
+      "x": 32.0,
+      "y": 15.0,
+      "flat": false
+    },
+    {
+      "id": "log_deco",
+      "x": 22.0,
+      "y": 13.0,
+      "flat": false
+    },
+    {
+      "id": "mushroom_stool",
+      "x": 16.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "lifebuoy_deco",
+      "x": 22.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "sailboat_model",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false
+    },
+    {
+      "id": "check_rug",
+      "x": 25.0,
+      "y": 15.0,
+      "flat": true
+    },
+    {
+      "id": "retro_clock",
+      "x": 19.0,
+      "y": 10.0,
+      "flat": false
+    },
+    {
+      "id": "basic_chair",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false
+    },
+    {
+      "id": "white_rug",
+      "x": 19.0,
+      "y": 12.0,
+      "flat": true
+    },
+    {
+      "id": "simple_shelf",
+      "x": 25.0,
+      "y": 15.0,
+      "flat": false
+    },
+    {
+      "id": "menu_board",
+      "x": 16.0,
+      "y": 7.0,
+      "flat": false
+    },
+    {
+      "id": "table",
+      "x": 19.0,
+      "y": 7.0,
+      "flat": false
+    }
+  ]
+}
