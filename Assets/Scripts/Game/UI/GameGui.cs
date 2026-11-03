@@ -90,7 +90,7 @@ namespace TodayDangol.Game
             {
                 var s = new GUIStyle(baseStyle) { fontSize = size, alignment = anchor, wordWrap = wrap, richText = true };
                 s.font = font != null ? font : _font;
-                s.normal.textColor = Ink;
+                SetTextColor(s, Ink);
                 return s;
             }
 
@@ -101,16 +101,24 @@ namespace TodayDangol.Game
             _title = Make(GUI.skin.label, fs + 12, TextAnchor.MiddleLeft, true, _fontBold);
             _bold = Make(GUI.skin.label, fs, TextAnchor.MiddleLeft, false, _fontBold);
             _button = Make(GUI.skin.button, fs, TextAnchor.MiddleCenter);
-            _button.normal.textColor = Color.white;
-            _button.hover.textColor = Color.white;
-            _button.active.textColor = Color.white;
+            SetTextColor(_button, Color.white);
             _buttonText = Make(GUI.skin.label, fs, TextAnchor.MiddleCenter, false, _fontBold);
             _buttonText.clipping = TextClipping.Overflow;
             _box = new GUIStyle(GUI.skin.box);
             _bubble = Make(GUI.skin.box, small, TextAnchor.MiddleLeft);
-            _bubble.normal.textColor = Ink;
+            SetTextColor(_bubble, Ink);
             _bubble.padding = new RectOffset(fs / 2, fs / 2, fs / 4, fs / 4);
             SetFontPoint();
+        }
+
+        /// <summary>
+        /// 모든 상태(평소·마우스 올림·누름·포커스)의 글자색을 같게. Unity 기본 스타일은 마우스를 올리면 글자색이 밝아져서
+        /// 흰 말풍선 위 글자가 안 보이는 문제가 있었음.
+        /// </summary>
+        private static void SetTextColor(GUIStyle s, Color c)
+        {
+            s.normal.textColor = c; s.hover.textColor = c; s.active.textColor = c; s.focused.textColor = c;
+            s.onNormal.textColor = c; s.onHover.textColor = c; s.onActive.textColor = c; s.onFocused.textColor = c;
         }
 
         private void OnDestroy() => Font.textureRebuilt -= OnFontTextureRebuilt;
@@ -217,12 +225,10 @@ namespace TodayDangol.Game
                     else Fill(r, tint);
                     // 글자: 버튼 몸통(아래 두께 제외) 가운데, 눌리면 2도트 아래. 진한 그림자로 밝은 색 위에서도 읽힘
                     var body = new Rect(r.x, r.y + (pressed ? 2 * k : 0), r.width, r.height - 3 * k);
-                    var old = _buttonText.normal.textColor;
-                    _buttonText.normal.textColor = new Color(0.23f, 0.16f, 0.12f, enabled ? 0.85f : 0.3f);
+                    SetTextColor(_buttonText, new Color(0.23f, 0.16f, 0.12f, enabled ? 0.85f : 0.3f));
                     GUI.Label(new Rect(body.x, body.y + k, body.width, body.height), text, _buttonText);
-                    _buttonText.normal.textColor = enabled ? Color.white : new Color(1f, 1f, 1f, 0.75f);
+                    SetTextColor(_buttonText, enabled ? Color.white : new Color(1f, 1f, 1f, 0.75f));
                     GUI.Label(body, text, _buttonText);
-                    _buttonText.normal.textColor = old;
                     break;
             }
             return clicked;
@@ -701,7 +707,7 @@ namespace TodayDangol.Game
         private void DrawEmptySeatLabel(Rect r, int seat)
         {
             var white = new GUIStyle(_smallCenter);
-            white.normal.textColor = _useSprites ? Ink : Color.white;
+            SetTextColor(white, _useSprites ? Ink : Color.white);
             GUI.Label(r, $"{T("ui.seat")} {seat + 1}", white);
         }
 
