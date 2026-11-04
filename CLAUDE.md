@@ -59,6 +59,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 손님 24명 설계(취향·성격·힌트): docs/design/guests_v1.json, Notion "손님 설계 v1 (24명)".
 - 스프라이트 연결(2026-11-03, Unity 미검증): `Assets/Resources/Sprites/{Guests,Furniture,Owner}/{id}.png`(드래프트 복사본, 접두사 없음, table.png 포함). `SpriteLibrary`가 id로 로드, 없으면 도형. `Assets/Editor/PixelSpriteImporter.cs`가 점 필터·무압축 설정. 디버그 패널 '화면: 도형/도트 그림' 토글(기본 도형 = 명세 유지). 격자에서는 모든 그림을 같은 정수 배율(칸/48px)로 아래 정렬, 키 큰 가구는 위 칸으로 넘침.
 - Mac 첫 실행 확인(2026-11-03): 컴파일·플레이·도트 모드 정상, 단골 2명까지 진행. 도트 모드 라벨 수정 확인, EditMode 테스트 25개 통과, ProjectSettings·Packages 커밋(df733f3).
+- Unity 확인 가이드(v3 전체): docs/unity-check-v3.md
 - 플레이테스트 도구: 디버그 '지표 복사'(클립보드 + persistentDataPath/playtest_log.txt), 가이드 docs/playtest-guide.md, Notion「플레이테스트 기록」DB(collection://41d72755-9ad8-45dd-a07d-f110d5bc74f2).
 - 결정한 것(2026-11-03): 격자 프로토타입이 "할 맛이 안 난다"는 본인 플레이 결과로, 본 제작의 '쿼터뷰 화면 전환'을 플레이테스트 앞으로 당김. 규칙·수치는 그대로, 화면만 교체. 격자 화면은 디버그용으로 유지.
 - 쿼터뷰 방 1단계(2026-11-03, Unity 미검증): `Game/Room/CafeRoomView`가 월드 스프라이트로 방·가구·테이블·손님·자리 범위를 그림(월드 1 = 1픽셀, 칸 중심 ((x-y)*24, -(x+y)*12), 카메라 정수 배율). 입력·말풍선·선택 정보는 GameGui.DrawRoomOverlay. 배치 데이터 `Resources/Data/sprite_layout.json`과 `Sprites/Room/room_bg.png`는 `tools/design/export_room.py`로 생성. 디버그 '화면' 버튼: 쿼터뷰 방 → 격자+도형 → 격자+도트.
