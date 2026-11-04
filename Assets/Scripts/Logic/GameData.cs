@@ -37,6 +37,8 @@ namespace TodayDangol.Logic
         public float arrivalIntervalSeconds = 6f;
         /// <summary>입장해서 자리에 앉아 주문하기까지(초). 화면의 걸어가는 연출과 맞춘다.</summary>
         public float walkInSeconds = 2.5f;
+        /// <summary>화면이 '도착'을 알려 줄 때(ViewDrivesArrival) 그래도 안 오면 이 시간 뒤 주문 (길이 막히는 등 예외용).</summary>
+        public float maxWalkSeconds = 12f;
         public float eatSeconds = 10f;
         /// <summary>아직 기구에 안 넣은 주문표가 이만큼 쌓이면 새 손님이 안 들어옴 (붐비는 가게, 0 = 제한 없음, v3-M4).</summary>
         public int maxWaitingOrders = 6;

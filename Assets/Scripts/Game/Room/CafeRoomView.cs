@@ -161,6 +161,7 @@ namespace TodayDangol.Game
         {
             if (_root == null) return;
             _root.SetActive(Active);
+            S.ViewDrivesArrival = Active && _hasRegion;   // 방을 그리는 동안은 손님이 실제로 앉을 때 주문 (격자 디버그 화면에선 예전처럼)
             if (!Active || !_hasRegion) return;
             LoadRoomBackground();
             EnsureCamera();
@@ -446,6 +447,7 @@ namespace TodayDangol.Game
             public bool Leaving;
             public float Alpha = 1f;
             public float Traveled;                                // 폴짝 박자 계산용 누적 거리
+            public bool Arrived;                                  // 의자에 도착해 규칙에 알렸는지 (그때 주문)
         }
 
         private const float WalkSpeed = 72f;                       // 그림 픽셀/초 (칸 하나 ≈ 27px)
@@ -518,7 +520,12 @@ namespace TodayDangol.Game
                     if (a.Path.Count <= 1) a.Alpha = Mathf.MoveTowards(a.Alpha, 0f, dt * 2.5f);   // 데크에서 밖으로 나가며 사라짐
                     if (a.Path.Count == 0 && a.Alpha <= 0f) _actors.RemoveAt(k);
                 }
-                else a.Alpha = Mathf.MoveTowards(a.Alpha, 1f, dt * 4f);
+                else
+                {
+                    a.Alpha = Mathf.MoveTowards(a.Alpha, 1f, dt * 4f);
+                    // 의자에 앉은 순간 규칙에 알림 → 그때 주문표가 생김
+                    if (!a.Arrived && a.HasGoal && a.Path.Count == 0) { a.Arrived = true; S.MarkArrived(a.Visit); }
+                }
             }
         }
 

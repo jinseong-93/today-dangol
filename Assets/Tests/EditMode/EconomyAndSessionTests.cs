@@ -749,6 +749,26 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s.HasDish(v.Seat));
         }
 
+        [Test]
+        public void 화면이_걷기를_그리면_손님이_앉은_순간에_주문한다()
+        {
+            var s = NewSession();
+            s.ViewDrivesArrival = true;
+            var v = s.DebugSpawnGuest();
+            Run(s, 3f);
+            Assert.AreEqual(VisitPhase.Walking, v.Phase, "아직 걷는 중이면 주문 없음");
+            Assert.AreEqual(0, s.Tickets.Count);
+            s.MarkArrived(v);
+            Assert.AreEqual(VisitPhase.Ordered, v.Phase);
+            Assert.AreEqual(1, s.Tickets.Count);
+            s.MarkArrived(v);
+            Assert.AreEqual(1, s.Tickets.Count, "두 번 불러도 한 번만");
+
+            var w = s.DebugSpawnGuest();
+            Run(s, s.Config.guest.maxWalkSeconds + 0.2f);
+            Assert.AreEqual(VisitPhase.Ordered, w.Phase, "화면이 안 알려 줘도 최대 시간 뒤엔 주문");
+        }
+
         // ------------------------------------------------------------------ 테이블 세트 (2026-11-04)
 
         [Test]

@@ -34,7 +34,7 @@ namespace TodayDangol.Game
             FurnitureDef selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
             if (selDef != null)
             {
-                GUI.Label(text, $"<b>{T(selDef.nameKey)}</b>  {Describe(selDef)}", _small);
+                ScrollLabel(text, $"<b>{T(selDef.nameKey)}</b>  {Describe(selDef)}");
                 bool locked = S.IsLocked(_selectedCell.Value);
                 if (Button(b1, T("ui.recall"), Wood, !modal && !locked)) { S.Recall(_selectedCell.Value); _selectedCell = null; }
                 if (Button(b2, T("ui.cancel"), Gray, !modal)) _selectedCell = null;
@@ -44,7 +44,7 @@ namespace TodayDangol.Game
                 int spare = CountInInventory(fd.id);
                 string line = $"<b>{T(fd.nameKey)}</b>  {Describe(fd)}\n" +
                               (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{PriceText(fd)} {(fd.IsPremium ? "" : T("ui.coins"))}");
-                GUI.Label(text, line, _small);
+                ScrollLabel(text, line);
                 if (spare == 0 && Button(b1, T("ui.buy"), Orange, !modal && S.CanAfford(fd)))
                 {
                     if (S.Buy(fd.id)) _selectedInventory = S.Inventory.IndexOf(fd.id);
@@ -60,7 +60,7 @@ namespace TodayDangol.Game
                     : S.Metrics.itemsBought == 0 ? T("ui.bar_tip")
                     : $"<b>{string.Format(T("ui.atmosphere_chip"), S.Atmosphere)}</b>  " +
                       string.Format(T("ui.atmos_effect"), S.ArrivalInterval.ToString("0.0"), Mathf.RoundToInt(S.AtmosphereTip * 100));
-                GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), idle, _small);
+                ScrollLabel(new Rect(info.x + 10, info.y, info.width - 20, info.height), idle);
             }
             y += info.height + H * GapH;
 
@@ -114,6 +114,55 @@ namespace TodayDangol.Game
                     }
                 }
             }
+        }
+
+        // ---- 정보 줄 글자 넘기기 (2026-11-04, "가구 설명이 잘려 안 보임")
+        private string _scrollText;
+        private float _scrollX, _scrollLastTouch, _scrollDir = 1f, _scrollPauseUntil;
+        private GUIStyle _scrollStyle;
+
+        /// <summary>
+        /// 칸보다 긴 글은 잘라서 보여 주고 옆으로 넘김: 휠·끌기로 직접, 가만히 두면 천천히 흘렀다가 끝에서 잠깐 쉬고 돌아옴.
+        /// 줄바꿈(\n)이 있으면 줄마다 같은 만큼 넘어감.
+        /// </summary>
+        private void ScrollLabel(Rect r, string text)
+        {
+            if (_scrollStyle == null || _scrollStyle.fontSize != _small.fontSize)
+                _scrollStyle = new GUIStyle(_small) { wordWrap = false, clipping = TextClipping.Overflow };
+            if (text != _scrollText) { _scrollText = text; _scrollX = 0f; _scrollDir = 1f; _scrollPauseUntil = Time.unscaledTime + 1.5f; }
+            float w = _scrollStyle.CalcSize(new GUIContent(text)).x;
+            float max = Mathf.Max(0f, w - r.width + 8f);
+            if (max <= 0f) { GUI.Label(r, text, _scrollStyle); return; }
+
+            var e = Event.current;
+            if (r.Contains(e.mousePosition))
+            {
+                if (e.type == EventType.ScrollWheel)
+                {
+                    _scrollX += (Mathf.Abs(e.delta.x) > Mathf.Abs(e.delta.y) ? e.delta.x : e.delta.y) * 12f;
+                    _scrollLastTouch = Time.unscaledTime; e.Use();
+                }
+                else if (e.type == EventType.MouseDrag && GUIUtility.hotControl == 0)
+                {
+                    _scrollX -= e.delta.x;
+                    _scrollLastTouch = Time.unscaledTime; e.Use();
+                }
+            }
+            // 손대지 않은 지 2초가 지나면 천천히 흐름 (끝에서 1초 쉬고 되돌아감)
+            if (e.type == EventType.Repaint && Time.unscaledTime - _scrollLastTouch > 2f && Time.unscaledTime > _scrollPauseUntil)
+            {
+                _scrollX += _scrollDir * 40f * Time.unscaledDeltaTime;
+                if (_scrollX >= max || _scrollX <= 0f) { _scrollDir = -_scrollDir; _scrollPauseUntil = Time.unscaledTime + 1f; }
+            }
+            _scrollX = Mathf.Clamp(_scrollX, 0f, max);
+
+            GUI.BeginGroup(r);
+            GUI.Label(new Rect(-_scrollX, 0f, w + 8f, r.height), text, _scrollStyle);
+            GUI.EndGroup();
+            // 더 있다는 표시: 잘린 쪽 끝에 작은 삼각형
+            var arrow = new GUIStyle(_smallCenter) { wordWrap = false };
+            if (_scrollX < max - 1f) GUI.Label(new Rect(r.xMax - 14f, r.y, 14f, r.height), "▶", arrow);
+            if (_scrollX > 1f) GUI.Label(new Rect(r.x - 12f, r.y, 12f, r.height), "◀", arrow);
         }
 
         /// <summary>가구 설명 한 줄: 테이블·좌석은 역할, 장식은 소품 태그·테마.</summary>

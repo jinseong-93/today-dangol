@@ -245,6 +245,19 @@ namespace TodayDangol.Logic
 
         /// <summary>v3-M4(직원·기구 업그레이드)에서 생김. 지금은 항상 1배·수동.</summary>
         public float PriceMultiplier => 1f;
+
+        /// <summary>
+        /// 화면이 손님 걷기를 그리고 있으면 true (CafeRoomView가 매 프레임 알려 줌). 그때는 손님이 의자에 실제로 앉은 순간(MarkArrived)
+        /// 주문한다 — 바닥이 넓어져 걷는 시간이 2.5초보다 길어지면 앉기 전에 주문표가 먼저 뜨던 문제 (2026-11-04).
+        /// 화면이 없으면(시뮬레이션·테스트) 예전처럼 walkInSeconds 뒤 주문.
+        /// </summary>
+        public bool ViewDrivesArrival { get; set; }
+
+        /// <summary>화면에서 손님이 의자에 도착했을 때 부름 → 바로 주문.</summary>
+        public void MarkArrived(Visit v)
+        {
+            if (v != null && v.Phase == VisitPhase.Walking && _visits.Contains(v)) PlaceOrder(v);
+        }
         /// <summary>주문표를 대신 넣는 직원이 있으면 자동화 → 오프라인 수익 (기획: ②부터).</summary>
         public bool IsAutomated
         {
@@ -606,7 +619,7 @@ namespace TodayDangol.Logic
                 Guest = guest,
                 Phase = VisitPhase.Walking,
                 Seat = seat,
-                PhaseRemaining = Config.guest.walkInSeconds
+                PhaseRemaining = ViewDrivesArrival ? Math.Max(Config.guest.walkInSeconds, Config.guest.maxWalkSeconds) : Config.guest.walkInSeconds
             });
         }
 
