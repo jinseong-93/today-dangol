@@ -24,6 +24,48 @@
       "station": "oven",
       "cookSeconds": 6,
       "unlockStage": 0
+    },
+    {
+      "id": "latte",
+      "nameKey": "menu.latte",
+      "price": 28,
+      "station": "coffee_machine",
+      "cookSeconds": 4,
+      "steps": [
+        {
+          "station": "topping",
+          "seconds": 3
+        }
+      ],
+      "unlockStage": 0
+    },
+    {
+      "id": "fruit_tea",
+      "nameKey": "menu.fruit_tea",
+      "price": 30,
+      "station": "teapot",
+      "cookSeconds": 5,
+      "steps": [
+        {
+          "station": "topping",
+          "seconds": 3
+        }
+      ],
+      "unlockStage": 0
+    },
+    {
+      "id": "strawberry_cake",
+      "nameKey": "menu.strawberry_cake",
+      "price": 40,
+      "station": "oven",
+      "cookSeconds": 6,
+      "steps": [
+        {
+          "station": "topping",
+          "seconds": 3
+        }
+      ],
+      "unlockStage": 0
     }
   ]
 }

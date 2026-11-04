@@ -41,14 +41,39 @@ namespace TodayDangol.Tests
             Assert.AreEqual(24, db.Guests.Count);
             Assert.AreEqual(31, db.Furniture.Count);
             Assert.GreaterOrEqual(db.Menus.Count, 3);
-            Assert.AreEqual(3, db.Stations.Count);
+            Assert.AreEqual(4, db.Stations.Count);
+            Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");
         }
 
         [Test]
         public void 모든_메뉴는_있는_조리_기구로_만든다()
         {
             var db = LoadDb();
-            foreach (var m in db.Menus) Assert.IsNotNull(db.GetStation(m.station), m.id);
+            foreach (var m in db.Menus)
+                for (int i = 0; i < m.StepCount; i++) Assert.IsNotNull(db.GetStation(m.StationAt(i)), $"{m.id} {i}단계");
+        }
+
+        [Test]
+        public void 레시피_메뉴는_처음엔_안_나오고_토핑대를_들이면_나온다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            Assert.IsTrue(s.AvailableMenus().TrueForAll(m => m.StepCount == 1));
+            s.DebugAddCoins(10000);
+            Assert.IsTrue(s.BuyStation("topping"));
+            Assert.AreEqual(db.Menus.Count, s.AvailableMenus().Count);
+        }
+
+        [Test]
+        public void 상위_가구는_테마가_있고_세_테마_모두_있다()
+        {
+            var db = LoadDb();
+            var premium = db.Furniture.FindAll(f => f.IsPremium);
+            Assert.GreaterOrEqual(premium.Count, 3);
+            foreach (var f in premium) Assert.IsFalse(string.IsNullOrEmpty(f.theme), f.id);
+            foreach (var th in new[] { "forest", "ocean", "retro" }) Assert.IsTrue(premium.Exists(f => f.theme == th), th);
+            foreach (var f in premium)
+                Assert.IsTrue(f.effect == FurnitureEffect.EatSeconds || f.effect == FurnitureEffect.FastServeSeconds || f.effect == FurnitureEffect.DishTip, f.id);
         }
 
         [Test]
@@ -70,6 +95,11 @@ namespace TodayDangol.Tests
             foreach (var f in db.Furniture) Need(f.nameKey);
             foreach (var m in db.Menus) Need(m.nameKey);
             foreach (var st in db.Stations) Need(st.nameKey);
+            for (int lv = 1; lv <= db.Config.affection.levelHearts.Count; lv++) Need("aff." + lv);
+            foreach (var th in new[] { "forest", "ocean", "retro" }) Need("token." + th);
+            foreach (var f in db.Furniture) if (!string.IsNullOrEmpty(f.effect)) Need("effect." + f.effect);
+            foreach (var g in db.Guests) { Need($"hint.{g.id}.prop.direct"); Need($"hint.{g.id}.theme.metaphor"); Need("tag." + g.favorite); }
+            foreach (var k in new[] { "toast.level_2", "toast.level_3", "ui.notebook", "ui.station_locked", "ui.premium_cost" }) Need(k);
             Assert.IsEmpty(missing, string.Join(", ", missing));
         }
 

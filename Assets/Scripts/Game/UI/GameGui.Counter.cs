@@ -72,7 +72,7 @@ namespace TodayDangol.Game
                     break;
                 }
                 var chip = new Rect(rail.x + shown * (size + 2 * px), rail.y + px, size, size);
-                bool canStart = S.StationHasRoom(t.Menu.station);
+                bool canStart = S.StationHasRoom(t.Station);
                 PaperPanel(chip, canStart ? (Color?)null : new Color(0.85f, 0.82f, 0.78f), Mathf.Max(1, px - 1));
                 var icon = _sprites.Icon("menu_" + t.Menu.id);
                 if (icon != null)
@@ -82,16 +82,61 @@ namespace TodayDangol.Game
                         icon.width * k, icon.height * k), icon);
                 }
                 else GUI.Label(chip, T(t.Menu.nameKey), _smallCenter);
+                // 레시피 메뉴: 오른쪽 아래에 지금 넣을 기구 (2단계부터는 테두리 금색 = 반쯤 만든 것)
+                if (t.Menu.StepCount > 1)
+                {
+                    var sIcon = _sprites.Icon(S.Db.GetStation(t.Station)?.icon);
+                    if (sIcon != null)
+                    {
+                        float sk = Mathf.Max(1f, Mathf.Floor(size * 0.42f / sIcon.height));
+                        var sr = new Rect(chip.xMax - sIcon.width * sk, chip.yMax - sIcon.height * sk, sIcon.width * sk, sIcon.height * sk);
+                        Fill(sr, t.Step > 0 ? Gold : Paper);
+                        GUI.DrawTexture(sr, sIcon);
+                    }
+                }
                 if (!modal && GUI.Button(chip, GUIContent.none, GUIStyle.none))
                 {
                     if (S.StartTicket(t)) _ownerHopUntil = Time.unscaledTime + 0.12f;
                     else
                     {
-                        var st = S.Db.GetStation(t.Menu.station);
-                        _c.ShowToastText(string.Format(T("ui.station_busy"), st != null ? T(st.nameKey) : t.Menu.station));
+                        var st = S.Db.GetStation(t.Station);
+                        _c.ShowToastText(string.Format(T("ui.station_busy"), st != null ? T(st.nameKey) : t.Station));
                     }
                 }
                 shown++;
+            }
+        }
+
+        /// <summary>아직 없는 조리 기구: 흐린 기구 + 자물쇠 + 가격. 누르면 코인으로 들임 → 레시피 메뉴 주문이 나옴.</summary>
+        private void DrawLockedStation(StationDef st, Rect box, bool modal)
+        {
+            int px = PixelSkin.Scale;
+            bool can = S.Coins >= st.price;
+            PaperPanel(box, new Color(0.85f, 0.82f, 0.78f), Mathf.Max(1, px - 1));
+            var icon = _sprites.Icon(st.icon);
+            float iconSize = 0f;
+            if (icon != null)
+            {
+                float k = Mathf.Max(1f, Mathf.Floor(box.height * 0.6f / icon.height));
+                iconSize = icon.width * k;
+                var old = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                GUI.DrawTexture(new Rect(Mathf.Round(box.x + 2 * px), Mathf.Round(box.center.y - icon.height * k / 2f - px), iconSize, icon.height * k), icon);
+                GUI.color = old;
+                var lockTex = _sprites.Icon("lock");
+                if (lockTex != null)
+                {
+                    float lk = Mathf.Max(1f, Mathf.Floor(box.height * 0.32f / lockTex.height));
+                    GUI.DrawTexture(new Rect(box.x + 2 * px + iconSize - lockTex.width * lk * 0.7f, box.y + px, lockTex.width * lk, lockTex.height * lk), lockTex);
+                }
+            }
+            var text = new Rect(box.x + iconSize + 3 * px, box.y + px, box.width - iconSize - 4 * px, box.height * 0.42f);
+            FitLabel(text, string.Format(T("ui.station_locked"), T(st.nameKey)), _small);
+            FitLabel(new Rect(text.x, text.yMax, text.width, box.height * 0.4f), $"{st.price:N0}", can ? _bold : _small);
+            if (!modal && GUI.Button(box, GUIContent.none, GUIStyle.none))
+            {
+                if (S.BuyStation(st.id)) { _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey))); _ownerHopUntil = Time.unscaledTime + 0.12f; }
+                else _c.ShowToastText($"{T("ui.coins")} {st.price:N0}");
             }
         }
 
@@ -143,10 +188,11 @@ namespace TodayDangol.Game
             {
                 var st = stations[i];
                 var box = new Rect(r.x + i * (bw + gap), r.y, bw, r.height);
+                if (!S.OwnsStation(st.id)) { DrawLockedStation(st, box, modal); continue; }
                 Ticket cooking = null, ready = null;
                 foreach (var t in S.Tickets)
                 {
-                    if (t.Menu.station != st.id || t.OnShelf) continue;
+                    if (t.Station != st.id || t.OnShelf) continue;
                     if (t.State == TicketState.Ready && ready == null) ready = t;
                     else if (t.State == TicketState.Cooking && cooking == null) cooking = t;
                 }
@@ -179,7 +225,7 @@ namespace TodayDangol.Game
                 // 진행 막대
                 var bar = new Rect(box.x + 2 * px, box.yMax - 4 * px, box.width - 4 * px, 2 * px);
                 Fill(bar, new Color(0.86f, 0.80f, 0.72f));
-                float p = ready != null ? 1f : cooking != null ? cooking.Progress01(cooking.Menu.cookSeconds) : 0f;
+                float p = ready != null ? 1f : cooking != null ? cooking.Progress01(cooking.StepSeconds) : 0f;
                 Fill(new Rect(bar.x, bar.y, Mathf.Round(bar.width * p), bar.height), ready != null ? new Color(0.45f, 0.75f, 0.40f) : Orange);
 
                 if (!modal && ready != null && GUI.Button(box, GUIContent.none, GUIStyle.none))

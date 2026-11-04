@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using TodayDangol.Logic;
 using UnityEngine;
@@ -22,12 +23,87 @@ namespace TodayDangol.Game
                 DrawSprite(_sprites.Furniture(f.id), new Rect(r.x + 6, r.y + 6, rowH * 0.26f - 6, r.height - 12));
                 int owned = CountOwned(f.id);
                 GUI.Label(new Rect(r.x + rowH * 0.3f, r.y, r.width * 0.6f, r.height * 0.5f),
-                    $"<b>{T(f.nameKey)}</b>  {f.price:N0}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
+                    $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
                 GUI.Label(new Rect(r.x + rowH * 0.3f, r.y + r.height * 0.5f, r.width * 0.6f, r.height * 0.5f), Describe(f), _small);
                 var br = new Rect(r.xMax - W * 0.25f, r.y + r.height * 0.15f, W * 0.23f, r.height * 0.7f);
-                if (Button(br, T("ui.buy"), Orange, S.Coins >= f.price)) S.Buy(f.id);
+                if (Button(br, T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
             }
             GUI.EndScrollView();
+        }
+
+        /// <summary>가격 글자: 기본 가구는 코인, 상위 가구는 '코인 + 재화 N 도토리'.</summary>
+        private string PriceText(FurnitureDef f) =>
+            f.IsPremium ? string.Format(T("ui.premium_cost"), f.price.ToString("N0"), f.tokenCost, T("token." + f.theme)) : f.price.ToString("N0");
+
+        // ================================================================== 손님 수첩 (호감도)
+
+        /// <summary>손님 24명: 그림·이름·호감도 단계·하트 막대·좋아하는 것(친구부터)·방문 수. 아직 안 온 손님은 '???'.</summary>
+        private void DrawNotebook(float W, float H)
+        {
+            int friends = 0;
+            foreach (var g in S.Db.Guests) if (S.AffectionLevel(g.id) >= 2) friends++;
+            var body = PanelFrame(W, H, $"{T("ui.notebook_title")}   ♥ {friends}/{S.Db.Guests.Count}");
+            float rowH = H * 0.07f;
+            var guests = new List<GuestDef>(S.Db.Guests);
+            // 친한 순 → 방문한 순 → 원래 순서
+            guests.Sort((a, b) =>
+            {
+                int c = S.Hearts(b.id).CompareTo(S.Hearts(a.id));
+                return c != 0 ? c : S.VisitCount(b.id).CompareTo(S.VisitCount(a.id));
+            });
+            var view = new Rect(0, 0, body.width - 20, rowH * guests.Count);
+            _scroll = GUI.BeginScrollView(body, _scroll, view);
+            for (int i = 0; i < guests.Count; i++)
+            {
+                var g = guests[i];
+                var r = new Rect(0, i * rowH, view.width, rowH - 4);
+                bool met = S.VisitCount(g.id) > 0;
+                int lv = S.AffectionLevel(g.id);
+                PaperPanel(r, lv >= 3 ? Gold : (Color?)null);
+                var pic = new Rect(r.x + 6, r.y + 4, r.height - 8, r.height - 8);
+                var old = GUI.color;
+                if (!met) GUI.color = new Color(0.2f, 0.15f, 0.12f, 0.6f);   // 안 온 손님은 실루엣
+                DrawSprite(_sprites.Guest(g.id), pic);
+                GUI.color = old;
+                float tx = pic.xMax + 8, tw = r.xMax - tx - 8;
+                if (!met)
+                {
+                    GUI.Label(new Rect(tx, r.y, tw, r.height), $"???  <color=#8a7a6a>{T("ui.notebook_unknown")}</color>", _small);
+                    continue;
+                }
+                GUI.Label(new Rect(tx, r.y, tw * 0.62f, r.height * 0.5f), $"<b>{T(g.nameKey)}</b>  {T("aff." + lv)}", _small);
+                // 하트 막대
+                var bar = new Rect(tx + tw * 0.62f, r.y + r.height * 0.18f, tw * 0.38f, r.height * 0.18f);
+                Fill(bar, new Color(0.86f, 0.80f, 0.72f));
+                int need = S.HeartsForNextLevel(g.id);
+                int prevNeed = S.Config.affection.levelHearts[Mathf.Clamp(lv - 1, 0, S.Config.affection.levelHearts.Count - 1)];
+                float p = need < 0 ? 1f : Mathf.Clamp01((S.Hearts(g.id) - prevNeed) / (float)Mathf.Max(1, need - prevNeed));
+                Fill(new Rect(bar.x, bar.y, bar.width * p, bar.height), new Color(0.89f, 0.34f, 0.30f));
+                GUI.Label(new Rect(bar.x, bar.yMax, bar.width, r.height * 0.3f), AffectionLine(g.id), _smallCenter);
+                string likes = lv >= 2 ? string.Format(T("ui.notebook_likes"), T("tag." + g.favorite)) : T("ui.notebook_likes_unknown");
+                GUI.Label(new Rect(tx, r.y + r.height * 0.5f, tw * 0.62f, r.height * 0.5f),
+                    $"{likes} · {string.Format(T("ui.notebook_visits"), S.VisitCount(g.id))}", _small);
+                var tok = _sprites.Icon("token_" + g.theme);
+                if (tok != null) GUI.DrawTexture(new Rect(r.xMax - r.height * 0.45f - 6, r.y + r.height * 0.55f - 2, r.height * 0.4f, r.height * 0.4f), tok);
+            }
+            GUI.EndScrollView();
+        }
+
+        /// <summary>'친구 · ♥ 7/20' 같은 호감도 한 줄.</summary>
+        private string AffectionLine(string guestId)
+        {
+            int lv = S.AffectionLevel(guestId), h = S.Hearts(guestId), need = S.HeartsForNextLevel(guestId);
+            string hearts = need < 0 ? string.Format(T("ui.hearts_max"), h) : string.Format(T("ui.hearts_progress"), h, need);
+            return string.Format(T("ui.guest_line"), T("aff." + lv), hearts);
+        }
+
+        /// <summary>친구부터 하는 한마디: 2단계 = 좋아하는 소품 힌트(직접), 3단계 = 테마 힌트(비유). 없으면 null.</summary>
+        private string GuestTalk(string guestId)
+        {
+            int lv = S.AffectionLevel(guestId);
+            if (lv < 2) return null;
+            string key = lv >= 3 ? $"hint.{guestId}.theme.metaphor" : $"hint.{guestId}.prop.direct";
+            return S.Db.Texts.Has(key) ? T(key) : null;
         }
 
         private int CountOwned(string id)
@@ -60,6 +136,13 @@ namespace TodayDangol.Game
             { _c.ResetSave(); ClearSelection(); _panel = Panel.None; }
             y += lh * 1.5f;
 
+            // 호감도·재화 시험용 (v3-M3)
+            if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_hearts"), Brown))
+                foreach (var v in S.Visits) S.DebugAddHearts(v.Guest.id, 5);
+            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_tokens"), Brown))
+                foreach (var th in new[] { "forest", "ocean", "retro" }) S.DebugAddTokens(th, 10);
+            y += lh * 1.5f;
+
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))
                 CopyMetrics();
             y += lh * 1.5f;
@@ -77,7 +160,8 @@ namespace TodayDangol.Game
             var m = S.Metrics;
             string Min(double sec) => sec < 0 ? "-" : (sec / 60.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             string line = string.Format(T("ui.metrics_copy_format"), Min(S.PlaySeconds), Min(m.firstServeAt), Min(m.firstPurchaseAt),
-                m.guestsServed, m.fastServes, m.coinsEarned, m.itemsBought, m.furniturePlaced, m.furnitureMoves);
+                m.guestsServed, m.fastServes, m.coinsEarned, m.itemsBought, m.furniturePlaced, m.furnitureMoves,
+                m.heartsEarned, m.tokensEarned, Min(m.firstFriendAt), Min(m.firstRecipeAt), Min(m.firstPremiumAt), m.dishesCleared, m.rushes);
             GUIUtility.systemCopyBuffer = line;
             try
             {

@@ -85,6 +85,21 @@ namespace TodayDangol.Logic
         public float tipBonus = 0.2f;
     }
 
+    /// <summary>
+    /// 호감도 (v3-M3, docs/game-design-v3.md 5장). 방문 1번 하트 = 기본 + 빠른 서빙 + 좋아하는 소품 근처.
+    /// 단계 = levelHearts에서 누적 하트가 넘은 마지막 칸 (0 → 1단계 처음 보는 손님, 15 → 2단계 친구, 80 → 3단계 단짝).
+    /// </summary>
+    [Serializable]
+    public class AffectionConfig
+    {
+        public List<int> levelHearts = new List<int> { 0, 15, 80 };
+        /// <summary>그 단계에서 방문(서빙)마다 주는 테마 재화 수. 1단계 0, 2단계 1, 3단계 2.</summary>
+        public List<int> tokensPerVisit = new List<int> { 0, 1, 2 };
+        public int heartBase = 1;
+        public int heartFast = 1;
+        public int heartFavorite = 1;
+    }
+
     [Serializable]
     public class StartConfig
     {
@@ -117,6 +132,10 @@ namespace TodayDangol.Logic
         public ServiceConfig service = new ServiceConfig();
         public AtmosphereConfig atmosphere = new AtmosphereConfig();
         public RushConfig rush = new RushConfig();
+        public AffectionConfig affection = new AffectionConfig();
+        /// <summary>가구 효과의 한계 (상위 가구를 많이 놓아도 이 아래/위로는 안 감).</summary>
+        public float minEatSeconds = 4f;
+        public float maxFastServeSeconds = 30f;
         /// <summary>손님 등장 가중치 = 1 + (그 손님 테마의 가구 수 × 이 값) (v3-M2).</summary>
         public float themeWeightPerItem = 0.6f;
         public StartConfig start = new StartConfig();
@@ -133,7 +152,20 @@ namespace TodayDangol.Logic
         /// <summary>만드는 조리 기구 id.</summary>
         public string station;
         public float cookSeconds = 4f;
+        /// <summary>레시피(상위 메뉴): 첫 기구 다음에 차례로 거치는 단계. 비어 있으면 1단계 메뉴.</summary>
+        public List<RecipeStep> steps = new List<RecipeStep>();
         public int unlockStage;
+
+        public int StepCount => 1 + (steps?.Count ?? 0);
+        public string StationAt(int step) => step <= 0 || steps == null || step > steps.Count ? station : steps[step - 1].station;
+        public float SecondsAt(int step) => step <= 0 || steps == null || step > steps.Count ? cookSeconds : steps[step - 1].seconds;
+    }
+
+    [Serializable]
+    public class RecipeStep
+    {
+        public string station;
+        public float seconds = 3f;
     }
 
     [Serializable]
@@ -151,6 +183,8 @@ namespace TodayDangol.Logic
         public string icon;
         /// <summary>동시에 만들 수 있는 개수.</summary>
         public int slots = 1;
+        /// <summary>0 = 처음부터 있음. 그 밖에는 코인으로 사서 들임 (그 기구를 쓰는 메뉴가 해금됨).</summary>
+        public int price;
     }
 
     [Serializable]
@@ -180,7 +214,14 @@ namespace TodayDangol.Logic
         public int price;
         /// <summary>분위기 점수 — 놓여 있으면 카페 전체 분위기에 더해짐 (v3-M2).</summary>
         public int atmosphere;
+        /// <summary>상위 가구: 코인과 함께 드는 테마 재화(이 가구 theme의 재화) 수. 0이면 기본 가구.</summary>
+        public int tokenCost;
+        /// <summary>상위 가구 특수 효과: eat_seconds(식사 시간 −) / fast_serve_seconds(빠른 서빙 시간 +) / dish_tip(그릇 팁 +). 놓인 수만큼 더함.</summary>
+        public string effect;
+        public float effectValue;
         public int unlockStage;
+
+        public bool IsPremium => tokenCost > 0;
 
         public bool IsTable => kind == FurnitureKind.Table;
         public bool IsSeat => kind == FurnitureKind.Seat;
@@ -222,6 +263,13 @@ namespace TodayDangol.Logic
     public class TextList
     {
         public List<TextEntry> entries = new List<TextEntry>();
+    }
+
+    public static class FurnitureEffect
+    {
+        public const string EatSeconds = "eat_seconds";
+        public const string FastServeSeconds = "fast_serve_seconds";
+        public const string DishTip = "dish_tip";
     }
 
     /// <summary>게임 전체 데이터 묶음. 로딩은 Unity 쪽(GameDataLoader)이 담당한다.</summary>

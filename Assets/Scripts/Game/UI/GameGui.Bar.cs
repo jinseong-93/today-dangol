@@ -43,9 +43,9 @@ namespace TodayDangol.Game
             {
                 int spare = CountInInventory(fd.id);
                 string line = $"<b>{T(fd.nameKey)}</b>  {Describe(fd)}\n" +
-                              (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{fd.price:N0} {T("ui.coins")}");
+                              (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{PriceText(fd)} {(fd.IsPremium ? "" : T("ui.coins"))}");
                 GUI.Label(text, line, _small);
-                if (spare == 0 && Button(b1, T("ui.buy"), Orange, !modal && S.Coins >= fd.price))
+                if (spare == 0 && Button(b1, T("ui.buy"), Orange, !modal && S.CanAfford(fd)))
                 {
                     if (S.Buy(fd.id)) _selectedInventory = S.Inventory.IndexOf(fd.id);
                 }
@@ -91,6 +91,14 @@ namespace TodayDangol.Game
                 DrawSprite(_sprites.Furniture(f.id), icon, 1f, null, iconScale);
                 string badge = spare > 0 ? $"×{spare}" : $"{f.price:N0}";
                 GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
+                // 상위 가구: 왼쪽 위에 재화 아이콘 + 개수
+                if (f.IsPremium && spare == 0)
+                {
+                    var tok = _sprites.Icon("token_" + f.theme);
+                    float ts = slot.height * 0.26f;
+                    if (tok != null) GUI.DrawTexture(new Rect(slot.x + 3, slot.y + 3, ts, ts), tok);
+                    GUI.Label(new Rect(slot.x + ts + 3, slot.y + 1, slot.width - ts - 4, ts + 2), f.tokenCost.ToString(), _small);
+                }
 
                 if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none))
                 {
@@ -113,6 +121,7 @@ namespace TodayDangol.Game
             if (f.IsSeat) return T("ui.seat_kind") + (atmos.Length > 0 ? " · " + atmos : "");
             var parts = new List<string>();
             if (atmos.Length > 0) parts.Add(atmos);
+            if (!string.IsNullOrEmpty(f.effect)) parts.Add(string.Format(T("effect." + f.effect), f.effectValue));
             if (!string.IsNullOrEmpty(f.tag)) parts.Add(T("tag." + f.tag));
             if (!string.IsNullOrEmpty(f.theme)) parts.Add(T("theme." + f.theme));
             return parts.Count > 0 ? string.Join(" · ", parts) : T("ui.decor_kind");

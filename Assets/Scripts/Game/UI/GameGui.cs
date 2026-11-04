@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug }
+        private enum Panel { None, Shop, Debug, Notebook }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -68,6 +68,7 @@ namespace TodayDangol.Game
             if (_c.ShowOfflinePopup) DrawOfflinePopup(W, H);
             else if (_panel == Panel.Shop) DrawShop(W, H);
             else if (_panel == Panel.Debug) DrawDebug(W, H);
+            else if (_panel == Panel.Notebook) DrawNotebook(W, H);
         }
 
         // ================================================================== 상단
@@ -81,18 +82,19 @@ namespace TodayDangol.Game
             x = DrawStatChip(new Rect(x, chipY, W * 0.27f, chipH), "react_smile", string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount)) + gap;
             DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_atmos", string.Format(T("ui.atmosphere_chip"), S.Atmosphere));
 
-            // 버튼 2개 + 테마 가구 수 (숲·바다·레트로: 많을수록 그 테마 손님이 자주 옴)
-            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.2f;
+            // 버튼 3개 + 테마 재화 (도토리·조개·레트로 티켓: 친구가 된 손님이 줌, 상위 가구에 씀)
+            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.15f;
             if (Button(new Rect(pad, by, bw, bh), T("ui.shop"), Brown, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
-            if (Button(new Rect(pad + bw + gap, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
-            var strip = new Rect(pad + (bw + gap) * 2, by, W - pad - (pad + (bw + gap) * 2), bh);
+            if (Button(new Rect(pad + bw + gap, by, bw, bh), T("ui.notebook"), Brown, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
+            if (Button(new Rect(pad + (bw + gap) * 2, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
+            var strip = new Rect(pad + (bw + gap) * 3, by, W - pad - (pad + (bw + gap) * 3), bh);
             PaperPanel(strip);
             string[] themes = { "forest", "ocean", "retro" };
             float cw = strip.width / themes.Length;
             for (int i = 0; i < themes.Length; i++)
             {
                 var cell = new Rect(strip.x + i * cw, strip.y, cw, strip.height);
-                var tex = _sprites.Icon("theme_" + themes[i]);
+                var tex = _sprites.Icon("token_" + themes[i]);
                 float iconW = 0f;
                 if (tex != null)
                 {
@@ -100,7 +102,7 @@ namespace TodayDangol.Game
                     iconW = tex.width * k;
                     GUI.DrawTexture(new Rect(Mathf.Round(cell.x + 8), Mathf.Round(cell.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
                 }
-                GUI.Label(new Rect(cell.x + iconW + 12, cell.y, cell.width - iconW - 14, cell.height), $"{S.ThemeCount(themes[i])}", _bold);
+                GUI.Label(new Rect(cell.x + iconW + 12, cell.y, cell.width - iconW - 14, cell.height), $"{S.Tokens(themes[i])}", _bold);
             }
         }
 
@@ -116,6 +118,10 @@ namespace TodayDangol.Game
             _room.SelectedCell = _selectedCell;
             UpdateHighlights();
             if (_balloonVisit != null && (Time.unscaledTime > _balloonUntil || !IsVisiting(_balloonVisit))) _balloonVisit = null;
+            // 호감도가 막 오른 손님은 한마디 풍선을 5초 자동으로
+            if (_c.LastLevelUpGuest != null && Time.unscaledTime - _c.LastLevelUpAt < 0.5f)
+                foreach (var v in S.Visits)
+                    if (v.Guest.id == _c.LastLevelUpGuest && _balloonVisit != v) { _balloonVisit = v; _balloonUntil = Time.unscaledTime + 5f; }
 
             int k = BubbleScale();
             var hits = new List<(Rect r, Visit v)>();
@@ -127,6 +133,7 @@ namespace TodayDangol.Game
                 string icon = v.Phase == VisitPhase.Eating ? "react_smile" : v.Menu != null ? "menu_" + v.Menu.id : "think";
                 var br = DrawIconBubble(_room.GuiAboveVisit(v), icon, k, v.Menu != null ? T(v.Menu.nameKey) : "…");
                 if (v.Phase == VisitPhase.Ordered && IsReady(v)) DrawReadyMark(br, k);
+                if (v.FavoriteNearby) DrawHeartMark(br, k);
                 hits.Add((br, v));
             }
 
@@ -163,10 +170,27 @@ namespace TodayDangol.Game
                 var br = DrawIconBubble(tip, "hud_coin", k, "");
                 string text = $"+{p.Coins}" + (p.Fast ? $" {T("ui.tip_short")}" : "");
                 var size = _bold.CalcSize(new GUIContent(text));
-                var label = new Rect(br.xMax + 2, br.y + br.height * 0.15f, size.x + 16, br.height * 0.5f);
+                // 코인 글자 뒤에 하트·테마 재화 (아이콘 + 숫자)
+                var extras = new List<(string icon, string n)>();
+                if (p.Hearts > 0) extras.Add(("react_heart", p.Hearts.ToString()));
+                if (p.Tokens > 0) extras.Add(("token_" + p.TokenTheme, p.Tokens.ToString()));
+                float lh = br.height * 0.5f, ih = lh - 4;
+                float extraW = 0f;
+                foreach (var x in extras) extraW += ih + _bold.CalcSize(new GUIContent(x.n)).x + 6;
+                var label = new Rect(br.xMax + 2, br.y + br.height * 0.15f, size.x + 16 + extraW, lh);
                 if (label.xMax > region.xMax) label.x = br.x - label.width - 2;   // 화면 오른쪽 끝이면 말풍선 왼쪽에
                 PaperPanel(label, p.Fast ? Gold : (Color?)null, 1);
-                GUI.Label(label, text, new GUIStyle(_bold) { alignment = TextAnchor.MiddleCenter });
+                GUI.Label(new Rect(label.x + 8, label.y, size.x, label.height), text, _bold);
+                float ex = label.x + 8 + size.x + 4;
+                foreach (var x in extras)
+                {
+                    var tex = _sprites.Icon(x.icon);
+                    if (tex != null) GUI.DrawTexture(new Rect(ex, label.y + 2, ih, ih), tex);
+                    ex += ih + 1;
+                    float nw = _bold.CalcSize(new GUIContent(x.n)).x;
+                    GUI.Label(new Rect(ex, label.y, nw + 2, label.height), x.n, _bold);
+                    ex += nw + 5;
+                }
             }
 
             DrawFloaters();
@@ -258,6 +282,16 @@ namespace TodayDangol.Game
             return false;
         }
 
+        /// <summary>좋아하는 것이 근처에 있는 손님: 말풍선 왼쪽 위에 작은 하트 (하트 +1을 받는다는 표시).</summary>
+        private void DrawHeartMark(Rect bubble, int k)
+        {
+            var tex = _sprites.Icon("react_heart");
+            if (tex == null) return;
+            float s = Mathf.Max(8f, tex.width * k * 0.5f);
+            float bob = Mathf.Round(Mathf.Sin(Time.unscaledTime * 3f) * k * 0.5f);
+            GUI.DrawTexture(new Rect(bubble.x - s * 0.35f, bubble.y - s * 0.45f + bob, s, s), tex);
+        }
+
         /// <summary>완성된 메뉴를 기다리는 손님 말풍선 모서리에 반짝이(노란 점).</summary>
         private void DrawReadyMark(Rect bubble, int k)
         {
@@ -283,8 +317,14 @@ namespace TodayDangol.Game
             string line = v.Phase == VisitPhase.Eating ? string.Format(T("ui.guest_eating"), name)
                 : v.Phase == VisitPhase.Walking ? string.Format(T("ui.guest_walking"), name)
                 : string.Format(T("ui.guest_tag"), name, v.Menu != null ? T(v.Menu.nameKey) : "");
+            // 둘째 줄: 호감도 단계 · 하트 / 셋째 줄: 친구부터 한마디 (좋아하는 것을 알려줌)
+            line += "\n" + AffectionLine(v.Guest.id);
+            string talk = GuestTalk(v.Guest.id);
+            if (talk != null) line += "\n\"" + talk + "\"";
             var content = new GUIContent(line);
             var size = _small.CalcSize(content);
+            size.x = Mathf.Min(size.x, region.width * 0.8f - 24);
+            size.y = _smallCenter.CalcHeight(content, size.x);
             float w = Mathf.Min(region.width * 0.8f, size.x + 24), h = size.y + 16;
             var tip = _room.GuiAboveVisit(v);
             var r = new Rect(tip.x - w / 2f, tip.y - h - 10, w, h);

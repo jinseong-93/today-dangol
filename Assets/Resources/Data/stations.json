@@ -18,6 +18,13 @@
       "nameKey": "station.oven",
       "icon": "station_oven",
       "slots": 1
+    },
+    {
+      "id": "topping",
+      "nameKey": "station.topping",
+      "icon": "station_topping",
+      "slots": 1,
+      "price": 300
     }
   ]
 }

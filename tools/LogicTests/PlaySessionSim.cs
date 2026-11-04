@@ -58,7 +58,7 @@ namespace TodayDangol.Tests
             int taps = 0, tapsThisMin = 0, idleTicksThisMin = 0, waitingSum = 0, waitingTicks = 0, maxWaiting = 0;
             var log = new List<string>();
             var buys = new List<string>();
-            string[] decor = { "fireplace", "log_deco", "fruit_basket", "wildflower", "mushroom_stool", "bookshelf", "monstera" };
+            string[] decor = { "check_rug", "wildflower", "fruit_basket", "mushroom_stool", "bookshelf", "monstera", "shell_lamp", "gramophone" };
             int decorIdx = 0;
 
             for (int step = 1; step <= minutes * 600; step++)
@@ -74,7 +74,7 @@ namespace TodayDangol.Tests
                     if (ready != null) acted = _s.Serve(ready);
                     if (!acted)
                     {
-                        var startable = _s.Tickets.FirstOrDefault(t => t.State == TicketState.Waiting && _s.StationHasRoom(t.Menu.station));
+                        var startable = _s.Tickets.FirstOrDefault(t => t.State == TicketState.Waiting && _s.StationHasRoom(t.Station));
                         if (startable != null) acted = _s.StartTicket(startable);
                     }
                     if (!acted && _s.Dishes.Count > 0) acted = _s.ClearDish(_s.Dishes[0].Seat);
@@ -85,13 +85,17 @@ namespace TodayDangol.Tests
                 if (step % 600 == 0)
                 {
                     int m = step / 600;
-                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0}");
+                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }
             foreach (var l in log) TestContext.WriteLine(l);
             TestContext.WriteLine("구매 기록: " + string.Join(", ", buys));
             TestContext.WriteLine($"총 터치 {taps}, 최대 대기 주문 {maxWaiting}, 빠른 서빙 {_s.Metrics.fastServes}/{_s.Metrics.guestsServed}");
+            var mm = _s.Metrics;
+            string Mn(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
+            int friends = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), besties = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3);
+            TestContext.WriteLine($"[M3] 첫 친구 {Mn(mm.firstFriendAt)} · 첫 레시피 서빙 {Mn(mm.firstRecipeAt)} · 첫 상위 가구 {Mn(mm.firstPremiumAt)} · 친구 {friends}/24 · 단짝 {besties}/24 · 하트 {mm.heartsEarned} · 재화 번 것 {mm.tokensEarned} (남은 도토리 {_s.Tokens("forest")} 조개 {_s.Tokens("ocean")} 티켓 {_s.Tokens("retro")})");
             var save = _s.ToSaveData(0);
             string outPath = Environment.GetEnvironmentVariable("SIM_LAYOUT_OUT");
             if (!string.IsNullOrEmpty(outPath)) File.WriteAllText(outPath, JsonSerializer.Serialize(save, Opt));
@@ -113,8 +117,24 @@ namespace TodayDangol.Tests
                 if (_s.Buy("table") && TryPlace("table", c => Neigh(c).All(_s.Layout.IsEmpty) && c.X > 0 && c.Y > 0 && c.X < 7 && c.Y < 7)) { buys.Add($"테이블({M()})"); return true; }
                 if (_s.Inventory.Contains("table")) { _s.Inventory.Remove("table"); _s.DebugAddCoins(120); }
             }
-            // 3) 장식: 숲 테마 위주, 벽 쪽(x==0 또는 y==0)부터
-            if (_s.Layout.Tables.Count >= 4)
+            // 3) 토핑대 (v3-M3): 테이블 4개를 채운 뒤 300코인 → 레시피 메뉴
+            if (_s.Layout.Tables.Count >= 4 && !_s.OwnsStation("topping") && _s.BuyStation("topping")) { buys.Add($"토핑대({M()})"); return true; }
+            // 4) 상위 가구 (v3-M3): 재화가 모이면 바로. 벽 쪽 빈 칸이 없으면 기본 장식 하나를 빼고 그 자리에
+            foreach (var p in _db.Furniture.Where(f => f.IsPremium && _s.CanAfford(f)))
+            {
+                bool Wall(Cell c) => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == 7 || c.Y == 7);
+                if (!_s.Buy(p.id)) continue;
+                if (!TryPlace(p.id, Wall))
+                {
+                    var swap = _s.Layout.Furniture.Where(kv => Wall(kv.Key) && !(_db.GetFurniture(kv.Value)?.IsPremium ?? true) && !(_db.GetFurniture(kv.Value)?.IsSeat ?? true))
+                        .Select(kv => kv.Key).Cast<Cell?>().FirstOrDefault();
+                    if (swap.HasValue) { _s.Recall(swap.Value); _s.PlaceFromInventory(_s.Inventory.IndexOf(p.id), swap.Value); }
+                }
+                buys.Add($"★{p.id}({M()})");
+                return true;
+            }
+            // 5) 장식: 벽 쪽(x==0 또는 y==0)부터
+            if (_s.Layout.Tables.Count >= 4 && (_s.OwnsStation("topping") || _s.Coins >= 300 + 140))
             {
                 var id = decor[decorIdx % decor.Length];
                 var def = _db.GetFurniture(id);

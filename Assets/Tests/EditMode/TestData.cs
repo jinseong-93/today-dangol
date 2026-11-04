@@ -11,6 +11,9 @@ namespace TodayDangol.Tests
             new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120, atmosphere = 1 },
             new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40, atmosphere = 1 },
             new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100, atmosphere = 6 },
+            // 상위 가구 (v3-M3): 코인 50 + 도토리 3, 식사 2초 빨리
+            new FurnitureDef { id = "hearth", nameKey = "furn.hearth", kind = FurnitureKind.Decor, theme = "forest", price = 50, tokenCost = 3,
+                atmosphere = 10, effect = FurnitureEffect.EatSeconds, effectValue = 2 },
         };
 
         public static List<GuestDef> Guests() => new List<GuestDef>
@@ -23,11 +26,15 @@ namespace TodayDangol.Tests
         public static List<MenuDef> Menus() => new List<MenuDef>
         {
             new MenuDef { id = "coffee", nameKey = "menu.coffee", price = 10, station = "coffee_machine", cookSeconds = 4 },
+            // 레시피 (v3-M3): 커피머신 4초 → 토핑대 3초. 토핑대를 들이기 전엔 주문에 안 나옴
+            new MenuDef { id = "latte", nameKey = "menu.latte", price = 28, station = "coffee_machine", cookSeconds = 4,
+                steps = new List<RecipeStep> { new RecipeStep { station = "topping", seconds = 3 } } },
         };
 
         public static List<StationDef> Stations() => new List<StationDef>
         {
             new StationDef { id = "coffee_machine", nameKey = "station.coffee_machine", slots = 1 },
+            new StationDef { id = "topping", nameKey = "station.topping", slots = 1, price = 100 },
         };
 
         /// <summary>테이블 (2,2) 하나 + 의자 (1,2)·(3,2) → 좌석 2개.</summary>

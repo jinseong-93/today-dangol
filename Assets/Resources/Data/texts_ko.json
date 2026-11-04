@@ -495,7 +495,7 @@
     },
     {
       "key": "ui.metrics_copy_format",
-      "value": "플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8}"
+      "value": "플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}"
     },
     {
       "key": "ui.look",
@@ -864,6 +864,562 @@
     {
       "key": "ui.rush_next",
       "value": "다음 러시 {0}"
+    },
+    {
+      "key": "station.topping",
+      "value": "토핑대"
+    },
+    {
+      "key": "menu.latte",
+      "value": "라떼"
+    },
+    {
+      "key": "menu.fruit_tea",
+      "value": "과일차"
+    },
+    {
+      "key": "menu.strawberry_cake",
+      "value": "딸기 케이크"
+    },
+    {
+      "key": "aff.1",
+      "value": "처음 보는 손님"
+    },
+    {
+      "key": "aff.2",
+      "value": "친구"
+    },
+    {
+      "key": "aff.3",
+      "value": "단짝"
+    },
+    {
+      "key": "token.forest",
+      "value": "도토리"
+    },
+    {
+      "key": "token.ocean",
+      "value": "조개"
+    },
+    {
+      "key": "token.retro",
+      "value": "레트로 티켓"
+    },
+    {
+      "key": "toast.level_2",
+      "value": "{0}와(과) 친구가 됐어요! 이제 올 때마다 {1}을(를) 줘요"
+    },
+    {
+      "key": "toast.level_3",
+      "value": "{0}와(과) 단짝이 됐어요! {1}을(를) 2개씩 줘요"
+    },
+    {
+      "key": "ui.hearts_progress",
+      "value": "♥ {0}/{1}"
+    },
+    {
+      "key": "ui.hearts_max",
+      "value": "♥ {0}"
+    },
+    {
+      "key": "ui.guest_line",
+      "value": "{0} · {1}"
+    },
+    {
+      "key": "ui.notebook",
+      "value": "손님"
+    },
+    {
+      "key": "ui.notebook_title",
+      "value": "손님 수첩"
+    },
+    {
+      "key": "ui.notebook_unknown",
+      "value": "아직 오지 않은 손님"
+    },
+    {
+      "key": "ui.notebook_likes",
+      "value": "좋아하는 것: {0}"
+    },
+    {
+      "key": "ui.notebook_likes_unknown",
+      "value": "좋아하는 것: 친구가 되면 알려줘요"
+    },
+    {
+      "key": "ui.notebook_visits",
+      "value": "방문 {0}번"
+    },
+    {
+      "key": "ui.premium_cost",
+      "value": "{0} + {1} {2}"
+    },
+    {
+      "key": "ui.station_locked",
+      "value": "{0} 들이기"
+    },
+    {
+      "key": "ui.station_buy",
+      "value": "{0}을(를) 들였어요! 새 메뉴 주문이 들어와요"
+    },
+    {
+      "key": "ui.need_tokens",
+      "value": "{0}이(가) 모자라요"
+    },
+    {
+      "key": "ui.recipe_next",
+      "value": "다음: {0}"
+    },
+    {
+      "key": "effect.eat_seconds",
+      "value": "식사 {0}초 빨리"
+    },
+    {
+      "key": "effect.fast_serve_seconds",
+      "value": "빠른 서빙 +{0}초"
+    },
+    {
+      "key": "effect.dish_tip",
+      "value": "그릇 팁 +{0}"
+    },
+    {
+      "key": "ui.debug_hearts",
+      "value": "손님 하트 +5"
+    },
+    {
+      "key": "ui.debug_tokens",
+      "value": "재화 +10"
+    },
+    {
+      "key": "hint.dog_c.prop.direct",
+      "value": "꽃이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.dog_c.prop.metaphor",
+      "value": "향기로운 길을 걷는 기분이면!"
+    },
+    {
+      "key": "hint.dog_c.mood.direct",
+      "value": "왁자지껄한 데가 좋아요"
+    },
+    {
+      "key": "hint.dog_c.mood.metaphor",
+      "value": "축제 한가운데 있는 것 같았으면!"
+    },
+    {
+      "key": "hint.dog_c.theme.direct",
+      "value": "숲 느낌이 좋아요"
+    },
+    {
+      "key": "hint.dog_c.theme.metaphor",
+      "value": "산책로 끝에 있는 오두막 같으면…"
+    },
+    {
+      "key": "hint.squirrel_a.prop.direct",
+      "value": "간식이 있는 자리가 좋아요"
+    },
+    {
+      "key": "hint.squirrel_a.prop.metaphor",
+      "value": "겨울잠 준비하듯 배부르고 싶어요"
+    },
+    {
+      "key": "hint.squirrel_a.mood.direct",
+      "value": "활기찬 게 좋아요!"
+    },
+    {
+      "key": "hint.squirrel_a.mood.metaphor",
+      "value": "나무 사이를 뛰어다니는 기분이면!"
+    },
+    {
+      "key": "hint.squirrel_a.theme.direct",
+      "value": "숲속 같은 분위기가 좋아요"
+    },
+    {
+      "key": "hint.squirrel_a.theme.metaphor",
+      "value": "도토리나무 아래 같았으면…"
+    },
+    {
+      "key": "hint.squirrel_b.prop.direct",
+      "value": "읽을거리가 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.squirrel_b.prop.metaphor",
+      "value": "옛날이야기가 가득한 자리면…"
+    },
+    {
+      "key": "hint.squirrel_b.mood.direct",
+      "value": "떠들썩해야 기운이 나요"
+    },
+    {
+      "key": "hint.squirrel_b.mood.metaphor",
+      "value": "시장 골목처럼 북적였으면!"
+    },
+    {
+      "key": "hint.squirrel_b.theme.direct",
+      "value": "레트로한 게 좋아요"
+    },
+    {
+      "key": "hint.squirrel_b.theme.metaphor",
+      "value": "흑백 사진 속 거리 같았으면…"
+    },
+    {
+      "key": "hint.squirrel_c.prop.direct",
+      "value": "음악이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.squirrel_c.prop.metaphor",
+      "value": "귀가 심심하지 않은 자리면!"
+    },
+    {
+      "key": "hint.squirrel_c.mood.direct",
+      "value": "들썩이는 분위기가 좋아요"
+    },
+    {
+      "key": "hint.squirrel_c.mood.metaphor",
+      "value": "공연장 맨 앞줄 같았으면!"
+    },
+    {
+      "key": "hint.squirrel_c.theme.direct",
+      "value": "바다가 좋아요"
+    },
+    {
+      "key": "hint.squirrel_c.theme.metaphor",
+      "value": "갈매기가 날아다니는 것 같으면…"
+    },
+    {
+      "key": "hint.rabbit_b.prop.direct",
+      "value": "꽃이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.rabbit_b.prop.metaphor",
+      "value": "꽃다발을 받은 날 같았으면…"
+    },
+    {
+      "key": "hint.rabbit_b.mood.direct",
+      "value": "조용한 곳이 좋아요"
+    },
+    {
+      "key": "hint.rabbit_b.mood.metaphor",
+      "value": "영화관 불이 꺼진 순간처럼…"
+    },
+    {
+      "key": "hint.rabbit_b.theme.direct",
+      "value": "옛날 분위기가 좋아요"
+    },
+    {
+      "key": "hint.rabbit_b.theme.metaphor",
+      "value": "엄마의 옛날 앨범 속 같았으면…"
+    },
+    {
+      "key": "hint.rabbit_c.prop.direct",
+      "value": "간식이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.rabbit_c.prop.metaphor",
+      "value": "여행 중엔 늘 주전부리가 필요하죠"
+    },
+    {
+      "key": "hint.rabbit_c.mood.direct",
+      "value": "조용히 쉬고 싶어요"
+    },
+    {
+      "key": "hint.rabbit_c.mood.metaphor",
+      "value": "파도 말고는 아무 소리도 없었으면…"
+    },
+    {
+      "key": "hint.rabbit_c.theme.direct",
+      "value": "바다 느낌이 좋아요"
+    },
+    {
+      "key": "hint.rabbit_c.theme.metaphor",
+      "value": "항구에 막 도착한 기분이면…"
+    },
+    {
+      "key": "hint.owl_a.prop.direct",
+      "value": "읽을거리가 필요해요"
+    },
+    {
+      "key": "hint.owl_a.prop.metaphor",
+      "value": "지식의 냄새가 나는 자리면…"
+    },
+    {
+      "key": "hint.owl_a.mood.direct",
+      "value": "조용해야 집중이 돼요"
+    },
+    {
+      "key": "hint.owl_a.mood.metaphor",
+      "value": "도서관 맨 안쪽 자리처럼…"
+    },
+    {
+      "key": "hint.owl_a.theme.direct",
+      "value": "옛날 물건이 좋아요"
+    },
+    {
+      "key": "hint.owl_a.theme.metaphor",
+      "value": "할아버지 서재 같았으면…"
+    },
+    {
+      "key": "hint.owl_b.prop.direct",
+      "value": "음악이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.owl_b.prop.metaphor",
+      "value": "작은 소리로 노래가 흘렀으면…"
+    },
+    {
+      "key": "hint.owl_b.mood.direct",
+      "value": "조용한 곳이 좋아요"
+    },
+    {
+      "key": "hint.owl_b.mood.metaphor",
+      "value": "모두가 잠든 새벽처럼…"
+    },
+    {
+      "key": "hint.owl_b.theme.direct",
+      "value": "바다 느낌이 좋아요"
+    },
+    {
+      "key": "hint.owl_b.theme.metaphor",
+      "value": "달빛 비친 밤바다 같았으면…"
+    },
+    {
+      "key": "hint.owl_c.prop.direct",
+      "value": "초록 식물이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.owl_c.prop.metaphor",
+      "value": "살아 있는 잎의 숨소리가 들렸으면…"
+    },
+    {
+      "key": "hint.owl_c.mood.direct",
+      "value": "고요한 게 좋아요"
+    },
+    {
+      "key": "hint.owl_c.mood.metaphor",
+      "value": "눈 내리는 밤처럼 조용했으면…"
+    },
+    {
+      "key": "hint.owl_c.theme.direct",
+      "value": "숲속이 좋아요"
+    },
+    {
+      "key": "hint.owl_c.theme.metaphor",
+      "value": "오래된 나무 구멍 속 같았으면…"
+    },
+    {
+      "key": "hint.cat_c.prop.direct",
+      "value": "푹신한 데가 좋아요"
+    },
+    {
+      "key": "hint.cat_c.prop.metaphor",
+      "value": "하루 종일 파묻혀 있고 싶어"
+    },
+    {
+      "key": "hint.cat_c.mood.direct",
+      "value": "어둑한 게 좋아요"
+    },
+    {
+      "key": "hint.cat_c.mood.metaphor",
+      "value": "해 질 녘 그늘 같았으면…"
+    },
+    {
+      "key": "hint.cat_c.theme.direct",
+      "value": "바다 냄새가 좋아요"
+    },
+    {
+      "key": "hint.cat_c.theme.metaphor",
+      "value": "배 위에서 낮잠 자는 기분이면…"
+    },
+    {
+      "key": "hint.bear_a.prop.direct",
+      "value": "간식이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.bear_a.prop.metaphor",
+      "value": "달콤한 냄새가 나는 자리면…"
+    },
+    {
+      "key": "hint.bear_a.mood.direct",
+      "value": "포근한 곳이 좋아요"
+    },
+    {
+      "key": "hint.bear_a.mood.metaphor",
+      "value": "겨울잠 자는 굴 같았으면…"
+    },
+    {
+      "key": "hint.bear_a.theme.direct",
+      "value": "숲이 좋아요"
+    },
+    {
+      "key": "hint.bear_a.theme.metaphor",
+      "value": "꿀벌이 윙윙대는 숲 같으면…"
+    },
+    {
+      "key": "hint.bear_b.prop.direct",
+      "value": "음악이 있으면 좋겠구나"
+    },
+    {
+      "key": "hint.bear_b.prop.metaphor",
+      "value": "젊은 날 듣던 노래가 그립구나"
+    },
+    {
+      "key": "hint.bear_b.mood.direct",
+      "value": "아늑한 데가 좋구나"
+    },
+    {
+      "key": "hint.bear_b.mood.metaphor",
+      "value": "난롯가에 앉은 저녁 같았으면…"
+    },
+    {
+      "key": "hint.bear_b.theme.direct",
+      "value": "옛날 물건이 좋구나"
+    },
+    {
+      "key": "hint.bear_b.theme.metaphor",
+      "value": "내가 젊었을 적 다방 같았으면…"
+    },
+    {
+      "key": "hint.bear_c.prop.direct",
+      "value": "책 읽고 싶어요"
+    },
+    {
+      "key": "hint.bear_c.prop.metaphor",
+      "value": "그림책 속으로 들어가고 싶어요"
+    },
+    {
+      "key": "hint.bear_c.mood.direct",
+      "value": "어둑하고 포근한 게 좋아요"
+    },
+    {
+      "key": "hint.bear_c.mood.metaphor",
+      "value": "이불 속에서 손전등 켠 것처럼…"
+    },
+    {
+      "key": "hint.bear_c.theme.direct",
+      "value": "바다가 좋아요"
+    },
+    {
+      "key": "hint.bear_c.theme.metaphor",
+      "value": "고래가 사는 바다 이야기 같았으면…"
+    },
+    {
+      "key": "hint.penguin_b.prop.direct",
+      "value": "음악이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.penguin_b.prop.metaphor",
+      "value": "몸이 저절로 흔들리는 자리면!"
+    },
+    {
+      "key": "hint.penguin_b.mood.direct",
+      "value": "밝은 데가 좋아요"
+    },
+    {
+      "key": "hint.penguin_b.mood.metaphor",
+      "value": "무대 조명 아래 같았으면!"
+    },
+    {
+      "key": "hint.penguin_b.theme.direct",
+      "value": "레트로한 게 좋아요"
+    },
+    {
+      "key": "hint.penguin_b.theme.metaphor",
+      "value": "옛날 댄스홀 같았으면!"
+    },
+    {
+      "key": "hint.penguin_c.prop.direct",
+      "value": "식물이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.penguin_c.prop.metaphor",
+      "value": "초록색을 실컷 보고 싶어요!"
+    },
+    {
+      "key": "hint.penguin_c.mood.direct",
+      "value": "환한 곳이 좋아요"
+    },
+    {
+      "key": "hint.penguin_c.mood.metaphor",
+      "value": "햇살이 쏟아지는 온실 같았으면!"
+    },
+    {
+      "key": "hint.penguin_c.theme.direct",
+      "value": "숲이 좋아요"
+    },
+    {
+      "key": "hint.penguin_c.theme.metaphor",
+      "value": "처음 보는 숲에 온 것 같았으면!"
+    },
+    {
+      "key": "hint.hedgehog_a.prop.direct",
+      "value": "꽃이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.hedgehog_a.prop.metaphor",
+      "value": "꽃잎이 가시에 꽂힐 만큼 가까이…"
+    },
+    {
+      "key": "hint.hedgehog_a.mood.direct",
+      "value": "밝은 곳이 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_a.mood.metaphor",
+      "value": "봄날 오후처럼 환했으면…"
+    },
+    {
+      "key": "hint.hedgehog_a.theme.direct",
+      "value": "숲이 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_a.theme.metaphor",
+      "value": "들꽃 핀 숲길 같았으면…"
+    },
+    {
+      "key": "hint.hedgehog_b.prop.direct",
+      "value": "간식이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.hedgehog_b.prop.metaphor",
+      "value": "과자 가게 냄새가 났으면!"
+    },
+    {
+      "key": "hint.hedgehog_b.mood.direct",
+      "value": "환한 자리가 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_b.mood.metaphor",
+      "value": "가게 간판 불이 켜진 것처럼!"
+    },
+    {
+      "key": "hint.hedgehog_b.theme.direct",
+      "value": "레트로한 게 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_b.theme.metaphor",
+      "value": "할머니 과자 가게 같았으면!"
+    },
+    {
+      "key": "hint.hedgehog_c.prop.direct",
+      "value": "책이 있으면 좋겠어요"
+    },
+    {
+      "key": "hint.hedgehog_c.prop.metaphor",
+      "value": "누군가의 일기장을 펼친 것처럼…"
+    },
+    {
+      "key": "hint.hedgehog_c.mood.direct",
+      "value": "밝은 곳이 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_c.mood.metaphor",
+      "value": "등대 불빛 아래 같았으면…"
+    },
+    {
+      "key": "hint.hedgehog_c.theme.direct",
+      "value": "바다가 좋아요"
+    },
+    {
+      "key": "hint.hedgehog_c.theme.metaphor",
+      "value": "등대가 보이는 바닷가 같았으면…"
     }
   ]
 }

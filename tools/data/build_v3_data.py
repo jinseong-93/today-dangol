@@ -32,7 +32,22 @@ for fid, name, tags, _ in fp.MODELS:
     furniture.append({'id': fid, 'nameKey': 'furn.' + fid, 'kind': 'seat' if seat else 'decor',
                       'tag': tag, 'theme': theme, 'price': price, 'atmosphere': atmos, 'unlockStage': 0})
     names['furn.' + fid] = name
-furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'unlockStage': 0})
+# 상위 가구(v3-M3): 코인 + 그 테마 재화(큰 것 30, 작은 것 20 — 처음 12/8은 재화가 넘쳐 4.5분에 첫 구매). 분위기 크게 + 특수 효과 하나씩 (game-design-v3.md 7장)
+PREMIUM = {   # id: (코인, 재화, 분위기, 효과, 값)
+    'fireplace':      (300, 30, 14, 'eat_seconds', 1),          # 따뜻해서 금방 먹고 일어남 → 회전
+    'sailboat_model': (300, 30, 14, 'fast_serve_seconds', 3),   # 빠른 서빙 시간 +3초
+    'neon_sign':      (300, 30, 14, 'eat_seconds', 1),
+    'log_deco':       (200, 20, 10, 'dish_tip', 1),              # 그릇 팁 +1
+    'lifebuoy_deco':  (200, 20, 10, 'dish_tip', 1),
+    'retro_clock':    (200, 20, 10, 'fast_serve_seconds', 3),
+}
+for f in furniture:
+    if f['id'] in PREMIUM:
+        c, t, a, e, v = PREMIUM[f['id']]
+        f.update({'price': c, 'tokenCost': t, 'atmosphere': a, 'effect': e, 'effectValue': v})
+    else:
+        f.update({'tokenCost': 0, 'effect': '', 'effectValue': 0})
+furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
 names['furn.table'] = '카페 테이블'
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
 
@@ -41,11 +56,20 @@ dump('menus.json', {'_source': SRC, 'menus': [
     {'id': 'coffee', 'nameKey': 'menu.coffee', 'price': 10, 'station': 'coffee_machine', 'cookSeconds': 4, 'unlockStage': 0},
     {'id': 'tea', 'nameKey': 'menu.tea', 'price': 12, 'station': 'teapot', 'cookSeconds': 5, 'unlockStage': 0},
     {'id': 'cookie', 'nameKey': 'menu.cookie', 'price': 15, 'station': 'oven', 'cookSeconds': 6, 'unlockStage': 0},
+    # 레시피(v3-M3): 첫 기구 → 토핑대. 토핑대를 들이면 주문에 나옴. 단계마다 +3초 (8장)
+    {'id': 'latte', 'nameKey': 'menu.latte', 'price': 28, 'station': 'coffee_machine', 'cookSeconds': 4,
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
+    {'id': 'fruit_tea', 'nameKey': 'menu.fruit_tea', 'price': 30, 'station': 'teapot', 'cookSeconds': 5,
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
+    {'id': 'strawberry_cake', 'nameKey': 'menu.strawberry_cake', 'price': 40, 'station': 'oven', 'cookSeconds': 6,
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
 ]})
 dump('stations.json', {'_source': SRC, 'stations': [
     {'id': 'coffee_machine', 'nameKey': 'station.coffee_machine', 'icon': 'station_coffee', 'slots': 1},
     {'id': 'teapot', 'nameKey': 'station.teapot', 'icon': 'station_teapot', 'slots': 1},
     {'id': 'oven', 'nameKey': 'station.oven', 'icon': 'station_oven', 'slots': 1},
+    # 토핑대(v3-M3): 우유 거품·과일·크림을 올리는 마지막 단계. 세 레시피가 함께 써서 붐빔 = 순서 판단
+    {'id': 'topping', 'nameKey': 'station.topping', 'icon': 'station_topping', 'slots': 1, 'price': 300},
 ]})
 if os.path.exists(D + 'upgrades.json'): os.remove(D + 'upgrades.json')   # v1 도구 업그레이드 표 — v3-M4에서 새로
 
@@ -61,6 +85,9 @@ cfg = {
     '_themeNote': '손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)',
     'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2, 'shelfSlots': 3,
                 'dishTipCoins': 2, 'dishAutoClearSeconds': 12},
+    'affection': {'_note': '호감도(v3-M3): 누적 하트 0/15/80 → 처음 보는 손님/친구/단짝. 방문(서빙)마다 하트 = 기본 1 + 빠른 서빙 1 + 좋아하는 소품 근처 1. 친구부터 방문마다 그 손님 테마 재화 1(단짝 2). 0/5/20은 30분 플레이 시뮬에서 1.4분 만에 첫 친구·단짝 23명이라 늘림(첫 친구 5분, 첫 상위 가구 9.5분, 첫 단짝 약 30분)',
+                  'levelHearts': [0, 15, 80], 'tokensPerVisit': [0, 1, 2], 'heartBase': 1, 'heartFast': 1, 'heartFavorite': 1},
+    'minEatSeconds': 4, 'maxFastServeSeconds': 30,
     'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
              'firstAtSeconds': 150, 'everySeconds': 240, 'durationSeconds': 45, 'warnSeconds': 5,
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
@@ -83,6 +110,11 @@ def put(k, v):
     if k in have: have[k]['value'] = v
     else: e = {'key': k, 'value': v}; texts['entries'].append(e); have[k] = e
 for g in gv1: put('guest.' + g['id'], f"{g['speciesKo']} {g['name']}")
+# 손님 한마디 (v3-M3: 친구 = 좋아하는 소품 직접 힌트, 단짝 = 테마 비유 힌트). 이미 있는 문구는 그대로 둠
+for g in gv1:
+    for axis, lines in g.get('hints', {}).items():
+        for kind, line in zip(('direct', 'metaphor'), lines):
+            if f'hint.{g["id"]}.{axis}.{kind}' not in have: put(f'hint.{g["id"]}.{axis}.{kind}', line)
 for k, v in names.items(): put(k, v)
 for k, v in {
     'station.coffee_machine': '커피머신', 'station.teapot': '티포트', 'station.oven': '오븐',
@@ -94,7 +126,20 @@ for k, v in {
     'ui.guest_walking': '{0} · 자리로 가는 중', 'toast.first_serve': '첫 서빙! 완성된 메뉴를 눌러 손님에게 가져다줘요',
     'toast.fast_tip': '빠른 서빙 팁!', 'ui.metrics_view': '<b>지표</b>  (플레이 {0})\n첫 서빙 {1} · 첫 구매 {2}\n손님 {3} · 빠른 서빙 {4} · 번 코인 {5}\n가구 구매 {6} · 배치 {7} · 이동 {8}',
     'ui.atmosphere_kind': '분위기 +{0}', 'ui.atmosphere_chip': '분위기 {0}', 'ui.atmos_effect': '손님 {0}초마다 · 팁 +{1}%',
-    'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8}',
+    'station.topping': '토핑대', 'menu.latte': '라떼', 'menu.fruit_tea': '과일차', 'menu.strawberry_cake': '딸기 케이크',
+    'aff.1': '처음 보는 손님', 'aff.2': '친구', 'aff.3': '단짝',
+    'token.forest': '도토리', 'token.ocean': '조개', 'token.retro': '레트로 티켓',
+    'toast.level_2': '{0}와(과) 친구가 됐어요! 이제 올 때마다 {1}을(를) 줘요',
+    'toast.level_3': '{0}와(과) 단짝이 됐어요! {1}을(를) 2개씩 줘요',
+    'ui.hearts_progress': '♥ {0}/{1}', 'ui.hearts_max': '♥ {0}',
+    'ui.guest_line': '{0} · {1}', 'ui.notebook': '손님', 'ui.notebook_title': '손님 수첩',
+    'ui.notebook_unknown': '아직 오지 않은 손님', 'ui.notebook_likes': '좋아하는 것: {0}', 'ui.notebook_likes_unknown': '좋아하는 것: 친구가 되면 알려줘요',
+    'ui.notebook_visits': '방문 {0}번', 'ui.premium_cost': '{0} + {1} {2}',
+    'ui.station_locked': '{0} 들이기', 'ui.station_buy': '{0}을(를) 들였어요! 새 메뉴 주문이 들어와요',
+    'ui.need_tokens': '{0}이(가) 모자라요', 'ui.recipe_next': '다음: {0}',
+    'ui.debug_hearts': '손님 하트 +5', 'ui.debug_tokens': '재화 +10',
+    'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
+    'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)
 json.dump(texts, open(tp, 'w'), ensure_ascii=False, indent=2)
 print('guests', len(guests), 'furniture', len(furniture))

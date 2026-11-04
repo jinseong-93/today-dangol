@@ -19,6 +19,27 @@ namespace TodayDangol.Logic
         public int furnitureMoves;
         public int dishesCleared;
         public int rushes;
+        public int heartsEarned;
+        public int tokensEarned;
+        public double firstFriendAt = -1;
+        public double firstPremiumAt = -1;
+        public double firstRecipeAt = -1;
+    }
+
+    /// <summary>손님 한 명의 호감도 기록 (v3-M3).</summary>
+    [Serializable]
+    public class AffectionData
+    {
+        public string id;
+        public int hearts;
+        public int visits;
+    }
+
+    [Serializable]
+    public class CountData
+    {
+        public string id;
+        public int n;
     }
 
     [Serializable]
@@ -33,6 +54,10 @@ namespace TodayDangol.Logic
         public long lastSavedUnix;
         public double playSeconds;
         public PlayMetrics metrics = new PlayMetrics();
+        // v3-M3 (없으면 빈 값으로 시작 — 같은 version 3 저장과 호환)
+        public List<AffectionData> affection = new List<AffectionData>();
+        public List<CountData> tokens = new List<CountData>();
+        public List<string> stations = new List<string>();
     }
 
     // ===================================================================== 손님·주문 상태
@@ -56,6 +81,8 @@ namespace TodayDangol.Logic
         public float PhaseRemaining;
         public double OrderedAt = -1;
         public bool FastServe;
+        /// <summary>앉은 좌석 주변(3×3)에 좋아하는 소품 태그 가구가 있음 → 하트 +1, 머리 위 ♥.</summary>
+        public bool FavoriteNearby;
     }
 
     public enum TicketState
@@ -75,6 +102,11 @@ namespace TodayDangol.Logic
         public float Remaining;
         /// <summary>완성품이 선반에 올라가 있음 (조리 기구 자리를 비움).</summary>
         public bool OnShelf;
+        /// <summary>레시피 몇 번째 단계인지 (0 = 첫 기구). 마지막 단계가 끝나야 완성.</summary>
+        public int Step;
+        public string Station => Menu.StationAt(Step);
+        public float StepSeconds => Menu.SecondsAt(Step);
+        public bool IsLastStep => Step >= Menu.StepCount - 1;
         public float Progress01(float total) => total <= 0 ? 1f : 1f - Math.Max(0f, Remaining) / total;
     }
 
@@ -86,6 +118,10 @@ namespace TodayDangol.Logic
         public int Coins;
         public bool Fast;
         public float Remaining;
+        /// <summary>이번 방문으로 얻은 하트·테마 재화 (재화 종류 = TokenTheme).</summary>
+        public int Hearts;
+        public int Tokens;
+        public string TokenTheme;
         /// <summary>빈 그릇 치우기 팁 (손님 머리가 아니라 그 좌석 위에 띄움).</summary>
         public bool Dish;
     }
@@ -123,6 +159,12 @@ namespace TodayDangol.Logic
         public IReadOnlyList<Ticket> Tickets => _tickets;
         public List<Payment> Payments { get; } = new List<Payment>();
         private readonly List<Dish> _dishes = new List<Dish>();
+        private readonly Dictionary<string, AffectionData> _affection = new Dictionary<string, AffectionData>();
+        private readonly Dictionary<string, int> _tokens = new Dictionary<string, int>();
+        private readonly HashSet<string> _ownedStations = new HashSet<string>();
+
+        /// <summary>손님 호감도 단계가 올랐을 때 (손님, 새 단계 1~3).</summary>
+        public event Action<GuestDef, int> OnAffectionLevelUp;
         public IReadOnlyList<Dish> Dishes => _dishes;
         public int PendingOfflineCoins { get; private set; }
 
@@ -157,6 +199,10 @@ namespace TodayDangol.Logic
             _spawnTimer = 0;
             _wasRush = false;
             PendingOfflineCoins = 0;
+            _affection.Clear();
+            _tokens.Clear();
+            _ownedStations.Clear();
+            foreach (var st in Db.Stations) if (st.price <= 0) _ownedStations.Add(st.id);
 
             if (save == null)
             {
@@ -175,6 +221,11 @@ namespace TodayDangol.Logic
                 Inventory = save.inventory ?? new List<string>();
                 if (save.tables != null) foreach (var t in save.tables) Layout.AddTable(new Cell(t.x, t.y));
                 if (save.placed != null) foreach (var p in save.placed) PlaceLoaded(p.id, new Cell(p.x, p.y));
+                if (save.affection != null)
+                    foreach (var a in save.affection)
+                        if (!string.IsNullOrEmpty(a.id)) _affection[a.id] = new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits };
+                if (save.tokens != null) foreach (var t in save.tokens) if (!string.IsNullOrEmpty(t.id)) _tokens[t.id] = t.n;
+                if (save.stations != null) foreach (var id in save.stations) if (Db.GetStation(id) != null) _ownedStations.Add(id);
             }
         }
 
@@ -196,6 +247,9 @@ namespace TodayDangol.Logic
             };
             foreach (var kv in Layout.Furniture) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
             foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });
+            foreach (var a in _affection.Values) s.affection.Add(new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits });
+            foreach (var kv in _tokens) s.tokens.Add(new CountData { id = kv.Key, n = kv.Value });
+            s.stations.AddRange(_ownedStations);
             return s;
         }
 
@@ -236,7 +290,7 @@ namespace TodayDangol.Logic
             int i = _dishes.FindIndex(d => d.Seat == seat);
             if (i < 0) return false;
             _dishes.RemoveAt(i);
-            int tip = Math.Max(0, Config.service.dishTipCoins);
+            int tip = DishTip;
             Coins += tip;
             Metrics.coinsEarned += tip;
             Metrics.dishesCleared++;
@@ -332,7 +386,10 @@ namespace TodayDangol.Logic
             {
                 if (t.State != TicketState.Cooking) continue;
                 t.Remaining -= dt;
-                if (t.Remaining <= 0) { t.Remaining = 0; t.State = TicketState.Ready; }
+                if (t.Remaining > 0) continue;
+                t.Remaining = 0;
+                if (t.IsLastStep) t.State = TicketState.Ready;
+                else { t.Step++; t.State = TicketState.Waiting; }   // 레시피 다음 단계: 주문표 레일로 돌아와 다음 기구를 기다림
             }
             MoveReadyToShelf();
 
@@ -393,11 +450,12 @@ namespace TodayDangol.Logic
 
         private void PlaceOrder(Visit v)
         {
-            // 조리 기구가 있는 메뉴 중에서 고름
-            var menus = Db.Menus.FindAll(m => m.unlockStage <= 0 && Db.GetStation(m.station) != null);
+            // 필요한 조리 기구를 모두 가진 메뉴 중에서 고름
+            var menus = AvailableMenus();
             v.Menu = menus.Count > 0 ? menus[_rng.Next(menus.Count)] : null;
             v.Phase = VisitPhase.Ordered;
             v.OrderedAt = PlaySeconds;
+            v.FavoriteNearby = IsFavoriteNear(v.Guest, v.Seat);
             if (v.Menu == null) { ServeDirect(v); Pay(v); return; }
             _tickets.Add(new Ticket { Id = _nextId++, Visit = v, Menu = v.Menu, State = TicketState.Waiting });
         }
@@ -405,7 +463,7 @@ namespace TodayDangol.Logic
         private void ServeDirect(Visit v)
         {
             v.Phase = VisitPhase.Eating;
-            v.PhaseRemaining = Config.guest.eatSeconds;
+            v.PhaseRemaining = EatSeconds;
         }
 
         /// <summary>서빙하는 순간 결제 (코인이 바로 튀어나옴). 손님은 그 뒤에 먹고 떠난다.</summary>
@@ -418,8 +476,119 @@ namespace TodayDangol.Logic
             Metrics.guestsServed++;
             Metrics.coinsEarned += coins;
             if (v.FastServe) Metrics.fastServes++;
-            Payments.Add(new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds });
+            if (v.Menu != null && v.Menu.StepCount > 1 && Metrics.firstRecipeAt < 0) Metrics.firstRecipeAt = PlaySeconds;
+            var pay = new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds };
+            GiveAffection(v, pay);
+            Payments.Add(pay);
         }
+
+        // ------------------------------------------------------------------ 호감도·테마 재화 (v3-M3)
+
+        private AffectionData AffectionOf(string guestId)
+        {
+            if (!_affection.TryGetValue(guestId, out var a)) _affection[guestId] = a = new AffectionData { id = guestId };
+            return a;
+        }
+
+        public int Hearts(string guestId) => guestId != null && _affection.TryGetValue(guestId, out var a) ? a.hearts : 0;
+        public int VisitCount(string guestId) => guestId != null && _affection.TryGetValue(guestId, out var a) ? a.visits : 0;
+
+        /// <summary>호감도 단계 1(처음 보는 손님)·2(친구)·3(단짝).</summary>
+        public int AffectionLevel(string guestId) => LevelForHearts(Hearts(guestId));
+
+        public int LevelForHearts(int hearts)
+        {
+            var th = Config.affection.levelHearts;
+            int level = 1;
+            for (int i = 1; i < th.Count; i++) if (hearts >= th[i]) level = i + 1;
+            return level;
+        }
+
+        /// <summary>다음 단계에 필요한 누적 하트 (마지막 단계면 -1).</summary>
+        public int HeartsForNextLevel(string guestId)
+        {
+            int lv = AffectionLevel(guestId);
+            var th = Config.affection.levelHearts;
+            return lv < th.Count ? th[lv] : -1;
+        }
+
+        public int MaxAffectionLevel => Math.Max(1, Config.affection.levelHearts.Count);
+
+        public int Tokens(string theme) => theme != null && _tokens.TryGetValue(theme, out var n) ? n : 0;
+
+        /// <summary>좌석 주변(favoriteRadius, 3×3)에 그 손님이 좋아하는 소품 태그 가구가 있는지 (앉은 좌석 가구 자체 포함).</summary>
+        public bool IsFavoriteNear(GuestDef g, Cell seat)
+        {
+            if (g == null || string.IsNullOrEmpty(g.favorite)) return false;
+            int r = Math.Max(0, Config.favoriteRadius);
+            foreach (var kv in Layout.Furniture)
+            {
+                if (Math.Abs(kv.Key.X - seat.X) > r || Math.Abs(kv.Key.Y - seat.Y) > r) continue;
+                if (Db.GetFurniture(kv.Value)?.tag == g.favorite) return true;
+            }
+            return false;
+        }
+
+        /// <summary>서빙(결제) 때: 하트 = 기본 + 빠른 서빙 + 좋아하는 것 근처. 방문 전 단계에 따라 테마 재화.</summary>
+        private void GiveAffection(Visit v, Payment pay)
+        {
+            var cfg = Config.affection;
+            var a = AffectionOf(v.Guest.id);
+            int before = LevelForHearts(a.hearts);
+            int hearts = cfg.heartBase + (v.FastServe ? cfg.heartFast : 0) + (v.FavoriteNearby ? cfg.heartFavorite : 0);
+            a.hearts += hearts;
+            a.visits++;
+            Metrics.heartsEarned += hearts;
+            pay.Hearts = hearts;
+
+            int tokens = before - 1 < cfg.tokensPerVisit.Count ? cfg.tokensPerVisit[before - 1] : 0;
+            if (tokens > 0 && !string.IsNullOrEmpty(v.Guest.theme))
+            {
+                _tokens[v.Guest.theme] = Tokens(v.Guest.theme) + tokens;
+                Metrics.tokensEarned += tokens;
+                pay.Tokens = tokens;
+                pay.TokenTheme = v.Guest.theme;
+            }
+
+            int after = LevelForHearts(a.hearts);
+            if (after > before)
+            {
+                if (after >= 2 && Metrics.firstFriendAt < 0) Metrics.firstFriendAt = PlaySeconds;
+                OnAffectionLevelUp?.Invoke(v.Guest, after);
+            }
+        }
+
+        /// <summary>디버그·테스트용: 테마 재화 추가.</summary>
+        public void DebugAddTokens(string theme, int n) { if (!string.IsNullOrEmpty(theme)) _tokens[theme] = Math.Max(0, Tokens(theme) + n); }
+
+        /// <summary>디버그용: 지금 카페에 있는 손님 모두에게 하트.</summary>
+        public void DebugAddHearts(string guestId, int n)
+        {
+            var a = AffectionOf(guestId);
+            int before = LevelForHearts(a.hearts);
+            a.hearts = Math.Max(0, a.hearts + n);
+            int after = LevelForHearts(a.hearts);
+            var g = Db.GetGuest(guestId);
+            if (after > before && g != null) OnAffectionLevelUp?.Invoke(g, after);
+        }
+
+        // ------------------------------------------------------------------ 상위 가구 효과 (v3-M3)
+
+        private float EffectSum(string effect)
+        {
+            float sum = 0;
+            foreach (var kv in Layout.Furniture)
+            {
+                var d = Db.GetFurniture(kv.Value);
+                if (d != null && d.effect == effect) sum += d.effectValue;
+            }
+            return sum;
+        }
+
+        /// <summary>식사 시간 = 기본 − 상위 가구 효과 (하한 minEatSeconds).</summary>
+        public float EatSeconds => Math.Max(Math.Min(Config.minEatSeconds, Config.guest.eatSeconds), Config.guest.eatSeconds - EffectSum(FurnitureEffect.EatSeconds));
+        public float FastServeSeconds => Math.Min(Math.Max(Config.maxFastServeSeconds, Config.service.fastServeSeconds), Config.service.fastServeSeconds + EffectSum(FurnitureEffect.FastServeSeconds));
+        public int DishTip => Math.Max(0, Config.service.dishTipCoins + (int)Math.Round(EffectSum(FurnitureEffect.DishTip)));
 
         /// <summary>먹고 떠남: 좌석에 빈 그릇을 남긴다 (치우면 팁, 안 치워도 잠시 뒤 사라짐).</summary>
         private void FinishVisit(Visit v)
@@ -436,7 +605,7 @@ namespace TodayDangol.Logic
         {
             int n = 0;
             foreach (var t in _tickets)
-                if (t.Menu.station == stationId && t.State != TicketState.Waiting && !t.OnShelf) n++;
+                if (t.Station == stationId && t.State != TicketState.Waiting && !t.OnShelf) n++;
             return n;
         }
 
@@ -464,16 +633,37 @@ namespace TodayDangol.Logic
         public bool StationHasRoom(string stationId)
         {
             var st = Db.GetStation(stationId);
-            return st != null && StationLoad(stationId) < Math.Max(1, st.slots);
+            return st != null && OwnsStation(stationId) && StationLoad(stationId) < Math.Max(1, st.slots);
         }
+
+        public bool OwnsStation(string stationId) => stationId != null && _ownedStations.Contains(stationId);
+
+        /// <summary>조리 기구를 코인으로 들인다 → 그 기구를 쓰는 메뉴(레시피)가 주문에 나오기 시작.</summary>
+        public bool BuyStation(string stationId)
+        {
+            var st = Db.GetStation(stationId);
+            if (st == null || OwnsStation(stationId) || Coins < st.price) return false;
+            Coins -= st.price;
+            _ownedStations.Add(stationId);
+            return true;
+        }
+
+        public bool IsMenuAvailable(MenuDef m)
+        {
+            if (m == null || m.unlockStage > 0) return false;
+            for (int i = 0; i < m.StepCount; i++) if (!OwnsStation(m.StationAt(i))) return false;
+            return true;
+        }
+
+        public List<MenuDef> AvailableMenus() => Db.Menus.FindAll(IsMenuAvailable);
 
         /// <summary>대기 중인 주문표를 조리 기구에 넣는다. 기구가 꽉 차 있으면 false.</summary>
         public bool StartTicket(Ticket t)
         {
             if (t == null || t.State != TicketState.Waiting || !_tickets.Contains(t)) return false;
-            if (!StationHasRoom(t.Menu.station)) return false;
+            if (!StationHasRoom(t.Station)) return false;
             t.State = TicketState.Cooking;
-            t.Remaining = t.Menu.cookSeconds;
+            t.Remaining = t.StepSeconds;
             return true;
         }
 
@@ -482,7 +672,7 @@ namespace TodayDangol.Logic
         {
             if (t == null || t.State != TicketState.Ready || !_tickets.Remove(t)) return false;
             var v = t.Visit;
-            v.FastServe = PlaySeconds - v.OrderedAt <= Config.service.fastServeSeconds;
+            v.FastServe = PlaySeconds - v.OrderedAt <= FastServeSeconds;
             ServeDirect(v);
             Pay(v);
             MoveReadyToShelf();
@@ -498,11 +688,20 @@ namespace TodayDangol.Logic
 
         public bool IsFurnitureUnlocked(FurnitureDef def) => def.unlockStage <= 0;
 
+        /// <summary>코인(상위 가구는 그 테마 재화도)이 충분한지.</summary>
+        public bool CanAfford(FurnitureDef def) =>
+            def != null && IsFurnitureUnlocked(def) && Coins >= def.price && (!def.IsPremium || Tokens(def.theme) >= def.tokenCost);
+
         public bool Buy(string furnitureId)
         {
             var def = Db.GetFurniture(furnitureId);
-            if (def == null || !IsFurnitureUnlocked(def) || Coins < def.price) return false;
+            if (!CanAfford(def)) return false;
             Coins -= def.price;
+            if (def.IsPremium)
+            {
+                _tokens[def.theme] = Tokens(def.theme) - def.tokenCost;
+                if (Metrics.firstPremiumAt < 0) Metrics.firstPremiumAt = PlaySeconds;
+            }
             Inventory.Add(def.id);
             Metrics.itemsBought++;
             if (Metrics.firstPurchaseAt < 0) Metrics.firstPurchaseAt = PlaySeconds;

@@ -46,6 +46,7 @@ namespace TodayDangol.Game
             var db = GameDataLoader.Load();
             Session = new GameSession(db, Environment.TickCount);
             Session.OnMilestone += HandleMilestone;
+            Session.OnAffectionLevelUp += HandleLevelUp;
 
             var save = SaveSystem.Load();
             if (save != null)
@@ -132,6 +133,21 @@ namespace TodayDangol.Game
 
         /// <summary>이미 문구로 만든 알림 (텍스트 표에 없는 '키'는 그대로 보이므로 같은 경로를 씀).</summary>
         public void ShowToastText(string text) => ShowToast(text);
+
+        /// <summary>호감도 단계가 오르면 알림 (친구: 재화 1개씩, 단짝: 2개씩). GameGui가 그 손님 한마디 풍선을 띄움.</summary>
+        private void HandleLevelUp(GuestDef g, int level)
+        {
+            var t = Session.Db.Texts;
+            string key = "toast.level_" + level;
+            if (t.Has(key)) ShowToastText(string.Format(t.Get(key), t.Get(g.nameKey), t.Get("token." + g.theme)));
+            LastLevelUpGuest = g.id;
+            LastLevelUpAt = UnityEngine.Time.unscaledTime;
+            Save();
+        }
+
+        /// <summary>마지막으로 호감도가 오른 손님 (GameGui가 한마디 풍선을 자동으로 띄우는 데 씀).</summary>
+        public string LastLevelUpGuest { get; private set; }
+        public float LastLevelUpAt { get; private set; } = -100f;
 
         private void HandleMilestone(string id)
         {

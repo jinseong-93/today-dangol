@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TodayDangol.Logic;
 
@@ -210,6 +212,154 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s.IsRush, "정해진 시간 뒤 끝");
             Assert.AreEqual(s.ArrivalInterval, s.CurrentArrivalInterval);
             Assert.That(s.SecondsToNextRush, Is.EqualTo(r.everySeconds - r.durationSeconds - 0.5f).Within(0.6f));
+        }
+
+        // ------------------------------------------------------------------ 호감도·재화·상위 가구·레시피 (v3-M3)
+
+        /// <summary>손님 한 명을 들여 주문(커피)을 만들고 서빙까지. 서빙한 손님을 돌려준다.</summary>
+        private static Visit ServeOne(GameSession s)
+        {
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            var t = s.Tickets.First(x => x.Visit == v);
+            Assert.IsTrue(s.StartTicket(t));
+            Run(s, t.StepSeconds + 0.1f);
+            Assert.IsTrue(s.Serve(t));
+            return v;
+        }
+
+        [Test]
+        public void 서빙하면_하트를_받는다_기본_1_빠른_서빙_1()
+        {
+            var s = NewSession();
+            var v = ServeOne(s);
+            Assert.AreEqual(2, s.Hearts(v.Guest.id));
+            Assert.AreEqual(1, s.VisitCount(v.Guest.id));
+            Assert.AreEqual(2, s.Payments[0].Hearts);
+            Assert.AreEqual(0, s.Payments[0].Tokens, "처음 보는 손님은 재화 없음");
+            Assert.AreEqual(1, s.AffectionLevel(v.Guest.id));
+        }
+
+        [Test]
+        public void 좋아하는_소품이_좌석_주변_3x3에_있으면_알아챈다()
+        {
+            var s = NewSession();
+            var cat = s.Db.GetGuest("cat_a");   // 식물을 좋아함
+            var dog = s.Db.GetGuest("dog_a");   // 쿠션을 좋아함
+            var seat = new Cell(1, 2);
+            Assert.IsFalse(s.IsFavoriteNear(cat, seat));
+            s.DebugAddCoins(100);
+            s.Buy("plant");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 1)));   // 대각선 이웃
+            Assert.IsTrue(s.IsFavoriteNear(cat, seat));
+            Assert.IsFalse(s.IsFavoriteNear(dog, seat));
+            Assert.IsFalse(s.IsFavoriteNear(cat, new Cell(3, 2)), "두 칸 넘게 떨어진 좌석");
+        }
+
+        [Test]
+        public void 하트가_쌓이면_친구_단짝이_되고_방문마다_테마_재화를_준다()
+        {
+            var s = NewSession();
+            var ups = new List<int>();
+            s.OnAffectionLevelUp += (g, lv) => ups.Add(lv);
+            var v = s.DebugSpawnGuest();
+            string id = v.Guest.id, theme = v.Guest.theme;
+            var th = s.Config.affection.levelHearts;
+            s.DebugAddHearts(id, th[1]);
+            Assert.AreEqual(2, s.AffectionLevel(id));
+            CollectionAssert.AreEqual(new[] { 2 }, ups);
+            Run(s, 2.6f);
+            var t = s.Tickets[0];
+            s.StartTicket(t);
+            Run(s, t.StepSeconds + 0.1f);
+            s.Serve(t);
+            Assert.AreEqual(1, s.Tokens(theme), "친구: 방문마다 1개");
+            Assert.AreEqual(theme, s.Payments[0].TokenTheme);
+
+            s.DebugAddHearts(id, th[2]);
+            Assert.AreEqual(3, s.AffectionLevel(id));
+            Assert.AreEqual(-1, s.HeartsForNextLevel(id), "단짝이 마지막 단계");
+            CollectionAssert.AreEqual(new[] { 2, 3 }, ups);
+        }
+
+        [Test]
+        public void 단짝은_재화를_2개씩_준다()
+        {
+            var s = NewSession();
+            foreach (var g in s.Db.Guests) s.DebugAddHearts(g.id, s.Config.affection.levelHearts[2]);
+            var v = ServeOne(s);
+            Assert.AreEqual(2, s.Tokens(v.Guest.theme));
+            Assert.AreEqual(2, s.Metrics.tokensEarned);
+        }
+
+        [Test]
+        public void 상위_가구는_코인과_테마_재화가_모두_있어야_사고_효과가_붙는다()
+        {
+            var s = NewSession();
+            s.DebugAddCoins(100);
+            var hearth = s.Db.GetFurniture("hearth");
+            Assert.IsTrue(hearth.IsPremium);
+            Assert.IsFalse(s.Buy("hearth"), "도토리가 없음");
+            s.DebugAddTokens("forest", 3);
+            Assert.IsTrue(s.CanAfford(hearth));
+            long coins = s.Coins;
+            Assert.IsTrue(s.Buy("hearth"));
+            Assert.AreEqual(0, s.Tokens("forest"));
+            Assert.AreEqual(coins - 50, s.Coins);
+            Assert.AreEqual(10f, s.EatSeconds);
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("hearth"), new Cell(6, 6)));
+            Assert.AreEqual(8f, s.EatSeconds, "식사 2초 빨리");
+            Assert.Greater(s.Metrics.firstPremiumAt, -1);
+        }
+
+        [Test]
+        public void 토핑대를_들이면_레시피_메뉴가_나오고_두_기구를_차례로_거친다()
+        {
+            var db = TestData.Db();
+            var s = new GameSession(db, 1234);
+            CollectionAssert.DoesNotContain(s.AvailableMenus().Select(m => m.id).ToList(), "latte", "토핑대가 없으면 라떼 주문 없음");
+            Assert.IsFalse(s.BuyStation("topping"), "코인 30 < 100");
+            s.DebugAddCoins(100);
+            Assert.IsTrue(s.BuyStation("topping"));
+            Assert.IsTrue(s.OwnsStation("topping"));
+            Assert.IsFalse(s.BuyStation("topping"), "이미 있음");
+            CollectionAssert.Contains(s.AvailableMenus().Select(m => m.id).ToList(), "latte");
+
+            db.Menus.Find(m => m.id == "coffee").unlockStage = 1;   // 라떼만 주문하게
+            s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            var t = s.Tickets[0];
+            Assert.AreEqual("latte", t.Menu.id);
+            Assert.AreEqual("coffee_machine", t.Station);
+            Assert.IsTrue(s.StartTicket(t));
+            Run(s, 4.1f);
+            Assert.AreEqual(TicketState.Waiting, t.State, "1단계가 끝나면 레일로 돌아옴");
+            Assert.AreEqual("topping", t.Station);
+            Assert.IsTrue(s.StationHasRoom("coffee_machine"), "커피머신은 비었음");
+            Assert.IsTrue(s.StartTicket(t));
+            Run(s, 3.1f);
+            Assert.AreEqual(TicketState.Ready, t.State);
+            long before = s.Coins;
+            Assert.IsTrue(s.Serve(t));
+            Assert.Greater(s.Coins, before + 27);
+            Assert.Greater(s.Metrics.firstRecipeAt, -1);
+        }
+
+        [Test]
+        public void 호감도_재화_기구는_저장하고_불러와도_남는다()
+        {
+            var s = NewSession();
+            var v = ServeOne(s);
+            s.DebugAddTokens("ocean", 4);
+            s.DebugAddCoins(100);
+            s.BuyStation("topping");
+            var data = s.ToSaveData(0);
+            var t = NewSession();
+            t.Load(data);
+            Assert.AreEqual(2, t.Hearts(v.Guest.id));
+            Assert.AreEqual(1, t.VisitCount(v.Guest.id));
+            Assert.AreEqual(4, t.Tokens("ocean"));
+            Assert.IsTrue(t.OwnsStation("topping"));
         }
 
         // ------------------------------------------------------------------ 가구

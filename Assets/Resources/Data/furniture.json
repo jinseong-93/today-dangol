@@ -10,6 +10,9 @@
       "theme": "",
       "price": 120,
       "atmosphere": 1,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0,
       "unlockStage": 0
     },
     {
@@ -20,7 +23,10 @@
       "theme": "forest",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "seaweed_tank",
@@ -30,7 +36,10 @@
       "theme": "ocean",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "bookshelf",
@@ -40,7 +49,10 @@
       "theme": "forest",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "magazine_rack",
@@ -50,7 +62,10 @@
       "theme": "retro",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "beanbag",
@@ -60,7 +75,10 @@
       "theme": "",
       "price": 90,
       "atmosphere": 2,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "shell_cushion",
@@ -70,7 +88,10 @@
       "theme": "ocean",
       "price": 90,
       "atmosphere": 2,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "wildflower",
@@ -80,7 +101,10 @@
       "theme": "forest",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "rose_vase",
@@ -90,7 +114,10 @@
       "theme": "retro",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "gramophone",
@@ -100,7 +127,10 @@
       "theme": "retro",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "conch_music_box",
@@ -110,7 +140,10 @@
       "theme": "ocean",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "cookie_stand",
@@ -120,7 +153,10 @@
       "theme": "retro",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "fruit_basket",
@@ -130,7 +166,10 @@
       "theme": "forest",
       "price": 140,
       "atmosphere": 6,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "curtain",
@@ -140,7 +179,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "sound_panel",
@@ -150,7 +192,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "neon_sign",
@@ -158,9 +203,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "retro",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 300,
+      "atmosphere": 14,
+      "unlockStage": 0,
+      "tokenCost": 30,
+      "effect": "eat_seconds",
+      "effectValue": 1
     },
     {
       "id": "dartboard",
@@ -170,7 +218,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "shell_lamp",
@@ -180,7 +231,10 @@
       "theme": "ocean",
       "price": 90,
       "atmosphere": 4,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "skylight",
@@ -190,7 +244,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "fireplace",
@@ -198,9 +255,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "forest",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 300,
+      "atmosphere": 14,
+      "unlockStage": 0,
+      "tokenCost": 30,
+      "effect": "eat_seconds",
+      "effectValue": 1
     },
     {
       "id": "candle_shelf",
@@ -210,7 +270,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "log_deco",
@@ -218,9 +281,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "forest",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 200,
+      "atmosphere": 10,
+      "unlockStage": 0,
+      "tokenCost": 20,
+      "effect": "dish_tip",
+      "effectValue": 1
     },
     {
       "id": "mushroom_stool",
@@ -230,7 +296,10 @@
       "theme": "forest",
       "price": 70,
       "atmosphere": 1,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "lifebuoy_deco",
@@ -238,9 +307,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "ocean",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 200,
+      "atmosphere": 10,
+      "unlockStage": 0,
+      "tokenCost": 20,
+      "effect": "dish_tip",
+      "effectValue": 1
     },
     {
       "id": "sailboat_model",
@@ -248,9 +320,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "ocean",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 300,
+      "atmosphere": 14,
+      "unlockStage": 0,
+      "tokenCost": 30,
+      "effect": "fast_serve_seconds",
+      "effectValue": 3
     },
     {
       "id": "check_rug",
@@ -260,7 +335,10 @@
       "theme": "retro",
       "price": 90,
       "atmosphere": 4,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "retro_clock",
@@ -268,9 +346,12 @@
       "kind": "decor",
       "tag": "",
       "theme": "retro",
-      "price": 90,
-      "atmosphere": 4,
-      "unlockStage": 0
+      "price": 200,
+      "atmosphere": 10,
+      "unlockStage": 0,
+      "tokenCost": 20,
+      "effect": "fast_serve_seconds",
+      "effectValue": 3
     },
     {
       "id": "basic_chair",
@@ -280,7 +361,10 @@
       "theme": "",
       "price": 40,
       "atmosphere": 1,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "white_rug",
@@ -290,7 +374,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "simple_shelf",
@@ -300,7 +387,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     },
     {
       "id": "menu_board",
@@ -310,7 +400,10 @@
       "theme": "",
       "price": 60,
       "atmosphere": 3,
-      "unlockStage": 0
+      "unlockStage": 0,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0
     }
   ]
 }

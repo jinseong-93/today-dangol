@@ -28,6 +28,8 @@ namespace TodayDangol.Tests
             public int? Shelf;
             /// <summary>빈 그릇 치우기 끄기 / 러시 타임 끄기 (3·4번 적용 전과 비교용).</summary>
             public bool NoDish, NoRush;
+            /// <summary>토핑대를 들여 레시피 메뉴(2단계)가 주문에 섞임 (v3-M3).</summary>
+            public bool Topping;
         }
 
         private static GameSession Build(Variant v, int seed)
@@ -49,7 +51,9 @@ namespace TodayDangol.Tests
             void Put(string id, int x, int y) { s.Buy(id); s.PlaceFromInventory(s.Inventory.IndexOf(id), new Cell(x, y)); }
             Put("table", 2, 1); Put("table", 6, 6);
             foreach (var c in new[] { (1, 1), (3, 1), (2, 2), (5, 6), (7, 6), (6, 5), (2, 3), (5, 4), (6, 2), (2, 5) }) Put("basic_chair", c.Item1, c.Item2);
-            foreach (var c in new[] { (0, 7), (0, 6), (7, 0), (0, 5), (7, 1), (1, 7), (0, 4), (4, 7), (7, 4) }) Put("fireplace", c.Item1, c.Item2);
+            // 벽난로는 M3에서 상위 가구(재화 필요)가 돼서 같은 분위기(4)의 기본 장식으로
+            foreach (var c in new[] { (0, 7), (0, 6), (7, 0), (0, 5), (7, 1), (1, 7), (0, 4), (4, 7), (7, 4) }) Put("check_rug", c.Item1, c.Item2);
+            if (v.Topping) s.BuyStation("topping");
             s.DebugAddCoins(-s.Coins);
             return s;
         }
@@ -81,8 +85,8 @@ namespace TodayDangol.Tests
                 int waiting = s.Tickets.Count(x => x.State == TicketState.Waiting);
                 qSum += waiting; maxQ = Math.Max(maxQ, waiting);
                 var ready = s.Tickets.Where(x => x.State == TicketState.Ready).ToList();
-                var startable = s.Tickets.Where(x => x.State == TicketState.Waiting && s.StationHasRoom(x.Menu.station)).ToList();
-                int options = ready.Count + startable.Select(x => x.Menu.station).Distinct().Count() + s.Dishes.Count;
+                var startable = s.Tickets.Where(x => x.State == TicketState.Waiting && s.StationHasRoom(x.Station)).ToList();
+                int options = ready.Count + startable.Select(x => x.Station).Distinct().Count() + s.Dishes.Count;
                 bool choice = options >= 2;
                 if (choice && !prevChoice) choiceMoments++;
                 prevChoice = choice;
@@ -123,6 +127,7 @@ namespace TodayDangol.Tests
                 new Variant { Name = "+ 빈 그릇", NoRush = true },
                 new Variant { Name = "+ 러시 타임", NoDish = true },
                 new Variant { Name = "지금 (빈 그릇 + 러시)" },
+                new Variant { Name = "지금 + 토핑대(레시피 메뉴)", Topping = true },
                 new Variant { Name = "지금 + 선반 없음", Shelf = 0 },
                 new Variant { Name = "지금 + 제조 1.5배", CookScale = 1.5f },
                 new Variant { Name = "지금 + 기구 2칸", Slots = 2 },
