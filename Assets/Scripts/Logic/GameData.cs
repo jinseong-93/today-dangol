@@ -91,12 +91,12 @@ namespace TodayDangol.Logic
 
     /// <summary>
     /// 호감도 (v3-M3, docs/game-design-v3.md 5장). 방문 1번 하트 = 기본 + 빠른 서빙 + 좋아하는 소품 근처.
-    /// 단계 = levelHearts에서 누적 하트가 넘은 마지막 칸 (0 → 1단계 처음 보는 손님, 15 → 2단계 친구, 80 → 3단계 단짝).
+    /// 단계 = levelHearts에서 누적 하트가 넘은 마지막 칸 (0 → 1단계 처음 보는 손님, 20 → 2단계 친구, 180 → 3단계 단짝).
     /// </summary>
     [Serializable]
     public class AffectionConfig
     {
-        public List<int> levelHearts = new List<int> { 0, 15, 80 };
+        public List<int> levelHearts = new List<int> { 0, 20, 180 };
         /// <summary>그 단계에서 방문(서빙)마다 주는 테마 재화 수. 1단계 0, 2단계 1, 3단계 2.</summary>
         public List<int> tokensPerVisit = new List<int> { 0, 1, 2 };
         public int heartBase = 1;
@@ -123,6 +123,8 @@ namespace TodayDangol.Logic
         public float priceBonusPerLevel = 0.2f;
         /// <summary>이 레벨부터 동시에 하나 더 만듦.</summary>
         public int extraSlotLevel = 3;
+        /// <summary>이 레벨부터 하나 더 (3칸). 0이면 없음 (긴 성장 곡선, 2026-11-04).</summary>
+        public int secondExtraSlotLevel = 0;
     }
 
     /// <summary>직원 (v3-M4): 고용하면 interval초마다 한 가지 일을 대신 함. 레벨이 오르면 빨라짐.</summary>
@@ -202,6 +204,17 @@ namespace TodayDangol.Logic
         public List<PlacedData> startWalls = new List<PlacedData>();
     }
 
+    /// <summary>
+    /// 손님 단계적 등장 (2026-11-04): 손님 unlockStage가 지금 단계 이하면 옴. 단계 i는 카페 소문(지금까지 받은 하트 합)이 heartsNeeded[i] 이상일 때.
+    /// 처음부터 24명이 다 나와 모두 같은 속도로 친해지던 문제(시뮬)를 풀고, '새 손님이 왔다'는 목표를 만든다.
+    /// 친구 수로 하면 손님이 8명뿐일 때 금방 친해져 3분 만에 다음 무리가 와서, 손님 수와 무관한 누적 하트로.
+    /// </summary>
+    [Serializable]
+    public class GuestStageConfig
+    {
+        public List<int> heartsNeeded = new List<int> { 0 };
+    }
+
     [Serializable]
     public class StartConfig
     {
@@ -245,6 +258,7 @@ namespace TodayDangol.Logic
         public HomeConfig home = new HomeConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
+        public GuestStageConfig guestStages = new GuestStageConfig();
         /// <summary>가구 효과의 한계 (상위 가구를 많이 놓아도 이 아래/위로는 안 감).</summary>
         public float minEatSeconds = 4f;
         public float maxFastServeSeconds = 30f;

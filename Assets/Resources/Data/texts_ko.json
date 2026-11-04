@@ -1708,6 +1708,22 @@
     {
       "key": "ui.tabletop_kind",
       "value": "테이블 소품 · 테이블을 눌러 올려요"
+    },
+    {
+      "key": "toast.guest_stage",
+      "value": "카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!"
+    },
+    {
+      "key": "ui.notebook_locked",
+      "value": "소문 {0}이 되면 찾아와요"
+    },
+    {
+      "key": "ui.reputation",
+      "value": "소문 {0}/{1}"
+    },
+    {
+      "key": "ui.reputation_max",
+      "value": "소문 {0}"
     }
   ]
 }

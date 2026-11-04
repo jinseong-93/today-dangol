@@ -131,7 +131,9 @@ namespace TodayDangol.Game
         {
             int friends = 0;
             foreach (var g in S.Db.Guests) if (S.AffectionLevel(g.id) >= 2) friends++;
-            var body = PanelFrame(W, H, $"{T("ui.notebook_title")}   ♥ {friends}/{S.Db.Guests.Count}");
+            int nextRep = S.ReputationForNextStage;
+            var body = PanelFrame(W, H, $"{T("ui.notebook_title")}   ♥ {friends}/{S.Db.Guests.Count}   "
+                + string.Format(T(nextRep < 0 ? "ui.reputation_max" : "ui.reputation"), S.Reputation, nextRep));
             float rowH = H * 0.07f;
             var guests = new List<GuestDef>(S.Db.Guests);
             // 친한 순 → 방문한 순 → 원래 순서
@@ -157,7 +159,10 @@ namespace TodayDangol.Game
                 float tx = pic.xMax + 8, tw = r.xMax - tx - 8;
                 if (!met)
                 {
-                    GUI.Label(new Rect(tx, r.y, tw, r.height), $"???  <color=#8a7a6a>{T("ui.notebook_unknown")}</color>", _small);
+                    // 아직 안 온 무리의 손님은 '친구 N명이 되면' (손님 단계적 등장)
+                    string why = S.IsGuestUnlocked(g) ? T("ui.notebook_unknown")
+                        : string.Format(T("ui.notebook_locked"), S.Config.guestStages.heartsNeeded[Mathf.Clamp(g.unlockStage, 0, S.Config.guestStages.heartsNeeded.Count - 1)]);
+                    GUI.Label(new Rect(tx, r.y, tw, r.height), $"???  <color=#8a7a6a>{why}</color>", _small);
                     continue;
                 }
                 GUI.Label(new Rect(tx, r.y, tw * 0.62f, r.height * 0.5f), $"<b>{T(g.nameKey)}</b>  {T("aff." + lv)}", _small);

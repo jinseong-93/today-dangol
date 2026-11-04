@@ -15,7 +15,7 @@
       "nameKey": "guest.dog_b",
       "theme": "ocean",
       "favorite": "snack",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "dog_c",
@@ -23,7 +23,7 @@
       "nameKey": "guest.dog_c",
       "theme": "forest",
       "favorite": "flower",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "squirrel_a",
@@ -31,7 +31,7 @@
       "nameKey": "guest.squirrel_a",
       "theme": "forest",
       "favorite": "snack",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "squirrel_b",
@@ -47,7 +47,7 @@
       "nameKey": "guest.squirrel_c",
       "theme": "ocean",
       "favorite": "music",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "rabbit_a",
@@ -63,7 +63,7 @@
       "nameKey": "guest.rabbit_b",
       "theme": "retro",
       "favorite": "flower",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "rabbit_c",
@@ -71,7 +71,7 @@
       "nameKey": "guest.rabbit_c",
       "theme": "ocean",
       "favorite": "snack",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "owl_a",
@@ -79,7 +79,7 @@
       "nameKey": "guest.owl_a",
       "theme": "retro",
       "favorite": "book",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "owl_b",
@@ -87,7 +87,7 @@
       "nameKey": "guest.owl_b",
       "theme": "ocean",
       "favorite": "music",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "owl_c",
@@ -111,7 +111,7 @@
       "nameKey": "guest.cat_b",
       "theme": "retro",
       "favorite": "flower",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "cat_c",
@@ -119,7 +119,7 @@
       "nameKey": "guest.cat_c",
       "theme": "ocean",
       "favorite": "cushion",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "bear_a",
@@ -127,7 +127,7 @@
       "nameKey": "guest.bear_a",
       "theme": "forest",
       "favorite": "snack",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "bear_b",
@@ -143,7 +143,7 @@
       "nameKey": "guest.bear_c",
       "theme": "ocean",
       "favorite": "book",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "penguin_a",
@@ -159,7 +159,7 @@
       "nameKey": "guest.penguin_b",
       "theme": "retro",
       "favorite": "music",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "penguin_c",
@@ -167,7 +167,7 @@
       "nameKey": "guest.penguin_c",
       "theme": "forest",
       "favorite": "plant",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "hedgehog_a",
@@ -175,7 +175,7 @@
       "nameKey": "guest.hedgehog_a",
       "theme": "forest",
       "favorite": "flower",
-      "unlockStage": 0
+      "unlockStage": 1
     },
     {
       "id": "hedgehog_b",
@@ -183,7 +183,7 @@
       "nameKey": "guest.hedgehog_b",
       "theme": "retro",
       "favorite": "snack",
-      "unlockStage": 0
+      "unlockStage": 2
     },
     {
       "id": "hedgehog_c",

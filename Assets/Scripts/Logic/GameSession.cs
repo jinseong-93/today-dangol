@@ -29,6 +29,8 @@ namespace TodayDangol.Logic
         public int expansions;
         public int stationUpgrades;
         public int staffActions;
+        public double guestStage1At = -1;
+        public double guestStage2At = -1;
         public int undos;
         public int flips;
         public int photosTaken;
@@ -568,7 +570,7 @@ namespace TodayDangol.Logic
 
         private void SpawnGuest(List<Cell> freeSeats)
         {
-            var candidates = Db.Guests.FindAll(g => g.unlockStage <= 0 && !IsPresent(g.id));
+            var candidates = Db.Guests.FindAll(g => IsGuestUnlocked(g) && !IsPresent(g.id));
             if (candidates.Count == 0 || freeSeats.Count == 0) return;
             var guest = PickWeighted(candidates);
             var seat = freeSeats[_rng.Next(freeSeats.Count)];
@@ -692,10 +694,55 @@ namespace TodayDangol.Logic
             return false;
         }
 
+        // ------------------------------------------------------------------ 손님 단계적 등장 (2026-11-04)
+
+        /// <summary>카페 소문 = 지금까지 받은 하트 합 (손님 단계적 등장 기준).</summary>
+        public int Reputation => Metrics.heartsEarned;
+
+        /// <summary>친구(호감도 2단계 이상)인 손님 수.</summary>
+        public int FriendCount
+        {
+            get { int n = 0; foreach (var g in Db.Guests) if (AffectionLevel(g.id) >= 2) n++; return n; }
+        }
+
+        /// <summary>지금 손님 단계: 친구 수가 friendsNeeded[i] 이상인 가장 큰 i.</summary>
+        public int GuestStage
+        {
+            get
+            {
+                var need = Config.guestStages.heartsNeeded;
+                int rep = Reputation, stage = 0;
+                for (int i = 1; i < need.Count; i++) if (rep >= need[i]) stage = i;
+                return stage;
+            }
+        }
+
+        public bool IsGuestUnlocked(GuestDef g) => g != null && g.unlockStage <= GuestStage;
+
+        /// <summary>다음 단계에 필요한 소문 (마지막 단계면 -1).</summary>
+        public int ReputationForNextStage
+        {
+            get { var need = Config.guestStages.heartsNeeded; int s = GuestStage; return s + 1 < need.Count ? need[s + 1] : -1; }
+        }
+
+        /// <summary>새 손님 무리가 왔을 때 (새 단계, 새로 온 손님 수).</summary>
+        public event Action<int, int> OnGuestStageUp;
+
+        private void CheckGuestStage(int before)
+        {
+            int after = GuestStage;
+            if (after <= before) return;
+            int n = Db.Guests.FindAll(g => g.unlockStage > before && g.unlockStage <= after).Count;
+            if (after >= 1 && Metrics.guestStage1At < 0) Metrics.guestStage1At = PlaySeconds;
+            if (after >= 2 && Metrics.guestStage2At < 0) Metrics.guestStage2At = PlaySeconds;
+            OnGuestStageUp?.Invoke(after, n);
+        }
+
         /// <summary>서빙(결제) 때: 하트 = 기본 + 빠른 서빙 + 좋아하는 것 근처. 방문 전 단계에 따라 테마 재화.</summary>
         private void GiveAffection(Visit v, Payment pay)
         {
             var cfg = Config.affection;
+            int stageBefore = GuestStage;
             var a = AffectionOf(v.Guest.id);
             int before = LevelForHearts(a.hearts);
             int hearts = cfg.heartBase + (v.FastServe ? cfg.heartFast : 0) + (v.FavoriteNearby ? cfg.heartFavorite : 0);
@@ -719,6 +766,7 @@ namespace TodayDangol.Logic
                 if (after >= 2 && Metrics.firstFriendAt < 0) Metrics.firstFriendAt = PlaySeconds;
                 OnAffectionLevelUp?.Invoke(v.Guest, after);
             }
+            CheckGuestStage(stageBefore);
         }
 
         /// <summary>디버그·테스트용: 테마 재화 추가.</summary>
@@ -727,12 +775,15 @@ namespace TodayDangol.Logic
         /// <summary>디버그용: 지금 카페에 있는 손님 모두에게 하트.</summary>
         public void DebugAddHearts(string guestId, int n)
         {
+            int stageBefore = GuestStage;
             var a = AffectionOf(guestId);
             int before = LevelForHearts(a.hearts);
             a.hearts = Math.Max(0, a.hearts + n);
+            if (n > 0) Metrics.heartsEarned += n;   // 디버그 하트도 소문에
             int after = LevelForHearts(a.hearts);
             var g = Db.GetGuest(guestId);
             if (after > before && g != null) OnAffectionLevelUp?.Invoke(g, after);
+            CheckGuestStage(stageBefore);
         }
 
         // ------------------------------------------------------------------ 상위 가구 효과 (v3-M3)
@@ -862,7 +913,9 @@ namespace TodayDangol.Logic
         {
             var st = Db.GetStation(stationId);
             if (st == null) return 0;
-            int extra = Config.stationUpgrade.extraSlotLevel > 0 && StationLevel(stationId) >= Config.stationUpgrade.extraSlotLevel ? 1 : 0;
+            var up = Config.stationUpgrade;
+            int lv = StationLevel(stationId);
+            int extra = (up.extraSlotLevel > 0 && lv >= up.extraSlotLevel ? 1 : 0) + (up.secondExtraSlotLevel > 0 && lv >= up.secondExtraSlotLevel ? 1 : 0);
             return Math.Max(1, st.slots) + extra;
         }
 

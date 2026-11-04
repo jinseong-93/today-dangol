@@ -162,6 +162,39 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 손님은_세_무리로_나뉘고_무리마다_8종이_한_마리씩_테마는_둘_이상()
+        {
+            var db = LoadDb();
+            Assert.AreEqual(3, db.Config.guestStages.heartsNeeded.Count);
+            Assert.AreEqual(0, db.Config.guestStages.heartsNeeded[0]);
+            for (int st = 0; st < 3; st++)
+            {
+                var g = db.Guests.FindAll(x => x.unlockStage == st);
+                Assert.AreEqual(8, g.Count, $"{st}무리");
+                Assert.AreEqual(8, g.Select(x => x.species).Distinct().Count(), $"{st}무리 동물 8종");
+                foreach (var th in new[] { "forest", "ocean", "retro" })
+                    Assert.GreaterOrEqual(g.Count(x => x.theme == th), 2, $"{st}무리 {th}");
+            }
+            var s = new GameSession(db, 1);
+            Assert.AreEqual(8, db.Guests.Count(s.IsGuestUnlocked), "처음엔 8명");
+        }
+
+        [Test]
+        public void 성장_곡선은_기구_Lv10_직원_Lv8까지_비용이_계속_오른다()
+        {
+            var db = LoadDb();
+            var c = db.Config.stationUpgrade.costs;
+            Assert.AreEqual(9, c.Count, "기구 Lv1~10");
+            for (int i = 1; i < c.Count; i++) Assert.Greater(c[i], c[i - 1] * 1.5, "레벨마다 크게 오름");
+            foreach (var st in db.Config.staff)
+            {
+                Assert.AreEqual(8, st.intervals.Count);
+                Assert.AreEqual(7, st.levelCosts.Count);
+                for (int i = 1; i < st.intervals.Count; i++) Assert.Less(st.intervals[i], st.intervals[i - 1]);
+            }
+        }
+
+        [Test]
         public void 손님은_숲_바다_레트로에_8명씩()
         {
             var db = LoadDb();

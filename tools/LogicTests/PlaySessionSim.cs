@@ -22,6 +22,7 @@ namespace TodayDangol.Tests
         private GameSession _s;
         private GameDatabase _db;
 
+        private double _maxStationsAt = -1, _maxStaffAt = -1;
         private int N => _s.Layout.Width;   // 바닥 크기 (v3-M4: 6 → 8 → 10)
         private bool IsLanding(Cell c) => (c.X == N && c.Y >= N - 2 && c.Y <= N) || (c.Y == N && c.X >= N - 2 && c.X <= N);
         private bool Walk(Cell c)
@@ -50,11 +51,13 @@ namespace TodayDangol.Tests
 
         [TestCase(30)]
         [TestCase(90)]
+        [TestCase(240, Explicit = true, Reason = "4시간 플레이(약 40초): 경제 모델을 만들 때만 — tools/economy/build_econ_v3.py")]
         public void 사람처럼_30분_플레이(int minutes)
         {
             _db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
                 Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
             _s = new GameSession(_db, 42);
+            _maxStationsAt = _maxStaffAt = -1;
             const float dt = 0.1f, handGap = 0.7f;
             float hand = 0f;
             int taps = 0, tapsThisMin = 0, idleTicksThisMin = 0, waitingSum = 0, waitingTicks = 0, maxWaiting = 0;
@@ -64,6 +67,7 @@ namespace TodayDangol.Tests
             int decorIdx = 0;
 
             double nextShop = 20;
+            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin" };
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -87,10 +91,17 @@ namespace TodayDangol.Tests
                     if (acted) { taps++; tapsThisMin++; hand = handGap; }
                     else idleTicksThisMin++;
                 }
+                if (_maxStationsAt < 0 && _db.Stations.All(st => _s.StationLevel(st.id) >= _s.MaxStationLevel)) _maxStationsAt = _s.PlaySeconds;
+                if (_maxStaffAt < 0 && _db.Config.staff.All(d => _s.StaffLevel(d.id) > 0 && _s.StaffUpgradeCost(d.id) < 0)) _maxStaffAt = _s.PlaySeconds;
                 if (step % 600 == 0)
                 {
                     int m = step / 600;
-                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {N} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
+                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {N} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 단짝 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
+                    csv.Add(string.Join(",", m, _s.Coins, _s.Metrics.coinsEarned, _s.Metrics.guestsServed, _s.SeatCount, N, _s.Atmosphere,
+                        _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                        _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
+                        _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
+                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin));
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }
@@ -98,11 +109,16 @@ namespace TodayDangol.Tests
             TestContext.WriteLine("구매 기록: " + string.Join(", ", buys));
             TestContext.WriteLine($"총 터치 {taps}, 최대 대기 주문 {maxWaiting}, 빠른 서빙 {_s.Metrics.fastServes}/{_s.Metrics.guestsServed}");
             var mm = _s.Metrics;
+            string Mm(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
+            TestContext.WriteLine($"[성장] 손님 2무리 {Mm(mm.guestStage1At)} · 3무리 {Mm(mm.guestStage2At)} · 기구 전부 Lv{_s.MaxStationLevel} {Mm(_maxStationsAt)} · 직원 전부 최고 {Mm(_maxStaffAt)} · 최고 단계 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))}/24");
             TestContext.WriteLine($"[M4] 첫 확장 {mm.firstExpandAt / 60:0.0}분 · 바닥 {N}×{N} · 첫 직원 {(mm.firstStaffAt < 0 ? "-" : (mm.firstStaffAt / 60).ToString("0.0") + "분")} · 기구 Lv {string.Join("/", _db.Stations.Select(st => _s.StationLevel(st.id)))} · 직원 일 {mm.staffActions} · 남은 코인 {_s.Coins} · 오프라인 1시간 {_s.CalculateOffline(3600)}");
             string Mn(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             int friends = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), besties = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3);
             TestContext.WriteLine($"[M3] 첫 친구 {Mn(mm.firstFriendAt)} · 첫 레시피 서빙 {Mn(mm.firstRecipeAt)} · 첫 상위 가구 {Mn(mm.firstPremiumAt)} · 친구 {friends}/24 · 단짝 {besties}/24 · 하트 {mm.heartsEarned} · 재화 번 것 {mm.tokensEarned} (남은 도토리 {_s.Tokens("forest")} 조개 {_s.Tokens("ocean")} 티켓 {_s.Tokens("retro")})");
             var save = _s.ToSaveData(0);
+            // 경제 모델(tools/economy/build_econ_v3.py)용 분 단위 기록
+            string tlDir = Environment.GetEnvironmentVariable("SIM_TIMELINE_DIR");
+            if (!string.IsNullOrEmpty(tlDir)) File.WriteAllLines(Path.Combine(tlDir, $"timeline_{minutes}.csv"), csv);
             string outPath = Environment.GetEnvironmentVariable("SIM_LAYOUT_OUT");
             if (!string.IsNullOrEmpty(outPath)) File.WriteAllText(outPath, JsonSerializer.Serialize(save, Opt));
         }

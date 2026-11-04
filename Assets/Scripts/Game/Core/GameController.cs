@@ -48,6 +48,11 @@ namespace TodayDangol.Game
             Session.OnMilestone += HandleMilestone;
             Session.OnAffectionLevelUp += HandleLevelUp;
             Session.OnSetCompleted += HandleSetCompleted;
+            Session.OnGuestStageUp += (stage, n) =>
+            {
+                ShowToastText(string.Format(Session.Db.Texts.Get("toast.guest_stage"), n));
+                Save();
+            };
 
             var save = SaveSystem.Load();
             if (save != null)

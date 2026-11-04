@@ -12,8 +12,14 @@ SRC = '기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v
 
 # ---------------- 손님 24명: 테마·좋아하는 소품만 남김
 gv1 = json.load(open('docs/design/guests_v1.json'))
+# 손님 단계적 등장 (2026-11-04): 무리마다 8종 동물이 한 마리씩, 테마는 3·3·2 정도로. 친구 수(config.guestStages)로 다음 무리가 옴
+GUEST_STAGE = {
+    'dog_a': 0, 'squirrel_b': 0, 'bear_b': 0, 'rabbit_a': 0, 'cat_a': 0, 'owl_c': 0, 'penguin_a': 0, 'hedgehog_c': 0,
+    'dog_c': 1, 'squirrel_a': 1, 'rabbit_b': 1, 'owl_a': 1, 'cat_c': 1, 'bear_c': 1, 'penguin_b': 1, 'hedgehog_a': 1,
+    'dog_b': 2, 'squirrel_c': 2, 'rabbit_c': 2, 'owl_b': 2, 'cat_b': 2, 'bear_a': 2, 'penguin_c': 2, 'hedgehog_b': 2,
+}
 guests = [{'id': g['id'], 'species': g['species'], 'nameKey': 'guest.' + g['id'], 'theme': g['theme'],
-           'favorite': g['prop'], 'unlockStage': 0} for g in gv1]
+           'favorite': g['prop'], 'unlockStage': GUEST_STAGE[g['id']]} for g in gv1]
 dump('guests.json', {'_source': SRC, 'guests': guests})
 
 # ---------------- 가구 30개 + 테이블
@@ -85,13 +91,14 @@ cfg = {
     'grid': {'width': 8, 'height': 8},
     'expansion': {'_note': '바닥 확장(v3-M4): 6×6에서 시작해 8×8, 10×10으로. 앞쪽(입구 쪽)으로 넓어지고 카메라가 물러남. 코인이 넘치던 문제(sim-report)의 큰 목표',
                   'sizes': [6, 8, 10], 'costs': [0, 1500, 6000]},
-    'stationUpgrade': {'_note': '조리 기구 레벨 1~5: 레벨마다 제조 10% 빨리·그 기구가 첫 단계인 메뉴 가격 +20%, 3레벨부터 동시에 2개',
-                       'costs': [150, 400, 1000, 2500], 'cookSpeedPerLevel': 0.1, 'priceBonusPerLevel': 0.2, 'extraSlotLevel': 3},
+    'stationUpgrade': {'_note': '조리 기구 레벨 1~10 (긴 성장 곡선, 2026-11-04 — 처음 1~5는 35분에 끝남): 비용 150 × 2^(L-1), 레벨마다 제조 7% 빨리·첫 기구 메뉴 가격 +15%, 3·7레벨에 한 칸씩',
+                       'costs': [round(150 * 2.0 ** i / 10) * 10 for i in range(9)], 'cookSpeedPerLevel': 0.07, 'priceBonusPerLevel': 0.15,
+                       'extraSlotLevel': 3, 'secondExtraSlotLevel': 7},
     'staff': [
         {'id': 'server', 'nameKey': 'staff.server', 'icon': 'staff_server', 'job': 'serve', 'hireCost': 800, 'requires': '',
-         'intervals': [3.0, 2.4, 1.8, 1.3], 'levelCosts': [600, 1500, 3500]},
+         'intervals': [3.0, 2.6, 2.2, 1.9, 1.6, 1.3, 1.05, 0.85], 'levelCosts': [round(600 * 2.0 ** i / 10) * 10 for i in range(7)]},
         {'id': 'cook', 'nameKey': 'staff.cook', 'icon': 'staff_cook', 'job': 'start', 'hireCost': 2000, 'requires': 'server',
-         'intervals': [3.0, 2.4, 1.8, 1.3], 'levelCosts': [1200, 3000, 7000]},
+         'intervals': [3.0, 2.6, 2.2, 1.9, 1.6, 1.3, 1.05, 0.85], 'levelCosts': [round(1200 * 2.0 ** i / 10) * 10 for i in range(7)]},
     ],
     '_staffNote': '직원(v3-M4): 서빙 알바(선반 완성품 서빙 + 할 일 없으면 빈 그릇) → 주방 알바(주문표를 기구에 넣기, 고용하면 오프라인 수익). 사람보다 느림(3초마다, 레벨업으로 1.3초까지)',
     'favoriteRadius': 1,
@@ -104,9 +111,10 @@ cfg = {
     '_themeNote': '손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)',
     'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2, 'shelfSlots': 3,
                 'dishTipCoins': 2, 'dishAutoClearSeconds': 12},
-    'affection': {'_note': '호감도(v3-M3): 누적 하트 0/15/80 → 처음 보는 손님/친구/단짝. 방문(서빙)마다 하트 = 기본 1 + 빠른 서빙 1 + 좋아하는 소품 근처 1. 친구부터 방문마다 그 손님 테마 재화 1(단짝 2). 0/5/20은 30분 플레이 시뮬에서 1.4분 만에 첫 친구·단짝 23명이라 늘림(첫 친구 5분, 첫 상위 가구 9.5분, 첫 단짝 약 30분)',
-                  'levelHearts': [0, 15, 80], 'tokensPerVisit': [0, 1, 2], 'heartBase': 1, 'heartFast': 1, 'heartFavorite': 1},
+    'affection': {'_note': '호감도(v3-M3): 누적 하트 0/20/120 → 처음 보는 손님/친구/단짝. 방문(서빙)마다 하트 = 기본 1 + 빠른 서빙 1 + 좋아하는 소품 근처 1. 친구부터 방문마다 그 손님 테마 재화 1(단짝 2). 0/5/20은 30분 플레이 시뮬에서 1.4분 만에 첫 친구·단짝 23명이라 늘림(첫 친구 5분, 첫 상위 가구 9.5분, 첫 단짝 약 30분). 손님 단계적 등장으로 한 명당 방문이 잦아져 15/80 → 20/180 (단짝이 부지런 봇 40~100분에 나눠 생김)',
+                  'levelHearts': [0, 20, 180], 'tokensPerVisit': [0, 1, 2], 'heartBase': 1, 'heartFast': 1, 'heartFavorite': 1},
     'minEatSeconds': 4, 'maxFastServeSeconds': 30,
+    'guestStages': {'_note': '손님 단계적 등장: 처음 8명 → 카페 소문(누적 하트) 600이면 +8명 → 2000이면 +8명 (guests.json unlockStage). 친구 수 4/10으로는 3분·8분 만에 열려서 누적 하트로 (부지런 봇 약 13분·37분)', 'heartsNeeded': [0, 600, 2000]},
     'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
              'firstAtSeconds': 150, 'everySeconds': 240, 'durationSeconds': 45, 'warnSeconds': 5,
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
@@ -187,7 +195,7 @@ for k, v in {
     'ui.hire': '고용', 'ui.staff_row': 'Lv {0} · {1}초마다', 'ui.staff_requires': '{0}부터 고용해요',
     'staff_desc.serve': '완성품을 서빙하고 빈 그릇을 치워요', 'staff_desc.start': '주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요',
     'toast.hired': '{0}을(를) 고용했어요!',
-    'ui.debug_offline': '오프라인 1시간', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
+    'ui.debug_offline': '오프라인 1시간', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
     'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.flip': '뒤집기', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',

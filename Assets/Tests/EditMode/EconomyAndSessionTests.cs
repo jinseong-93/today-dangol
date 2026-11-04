@@ -731,6 +731,42 @@ namespace TodayDangol.Tests
             Assert.AreEqual("frame", u.Layout.WallAt(new Cell(1, -1)));
         }
 
+        // ------------------------------------------------------------------ 손님 단계적 등장 (2026-11-04)
+
+        [Test]
+        public void 소문이_쌓이면_다음_무리_손님이_오기_시작한다()
+        {
+            var db = TestData.Db();
+            db.Guests.Find(g => g.id == "owl_a").unlockStage = 1;
+            db.Config.guestStages.heartsNeeded = new List<int> { 0, 10 };
+            var s = new GameSession(db, 5);
+            var owl = db.GetGuest("owl_a");
+            Assert.IsFalse(s.IsGuestUnlocked(owl));
+            Assert.AreEqual(10, s.ReputationForNextStage);
+            for (int i = 0; i < 40; i++)
+            {
+                var v = s.DebugSpawnGuest();
+                Assert.AreNotEqual("owl_a", v?.Guest.id, "아직 안 오는 손님");
+                s.Load(null);
+            }
+            var stages = new List<(int, int)>();
+            s.OnGuestStageUp += (st, n) => stages.Add((st, n));
+            s.DebugAddHearts("cat_a", 10);
+            Assert.AreEqual(10, s.Reputation);
+            Assert.AreEqual(1, s.GuestStage);
+            CollectionAssert.AreEqual(new[] { (1, 1) }, stages, "새 손님 1명");
+            Assert.IsTrue(s.IsGuestUnlocked(owl));
+            Assert.AreEqual(-1, s.ReputationForNextStage);
+        }
+
+        [Test]
+        public void 서빙으로_받은_하트도_소문이_된다()
+        {
+            var s = NewSession();
+            ServeOne(s);
+            Assert.AreEqual(2, s.Reputation);
+        }
+
         // ------------------------------------------------------------------ 가구
 
         [Test]
