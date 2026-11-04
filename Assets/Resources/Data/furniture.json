@@ -1,125 +1,285 @@
 {
-  "_note": "tag = 소품 태그(없으면 빈 문자열), theme = 테마(없으면 빈 문자열), noise = +활기/−조용, light = +밝음/−아늑. 모두 1×1칸",
+  "_source": "기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v3-M1 플레이 후 다시 만듦",
+  "_kinds": "table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식",
   "furniture": [
     {
-      "id": "beanbag",
-      "nameKey": "furn.beanbag",
-      "tag": "cushion",
+      "id": "table",
+      "nameKey": "furn.table",
+      "kind": "table",
+      "tag": "",
       "theme": "",
-      "noise": 0,
-      "light": 0,
-      "price": 80,
-      "unlockStage": 0
-    },
-    {
-      "id": "shell_cushion",
-      "nameKey": "furn.shell_cushion",
-      "tag": "cushion",
-      "theme": "ocean",
-      "noise": 0,
-      "light": 0,
-      "price": 80,
-      "unlockStage": 0
-    },
-    {
-      "id": "gramophone",
-      "nameKey": "furn.gramophone",
-      "tag": "music",
-      "theme": "retro",
-      "noise": 2,
-      "light": 0,
-      "price": 80,
-      "unlockStage": 0
-    },
-    {
-      "id": "cookie_stand",
-      "nameKey": "furn.cookie_stand",
-      "tag": "snack",
-      "theme": "retro",
-      "noise": 0,
-      "light": 0,
-      "price": 80,
-      "unlockStage": 0
-    },
-    {
-      "id": "bookshelf",
-      "nameKey": "furn.bookshelf",
-      "tag": "book",
-      "theme": "forest",
-      "noise": -1,
-      "light": 0,
-      "price": 80,
+      "price": 120,
       "unlockStage": 0
     },
     {
       "id": "monstera",
       "nameKey": "furn.monstera",
+      "kind": "decor",
       "tag": "plant",
       "theme": "forest",
-      "noise": 0,
-      "light": 0,
-      "price": 80,
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "seaweed_tank",
+      "nameKey": "furn.seaweed_tank",
+      "kind": "decor",
+      "tag": "plant",
+      "theme": "ocean",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "bookshelf",
+      "nameKey": "furn.bookshelf",
+      "kind": "decor",
+      "tag": "book",
+      "theme": "forest",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "magazine_rack",
+      "nameKey": "furn.magazine_rack",
+      "kind": "decor",
+      "tag": "book",
+      "theme": "retro",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "beanbag",
+      "nameKey": "furn.beanbag",
+      "kind": "seat",
+      "tag": "cushion",
+      "theme": "",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "shell_cushion",
+      "nameKey": "furn.shell_cushion",
+      "kind": "seat",
+      "tag": "cushion",
+      "theme": "ocean",
+      "price": 90,
       "unlockStage": 0
     },
     {
       "id": "wildflower",
       "nameKey": "furn.wildflower",
+      "kind": "decor",
       "tag": "flower",
       "theme": "forest",
-      "noise": 0,
-      "light": 0,
-      "price": 80,
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "rose_vase",
+      "nameKey": "furn.rose_vase",
+      "kind": "decor",
+      "tag": "flower",
+      "theme": "retro",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "gramophone",
+      "nameKey": "furn.gramophone",
+      "kind": "decor",
+      "tag": "music",
+      "theme": "retro",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "conch_music_box",
+      "nameKey": "furn.conch_music_box",
+      "kind": "decor",
+      "tag": "music",
+      "theme": "ocean",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "cookie_stand",
+      "nameKey": "furn.cookie_stand",
+      "kind": "decor",
+      "tag": "snack",
+      "theme": "retro",
+      "price": 140,
+      "unlockStage": 0
+    },
+    {
+      "id": "fruit_basket",
+      "nameKey": "furn.fruit_basket",
+      "kind": "decor",
+      "tag": "snack",
+      "theme": "forest",
+      "price": 140,
       "unlockStage": 0
     },
     {
       "id": "curtain",
       "nameKey": "furn.curtain",
+      "kind": "decor",
       "tag": "",
       "theme": "",
-      "noise": -2,
-      "light": -1,
-      "price": 80,
+      "price": 60,
       "unlockStage": 0
     },
     {
-      "id": "shell_lamp",
-      "nameKey": "furn.shell_lamp",
+      "id": "sound_panel",
+      "nameKey": "furn.sound_panel",
+      "kind": "decor",
       "tag": "",
-      "theme": "ocean",
-      "noise": 0,
-      "light": 2,
-      "price": 80,
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
+    },
+    {
+      "id": "neon_sign",
+      "nameKey": "furn.neon_sign",
+      "kind": "decor",
+      "tag": "",
+      "theme": "retro",
+      "price": 90,
       "unlockStage": 0
     },
     {
       "id": "dartboard",
       "nameKey": "furn.dartboard",
+      "kind": "decor",
       "tag": "",
       "theme": "",
-      "noise": 2,
-      "light": 0,
-      "price": 2000,
-      "unlockStage": 1
+      "price": 60,
+      "unlockStage": 0
+    },
+    {
+      "id": "shell_lamp",
+      "nameKey": "furn.shell_lamp",
+      "kind": "decor",
+      "tag": "",
+      "theme": "ocean",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "skylight",
+      "nameKey": "furn.skylight",
+      "kind": "decor",
+      "tag": "",
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
     },
     {
       "id": "fireplace",
       "nameKey": "furn.fireplace",
+      "kind": "decor",
       "tag": "",
       "theme": "forest",
-      "noise": 0,
-      "light": -2,
-      "price": 2000,
-      "unlockStage": 1
+      "price": 90,
+      "unlockStage": 0
     },
     {
-      "id": "rose_vase",
-      "nameKey": "furn.rose_vase",
-      "tag": "flower",
+      "id": "candle_shelf",
+      "nameKey": "furn.candle_shelf",
+      "kind": "decor",
+      "tag": "",
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
+    },
+    {
+      "id": "log_deco",
+      "nameKey": "furn.log_deco",
+      "kind": "decor",
+      "tag": "",
+      "theme": "forest",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "mushroom_stool",
+      "nameKey": "furn.mushroom_stool",
+      "kind": "seat",
+      "tag": "",
+      "theme": "forest",
+      "price": 70,
+      "unlockStage": 0
+    },
+    {
+      "id": "lifebuoy_deco",
+      "nameKey": "furn.lifebuoy_deco",
+      "kind": "decor",
+      "tag": "",
+      "theme": "ocean",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "sailboat_model",
+      "nameKey": "furn.sailboat_model",
+      "kind": "decor",
+      "tag": "",
+      "theme": "ocean",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "check_rug",
+      "nameKey": "furn.check_rug",
+      "kind": "decor",
+      "tag": "",
       "theme": "retro",
-      "noise": 0,
-      "light": 0,
-      "price": 2000,
-      "unlockStage": 1
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "retro_clock",
+      "nameKey": "furn.retro_clock",
+      "kind": "decor",
+      "tag": "",
+      "theme": "retro",
+      "price": 90,
+      "unlockStage": 0
+    },
+    {
+      "id": "basic_chair",
+      "nameKey": "furn.basic_chair",
+      "kind": "seat",
+      "tag": "",
+      "theme": "",
+      "price": 40,
+      "unlockStage": 0
+    },
+    {
+      "id": "white_rug",
+      "nameKey": "furn.white_rug",
+      "kind": "decor",
+      "tag": "",
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
+    },
+    {
+      "id": "simple_shelf",
+      "nameKey": "furn.simple_shelf",
+      "kind": "decor",
+      "tag": "",
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
+    },
+    {
+      "id": "menu_board",
+      "nameKey": "furn.menu_board",
+      "kind": "decor",
+      "tag": "",
+      "theme": "",
+      "price": 60,
+      "unlockStage": 0
     }
   ]
 }

@@ -1,0 +1,153 @@
+using TodayDangol.Logic;
+using UnityEngine;
+
+namespace TodayDangol.Game
+{
+    /// <summary>
+    /// 카운터 (기획 v3 제조): 왼쪽 카피바라 사장님, 오른쪽 위 주문표 레일, 오른쪽 아래 조리 기구.
+    /// 주문표를 누르면 맞는 기구가 돌아가고, 완성된 기구를 누르면 서빙. 여러 기구를 동시에 돌리는 판단이 재미의 중심.
+    /// </summary>
+    public partial class GameGui
+    {
+        private float _ownerHopUntil;   // 누를 때마다 사장님이 잠깐 폴짝
+
+        private void DrawCounter(float W, float H, float y, bool modal)
+        {
+            float pad = W * 0.03f;
+            var area = new Rect(pad, y, W - pad * 2, H * CounterH);
+            var inner = WoodPanel(area);
+            int px = PixelSkin.Scale;
+
+            // ---- 왼쪽: 사장님 + 카운터 상판
+            float ownerW = inner.height * 0.8f;
+            var ownerBox = new Rect(inner.x, inner.y, ownerW, inner.height);
+            float counterTopH = inner.height * 0.28f;
+            var owner = _sprites.Owner("owner_base");
+            if (owner != null)
+            {
+                float k = Mathf.Max(1f, Mathf.Floor((inner.height - counterTopH * 0.4f) / owner.height));
+                bool hop = Time.unscaledTime < _ownerHopUntil;
+                float ow = owner.width * k, oh = owner.height * k;
+                var r = new Rect(Mathf.Round(ownerBox.center.x - ow / 2f), Mathf.Round(inner.yMax - counterTopH * 0.6f - oh - (hop ? k * 2 : 0)), ow, oh);
+                GUI.BeginGroup(ownerBox);   // 패널 밖으로 삐져나오지 않게
+                GUI.DrawTexture(new Rect(r.x - ownerBox.x, r.y - ownerBox.y, r.width, r.height), owner);
+                GUI.EndGroup();
+            }
+            var top = new Rect(inner.x - 2 * px, inner.yMax - counterTopH, ownerW + 4 * px, counterTopH + 2 * px);
+            Fill(top, new Color(0.66f, 0.45f, 0.25f));
+            Fill(new Rect(top.x, top.y, top.width, 2 * px), new Color(0.90f, 0.75f, 0.56f));
+            Fill(new Rect(top.x, top.y + 2 * px, top.width, px), Ink);
+
+            var right = new Rect(ownerBox.xMax + 3 * px, inner.y, inner.xMax - ownerBox.xMax - 3 * px, inner.height);
+            float railH = right.height * 0.42f;
+            DrawTicketRail(new Rect(right.x, right.y, right.width, railH), modal);
+            DrawStations(new Rect(right.x, right.y + railH + 2 * px, right.width, right.height - railH - 2 * px), modal);
+        }
+
+        /// <summary>주문표 레일: 기다리는 주문(메뉴 아이콘). 누르면 그 메뉴의 조리 기구에 넣음.</summary>
+        private void DrawTicketRail(Rect r, bool modal)
+        {
+            int px = PixelSkin.Scale;
+            float labelW = r.width * 0.16f;
+            GUI.Label(new Rect(r.x, r.y, labelW, r.height), T("ui.orders"), _bold);
+            var rail = new Rect(r.x + labelW, r.y, r.width - labelW, r.height);
+            float size = rail.height - 2 * px;
+            int shown = 0, waiting = 0;
+            foreach (var t in S.Tickets) if (t.State == TicketState.Waiting) waiting++;
+            if (waiting == 0)
+            {
+                GUI.Label(rail, S.Visits.Count > 0 ? T("ui.no_order") : "", _small);
+                return;
+            }
+            int max = Mathf.Max(1, Mathf.FloorToInt((rail.width + 2 * px) / (size + 2 * px)));
+            foreach (var t in S.Tickets)
+            {
+                if (t.State != TicketState.Waiting) continue;
+                if (shown == max - 1 && waiting > max)
+                {
+                    GUI.Label(new Rect(rail.x + shown * (size + 2 * px), rail.y, size, size), $"+{waiting - shown}", _labelCenter);
+                    break;
+                }
+                var chip = new Rect(rail.x + shown * (size + 2 * px), rail.y + px, size, size);
+                bool canStart = S.StationHasRoom(t.Menu.station);
+                PaperPanel(chip, canStart ? (Color?)null : new Color(0.85f, 0.82f, 0.78f), Mathf.Max(1, px - 1));
+                var icon = _sprites.Icon("menu_" + t.Menu.id);
+                if (icon != null)
+                {
+                    float k = Mathf.Max(1f, Mathf.Floor(size * 0.75f / icon.height));
+                    GUI.DrawTexture(new Rect(Mathf.Round(chip.center.x - icon.width * k / 2f), Mathf.Round(chip.center.y - icon.height * k / 2f),
+                        icon.width * k, icon.height * k), icon);
+                }
+                else GUI.Label(chip, T(t.Menu.nameKey), _smallCenter);
+                if (!modal && GUI.Button(chip, GUIContent.none, GUIStyle.none))
+                {
+                    if (S.StartTicket(t)) _ownerHopUntil = Time.unscaledTime + 0.12f;
+                    else
+                    {
+                        var st = S.Db.GetStation(t.Menu.station);
+                        _c.ShowToastText(string.Format(T("ui.station_busy"), st != null ? T(st.nameKey) : t.Menu.station));
+                    }
+                }
+                shown++;
+            }
+        }
+
+        /// <summary>조리 기구 칸: 쉬는 중 / 만드는 중(진행 막대) / 완성(노랑, 누르면 서빙).</summary>
+        private void DrawStations(Rect r, bool modal)
+        {
+            int px = PixelSkin.Scale;
+            var stations = S.Db.Stations;
+            if (stations.Count == 0) return;
+            float gap = 2 * px;
+            float bw = (r.width - gap * (stations.Count - 1)) / stations.Count;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                var st = stations[i];
+                var box = new Rect(r.x + i * (bw + gap), r.y, bw, r.height);
+                Ticket cooking = null, ready = null;
+                foreach (var t in S.Tickets)
+                {
+                    if (t.Menu.station != st.id) continue;
+                    if (t.State == TicketState.Ready && ready == null) ready = t;
+                    else if (t.State == TicketState.Cooking && cooking == null) cooking = t;
+                }
+                PaperPanel(box, ready != null ? Gold : (Color?)null, Mathf.Max(1, px - 1));
+
+                // 기구 아이콘 (왼쪽) + 이름/상태 (오른쪽)
+                var icon = _sprites.Icon(st.icon);
+                float iconSize = 0f;
+                if (icon != null)
+                {
+                    float k = Mathf.Max(1f, Mathf.Floor(box.height * 0.6f / icon.height));
+                    iconSize = icon.width * k;
+                    GUI.DrawTexture(new Rect(Mathf.Round(box.x + 2 * px), Mathf.Round(box.center.y - icon.height * k / 2f - px), iconSize, icon.height * k), icon);
+                }
+                // 오른쪽 위: 상태 글자, 그 아래: 지금 만드는(완성된) 메뉴 아이콘
+                var text = new Rect(box.x + iconSize + 3 * px, box.y + px, box.width - iconSize - 4 * px, box.height * 0.42f);
+                var showing = ready ?? cooking;
+                string status = ready != null ? T("ui.serve") : cooking != null ? T("ui.cooking") : T(st.nameKey);
+                FitLabel(text, status, ready != null ? _bold : _small);
+                if (showing != null)
+                {
+                    var menuIcon = _sprites.Icon("menu_" + showing.Menu.id);
+                    if (menuIcon != null)
+                    {
+                        float k = Mathf.Max(1f, Mathf.Floor(box.height * 0.36f / menuIcon.height));
+                        GUI.DrawTexture(new Rect(Mathf.Round(text.x), Mathf.Round(text.yMax), menuIcon.width * k, menuIcon.height * k), menuIcon);
+                    }
+                }
+
+                // 진행 막대
+                var bar = new Rect(box.x + 2 * px, box.yMax - 4 * px, box.width - 4 * px, 2 * px);
+                Fill(bar, new Color(0.86f, 0.80f, 0.72f));
+                float p = ready != null ? 1f : cooking != null ? cooking.Progress01(cooking.Menu.cookSeconds) : 0f;
+                Fill(new Rect(bar.x, bar.y, Mathf.Round(bar.width * p), bar.height), ready != null ? new Color(0.45f, 0.75f, 0.40f) : Orange);
+
+                if (!modal && ready != null && GUI.Button(box, GUIContent.none, GUIStyle.none))
+                {
+                    if (S.Serve(ready)) _ownerHopUntil = Time.unscaledTime + 0.12f;
+                }
+            }
+        }
+    }
+}

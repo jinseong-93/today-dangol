@@ -3,12 +3,20 @@ using System.Collections.Generic;
 
 namespace TodayDangol.Logic
 {
-    // JSON(Assets/Resources/Data)과 1:1로 대응하는 데이터 클래스.
+    // JSON(Assets/Resources/Data)과 1:1로 대응하는 데이터 클래스 (기획 v3, docs/game-design-v3.md).
     // Unity JsonUtility가 읽을 수 있도록 public 필드 + [Serializable]만 사용한다.
 
     [Serializable]
     public class CellData
     {
+        public int x;
+        public int y;
+    }
+
+    [Serializable]
+    public class PlacedData
+    {
+        public string id;
         public int x;
         public int y;
     }
@@ -23,21 +31,28 @@ namespace TodayDangol.Logic
     [Serializable]
     public class GuestConfig
     {
-        public float eatSeconds = 40f;
-        public float arrivalDelaySeconds = 8f;
-        public float autoSeatSeconds = 5f;
+        /// <summary>빈 좌석이 있을 때 다음 손님이 들어오는 간격(초).</summary>
+        public float arrivalIntervalSeconds = 6f;
+        /// <summary>입장해서 자리에 앉아 주문하기까지(초). 화면의 걸어가는 연출과 맞춘다.</summary>
+        public float walkInSeconds = 2.5f;
+        public float eatSeconds = 10f;
     }
 
     [Serializable]
-    public class TasteConfig
+    public class ServiceConfig
     {
-        public float tipBonusPerMatch = 0.15f;
+        /// <summary>주문 후 이 시간 안에 서빙하면 '빠른 서빙'.</summary>
+        public float fastServeSeconds = 15f;
+        /// <summary>빠른 서빙 팁 비율 (0.2 = +20%).</summary>
+        public float fastServeTipRate = 0.2f;
     }
 
     [Serializable]
-    public class ManualCraftConfig
+    public class StartConfig
     {
-        public int tapsPerMenu = 6;
+        public int coins = 30;
+        public List<CellData> tables = new List<CellData>();
+        public List<PlacedData> furniture = new List<PlacedData>();
     }
 
     [Serializable]
@@ -55,36 +70,16 @@ namespace TodayDangol.Logic
     }
 
     [Serializable]
-    public class ExpansionConfig
-    {
-        public int costCoins = 12000;
-        public int requiredRegulars = 3;
-        public int prototypeRequiredRegulars = 2;
-    }
-
-    /// <summary>v2: 테이블도 가구처럼 자유롭게 놓는다. 놓을 수 있는 개수 = 시작 개수 + 확장 보너스.</summary>
-    [Serializable]
-    public class TableConfig
-    {
-        public int startLimit = 2;
-        public int expansionBonus = 2;
-    }
-
-    [Serializable]
     public class GameConfig
     {
         public GridConfig grid = new GridConfig();
-        public int seatZoneRadius = 1;
-        public List<CellData> initialSeats = new List<CellData>();
-        public List<CellData> expansionSeats = new List<CellData>();
+        /// <summary>'좋아하는 소품 근처' 판정 반경 (1 = 좌석 주변 3×3). v3-M3에서 사용.</summary>
+        public int favoriteRadius = 1;
         public GuestConfig guest = new GuestConfig();
-        public TasteConfig taste = new TasteConfig();
-        public ManualCraftConfig manualCraft = new ManualCraftConfig();
+        public ServiceConfig service = new ServiceConfig();
+        public StartConfig start = new StartConfig();
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
-        public ExpansionConfig expansion = new ExpansionConfig();
-        public TableConfig tables = new TableConfig();
-        public int startCoins;
     }
 
     [Serializable]
@@ -93,6 +88,9 @@ namespace TodayDangol.Logic
         public string id;
         public string nameKey;
         public int price;
+        /// <summary>만드는 조리 기구 id.</summary>
+        public string station;
+        public float cookSeconds = 4f;
         public int unlockStage;
     }
 
@@ -103,19 +101,27 @@ namespace TodayDangol.Logic
     }
 
     [Serializable]
-    public class UpgradeLevel
+    public class StationDef
     {
-        public int level;
-        public int cost;
-        /// <summary>0이면 자동화 없음.</summary>
-        public float autoCraftSeconds;
-        public float priceMultiplier = 1f;
+        public string id;
+        public string nameKey;
+        /// <summary>UI 아이콘 이름 (Sprites/Icons).</summary>
+        public string icon;
+        /// <summary>동시에 만들 수 있는 개수.</summary>
+        public int slots = 1;
     }
 
     [Serializable]
-    public class UpgradeList
+    public class StationList
     {
-        public List<UpgradeLevel> levels = new List<UpgradeLevel>();
+        public List<StationDef> stations = new List<StationDef>();
+    }
+
+    public static class FurnitureKind
+    {
+        public const string Table = "table";
+        public const string Seat = "seat";
+        public const string Decor = "decor";
     }
 
     [Serializable]
@@ -123,16 +129,17 @@ namespace TodayDangol.Logic
     {
         public string id;
         public string nameKey;
-        /// <summary>소품 태그. 없으면 빈 문자열.</summary>
+        /// <summary>table / seat / decor (FurnitureKind).</summary>
+        public string kind = FurnitureKind.Decor;
+        /// <summary>소품 태그 (손님이 좋아하는 것). 없으면 빈 문자열.</summary>
         public string tag;
-        /// <summary>테마. 없으면 빈 문자열.</summary>
+        /// <summary>테마 forest / ocean / retro. 없으면 빈 문자열.</summary>
         public string theme;
-        /// <summary>+활기 / −조용</summary>
-        public int noise;
-        /// <summary>+밝음 / −아늑</summary>
-        public int light;
         public int price;
         public int unlockStage;
+
+        public bool IsTable => kind == FurnitureKind.Table;
+        public bool IsSeat => kind == FurnitureKind.Seat;
     }
 
     [Serializable]
@@ -142,24 +149,15 @@ namespace TodayDangol.Logic
     }
 
     [Serializable]
-    public class GuestTastes
-    {
-        /// <summary>소품 태그 (cushion, book ...)</summary>
-        public string prop;
-        /// <summary>lively | quiet | bright | cozy</summary>
-        public string mood;
-        /// <summary>forest | ocean | retro</summary>
-        public string theme;
-    }
-
-    [Serializable]
     public class GuestDef
     {
         public string id;
         public string species;
         public string nameKey;
-        public bool tutorial;
-        public GuestTastes tastes = new GuestTastes();
+        /// <summary>forest / ocean / retro — 2단계부터 주는 테마 재화 (v3-M3).</summary>
+        public string theme;
+        /// <summary>좋아하는 소품 태그 — 근처에 있으면 하트 +1 (v3-M3).</summary>
+        public string favorite;
         public int unlockStage;
     }
 
@@ -187,42 +185,34 @@ namespace TodayDangol.Logic
     {
         public GameConfig Config;
         public List<MenuDef> Menus;
-        public List<UpgradeLevel> Upgrades;
+        public List<StationDef> Stations;
         public List<FurnitureDef> Furniture;
         public List<GuestDef> Guests;
         public TextTable Texts;
 
-        private Dictionary<string, FurnitureDef> _furnitureById;
-        private Dictionary<string, GuestDef> _guestById;
+        private readonly Dictionary<string, FurnitureDef> _furnitureById = new Dictionary<string, FurnitureDef>();
+        private readonly Dictionary<string, GuestDef> _guestById = new Dictionary<string, GuestDef>();
 
-        public GameDatabase(GameConfig config, List<MenuDef> menus, List<UpgradeLevel> upgrades,
+        public GameDatabase(GameConfig config, List<MenuDef> menus, List<StationDef> stations,
             List<FurnitureDef> furniture, List<GuestDef> guests, TextTable texts)
         {
-            Config = config;
-            Menus = menus;
-            Upgrades = upgrades;
-            Furniture = furniture;
-            Guests = guests;
+            Config = config ?? new GameConfig();
+            Menus = menus ?? new List<MenuDef>();
+            Stations = stations ?? new List<StationDef>();
+            Furniture = furniture ?? new List<FurnitureDef>();
+            Guests = guests ?? new List<GuestDef>();
             Texts = texts ?? new TextTable(null);
-            _furnitureById = new Dictionary<string, FurnitureDef>();
-            foreach (var f in furniture) _furnitureById[f.id] = f;
-            _guestById = new Dictionary<string, GuestDef>();
-            foreach (var g in guests) _guestById[g.id] = g;
+            foreach (var f in Furniture) _furnitureById[f.id] = f;
+            foreach (var g in Guests) _guestById[g.id] = g;
         }
 
-        public FurnitureDef GetFurniture(string id)
-        {
-            FurnitureDef def;
-            return id != null && _furnitureById.TryGetValue(id, out def) ? def : null;
-        }
+        public FurnitureDef GetFurniture(string id) =>
+            id != null && _furnitureById.TryGetValue(id, out var def) ? def : null;
 
-        public GuestDef GetGuest(string id)
-        {
-            GuestDef def;
-            return id != null && _guestById.TryGetValue(id, out def) ? def : null;
-        }
+        public GuestDef GetGuest(string id) =>
+            id != null && _guestById.TryGetValue(id, out var def) ? def : null;
 
-        public IReadOnlyDictionary<string, FurnitureDef> FurnitureById => _furnitureById;
+        public StationDef GetStation(string id) => Stations.Find(s => s.id == id);
     }
 
     /// <summary>키 → 문구. 코드에 문구를 직접 쓰지 않기 위한 텍스트 테이블.</summary>
@@ -240,11 +230,7 @@ namespace TodayDangol.Logic
         }
 
         /// <summary>없는 키는 키 자체를 돌려줘서 화면에서 바로 눈에 띄게 한다.</summary>
-        public string Get(string key)
-        {
-            string v;
-            return key != null && _map.TryGetValue(key, out v) ? v : key;
-        }
+        public string Get(string key) => key != null && _map.TryGetValue(key, out var v) ? v : key;
 
         public bool Has(string key) => key != null && _map.ContainsKey(key);
     }

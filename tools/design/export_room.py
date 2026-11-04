@@ -158,6 +158,7 @@ floor_off = (round(cx1 - a1x, 2), round(-(cy1 - a1y), 2))   # Unity 방향(위�
 FW, FH = 8 * C + 24, 8 * C // 2 + 20 * C // 2 + 24
 FOX, FOY = FW // 2, 20 * C // 2 + 8
 fax, fay = iso_fn(FOX, FOY)(3.5, 3.5)
+SEAT_LIFT = {"basic_chair": 12, "mushroom_stool": 15, "beanbag": 7, "shell_cushion": 7}   # 기획 v3 좌석 가구
 pivots = []
 items = [(fid, f) for fid, _, _, f in fp.MODELS] + [("table", fp.cafe_table)]
 for fid, f in items:
@@ -165,7 +166,8 @@ for fid, f in items:
     assert im.size == (FW, FH)
     im, pv = crop_with_pivot(im, fax, fay)
     im.save(os.path.join(SPR_DIR, "Furniture", f"{fid}.png"))
-    pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": fid.endswith("rug")})   # 러그는 바닥에 깔림 → 항상 맨 아래
+    # 러그는 바닥에 깔림 → 항상 맨 아래. 좌석은 손님이 앉는 높이(seatLift, 그림 픽셀) = 앉는 면 복셀 높이 × 3 − 약간
+    pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": fid.endswith("rug"), "seatLift": SEAT_LIFT.get(fid, 0)})
 
 layout = {
     "_note": "export_room.py가 만든 파일. 단위는 그림 픽셀(=Unity 월드 1). 칸 (x,y) 중심 = ((x-y)*cellHalfW, -(x+y)*cellHalfH)",

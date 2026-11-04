@@ -491,11 +491,11 @@
     },
     {
       "key": "ui.metrics_view",
-      "value": "<b>지표</b>  (플레이 {0})\n첫 힌트 {1} · 첫 적중 {2}\n첫 자동화 {3} · 첫 단골 {4}\n확장 {5} · 손님 {6} · 배치 {7} · 이동 {8}"
+      "value": "<b>지표</b>  (플레이 {0})\n첫 서빙 {1} · 첫 구매 {2}\n손님 {3} · 빠른 서빙 {4} · 번 코인 {5}\n가구 구매 {6} · 배치 {7} · 이동 {8}"
     },
     {
       "key": "ui.metrics_copy_format",
-      "value": "플레이 {0}분 | 첫 적중 {1}분 | 첫 자동화 {2}분 | 첫 단골 {3}분 | 확장 {4}분 | 첫 힌트 {5}분 | 손님 {6} | 배치 {7} | 이동 {8}"
+      "value": "플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8}"
     },
     {
       "key": "ui.look",
@@ -515,7 +515,7 @@
     },
     {
       "key": "ui.bar_tip",
-      "value": "가구·테이블을 자유롭게 놓아요 · 손님은 마음에 드는 자리를 스스로 골라요"
+      "value": "가구를 눌러 사고 바닥에 놓아요 · 테이블 옆 의자가 좌석이에요"
     },
     {
       "key": "ui.bar_place",
@@ -604,6 +604,230 @@
     {
       "key": "ui.table_full",
       "value": "더 놓으려면 카페를 확장해요"
+    },
+    {
+      "key": "guest.dog_c",
+      "value": "강아지 단풍"
+    },
+    {
+      "key": "guest.squirrel_a",
+      "value": "다람쥐 도토리"
+    },
+    {
+      "key": "guest.squirrel_b",
+      "value": "다람쥐 밤톨"
+    },
+    {
+      "key": "guest.squirrel_c",
+      "value": "다람쥐 솔방울"
+    },
+    {
+      "key": "guest.rabbit_b",
+      "value": "토끼 장미"
+    },
+    {
+      "key": "guest.rabbit_c",
+      "value": "토끼 여행가"
+    },
+    {
+      "key": "guest.owl_a",
+      "value": "부엉이 부엉 박사"
+    },
+    {
+      "key": "guest.owl_b",
+      "value": "부엉이 루나"
+    },
+    {
+      "key": "guest.owl_c",
+      "value": "부엉이 소복"
+    },
+    {
+      "key": "guest.cat_c",
+      "value": "고양이 나비"
+    },
+    {
+      "key": "guest.bear_a",
+      "value": "곰 꿀단지"
+    },
+    {
+      "key": "guest.bear_b",
+      "value": "곰 곰돌 할아버지"
+    },
+    {
+      "key": "guest.bear_c",
+      "value": "곰 몽실"
+    },
+    {
+      "key": "guest.penguin_b",
+      "value": "펭귄 펭돌"
+    },
+    {
+      "key": "guest.penguin_c",
+      "value": "펭귄 하양"
+    },
+    {
+      "key": "guest.hedgehog_a",
+      "value": "고슴도치 밤송이"
+    },
+    {
+      "key": "guest.hedgehog_b",
+      "value": "고슴도치 가시"
+    },
+    {
+      "key": "guest.hedgehog_c",
+      "value": "고슴도치 동글"
+    },
+    {
+      "key": "furn.seaweed_tank",
+      "value": "해초 수조"
+    },
+    {
+      "key": "furn.magazine_rack",
+      "value": "잡지 꽂이"
+    },
+    {
+      "key": "furn.conch_music_box",
+      "value": "소라 오르골"
+    },
+    {
+      "key": "furn.fruit_basket",
+      "value": "과일 바구니"
+    },
+    {
+      "key": "furn.sound_panel",
+      "value": "방음 칸막이"
+    },
+    {
+      "key": "furn.neon_sign",
+      "value": "네온 간판"
+    },
+    {
+      "key": "furn.skylight",
+      "value": "채광창"
+    },
+    {
+      "key": "furn.candle_shelf",
+      "value": "캔들 선반"
+    },
+    {
+      "key": "furn.log_deco",
+      "value": "통나무 벽장식"
+    },
+    {
+      "key": "furn.mushroom_stool",
+      "value": "버섯 스툴"
+    },
+    {
+      "key": "furn.lifebuoy_deco",
+      "value": "구명 튜브 장식"
+    },
+    {
+      "key": "furn.sailboat_model",
+      "value": "돛단배 모형"
+    },
+    {
+      "key": "furn.check_rug",
+      "value": "체크무늬 러그"
+    },
+    {
+      "key": "furn.retro_clock",
+      "value": "레트로 벽시계"
+    },
+    {
+      "key": "furn.basic_chair",
+      "value": "기본 의자"
+    },
+    {
+      "key": "furn.white_rug",
+      "value": "화이트 러그"
+    },
+    {
+      "key": "furn.simple_shelf",
+      "value": "심플 벽선반"
+    },
+    {
+      "key": "furn.menu_board",
+      "value": "메뉴 보드"
+    },
+    {
+      "key": "furn.table",
+      "value": "카페 테이블"
+    },
+    {
+      "key": "station.coffee_machine",
+      "value": "커피머신"
+    },
+    {
+      "key": "station.teapot",
+      "value": "티포트"
+    },
+    {
+      "key": "station.oven",
+      "value": "오븐"
+    },
+    {
+      "key": "ui.serve",
+      "value": "서빙"
+    },
+    {
+      "key": "ui.cooking",
+      "value": "만드는 중"
+    },
+    {
+      "key": "ui.station_busy",
+      "value": "{0}가 쉬지 않고 일하는 중이에요"
+    },
+    {
+      "key": "ui.guests_now",
+      "value": "손님 {0}/{1}"
+    },
+    {
+      "key": "ui.seat_kind",
+      "value": "좌석 · 테이블 옆(상하좌우)에 놓으면 손님이 앉아요"
+    },
+    {
+      "key": "ui.table_kind",
+      "value": "테이블 · 상하좌우에 놓인 의자가 좌석이 돼요 (최대 4)"
+    },
+    {
+      "key": "ui.decor_kind",
+      "value": "장식"
+    },
+    {
+      "key": "ui.in_use",
+      "value": "손님이 쓰는 중이라 옮길 수 없어요"
+    },
+    {
+      "key": "ui.tap_ticket",
+      "value": "주문표를 눌러 만들어요"
+    },
+    {
+      "key": "ui.guest_tag",
+      "value": "{0} · {1} 주문"
+    },
+    {
+      "key": "ui.guest_eating",
+      "value": "{0} · 맛있게 먹는 중"
+    },
+    {
+      "key": "ui.guest_walking",
+      "value": "{0} · 자리로 가는 중"
+    },
+    {
+      "key": "toast.first_serve",
+      "value": "첫 서빙! 완성된 메뉴를 눌러 손님에게 가져다줘요"
+    },
+    {
+      "key": "toast.fast_tip",
+      "value": "빠른 서빙 팁!"
+    },
+    {
+      "key": "ui.debug_guest",
+      "value": "손님 부르기"
+    },
+    {
+      "key": "ui.tip_short",
+      "value": "팁!"
     }
   ]
 }

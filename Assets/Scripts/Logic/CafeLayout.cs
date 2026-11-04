@@ -109,6 +109,16 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        /// <summary>상하좌우로 붙어 있는 칸인지.</summary>
+        public static bool IsAdjacent(Cell a, Cell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1;
+
+        /// <summary>상하좌우 중 테이블이 하나라도 있는지 (좌석이 살아 있는지).</summary>
+        public bool HasAdjacentTable(Cell c)
+        {
+            foreach (var t in _tables) if (IsAdjacent(t, c)) return true;
+            return false;
+        }
+
         public bool IsInZone(Cell table, Cell c) =>
             Math.Abs(c.X - table.X) <= ZoneRadius && Math.Abs(c.Y - table.Y) <= ZoneRadius;
 

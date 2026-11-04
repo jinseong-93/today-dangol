@@ -30,13 +30,15 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 명세에 없는 설계 판단을 했으면 요약에 "결정한 것"으로 따로 적는다 (Notion 의사결정 로그에 옮기기 위해).
 - 커밋 메시지는 한국어로, 무엇을 왜 바꿨는지 쓴다.
 
-## 현재 구현 구조 (2026-11-02, 프로토타입 1차)
-- `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): 규칙 전부. `GameSession`이 상태·손님 흐름·경제를 담당.
-- `Assets/Scripts/Game` (TodayDangol.Game): `GameBootstrap`이 씬 로드 후 자동 생성 → 씬 설정 없이 Play만 누르면 실행. 화면은 `GameGui`(IMGUI)로 도형만 그림.
-- `Assets/Resources/Data/*.json`: 모든 수치와 문구. `texts_ko.json`에 없는 키는 화면에 키 이름 그대로 보임.
-- 테스트: Unity Test Runner(EditMode) 또는 Unity 밖에서 `dotnet test tools/LogicTests` (같은 코드를 C# 9로 컴파일, 37개).
-- 저장 파일: `Application.persistentDataPath/save.json` (디버그 패널의 '저장 초기화'로 삭제).
-- 결정한 것: 손님·가구 이동은 드래그 대신 '눌러서 선택 → 칸 누르기'(IMGUI 단순화, 터치 호환). 힌트는 테이블 위 말풍선 대신 격자 아래 '자리 상태' 줄에 표시(가구 라벨을 가리지 않도록).
+## 현재 구현 구조 (2026-11-04, 기획 v3-M1)
+- v1·v2 프로토타입(숨은 취향 추리 + 단골, 자유 배치)의 마지막 커밋은 `a526d7d` (맥에서 `git tag proto-v2 a526d7d && git push origin proto-v2`로 태그 권장 — 클라우드 세션은 main 외 push 불가).
+- `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): `GameSession`(손님 자유 입장·좌석·주문표·조리 기구·서빙·결제·가구 배치·저장 v3), `CafeLayout`(테이블·가구 칸), `GridPath`(길 찾기), `Economy`(결제 코인·오프라인), `GameData`(JSON 클래스).
+- 좌석 = 좌석 가구(kind=seat) 중 상하좌우에 테이블이 있는 칸. 손님은 빈 좌석이 있으면 `guest.arrivalIntervalSeconds`마다 입장 → walkInSeconds 뒤 주문 → 주문표(Waiting) → 기구에 넣기(Cooking) → 완성(Ready, 기구 칸 차지) → 서빙 → eatSeconds 뒤 결제(빠른 서빙 팁) 후 떠남.
+- `Assets/Scripts/Game`: `GameBootstrap`이 자동 생성 → Play만 누르면 실행. 화면 = `CafeRoomView`(쿼터뷰 월드 스프라이트, 손님 Actor 이동) + `GameGui` 부분 클래스(.cs 배치·상단·방 위 표시·칸 누르기 / .Counter 사장님·주문표·조리 기구 / .Bar 가구 바·정보 줄 / .Panels 상점·디버그 / .Widgets 도트 UI 부품).
+- `Assets/Resources/Data/*.json`: config(시작 카페·도착 간격·서빙 팁), menus(기구·제조 시간), stations, furniture(31: table/seat/decor), guests(24: 테마·좋아하는 소품), texts_ko. 생성: `tools/data/build_v3_data.py`.
+- 테스트: `dotnet test tools/LogicTests` (24개: 규칙 + GridPath + 실제 데이터 검사 + 템포 시뮬레이션 `PacingSimTests`), Unity Test Runner(EditMode)는 규칙·GridPath만.
+- 저장: `Application.persistentDataPath/save.json` (version 3, 그보다 낮으면 새로 시작).
+- 결정한 것: 기구가 완성품을 들고 있는 동안은 다음 주문을 못 넣음(서빙을 재촉하는 긴장). 늦게 서빙해도 실패 없음(팁만 없음). 도착 간격 3.5초(6초는 좌석이 놀았음, PacingSim).
 
 ## 디자인 현황 (2026-11-03)
 - 확정 스타일: 쿼터뷰 도트. 손님 48px · 같은 계열 얇은 외곽선 · 큰 머리 · 점 눈 · 명암 1단 · 따뜻한 팔레트. 가구는 복셀 모델 → 쿼터뷰 도트(윗면 밝게/왼쪽 기본/오른쪽 어둡게).
@@ -60,11 +62,11 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 결정한 것: 쿼터뷰에서 직사각형 격자는 화면에서 항상 2:1 마름모라, '세로로 긴 카페'는 바닥 모양 변경(B)·확대 이동(C) 대신 벽·입구로 장면을 키우는 A안으로. 방 화면의 '자리 1~4' 글자 줄 삭제 → 손님이 앉으면 힌트 대사 풍선이 5초 자동으로 뜨고(나중에 앉은 손님 우선), 손님·말풍선을 누르면 다시 봄. 글자 줄은 격자 디버그 화면에만.
 - 손님 이동(2026-11-03, A안 폴짝 이동, Unity 미검증): 규칙은 즉시 착석·퇴장 그대로, 화면만 CafeRoomView의 Actor가 밖→발매트→(가구·테이블 피해) 테이블 뒤, 떠날 때 테이블→발매트→밖(페이드). 길 찾기 `Logic/GridPath`(4방향 BFS, 테스트 5개). 72px/초, 칸마다 폴짝 5px + 착지 납작. 걸어오는 중엔 말풍선·힌트 없음(앉은 뒤 자동 힌트), 반응 말풍선은 떠나는 손님을 따라감. 러그 칸은 지나갈 수 있음. 디버그 배속은 최대 8배까지 반영. 미리보기: tools/design/walk_preview.py.
 - 컴파일 검사: `dotnet build tools/UnityCompileCheck` (NuGet UnityEngine.Modules 2021.3로 Logic+Game 컴파일만 확인).
-- 다음 작업 순서: 쿼터뷰 ①방·②가구 바·③말풍선·HUD·④도트 UI 스킨(완료, Unity 확인 필요) → 플레이테스트 → 움직임·효과 → 손님 24·가구 30 데이터 → 광고·출시 준비.
+- 다음 작업 순서(v3): M1 굴러가는 뼈대(완료, Unity 확인 필요) → M2 상점·배치(분위기·테마 점수) → M3 호감도·테마 재화·상위 가구·레시피 → M4 직원·기구 업그레이드·오프라인·확장 → 플레이테스트.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)
 - tools/design/furniture_px.py: 가구 30개 복셀 모델과 쿼터뷰 렌더러. compose_scene.py: 카페 장면 합성. export_room.py: Unity용 방 배경·가구 기준점 내보내기, room_preview.py: 같은 규칙의 미리보기, screen_mock.py: 전체 화면 배치 미리보기, icons_px.py: UI 아이콘, ui_px.py: 9칸 UI 조각
 - tools/design/sheet_to_px.py: Gem 시트(여러 캐릭터+이름표) → 캐릭터별 48px 자동 변환. repixel.py, capy_clean.py: 단일 시안 변환. hedgehog_touchup.py: 다수결에 묻힌 작은 소품을 손으로 다시 찍기
-- tools/design/guests24.py: 손님 24명 풀이 가능성 검증. tools/economy/build_econ.py: 경제 모델 엑셀 생성
+- tools/design/guests24.py(v1 전용: 손님 24명 풀이 가능성 검증), tools/economy/build_econ.py(v1 경제 모델 엑셀 — v3용으로 다시 만들 예정), tools/data/build_v3_data.py(v3 데이터 생성), tools/design/screen_mock_v3.py(v3 화면 미리보기)
 - 실행 환경: Python 3 + Pillow, 한글 라벨은 NanumGothic 폰트(apt fonts-nanum)

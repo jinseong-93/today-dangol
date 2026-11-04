@@ -1,7 +1,29 @@
 {
+  "_source": "기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v3-M1 플레이 후 다시 만듦",
   "menus": [
-    { "id": "coffee", "nameKey": "menu.coffee", "price": 10, "unlockStage": 0 },
-    { "id": "tea", "nameKey": "menu.tea", "price": 12, "unlockStage": 0 },
-    { "id": "cookie", "nameKey": "menu.cookie", "price": 15, "unlockStage": 0 }
+    {
+      "id": "coffee",
+      "nameKey": "menu.coffee",
+      "price": 10,
+      "station": "coffee_machine",
+      "cookSeconds": 4,
+      "unlockStage": 0
+    },
+    {
+      "id": "tea",
+      "nameKey": "menu.tea",
+      "price": 12,
+      "station": "teapot",
+      "cookSeconds": 5,
+      "unlockStage": 0
+    },
+    {
+      "id": "cookie",
+      "nameKey": "menu.cookie",
+      "price": 15,
+      "station": "oven",
+      "cookSeconds": 6,
+      "unlockStage": 0
+    }
   ]
 }

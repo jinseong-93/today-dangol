@@ -130,6 +130,9 @@ namespace TodayDangol.Game
             ToastRemaining = 3.5f;
         }
 
+        /// <summary>이미 문구로 만든 알림 (텍스트 표에 없는 '키'는 그대로 보이므로 같은 경로를 씀).</summary>
+        public void ShowToastText(string text) => ShowToast(text);
+
         private void HandleMilestone(string id)
         {
             ShowToast("toast." + id);

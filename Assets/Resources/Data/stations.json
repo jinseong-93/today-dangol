@@ -1,0 +1,23 @@
+{
+  "_source": "기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v3-M1 플레이 후 다시 만듦",
+  "stations": [
+    {
+      "id": "coffee_machine",
+      "nameKey": "station.coffee_machine",
+      "icon": "station_coffee",
+      "slots": 1
+    },
+    {
+      "id": "teapot",
+      "nameKey": "station.teapot",
+      "icon": "station_teapot",
+      "slots": 1
+    },
+    {
+      "id": "oven",
+      "nameKey": "station.oven",
+      "icon": "station_oven",
+      "slots": 1
+    }
+  ]
+}

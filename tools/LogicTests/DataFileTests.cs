@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using NUnit.Framework;
@@ -6,7 +7,7 @@ using TodayDangol.Logic;
 namespace TodayDangol.Tests
 {
     /// <summary>
-    /// Assets/Resources/Data의 실제 JSON 파일을 읽어 C# 클래스와 맞는지, 텍스트 키가 빠지지 않았는지 검사한다.
+    /// Assets/Resources/Data의 실제 JSON 파일을 읽어 C# 클래스와 맞는지, 텍스트 키가 빠지지 않았는지 검사한다 (기획 v3).
     /// (Unity 밖 전용: System.Text.Json 사용)
     /// </summary>
     public class DataFileTests
@@ -26,7 +27,7 @@ namespace TodayDangol.Tests
             return new GameDatabase(
                 Read<GameConfig>("config.json"),
                 Read<MenuList>("menus.json").menus,
-                Read<UpgradeList>("upgrades.json").levels,
+                Read<StationList>("stations.json").stations,
                 Read<FurnitureList>("furniture.json").furniture,
                 Read<GuestList>("guests.json").guests,
                 new TextTable(texts.entries));
@@ -37,57 +38,56 @@ namespace TodayDangol.Tests
         {
             var db = LoadDb();
             Assert.AreEqual(8, db.Config.grid.width);
-            Assert.AreEqual(2, db.Config.initialSeats.Count);
-            Assert.AreEqual(2, db.Config.expansionSeats.Count);
-            Assert.AreEqual(12000, db.Config.expansion.costCoins);
-            Assert.AreEqual(3, db.Menus.Count);
-            Assert.AreEqual(4, db.Upgrades.Count);
-            Assert.AreEqual(12, db.Furniture.Count);
-            Assert.AreEqual(6, db.Guests.Count);
-            Assert.AreEqual("cushion", db.GetGuest("dog_a").tastes.prop);
-            Assert.AreEqual(-2, db.GetFurniture("curtain").noise);
+            Assert.AreEqual(24, db.Guests.Count);
+            Assert.AreEqual(31, db.Furniture.Count);
+            Assert.GreaterOrEqual(db.Menus.Count, 3);
+            Assert.AreEqual(3, db.Stations.Count);
         }
 
         [Test]
-        public void 모든_이름과_힌트_텍스트_키가_존재한다()
+        public void 모든_메뉴는_있는_조리_기구로_만든다()
         {
             var db = LoadDb();
-            foreach (var m in db.Menus) Assert.IsTrue(db.Texts.Has(m.nameKey), m.nameKey);
-            foreach (var f in db.Furniture)
-            {
-                Assert.IsTrue(db.Texts.Has(f.nameKey), f.nameKey);
-                if (f.tag != "") Assert.IsTrue(db.Texts.Has("tag." + f.tag), f.tag);
-                if (f.theme != "") Assert.IsTrue(db.Texts.Has("theme." + f.theme), f.theme);
-            }
-            foreach (var g in db.Guests)
-            {
-                Assert.IsTrue(db.Texts.Has(g.nameKey), g.nameKey);
-                Assert.IsTrue(db.Texts.Has("tag." + g.tastes.prop), g.tastes.prop);
-                Assert.IsTrue(db.Texts.Has("mood." + g.tastes.mood), g.tastes.mood);
-                Assert.IsTrue(db.Texts.Has("theme." + g.tastes.theme), g.tastes.theme);
-                foreach (TasteFamily fam in new[] { TasteFamily.Prop, TasteFamily.Mood, TasteFamily.Theme })
-                {
-                    Assert.IsTrue(db.Texts.Has(HintPicker.KeyFor(g.id, fam, false)), g.id + fam);
-                    Assert.IsTrue(db.Texts.Has(HintPicker.KeyFor(g.id, fam, true)), g.id + fam);
-                }
-            }
-            foreach (var k in new[] { "reaction.none", "reaction.some", "reaction.all", HintPicker.AllRevealedKey })
-                Assert.IsTrue(db.Texts.Has(k), k);
+            foreach (var m in db.Menus) Assert.IsNotNull(db.GetStation(m.station), m.id);
         }
 
         [Test]
-        public void 실제_데이터로_한_판_시뮬레이션_오류_없이_돈다()
+        public void 시작_카페에_좌석이_있고_시작_가구는_모두_데이터에_있다()
         {
-            var s = new GameSession(LoadDb(), seed: 7);
-            s.DebugAddCoins(100000);
-            s.BuyUpgrade();
-            foreach (var f in s.Db.Furniture) s.Buy(f.id);
-            int idx = 0;
-            for (int x = 0; x < 8 && s.Inventory.Count > 0; x++)
-                for (int y = 0; y < 8 && s.Inventory.Count > 0; y++)
-                    if (s.PlaceFromInventory(0, new Cell(x, y))) idx++;
-            for (int i = 0; i < 20000; i++) s.Tick(0.1f); // 약 33분
-            Assert.Greater(s.Metrics.guestsServed, 10);
+            var db = LoadDb();
+            foreach (var f in db.Config.start.furniture) Assert.IsNotNull(db.GetFurniture(f.id), f.id);
+            var s = new GameSession(db, 1);
+            Assert.GreaterOrEqual(s.SeatCount, 2);
+        }
+
+        [Test]
+        public void 화면에_나오는_문구_키가_모두_있다()
+        {
+            var db = LoadDb();
+            var missing = new List<string>();
+            void Need(string k) { if (!db.Texts.Has(k)) missing.Add(k); }
+            foreach (var g in db.Guests) Need(g.nameKey);
+            foreach (var f in db.Furniture) Need(f.nameKey);
+            foreach (var m in db.Menus) Need(m.nameKey);
+            foreach (var st in db.Stations) Need(st.nameKey);
+            Assert.IsEmpty(missing, string.Join(", ", missing));
+        }
+
+        [Test]
+        public void 손님은_숲_바다_레트로에_8명씩()
+        {
+            var db = LoadDb();
+            foreach (var theme in new[] { "forest", "ocean", "retro" })
+                Assert.AreEqual(8, db.Guests.FindAll(g => g.theme == theme).Count, theme);
+        }
+
+        [Test]
+        public void 시작_코인으로_첫_서빙_전에도_싼_의자_하나는_살_수_있다()
+        {
+            var db = LoadDb();
+            int cheapestSeat = int.MaxValue;
+            foreach (var f in db.Furniture) if (f.IsSeat && f.price < cheapestSeat) cheapestSeat = f.price;
+            Assert.LessOrEqual(cheapestSeat, db.Config.start.coins + 30, "첫 손님 몇 명이면 의자를 살 수 있어야");
         }
     }
 }

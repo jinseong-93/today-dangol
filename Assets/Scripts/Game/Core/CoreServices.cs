@@ -38,11 +38,11 @@ namespace TodayDangol.Game
         {
             var config = Read<GameConfig>("config");
             var menus = Read<MenuList>("menus").menus;
-            var upgrades = Read<UpgradeList>("upgrades").levels;
+            var stations = Read<StationList>("stations").stations;
             var furniture = Read<FurnitureList>("furniture").furniture;
             var guests = Read<GuestList>("guests").guests;
             var texts = new TextTable(Read<TextList>("texts_ko").entries);
-            return new GameDatabase(config, menus, upgrades, furniture, guests, texts);
+            return new GameDatabase(config, menus, stations, furniture, guests, texts);
         }
     }
 

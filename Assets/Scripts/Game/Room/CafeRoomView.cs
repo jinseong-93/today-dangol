@@ -23,22 +23,22 @@ namespace TodayDangol.Game
         public string id;
         public float x, y;
         public bool flat;
+        /// <summary>좌석 가구에 손님이 앉는 높이(그림 픽셀).</summary>
+        public float seatLift;
     }
 
     /// <summary>
-    /// 쿼터뷰 카페 방을 월드 스프라이트로 그린다 (규칙·상태는 GameSession 그대로, 여기는 표현만).
-    /// 단위: 월드 1 = 그림 1픽셀. 칸 (x,y) 중심 = ((x-y)*halfW, -(x+y)*halfH). 카메라는 정수 배율로 맞춰 도트가 고르게 보이게 한다.
+    /// 쿼터뷰 카페 방을 월드 스프라이트로 그린다 (기획 v3: 손님이 자유롭게 들어와 의자에 앉고, 결제 후 나감).
+    /// 규칙·상태는 GameSession 그대로, 여기는 표현만. 월드 1 = 그림 1픽셀. 칸 (x,y) 중심 = ((x-y)*halfW, -(x+y)*halfH).
     /// 입력은 GameGui가 받아서 TryGuiToCell로 칸을 구한다.
     /// </summary>
     public class CafeRoomView : MonoBehaviour
     {
         private static readonly Color Bg = new Color(0.98f, 0.95f, 0.90f);
-        private static readonly Color[] SeatTints =
-        {
-            new Color(0.95f, 0.55f, 0.35f, 0.30f), new Color(0.35f, 0.60f, 0.95f, 0.30f),
-            new Color(0.40f, 0.80f, 0.45f, 0.30f), new Color(0.80f, 0.45f, 0.85f, 0.30f)
-        };
         private static readonly Color SelectTint = new Color(1f, 0.85f, 0.2f, 0.65f);
+        private static readonly Color HintTint = new Color(0.45f, 0.85f, 0.45f, 0.45f);
+        /// <summary>손님을 가리는 앞쪽 가구의 투명도 (쿼터뷰에서 손님이 안 보이지 않게).</summary>
+        private static readonly Color SeeThrough = new Color(1f, 1f, 1f, 0.4f);
 
         private GameController _c;
         private SpriteLayoutData _layout;
@@ -56,22 +56,15 @@ namespace TodayDangol.Game
         private bool _hasRegion;
         private float _ppx = 1f;
 
-        /// <summary>true면 방을 그린다. false면 숨김(격자 디버그 화면).</summary>
         public bool Active { get; set; } = true;
-        /// <summary>노란색으로 표시할 칸 (선택한 가구).</summary>
+        /// <summary>노란색으로 표시할 칸 (고른 가구·테이블).</summary>
         public Cell? SelectedCell { get; set; }
-        /// <summary>true면 빈 테이블을 노란색으로 표시 (대기 손님을 고른 상태).</summary>
-        public bool HighlightFreeSeats { get; set; }
-        /// <summary>대기 손님을 고른 상태 (입구 손님을 살짝 강조).</summary>
-        public bool WaitingSelected { get; set; }
-        /// <summary>v2: 자리 범위(3×3)는 가구·테이블을 놓거나 옮길 때만 보인다.</summary>
-        public bool ShowZones { get; set; }
-        /// <summary>고른 테이블 → 그 테이블의 범위를 진하게.</summary>
-        public Cell? FocusTable { get; set; }
-        /// <summary>그림 1픽셀이 화면 몇 픽셀인지 (방을 화면 폭에 맞추므로 정수가 아닐 수 있음).</summary>
+        /// <summary>초록색으로 표시할 칸 (예: 의자를 놓으면 좌석이 되는 칸).</summary>
+        public List<Cell> HighlightCells { get; } = new List<Cell>();
+        /// <summary>그림 1픽셀이 화면 몇 픽셀인지 (방을 화면에 맞추므로 정수가 아닐 수 있음).</summary>
         public float PixelScale => _ppx;
-        /// <summary>방 그림 크기(픽셀). 화면 배치에서 영역 높이를 정할 때 쓴다.</summary>
-        public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(392f, 260f);
+        /// <summary>방 그림 크기(픽셀).</summary>
+        public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(392f, 347f);
 
         private GameSession S => _c.Session;
 
@@ -115,7 +108,7 @@ namespace TodayDangol.Game
             PlaceCamera();
             _used = 0;
             UpdateActors(Time.unscaledDeltaTime * Mathf.Clamp(_c.Time.Speed, 1f, 8f));
-            DrawZones();
+            DrawMarks();
             DrawObjects();
             for (int i = _used; i < _pool.Count; i++) _pool[i].gameObject.SetActive(false);
         }
@@ -139,16 +132,13 @@ namespace TodayDangol.Game
         {
             if (_bg.sprite == null) return;
             var b = _bg.sprite.bounds;   // 방 그림의 월드 범위 (배경은 원점에 있음)
-            // 카페가 메인이라 영역에 꽉 차게 (정수 배율로 묶으면 1080 폭에서 2배에 그쳐 너무 작았음).
-            // 정수가 아니면 도트 크기가 2·3픽셀로 살짝 섞이지만, 점 필터라 흐려지지는 않는다.
+            // 카페가 메인이라 영역에 꽉 차게 (정수가 아니면 도트 크기가 2·3픽셀로 섞이지만 점 필터라 흐려지지 않음)
             _ppx = Mathf.Max(1f, Mathf.Min(_guiRegion.width / b.size.x, _guiRegion.height / b.size.y));
             _cam.orthographicSize = Screen.height / (2f * _ppx);
-
             // 방 중심이 영역 중심에 오도록. 화면 좌표 s = (w - p) * ppx + 화면중심 → p = w - (s - 화면중심) / ppx
             var target = new Vector2(_guiRegion.center.x, Screen.height - _guiRegion.center.y);
             var screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
             Vector2 p = (Vector2)b.center - (target - screenCenter) / _ppx;
-            // 화면 픽셀에 딱 맞도록 1/ppx 단위로 맞춤
             p.x = Mathf.Round(p.x * _ppx) / _ppx;
             p.y = Mathf.Round(p.y * _ppx) / _ppx;
             _cam.transform.position = new Vector3(p.x, p.y, -10f);
@@ -173,7 +163,7 @@ namespace TodayDangol.Game
             return S.Layout.InBounds(cell);
         }
 
-        /// <summary>칸 → IMGUI 사각형 (말풍선 등 화면 위 표시용). 칸 바닥 마름모를 감싸는 크기.</summary>
+        /// <summary>칸 → IMGUI 사각형 (칸 바닥 마름모를 감싸는 크기).</summary>
         public Rect CellToGuiRect(Cell c)
         {
             if (_cam == null) return new Rect();
@@ -182,42 +172,27 @@ namespace TodayDangol.Game
             return new Rect(s.x - w / 2f, Screen.height - s.y - h / 2f, w, h);
         }
 
-        // ---------------------------------------------------------------- 그리기
-
-        private void DrawZones()
+        private Vector2 WorldToGui(Vector2 world)
         {
-            var tables = S.Layout.Tables;
-            int r = S.Layout.ZoneRadius;
-            if (ShowZones)
-            {
-                for (int i = 0; i < tables.Count; i++)
-                {
-                    bool focus = FocusTable.HasValue && FocusTable.Value == tables[i];
-                    var tint = SeatTints[i % SeatTints.Length];
-                    if (!focus && FocusTable.HasValue) tint.a *= 0.35f;   // 고른 테이블만 또렷하게
-                    for (int dx = -r; dx <= r; dx++)
-                    for (int dy = -r; dy <= r; dy++)
-                    {
-                        var c = new Cell(tables[i].X + dx, tables[i].Y + dy);
-                        if (S.Layout.InBounds(c)) Put(_diamond, FloorCenter(c), -9000 + i, tint);
-                    }
-                }
-            }
-            if (SelectedCell.HasValue) Put(_diamond, FloorCenter(SelectedCell.Value), -8000, SelectTint);
-            if (HighlightFreeSeats)
-            {
-                for (int i = 0; i < tables.Count; i++)
-                    if (S.Seats[i] == null) Put(_diamond, FloorCenter(tables[i]), -8000, SelectTint);
-            }
+            if (_cam == null) return Vector2.zero;
+            var sp = _cam.WorldToScreenPoint(world);
+            return new Vector2(sp.x, Screen.height - sp.y);
         }
 
-        /// <summary>손님을 가리는 앞쪽 가구의 투명도 (쿼터뷰에서 손님이 안 보이면 퍼즐을 못 하므로).</summary>
-        private static readonly Color SeeThrough = new Color(1f, 1f, 1f, 0.4f);
+        // ---------------------------------------------------------------- 그리기
+
+        /// <summary>바닥 표시: 고른 칸(노랑), 놓으면 좋은 칸(초록).</summary>
+        private void DrawMarks()
+        {
+            foreach (var c in HighlightCells) Put(_diamond, FloorCenter(c), -9000, HintTint);
+            if (SelectedCell.HasValue) Put(_diamond, FloorCenter(SelectedCell.Value), -8000, SelectTint);
+        }
+
         private readonly List<(Rect body, int depth)> _guestBodies = new List<(Rect, int)>();
 
         private void DrawObjects()
         {
-            // 손님 몸통 영역(머리~몸, 월드 좌표)과 깊이를 먼저 모은다 → 앞쪽 가구 반투명 판정
+            // 손님 몸통 영역과 깊이를 먼저 모은다 → 앞쪽 가구 반투명 판정
             _guestBodies.Clear();
             foreach (var a in _actors) _guestBodies.Add((GuestBody(a.Pos), ActorDepth(a)));
 
@@ -231,19 +206,34 @@ namespace TodayDangol.Game
                 Put(sp, pos, flat ? -7000 + depth : depth * 10, tint);
             }
 
-            var tables = S.Layout.Tables;
-            var tableSprite = FurnitureSprite("table", out _);
-            for (int i = 0; i < tables.Count; i++)
+            var tableSprite = FurnitureSprite(S.TableId, out _);
+            foreach (var t in S.Layout.Tables)
             {
-                int depth = tables[i].X + tables[i].Y;
-                if (tableSprite != null) Put(tableSprite, CellCenter(tables[i]), depth * 10 + 2, Color.white);
+                if (tableSprite == null) break;
+                int depth = t.X + t.Y;
+                var pos = CellCenter(t);
+                var tint = CoversGuest(tableSprite, pos, depth) ? SeeThrough : Color.white;
+                Put(tableSprite, pos, depth * 10 + 2, tint);
             }
 
             foreach (var a in _actors) DrawActor(a);
         }
 
+        /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>
+        private static Rect GuestBody(Vector2 feet) => new Rect(feet.x - 16f, feet.y + 6f, 32f, 38f);
+
+        /// <summary>이 가구가 자기보다 뒤(깊이가 작은)에 있는 손님의 몸통과 겹치면 true.</summary>
+        private bool CoversGuest(Sprite sp, Vector2 pos, int depth)
+        {
+            var b = sp.bounds;
+            var r = new Rect(pos.x + b.min.x, pos.y + b.min.y, b.size.x, b.size.y);
+            foreach (var g in _guestBodies)
+                if (depth > g.depth && r.Overlaps(g.body)) return true;
+            return false;
+        }
+
         // ---------------------------------------------------------------- 손님 이동 (화면 연출만, 규칙과 무관)
-        // 규칙상 손님은 즉시 앉고 즉시 떠나지만, 화면에서는 입구 ↔ 테이블을 가구를 피해 폴짝폴짝 걸어간다.
+        // 손님은 바깥 → 입구 발매트 → (가구·테이블을 피해) 의자, 결제 후 의자 → 발매트 → 바깥(페이드).
 
         private class Actor
         {
@@ -251,18 +241,22 @@ namespace TodayDangol.Game
             public string GuestId;
             public Vector2 Pos;                                   // 발 위치 (월드)
             public readonly List<Vector2> Path = new List<Vector2>();
-            public int Goal = GoalNone;                           // 지금 길이 향하는 곳: 자리 번호 / 입구 / 나감
-            public Cell Table;                                    // 앉았던(앉을) 테이블
+            public Cell Seat;
+            public bool HasGoal;                                  // 의자로 가는 길을 정했는지
             public bool Leaving;
             public float Alpha = 1f;
             public float Traveled;                                // 폴짝 박자 계산용 누적 거리
         }
 
-        private const int GoalNone = -10, GoalMat = -1, GoalOut = -2;
-        private const float WalkSpeed = 72f;                       // 그림 픽셀/초 (칸 하나 ≈ 27px → 초당 약 2.7칸)
+        private const float WalkSpeed = 72f;                       // 그림 픽셀/초 (칸 하나 ≈ 27px)
         private const float HopLength = 26.8f;                     // 폴짝 한 번 = 칸 하나
         private const float HopHeight = 5f;
         private readonly List<Actor> _actors = new List<Actor>();
+
+        /// <summary>입구 발매트 칸: 방 앞쪽 모서리 바로 바깥 (입구 데크).</summary>
+        private Cell EntranceCell => new Cell(S.Layout.Width, S.Layout.Height);
+        private Vector2 MatPos => CellCenter(EntranceCell);
+        private Vector2 OutsidePos => CellCenter(new Cell(EntranceCell.X + 1, EntranceCell.Y + 1));
 
         private Actor FindActor(Visit v)
         {
@@ -270,39 +264,41 @@ namespace TodayDangol.Game
             return null;
         }
 
-        private Vector2 SitPos(Cell table) => CellCenter(table) + new Vector2(0f, _layout.guestBackOffset);
-        private Vector2 MatPos => CellCenter(EntranceCell);
-        private Vector2 OutsidePos => CellCenter(new Cell(EntranceCell.X + 1, EntranceCell.Y + 1));
+        private float SeatLift(Cell seat)
+        {
+            var id = S.Layout.FurnitureAt(seat);
+            return id != null && _pivots.TryGetValue(id, out var pv) ? pv.seatLift : 0f;
+        }
+
+        private Vector2 SitPos(Cell seat) => CellCenter(seat) + new Vector2(0f, SeatLift(seat));
+
+        private bool IsPresent(Visit v)
+        {
+            foreach (var x in S.Visits) if (x == v) return true;
+            return false;
+        }
 
         private void UpdateActors(float dt)
         {
-            // 1) 지금 손님들에게 Actor가 없으면 만든다
-            if (S.Waiting != null && FindActor(S.Waiting) == null)
-                _actors.Add(new Actor { Visit = S.Waiting, GuestId = S.Waiting.Guest.id, Pos = OutsidePos, Alpha = 0f });   // 밖에서 들어옴
-            for (int i = 0; i < S.Seats.Length; i++)
+            // 1) 새 손님은 바깥에서 나타나 발매트를 지나 자기 의자로
+            foreach (var v in S.Visits)
             {
-                var v = S.Seats[i];
-                if (v == null || FindActor(v) != null) continue;
-                // 저장에서 불러온 경우처럼 걸어온 적 없는 손님은 바로 자리에
-                _actors.Add(new Actor { Visit = v, GuestId = v.Guest.id, Pos = SitPos(S.Layout.Tables[i]), Goal = i, Table = S.Layout.Tables[i] });
+                if (FindActor(v) != null) continue;
+                var a = new Actor { Visit = v, GuestId = v.Guest.id, Pos = OutsidePos, Alpha = 0f, Seat = v.Seat, HasGoal = true };
+                a.Path.Add(MatPos);
+                AddPath(a, EntranceCell, a.Seat, SitPos(a.Seat));
+                _actors.Add(a);
             }
 
-            // 2) 손님 상태에 맞춰 목적지를 정하고, 바뀌었으면 길을 다시 찾는다
+            // 2) 결제를 마친 손님은 발매트를 지나 밖으로
             foreach (var a in _actors)
             {
-                int goal = a.Leaving ? GoalOut : GoalOfVisit(a.Visit);
-                if (goal == GoalOut && !a.Leaving) a.Leaving = true;   // 식사를 마치고 떠남
-                if (goal == a.Goal) continue;
-                if (goal >= 0 && a.Goal >= 0 && S.Layout.Tables[goal] == a.Table) { a.Goal = goal; continue; }   // 다른 테이블을 보관해 자리 번호만 바뀜
-                a.Goal = goal;
-                if (goal >= 0) { a.Table = S.Layout.Tables[goal]; SetPath(a, CellOf(a), a.Table, SitPos(a.Table)); }
-                else if (goal == GoalMat) SetPath(a, EntranceCell, EntranceCell, MatPos);
-                else
-                {
-                    var from = a.Path.Count == 0 && a.Table != default(Cell) && SeatOfTable(a.Table) >= 0 ? a.Table : CellOf(a);
-                    SetPath(a, from, EntranceCell, MatPos);
-                    a.Path.Add(OutsidePos);
-                }
+                if (a.Leaving || IsPresent(a.Visit)) continue;
+                a.Leaving = true;
+                var from = IsAt(a, SitPos(a.Seat)) ? a.Seat : CellOf(a);
+                a.Path.Clear();
+                AddPath(a, from, EntranceCell, MatPos);
+                a.Path.Add(OutsidePos);
             }
 
             // 3) 길을 따라 이동, 나타나기·사라지기
@@ -326,20 +322,7 @@ namespace TodayDangol.Game
             }
         }
 
-        /// <summary>손님(방문)이 지금 있어야 할 곳: 대기 중이면 입구, 앉았으면 자리 번호, 둘 다 아니면 떠남.</summary>
-        private int GoalOfVisit(Visit v)
-        {
-            if (v == S.Waiting) return GoalMat;
-            for (int i = 0; i < S.Seats.Length; i++) if (S.Seats[i] == v) return i;
-            return GoalOut;
-        }
-
-        private int SeatOfTable(Cell t)
-        {
-            var tables = S.Layout.Tables;
-            for (int i = 0; i < tables.Count; i++) if (tables[i] == t) return i;
-            return -1;
-        }
+        private static bool IsAt(Actor a, Vector2 p) => (a.Pos - p).sqrMagnitude < 0.5f;
 
         /// <summary>월드 위치 → 가장 가까운 칸 (칸 중심 기준).</summary>
         private Cell CellOf(Actor a)
@@ -348,19 +331,15 @@ namespace TodayDangol.Game
             return new Cell(Mathf.RoundToInt((u + v) / 2f), Mathf.RoundToInt((v - u) / 2f));
         }
 
-        private void SetPath(Actor a, Cell from, Cell to, Vector2 finalPos)
+        /// <summary>from → to 길을 찾아 이어 붙인다. 마지막은 칸 중심 대신 실제 도착점(의자 위·발매트).</summary>
+        private void AddPath(Actor a, Cell from, Cell to, Vector2 finalPos)
         {
-            a.Path.Clear();
-            // 아직 밖에서 걸어 들어오는 중(바닥·데크 밖)이면 먼저 발매트로 온 다음 출발
-            if (!S.Layout.InBounds(from) && !IsLanding(from))
-            {
-                a.Path.Add(MatPos);
-                from = EntranceCell;
-            }
             var cells = GridPath.Find(from, to, Walkable);
-            if (cells != null) foreach (var c in cells) a.Path.Add(CellCenter(c));
-            // 마지막은 칸 중심 대신 실제 도착점 (테이블 뒤 앉는 자리 / 발매트)
-            if (cells != null && cells.Count > 0) a.Path[a.Path.Count - 1] = finalPos;
+            if (cells != null && cells.Count > 0)
+            {
+                foreach (var c in cells) a.Path.Add(CellCenter(c));
+                a.Path[a.Path.Count - 1] = finalPos;
+            }
             else a.Path.Add(finalPos);   // 같은 칸이거나 길이 막혔으면 바로 도착점으로
         }
 
@@ -375,55 +354,61 @@ namespace TodayDangol.Game
         private bool Walkable(Cell c)
         {
             if (IsLanding(c)) return true;
-            if (!S.Layout.InBounds(c) || SeatOfTable(c) >= 0) return false;
+            if (!S.Layout.InBounds(c) || S.Layout.IsTable(c)) return false;
             var f = S.Layout.FurnitureAt(c);
             return f == null || (_pivots.TryGetValue(f, out var pv) && pv.flat);
         }
 
-        private bool IsSettled(Actor a) => !a.Leaving && a.Goal >= 0 && a.Path.Count == 0;
+        private bool IsSettled(Actor a) => !a.Leaving && a.HasGoal && a.Path.Count == 0;
 
         private int ActorDepth(Actor a)
         {
-            if (a.Goal >= 0 && a.Path.Count <= 1 && !a.Leaving) return a.Table.X + a.Table.Y;   // 테이블 뒤로 들어가 앉는 중
+            if (!a.Leaving && a.Path.Count <= 1) return a.Seat.X + a.Seat.Y;   // 의자에 앉는 중·앉음
             return Mathf.FloorToInt(-a.Pos.y / _layout.cellHalfH + 0.5f);
         }
 
         private void DrawActor(Actor a)
         {
             var g = GuestSprite(a.GuestId);
-            if (g == null) return;
+            if (g == null || a.Alpha <= 0f) return;
             bool moving = a.Path.Count > 0;
             float phase = (a.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
-            // 착지 순간 살짝 납작
-            var scale = moving && phase < 0.12f ? new Vector2(1.08f, 0.9f) : Vector2.one;
-            if (!moving)
-            {
-                if (IsSettled(a)) lift = Bob(SeatOfTable(a.Table), a.Visit.Phase == VisitPhase.Eating ? 1.6f : 0f);
-                else if (a.Goal == GoalMat) lift = Bob(99, 2.2f);
-            }
-            int depth = ActorDepth(a);
-            bool behindTable = a.Goal >= 0 && !a.Leaving && a.Path.Count <= 1;
-            int order = behindTable ? depth * 10 + 1 : depth * 10 + 5;
-            var tint = a.Goal == GoalMat && WaitingSelected ? new Color(1f, 0.95f, 0.75f) : Color.white;
+            var scale = moving && phase < 0.12f ? new Vector2(1.08f, 0.9f) : Vector2.one;   // 착지 순간 살짝 납작
+            if (!moving && IsSettled(a) && a.Visit.Phase == VisitPhase.Eating) lift = Bob(a.Visit.Id, 1.6f);
+            int order = ActorDepth(a) * 10 + 5;   // 같은 칸의 의자(×10) 위, 앞 칸 가구·테이블보다 뒤
+            var tint = Color.white;
             tint.a = a.Alpha;
             Put(g, a.Pos + new Vector2(0f, lift), order, tint, scale);
         }
 
-        /// <summary>그 자리 손님이 테이블에 도착해 앉았는지 (말풍선·힌트는 앉은 뒤에).</summary>
-        public bool IsSeatSettled(int seat)
+        /// <summary>까딱임: 초당 speed번 0↔1픽셀. 손님마다 박자를 어긋나게.</summary>
+        private static float Bob(int seed, float speed) =>
+            Mathf.FloorToInt(Time.time * speed + seed * 0.37f) % 2 == 0 ? 0f : 1f;
+
+        // ---------------------------------------------------------------- GameGui가 쓰는 것
+
+        /// <summary>손님이 의자에 도착해 앉았는지 (말풍선은 앉은 뒤에).</summary>
+        public bool IsVisitSettled(Visit v)
         {
-            var v = seat >= 0 && seat < S.Seats.Length ? S.Seats[seat] : null;
             var a = v != null ? FindActor(v) : null;
             return a != null && IsSettled(a);
         }
 
-        /// <summary>그 테이블에서 막 떠난 손님의 머리 위 (반응 말풍선이 따라가게). 없으면 false.</summary>
-        public bool TryGetLeavingHeadGui(Cell table, out Vector2 gui)
+        /// <summary>손님 머리 바로 위 (말풍선 꼬리 끝).</summary>
+        public Vector2 GuiAboveVisit(Visit v)
+        {
+            var a = FindActor(v);
+            var feet = a != null ? a.Pos : SitPos(v.Seat);
+            return WorldToGui(feet + new Vector2(0f, 46f));
+        }
+
+        /// <summary>그 의자에서 막 떠난 손님의 머리 위 (결제 말풍선이 따라가게). 없으면 false.</summary>
+        public bool TryGetLeavingHeadGui(Cell seat, out Vector2 gui)
         {
             foreach (var a in _actors)
             {
-                if (!a.Leaving || a.Table != table) continue;
+                if (!a.Leaving || a.Seat != seat) continue;
                 gui = WorldToGui(a.Pos + new Vector2(0f, 46f));
                 return true;
             }
@@ -431,61 +416,7 @@ namespace TodayDangol.Game
             return false;
         }
 
-        /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>
-        private static Rect GuestBody(Vector2 feet) => new Rect(feet.x - 16f, feet.y + 6f, 32f, 38f);
-
-        /// <summary>이 가구가 자기보다 뒤(깊이가 작은)에 있는 손님의 몸통과 겹치면 true.</summary>
-        private bool CoversGuest(Sprite sp, Vector2 pos, int depth)
-        {
-            var b = sp.bounds;
-            var r = new Rect(pos.x + b.min.x, pos.y + b.min.y, b.size.x, b.size.y);
-            foreach (var g in _guestBodies)
-                if (depth > g.depth && r.Overlaps(g.body)) return true;
-            return false;
-        }
-
-        /// <summary>대기 손님이 서는 곳: 방 앞쪽 모서리 바로 바깥 (방을 바라보며 입장 대기). 바닥 칸이 아니라 자리로 오해하지 않음.</summary>
-        public Cell EntranceCell => new Cell(S.Layout.Width, S.Layout.Height);
-
-        private Vector2 WaitingFeet()
-        {
-            var a = S.Waiting != null ? FindActor(S.Waiting) : null;
-            return a != null ? a.Pos : CellCenter(EntranceCell);
-        }
-
-        /// <summary>까딱임: 초당 speed번 0↔1픽셀. 자리마다 박자를 어긋나게.</summary>
-        private static float Bob(int seed, float speed)
-        {
-            if (speed <= 0f) return 0f;
-            return Mathf.FloorToInt(Time.time * speed + seed * 0.37f) % 2 == 0 ? 0f : 1f;
-        }
-
-        // ---------------------------------------------------------------- 화면 위 표시용 좌표 (IMGUI)
-
-        private Vector2 WorldToGui(Vector2 world)
-        {
-            if (_cam == null) return Vector2.zero;
-            var sp = _cam.WorldToScreenPoint(world);
-            return new Vector2(sp.x, Screen.height - sp.y);
-        }
-
-        /// <summary>앉은 손님 머리 바로 위 (말풍선 꼬리 끝).</summary>
-        public Vector2 GuiAboveSeatGuest(int seat)
-        {
-            var v = S.Seats[seat];
-            var a = v != null ? FindActor(v) : null;
-            var feet = a != null ? a.Pos : SitPos(S.Layout.Tables[seat]);
-            return WorldToGui(feet + new Vector2(0f, 46f));
-        }
-
-        /// <summary>대기 손님이 차지하는 화면 사각형 (누르기 판정용).</summary>
-        public Rect WaitingGuestGuiRect()
-        {
-            if (S.Waiting == null || _cam == null) return new Rect();
-            var feet = WorldToGui(WaitingFeet());
-            float w = 40f * _ppx, h = 46f * _ppx;
-            return new Rect(feet.x - w / 2f, feet.y - h, w, h);
-        }
+        // ---------------------------------------------------------------- 스프라이트
 
         private void Put(Sprite sprite, Vector2 pos, int order, Color tint, Vector2? scale = null)
         {
@@ -510,8 +441,6 @@ namespace TodayDangol.Game
             if (_material != null) r.sharedMaterial = _material;
             return r;
         }
-
-        // ---------------------------------------------------------------- 스프라이트
 
         private Sprite FurnitureSprite(string id, out bool flat)
         {
@@ -544,7 +473,7 @@ namespace TodayDangol.Game
             return s;
         }
 
-        /// <summary>칸 바닥 마름모 (자리 범위·선택 표시용). 흰색으로 만들고 색은 SpriteRenderer.color로 입힌다.</summary>
+        /// <summary>칸 바닥 마름모 (선택·추천 칸 표시용). 흰색으로 만들고 색은 SpriteRenderer.color로 입힌다.</summary>
         private static Sprite MakeDiamond(int halfW, int halfH)
         {
             int w = halfW * 2, h = halfH * 2;

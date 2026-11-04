@@ -1,40 +1,65 @@
 {
-  "_source": "오늘의단골_경제모델_v1.xlsx (2026-11-02) + 프로토타입 명세서 v1",
+  "_source": "기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v3-M1 플레이 후 다시 만듦",
   "grid": {
     "width": 8,
     "height": 8
   },
-  "seatZoneRadius": 1,
-  "initialSeats": [
-    {
-      "x": 2,
-      "y": 5
-    },
-    {
-      "x": 5,
-      "y": 2
-    }
-  ],
-  "expansionSeats": [
-    {
-      "x": 4,
-      "y": 5
-    },
-    {
-      "x": 3,
-      "y": 2
-    }
-  ],
+  "favoriteRadius": 1,
   "guest": {
-    "eatSeconds": 40,
-    "arrivalDelaySeconds": 8,
-    "autoSeatSeconds": 5
+    "arrivalIntervalSeconds": 3.5,
+    "walkInSeconds": 2.5,
+    "eatSeconds": 10,
+    "_note": "v3-M1 시뮬레이션(tools/LogicTests/PacingSimTests): 6초는 좌석 3~4개만 차서 의자를 늘려도 수입이 그대로 → 3.5초(좌석 8개면 분당 약 16명). 분위기 점수(M2)로 2.5초까지 줄이는 여지를 남김"
   },
-  "taste": {
-    "tipBonusPerMatch": 0.15
+  "service": {
+    "fastServeSeconds": 15,
+    "fastServeTipRate": 0.2
   },
-  "manualCraft": {
-    "tapsPerMenu": 6
+  "start": {
+    "coins": 30,
+    "_note": "시작 카페: 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)",
+    "tables": [
+      {
+        "x": 2,
+        "y": 4
+      },
+      {
+        "x": 5,
+        "y": 3
+      }
+    ],
+    "furniture": [
+      {
+        "id": "basic_chair",
+        "x": 1,
+        "y": 4
+      },
+      {
+        "id": "basic_chair",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "id": "basic_chair",
+        "x": 5,
+        "y": 2
+      },
+      {
+        "id": "basic_chair",
+        "x": 4,
+        "y": 3
+      },
+      {
+        "id": "monstera",
+        "x": 0,
+        "y": 1
+      },
+      {
+        "id": "wildflower",
+        "x": 7,
+        "y": 6
+      }
+    ]
   },
   "offline": {
     "efficiency": 0.1,
@@ -43,17 +68,5 @@
   },
   "rewardedAd": {
     "offlineMultiplier": 2
-  },
-  "expansion": {
-    "costCoins": 12000,
-    "requiredRegulars": 3,
-    "prototypeRequiredRegulars": 2
-  },
-  "startCoins": 0,
-  "_seatNote": "(v1) 자리 범위 = 테이블 중심 ±1칸(3×3). v2부터 테이블 위치는 플레이어가 정함 — _tablesNote 참고.",
-  "tables": {
-    "startLimit": 2,
-    "expansionBonus": 2
-  },
-  "_tablesNote": "v2(2026-11-03): 테이블을 가구처럼 자유 배치. initialSeats = 새 게임 시작 위치, expansionSeats = v1 저장 호환용. 확장하면 테이블 상한 +expansionBonus. 손님은 대기 후 autoSeatSeconds 뒤 취향에 가장 맞는 빈자리를 스스로 고름."
+  }
 }

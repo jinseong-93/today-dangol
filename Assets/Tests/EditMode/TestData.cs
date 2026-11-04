@@ -3,71 +3,45 @@ using TodayDangol.Logic;
 
 namespace TodayDangol.Tests
 {
-    /// <summary>테스트용 데이터. Assets/Resources/Data의 JSON과 같은 값을 코드로 만든다.</summary>
+    /// <summary>테스트용 작은 데이터 (기획 v3). 실제 JSON과 독립적으로 규칙만 검증한다.</summary>
     public static class TestData
     {
-        public static FurnitureDef F(string id, string tag, string theme, int noise, int light, int price = 80, int stage = 0) =>
-            new FurnitureDef { id = id, nameKey = "furn." + id, tag = tag, theme = theme, noise = noise, light = light, price = price, unlockStage = stage };
-
         public static List<FurnitureDef> Furniture() => new List<FurnitureDef>
         {
-            F("beanbag", "cushion", "", 0, 0),
-            F("shell_cushion", "cushion", "ocean", 0, 0),
-            F("gramophone", "music", "retro", 2, 0),
-            F("cookie_stand", "snack", "retro", 0, 0),
-            F("bookshelf", "book", "forest", -1, 0),
-            F("monstera", "plant", "forest", 0, 0),
-            F("wildflower", "flower", "forest", 0, 0),
-            F("curtain", "", "", -2, -1),
-            F("shell_lamp", "", "ocean", 0, 2),
-            F("dartboard", "", "", 2, 0, 2000, 1),
-            F("fireplace", "", "forest", 0, -2, 2000, 1),
-            F("rose_vase", "flower", "retro", 0, 0, 2000, 1),
+            new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120 },
+            new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40 },
+            new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100 },
         };
-
-        public static GuestDef G(string id, string prop, string mood, string theme, bool tutorial = false, int stage = 0) =>
-            new GuestDef
-            {
-                id = id, species = id.Split('_')[0], nameKey = "guest." + id, tutorial = tutorial, unlockStage = stage,
-                tastes = new GuestTastes { prop = prop, mood = mood, theme = theme }
-            };
 
         public static List<GuestDef> Guests() => new List<GuestDef>
         {
-            G("dog_a", "cushion", "lively", "retro", tutorial: true),
-            G("rabbit_a", "book", "quiet", "forest"),
-            G("cat_a", "plant", "cozy", "forest"),
-            G("penguin_a", "cushion", "bright", "ocean"),
-            G("cat_b", "flower", "cozy", "retro"),
-            G("dog_b", "snack", "lively", "ocean", stage: 1),
-        };
-
-        public static GameConfig Config()
-        {
-            var c = new GameConfig();
-            c.initialSeats.Add(new CellData { x = 2, y = 5 });
-            c.initialSeats.Add(new CellData { x = 5, y = 2 });
-            c.expansionSeats.Add(new CellData { x = 4, y = 5 });
-            c.expansionSeats.Add(new CellData { x = 3, y = 2 });
-            return c;
-        }
-
-        public static List<UpgradeLevel> Upgrades() => new List<UpgradeLevel>
-        {
-            new UpgradeLevel { level = 0, cost = 0, autoCraftSeconds = 0, priceMultiplier = 1f },
-            new UpgradeLevel { level = 1, cost = 400, autoCraftSeconds = 8f, priceMultiplier = 1f },
-            new UpgradeLevel { level = 2, cost = 680, autoCraftSeconds = 7.04f, priceMultiplier = 1.1f },
-            new UpgradeLevel { level = 3, cost = 1160, autoCraftSeconds = 6.2f, priceMultiplier = 1.2f },
+            new GuestDef { id = "dog_a", species = "dog", nameKey = "guest.dog_a", theme = "retro", favorite = "cushion" },
+            new GuestDef { id = "cat_a", species = "cat", nameKey = "guest.cat_a", theme = "forest", favorite = "plant" },
+            new GuestDef { id = "owl_a", species = "owl", nameKey = "guest.owl_a", theme = "ocean", favorite = "book" },
         };
 
         public static List<MenuDef> Menus() => new List<MenuDef>
         {
-            new MenuDef { id = "coffee", nameKey = "menu.coffee", price = 10, unlockStage = 0 },
-            new MenuDef { id = "tea", nameKey = "menu.tea", price = 12, unlockStage = 0 },
-            new MenuDef { id = "cookie", nameKey = "menu.cookie", price = 15, unlockStage = 0 },
+            new MenuDef { id = "coffee", nameKey = "menu.coffee", price = 10, station = "coffee_machine", cookSeconds = 4 },
         };
 
+        public static List<StationDef> Stations() => new List<StationDef>
+        {
+            new StationDef { id = "coffee_machine", nameKey = "station.coffee_machine", slots = 1 },
+        };
+
+        /// <summary>테이블 (2,2) 하나 + 의자 (1,2)·(3,2) → 좌석 2개.</summary>
+        public static GameConfig Config()
+        {
+            var c = new GameConfig();
+            c.start.coins = 30;
+            c.start.tables.Add(new CellData { x = 2, y = 2 });
+            c.start.furniture.Add(new PlacedData { id = "chair", x = 1, y = 2 });
+            c.start.furniture.Add(new PlacedData { id = "chair", x = 3, y = 2 });
+            return c;
+        }
+
         public static GameDatabase Db() =>
-            new GameDatabase(Config(), Menus(), Upgrades(), Furniture(), Guests(), new TextTable(null));
+            new GameDatabase(Config(), Menus(), Stations(), Furniture(), Guests(), new TextTable(null));
     }
 }

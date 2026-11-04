@@ -14,187 +14,218 @@
       "id": "monstera",
       "x": 16.0,
       "y": 9.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "seaweed_tank",
       "x": 19.0,
       "y": 12.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "bookshelf",
       "x": 25.0,
       "y": 15.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "magazine_rack",
       "x": 16.0,
       "y": 10.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "beanbag",
       "x": 19.0,
       "y": 9.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 7
     },
     {
       "id": "shell_cushion",
       "x": 19.0,
       "y": 9.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 7
     },
     {
       "id": "wildflower",
       "x": 10.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "rose_vase",
       "x": 13.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "gramophone",
       "x": 22.0,
       "y": 12.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "conch_music_box",
       "x": 16.0,
       "y": 10.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "cookie_stand",
       "x": 16.0,
       "y": 6.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "fruit_basket",
       "x": 16.0,
       "y": 10.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "curtain",
       "x": 25.0,
       "y": 13.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "sound_panel",
       "x": 25.0,
       "y": 15.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "neon_sign",
       "x": 34.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "dartboard",
       "x": 19.0,
       "y": 6.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "shell_lamp",
       "x": 26.0,
       "y": 6.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "skylight",
       "x": 25.0,
       "y": 15.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "fireplace",
       "x": 36.0,
       "y": 26.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "candle_shelf",
       "x": 32.0,
       "y": 15.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "log_deco",
       "x": 22.0,
       "y": 13.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "mushroom_stool",
       "x": 16.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 15
     },
     {
       "id": "lifebuoy_deco",
       "x": 22.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "sailboat_model",
       "x": 13.0,
       "y": 9.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "check_rug",
       "x": 25.0,
       "y": 15.0,
-      "flat": true
+      "flat": true,
+      "seatLift": 0
     },
     {
       "id": "retro_clock",
       "x": 19.0,
       "y": 10.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "basic_chair",
       "x": 13.0,
       "y": 9.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 12
     },
     {
       "id": "white_rug",
       "x": 19.0,
       "y": 12.0,
-      "flat": true
+      "flat": true,
+      "seatLift": 0
     },
     {
       "id": "simple_shelf",
       "x": 25.0,
       "y": 15.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "menu_board",
       "x": 16.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     },
     {
       "id": "table",
       "x": 19.0,
       "y": 7.0,
-      "flat": false
+      "flat": false,
+      "seatLift": 0
     }
   ]
 }

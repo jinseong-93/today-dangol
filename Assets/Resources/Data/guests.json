@@ -1,11 +1,197 @@
 {
-  "_note": "tastes: prop = 소품 태그, mood = lively|quiet|bright|cozy, theme = forest|ocean|retro. 힌트 문구는 texts_ko.json의 hint.<guestId>.<계열>.<direct|metaphor>",
+  "_source": "기획 v3 초안 (docs/game-design-v3.md 8장). 경제 모델 엑셀은 v3-M1 플레이 후 다시 만듦",
   "guests": [
-    { "id": "dog_a",     "species": "dog",     "nameKey": "guest.dog_a",     "tutorial": true,  "tastes": { "prop": "cushion", "mood": "lively", "theme": "retro" },  "unlockStage": 0 },
-    { "id": "rabbit_a",  "species": "rabbit",  "nameKey": "guest.rabbit_a",  "tutorial": false, "tastes": { "prop": "book",    "mood": "quiet",  "theme": "forest" }, "unlockStage": 0 },
-    { "id": "cat_a",     "species": "cat",     "nameKey": "guest.cat_a",     "tutorial": false, "tastes": { "prop": "plant",   "mood": "cozy",   "theme": "forest" }, "unlockStage": 0 },
-    { "id": "penguin_a", "species": "penguin", "nameKey": "guest.penguin_a", "tutorial": false, "tastes": { "prop": "cushion", "mood": "bright", "theme": "ocean" },  "unlockStage": 0 },
-    { "id": "cat_b",     "species": "cat",     "nameKey": "guest.cat_b",     "tutorial": false, "tastes": { "prop": "flower",  "mood": "cozy",   "theme": "retro" },  "unlockStage": 0 },
-    { "id": "dog_b",     "species": "dog",     "nameKey": "guest.dog_b",     "tutorial": false, "tastes": { "prop": "snack",   "mood": "lively", "theme": "ocean" },  "unlockStage": 1 }
+    {
+      "id": "dog_a",
+      "species": "dog",
+      "nameKey": "guest.dog_a",
+      "theme": "retro",
+      "favorite": "cushion",
+      "unlockStage": 0
+    },
+    {
+      "id": "dog_b",
+      "species": "dog",
+      "nameKey": "guest.dog_b",
+      "theme": "ocean",
+      "favorite": "snack",
+      "unlockStage": 0
+    },
+    {
+      "id": "dog_c",
+      "species": "dog",
+      "nameKey": "guest.dog_c",
+      "theme": "forest",
+      "favorite": "flower",
+      "unlockStage": 0
+    },
+    {
+      "id": "squirrel_a",
+      "species": "squirrel",
+      "nameKey": "guest.squirrel_a",
+      "theme": "forest",
+      "favorite": "snack",
+      "unlockStage": 0
+    },
+    {
+      "id": "squirrel_b",
+      "species": "squirrel",
+      "nameKey": "guest.squirrel_b",
+      "theme": "retro",
+      "favorite": "book",
+      "unlockStage": 0
+    },
+    {
+      "id": "squirrel_c",
+      "species": "squirrel",
+      "nameKey": "guest.squirrel_c",
+      "theme": "ocean",
+      "favorite": "music",
+      "unlockStage": 0
+    },
+    {
+      "id": "rabbit_a",
+      "species": "rabbit",
+      "nameKey": "guest.rabbit_a",
+      "theme": "forest",
+      "favorite": "book",
+      "unlockStage": 0
+    },
+    {
+      "id": "rabbit_b",
+      "species": "rabbit",
+      "nameKey": "guest.rabbit_b",
+      "theme": "retro",
+      "favorite": "flower",
+      "unlockStage": 0
+    },
+    {
+      "id": "rabbit_c",
+      "species": "rabbit",
+      "nameKey": "guest.rabbit_c",
+      "theme": "ocean",
+      "favorite": "snack",
+      "unlockStage": 0
+    },
+    {
+      "id": "owl_a",
+      "species": "owl",
+      "nameKey": "guest.owl_a",
+      "theme": "retro",
+      "favorite": "book",
+      "unlockStage": 0
+    },
+    {
+      "id": "owl_b",
+      "species": "owl",
+      "nameKey": "guest.owl_b",
+      "theme": "ocean",
+      "favorite": "music",
+      "unlockStage": 0
+    },
+    {
+      "id": "owl_c",
+      "species": "owl",
+      "nameKey": "guest.owl_c",
+      "theme": "forest",
+      "favorite": "plant",
+      "unlockStage": 0
+    },
+    {
+      "id": "cat_a",
+      "species": "cat",
+      "nameKey": "guest.cat_a",
+      "theme": "forest",
+      "favorite": "plant",
+      "unlockStage": 0
+    },
+    {
+      "id": "cat_b",
+      "species": "cat",
+      "nameKey": "guest.cat_b",
+      "theme": "retro",
+      "favorite": "flower",
+      "unlockStage": 0
+    },
+    {
+      "id": "cat_c",
+      "species": "cat",
+      "nameKey": "guest.cat_c",
+      "theme": "ocean",
+      "favorite": "cushion",
+      "unlockStage": 0
+    },
+    {
+      "id": "bear_a",
+      "species": "bear",
+      "nameKey": "guest.bear_a",
+      "theme": "forest",
+      "favorite": "snack",
+      "unlockStage": 0
+    },
+    {
+      "id": "bear_b",
+      "species": "bear",
+      "nameKey": "guest.bear_b",
+      "theme": "retro",
+      "favorite": "music",
+      "unlockStage": 0
+    },
+    {
+      "id": "bear_c",
+      "species": "bear",
+      "nameKey": "guest.bear_c",
+      "theme": "ocean",
+      "favorite": "book",
+      "unlockStage": 0
+    },
+    {
+      "id": "penguin_a",
+      "species": "penguin",
+      "nameKey": "guest.penguin_a",
+      "theme": "ocean",
+      "favorite": "cushion",
+      "unlockStage": 0
+    },
+    {
+      "id": "penguin_b",
+      "species": "penguin",
+      "nameKey": "guest.penguin_b",
+      "theme": "retro",
+      "favorite": "music",
+      "unlockStage": 0
+    },
+    {
+      "id": "penguin_c",
+      "species": "penguin",
+      "nameKey": "guest.penguin_c",
+      "theme": "forest",
+      "favorite": "plant",
+      "unlockStage": 0
+    },
+    {
+      "id": "hedgehog_a",
+      "species": "hedgehog",
+      "nameKey": "guest.hedgehog_a",
+      "theme": "forest",
+      "favorite": "flower",
+      "unlockStage": 0
+    },
+    {
+      "id": "hedgehog_b",
+      "species": "hedgehog",
+      "nameKey": "guest.hedgehog_b",
+      "theme": "retro",
+      "favorite": "snack",
+      "unlockStage": 0
+    },
+    {
+      "id": "hedgehog_c",
+      "species": "hedgehog",
+      "nameKey": "guest.hedgehog_c",
+      "theme": "ocean",
+      "favorite": "book",
+      "unlockStage": 0
+    }
   ]
 }
