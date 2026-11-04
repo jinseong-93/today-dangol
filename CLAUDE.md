@@ -33,13 +33,13 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 ## 현재 구현 구조 (2026-11-04, 기획 v3-M1)
 - v1·v2 프로토타입(숨은 취향 추리 + 단골, 자유 배치)의 마지막 커밋은 `a526d7d` (맥에서 `git tag proto-v2 a526d7d && git push origin proto-v2`로 태그 권장 — 클라우드 세션은 main 외 push 불가).
 - `Assets/Scripts/Logic` (TodayDangol.Logic, Unity 의존성 없음): `GameSession`(손님 자유 입장·좌석·주문표·조리 기구·서빙·결제·가구 배치·저장 v3), `CafeLayout`(테이블·가구 칸), `GridPath`(길 찾기), `Economy`(결제 코인·오프라인), `GameData`(JSON 클래스).
-- 좌석 = 좌석 가구(kind=seat) 중 상하좌우에 테이블이 있는 칸. 손님은 빈 좌석이 있으면 `guest.arrivalIntervalSeconds`마다 입장 → walkInSeconds 뒤 주문 → 주문표(Waiting) → 기구에 넣기(Cooking) → 완성(Ready) → 선반(service.shelfSlots=3, 꽉 차면 기구에 남아 막음) → 서빙하는 순간 결제(빠른 서빙·분위기 팁) → eatSeconds 뒤 떠남.
+- 좌석 = 좌석 가구(kind=seat) 중 상하좌우에 테이블이 있는 칸. 손님은 빈 좌석이 있으면 `guest.arrivalIntervalSeconds`마다 입장 → walkInSeconds 뒤 주문 → 주문표(Waiting) → 기구에 넣기(Cooking) → 완성(Ready) → 선반(service.shelfSlots=3, 꽉 차면 기구에 남아 막음) → 서빙하는 순간 결제(빠른 서빙·분위기 팁) → eatSeconds 뒤 떠남 → 좌석에 빈 그릇(누르면 팁 2·좌석 비움, 12초 뒤 자동 정리, 그동안 그 좌석 못 앉음). 러시 타임(config.rush): 150초부터 240초마다 45초, 도착 간격 ×0.4·팁 +20%, 방 위 금색 띠.
 - `Assets/Scripts/Game`: `GameBootstrap`이 자동 생성 → Play만 누르면 실행. 화면 = `CafeRoomView`(쿼터뷰 월드 스프라이트, 손님 Actor 이동) + `GameGui` 부분 클래스(.cs 배치·상단·방 위 표시·칸 누르기 / .Counter 사장님·주문표·조리 기구 / .Bar 가구 바·정보 줄 / .Panels 상점·디버그 / .Widgets 도트 UI 부품).
 - `Assets/Resources/Data/*.json`: config(시작 카페·도착 간격·서빙 팁), menus(기구·제조 시간), stations, furniture(31: table/seat/decor), guests(24: 테마·좋아하는 소품), texts_ko. 생성: `tools/data/build_v3_data.py`.
-- 테스트: `dotnet test tools/LogicTests` (31개: 규칙 + GridPath + 실제 데이터 검사 + 템포 시뮬레이션 `PacingSimTests` 의자만/장식도 2가지), Unity Test Runner(EditMode)는 규칙·GridPath만.
+- 테스트: `dotnet test tools/LogicTests` (34개: 규칙 + GridPath + 실제 데이터 검사 + 템포 시뮬레이션 `PacingSimTests` 의자만/장식도 2가지), Unity Test Runner(EditMode)는 규칙·GridPath만.
 - 저장: `Application.persistentDataPath/save.json` (version 3, 그보다 낮으면 새로 시작).
 - v3-M2(2026-11-04, Unity 미검증): 분위기 점수 = 놓인 가구·테이블 atmosphere 합 → 도착 간격(4초→하한 2.2초)·결제 팁(최대 40%), 둘 다 점점 덜 오르는 곡선(config.atmosphere). 테마 가구 수 → 그 테마 손님 등장 가중치(1 + 수 × 0.6). 상단: 코인·손님·분위기 칩 + 숲/바다/레트로 가구 수, 정보 줄: 분위기 효과(손님 N초마다·팁 +N%), 가구 설명에 '분위기 +N', 놓으면 '분위기 +N'이 떠오름.
-- 결정한 것: ~~기구가 완성품을 들고 있는 동안은 다음 주문을 못 넣음~~ → (11-04 손맛 시뮬) 완성품 선반 3칸 + 서빙 즉시 결제로 변경. 선반 덕에 '기구 먼저 돌리고 서빙' 순서가 실력이 됨(느긋 플레이어 밀림 4.9→0.9). 카운터 위 줄 = 주문표 레일 + 선반(누르면 서빙), 기구 칸은 선반이 꽉 찰 때만 노랑 '선반 가득'. 늦게 서빙해도 실패 없음(팁만 없음). 도착 간격 3.5초(6초는 좌석이 놀았음, PacingSim).
+- 결정한 것: ~~기구가 완성품을 들고 있는 동안은 다음 주문을 못 넣음~~ → (11-04 손맛 시뮬) 완성품 선반 3칸 + 서빙 즉시 결제로 변경. 선반 덕에 '기구 먼저 돌리고 서빙' 순서가 실력이 됨(느긋 플레이어 밀림 4.9→0.9). 카운터 위 줄 = 주문표 레일 + 선반(누르면 서빙), 기구 칸은 선반이 꽉 찰 때만 노랑 '선반 가득'. 늦게 서빙해도 실패 없음(팁만 없음). 빈 그릇은 좌석을 막지만 12초 뒤 저절로 치워짐(실패·감점 아님, 느긋 플레이어 손해 2% 이내 — 손맛 시뮬). 러시는 시간 고정 주기(무작위 아님). 도착 간격 3.5초(6초는 좌석이 놀았음, PacingSim).
 
 ## 디자인 현황 (2026-11-03)
 - 확정 스타일: 쿼터뷰 도트. 손님 48px · 같은 계열 얇은 외곽선 · 큰 머리 · 점 눈 · 명암 1단 · 따뜻한 팔레트. 가구는 복셀 모델 → 쿼터뷰 도트(윗면 밝게/왼쪽 기본/오른쪽 어둡게).

@@ -848,6 +848,22 @@
     {
       "key": "ui.shelf_full",
       "value": "선반 가득"
+    },
+    {
+      "key": "ui.rush",
+      "value": "러시 타임!"
+    },
+    {
+      "key": "ui.rush_left",
+      "value": "손님이 몰려와요 · {0}초 · 팁 +{1}%"
+    },
+    {
+      "key": "ui.rush_soon",
+      "value": "곧 러시 타임! {0}초"
+    },
+    {
+      "key": "ui.rush_next",
+      "value": "다음 러시 {0}"
     }
   ]
 }

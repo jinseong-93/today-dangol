@@ -154,6 +154,64 @@ namespace TodayDangol.Tests
             Assert.IsTrue(s.StationHasRoom("coffee_machine"));
         }
 
+        [Test]
+        public void 손님이_떠나면_빈_그릇이_남고_치우면_팁과_함께_좌석이_빈다()
+        {
+            var s = NewSession();
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            s.StartTicket(s.Tickets[0]);
+            Run(s, 4.1f);
+            s.Serve(s.Tickets[0]);
+            Run(s, 10.1f);
+            CollectionAssert.DoesNotContain(s.Visits, v);
+            Assert.IsTrue(s.HasDish(v.Seat));
+            CollectionAssert.DoesNotContain(s.FreeSeats(), v.Seat, "그릇이 있으면 손님이 안 앉음");
+            Assert.IsTrue(s.IsLocked(v.Seat));
+            long before = s.Coins;
+            Assert.IsTrue(s.ClearDish(v.Seat));
+            Assert.AreEqual(before + 2, s.Coins, "치우기 팁");
+            Assert.IsFalse(s.HasDish(v.Seat));
+            Assert.IsFalse(s.ClearDish(v.Seat), "이미 치움");
+            Assert.AreEqual(1, s.Metrics.dishesCleared);
+        }
+
+        [Test]
+        public void 빈_그릇은_안_치워도_잠시_뒤_저절로_사라진다_팁은_없음()
+        {
+            var s = NewSession();
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            s.StartTicket(s.Tickets[0]);
+            Run(s, 4.1f);
+            s.Serve(s.Tickets[0]);
+            Run(s, 10.1f);
+            long before = s.Coins;
+            Run(s, 12.1f);
+            Assert.IsFalse(s.HasDish(v.Seat));
+            Assert.AreEqual(0, s.Metrics.dishesCleared);
+            Assert.GreaterOrEqual(s.Coins, before, "실패·감점 없음");
+        }
+
+        [Test]
+        public void 러시_타임에는_손님이_더_자주_오고_팁이_붙는다()
+        {
+            var s = NewSession();
+            var r = s.Config.rush;
+            Assert.IsFalse(s.IsRush);
+            Run(s, r.firstAtSeconds - r.warnSeconds + 0.5f);
+            Assert.IsTrue(s.IsRushSoon, "시작 전 예고");
+            Run(s, r.warnSeconds);
+            Assert.IsTrue(s.IsRush);
+            Assert.AreEqual(1, s.Metrics.rushes);
+            Assert.Less(s.CurrentArrivalInterval, s.ArrivalInterval);
+            Assert.GreaterOrEqual(s.CurrentArrivalInterval, r.minIntervalSeconds);
+            Run(s, r.durationSeconds);
+            Assert.IsFalse(s.IsRush, "정해진 시간 뒤 끝");
+            Assert.AreEqual(s.ArrivalInterval, s.CurrentArrivalInterval);
+            Assert.That(s.SecondsToNextRush, Is.EqualTo(r.everySeconds - r.durationSeconds - 0.5f).Within(0.6f));
+        }
+
         // ------------------------------------------------------------------ 가구
 
         [Test]

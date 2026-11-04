@@ -47,6 +47,10 @@ namespace TodayDangol.Logic
         public float fastServeTipRate = 0.2f;
         /// <summary>완성품 선반 칸 수. 완성된 메뉴가 선반으로 옮겨져 조리 기구를 비운다 (꽉 차면 기구에 남음).</summary>
         public int shelfSlots = 3;
+        /// <summary>손님이 떠난 자리에 남는 빈 그릇: 누르면 이만큼 코인 팁 + 바로 좌석이 빔.</summary>
+        public int dishTipCoins = 2;
+        /// <summary>안 치우면 이 시간 뒤 저절로 치워짐(팁 없음). 그동안 그 좌석엔 손님이 안 앉음.</summary>
+        public float dishAutoClearSeconds = 12f;
     }
 
     /// <summary>
@@ -63,6 +67,22 @@ namespace TodayDangol.Logic
         public float maxTip = 0.4f;
         /// <summary>이 점수에서 팁이 최대의 절반.</summary>
         public float tipHalfPoints = 100f;
+    }
+
+    /// <summary>
+    /// 러시 타임: 정해진 주기마다 잠깐 손님이 몰려온다 (도착 간격 × arrivalMultiplier, 결제 팁 + tipBonus).
+    /// 시작 = firstAtSeconds, 그 뒤 everySeconds마다, durationSeconds 동안. warnSeconds 전에 예고.
+    /// </summary>
+    [Serializable]
+    public class RushConfig
+    {
+        public float firstAtSeconds = 150f;
+        public float everySeconds = 240f;
+        public float durationSeconds = 45f;
+        public float warnSeconds = 5f;
+        public float arrivalMultiplier = 0.4f;
+        public float minIntervalSeconds = 0.8f;
+        public float tipBonus = 0.2f;
     }
 
     [Serializable]
@@ -96,6 +116,7 @@ namespace TodayDangol.Logic
         public GuestConfig guest = new GuestConfig();
         public ServiceConfig service = new ServiceConfig();
         public AtmosphereConfig atmosphere = new AtmosphereConfig();
+        public RushConfig rush = new RushConfig();
         /// <summary>손님 등장 가중치 = 1 + (그 손님 테마의 가구 수 × 이 값) (v3-M2).</summary>
         public float themeWeightPerItem = 0.6f;
         public StartConfig start = new StartConfig();

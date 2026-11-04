@@ -40,6 +40,7 @@ namespace TodayDangol.Tests
                 react = 0f;
                 for (int i = s.Tickets.Count - 1; i >= 0; i--) if (s.Tickets[i].State == TicketState.Ready) s.Serve(s.Tickets[i]);
                 foreach (var t in s.Tickets.ToArray()) if (t.State == TicketState.Waiting) s.StartTicket(t);
+                foreach (var d in s.Dishes.ToArray()) s.ClearDish(d.Seat);
                 // 의자 늘리기
                 if (s.Coins >= db.GetFurniture("basic_chair").price)
                 {

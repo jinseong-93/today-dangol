@@ -77,6 +77,7 @@ namespace TodayDangol.Tests
                         var startable = _s.Tickets.FirstOrDefault(t => t.State == TicketState.Waiting && _s.StationHasRoom(t.Menu.station));
                         if (startable != null) acted = _s.StartTicket(startable);
                     }
+                    if (!acted && _s.Dishes.Count > 0) acted = _s.ClearDish(_s.Dishes[0].Seat);
                     if (!acted) acted = Decorate(buys, decor, ref decorIdx);
                     if (acted) { taps++; tapsThisMin++; hand = handGap; }
                     else idleTicksThisMin++;

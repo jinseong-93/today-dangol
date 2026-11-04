@@ -59,7 +59,11 @@ cfg = {
                    'minIntervalSeconds': 2.2, 'intervalHalfPoints': 60, 'maxTip': 0.4, 'tipHalfPoints': 100},
     'themeWeightPerItem': 0.6,
     '_themeNote': '손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)',
-    'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2, 'shelfSlots': 3},
+    'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2, 'shelfSlots': 3,
+                'dishTipCoins': 2, 'dishAutoClearSeconds': 12},
+    'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
+             'firstAtSeconds': 150, 'everySeconds': 240, 'durationSeconds': 45, 'warnSeconds': 5,
+             'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
     'start': {
         'coins': 30,
         '_note': '시작 카페: 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)',
@@ -82,7 +86,7 @@ for g in gv1: put('guest.' + g['id'], f"{g['speciesKo']} {g['name']}")
 for k, v in names.items(): put(k, v)
 for k, v in {
     'station.coffee_machine': '커피머신', 'station.teapot': '티포트', 'station.oven': '오븐',
-    'ui.orders': '주문', 'ui.no_order': '주문 없음', 'ui.serve': '서빙', 'ui.cooking': '만드는 중', 'ui.shelf': '완성', 'ui.shelf_full': '선반 가득', 'ui.station_busy': '{0}가 쉬지 않고 일하는 중이에요',
+    'ui.orders': '주문', 'ui.no_order': '주문 없음', 'ui.serve': '서빙', 'ui.cooking': '만드는 중', 'ui.shelf': '완성', 'ui.shelf_full': '선반 가득', 'ui.rush': '러시 타임!', 'ui.rush_left': '손님이 몰려와요 · {0}초 · 팁 +{1}%', 'ui.rush_soon': '곧 러시 타임! {0}초', 'ui.station_busy': '{0}가 쉬지 않고 일하는 중이에요',
     'ui.guests_now': '손님 {0}/{1}', 'ui.seat_kind': '좌석 · 테이블 옆(상하좌우)에 놓으면 손님이 앉아요',
     'ui.table_kind': '테이블 · 상하좌우에 놓인 의자가 좌석이 돼요 (최대 4)', 'ui.decor_kind': '장식',
     'ui.in_use': '손님이 쓰는 중이라 옮길 수 없어요', 'ui.bar_tip': '가구를 눌러 사고 바닥에 놓아요 · 테이블 옆 의자가 좌석이에요',

@@ -130,14 +130,27 @@ namespace TodayDangol.Game
                 hits.Add((br, v));
             }
 
+            // 빈 그릇: 손님이 떠난 좌석 위 (누르면 치우고 팁). 저절로 치워지기 3초 전부터 흐려짐
+            var dishHits = new List<(Rect r, Cell seat)>();
+            foreach (var d in S.Dishes)
+            {
+                var cr = _room.CellToGuiRect(d.Seat);
+                var old = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(d.Remaining / 3f) * 0.7f + 0.3f);
+                var br = DrawIconBubble(new Vector2(cr.center.x, cr.y + cr.height * 0.2f), "dish_dirty", k, "…");
+                GUI.color = old;
+                dishHits.Add((br, d.Seat));
+            }
+
             if (_balloonVisit != null) DrawGuestBalloon(_balloonVisit, region);
 
             // 결제(서빙하는 순간): 손님 머리 위 말풍선 위로 동전이 '딸랑' 튀어 오름 (빠른 서빙이면 팁 표시)
             foreach (var p in S.Payments)
             {
                 Vector2 tip;
-                var payer = FindVisitAt(p.Seat, p.GuestId);
-                if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
+                var payer = p.Dish ? null : FindVisitAt(p.Seat, p.GuestId);
+                if (p.Dish) { var cr = _room.CellToGuiRect(p.Seat); tip = new Vector2(cr.center.x, cr.y + cr.height * 0.2f); }
+                else if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
                 else if (!_room.TryGetLeavingHeadGui(p.Seat, out tip))
                 {
                     var r = _room.CellToGuiRect(p.Seat);
@@ -157,10 +170,18 @@ namespace TodayDangol.Game
             }
 
             DrawFloaters();
+            DrawRushBanner(region);
 
             // ---- 누르기 (말풍선 → 칸)
             if (modal || e.type != EventType.MouseDown) return;
             var m = e.mousePosition;
+            foreach (var h in dishHits)
+            {
+                if (!h.r.Contains(m)) continue;
+                S.ClearDish(h.seat);
+                e.Use();
+                return;
+            }
             foreach (var h in hits)
             {
                 if (!h.r.Contains(m)) continue;
@@ -173,6 +194,27 @@ namespace TodayDangol.Game
                 OnRoomCellClicked(cell);
                 e.Use();
             }
+        }
+
+        /// <summary>러시 타임 띠: 방 위쪽 가운데. 예고(곧 러시) → 러시 중(남은 초·팁) — 러시 중엔 방을 살짝 노을빛으로.</summary>
+        private void DrawRushBanner(Rect region)
+        {
+            bool rush = S.IsRush, soon = S.IsRushSoon;
+            if (!rush && !soon) return;
+            if (rush) Fill(region, new Color(1f, 0.62f, 0.25f, 0.06f + 0.03f * Mathf.Sin(Time.unscaledTime * 4f)));
+            string text = rush
+                ? $"<b>{T("ui.rush")}</b>  " + string.Format(T("ui.rush_left"), Mathf.CeilToInt(S.RushRemaining), Mathf.RoundToInt(S.Config.rush.tipBonus * 100))
+                : string.Format(T("ui.rush_soon"), Mathf.CeilToInt(S.SecondsToNextRush));
+            var size = _bold.CalcSize(new GUIContent(text));
+            var icon = _sprites.Icon("hud_rush");
+            float ih = size.y * 1.2f, iw = icon != null ? ih : 0f;
+            float w = Mathf.Min(region.width * 0.92f, size.x + iw + 36), h = ih + 12;
+            // 시작할 때 위에서 살짝 내려옴
+            float pop = rush ? Mathf.Clamp01((S.Config.rush.durationSeconds - S.RushRemaining) / 0.3f) : 1f;
+            var box = new Rect(region.center.x - w / 2f, region.y + 8 - (1f - pop) * h, w, h);
+            PaperPanel(box, rush ? Gold : (Color?)null, 1);
+            if (icon != null) GUI.DrawTexture(new Rect(box.x + 10, box.y + 6, iw, ih), icon);
+            GUI.Label(new Rect(box.x + 14 + iw, box.y, box.width - iw - 20, box.height), text, _bold);
         }
 
         // 가구를 놓으면 그 칸 위로 떠오르는 '분위기 +N' (1.2초)

@@ -17,6 +17,8 @@ namespace TodayDangol.Logic
         public int itemsBought;
         public int furniturePlaced;
         public int furnitureMoves;
+        public int dishesCleared;
+        public int rushes;
     }
 
     [Serializable]
@@ -84,6 +86,15 @@ namespace TodayDangol.Logic
         public int Coins;
         public bool Fast;
         public float Remaining;
+        /// <summary>빈 그릇 치우기 팁 (손님 머리가 아니라 그 좌석 위에 띄움).</summary>
+        public bool Dish;
+    }
+
+    /// <summary>손님이 떠난 좌석에 남은 빈 그릇. 누르면 팁, 안 치우면 Remaining 뒤 저절로 사라짐.</summary>
+    public class Dish
+    {
+        public Cell Seat;
+        public float Remaining;
     }
 
     /// <summary>
@@ -111,6 +122,8 @@ namespace TodayDangol.Logic
         /// <summary>모든 주문표 (대기·조리 중·완성). 화면은 State로 나눠 그린다.</summary>
         public IReadOnlyList<Ticket> Tickets => _tickets;
         public List<Payment> Payments { get; } = new List<Payment>();
+        private readonly List<Dish> _dishes = new List<Dish>();
+        public IReadOnlyList<Dish> Dishes => _dishes;
         public int PendingOfflineCoins { get; private set; }
 
         /// <summary>v3-M4(직원·기구 업그레이드)에서 생김. 지금은 항상 1배·수동.</summary>
@@ -140,7 +153,9 @@ namespace TodayDangol.Logic
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
+            _dishes.Clear();
             _spawnTimer = 0;
+            _wasRush = false;
             PendingOfflineCoins = 0;
 
             if (save == null)
@@ -205,12 +220,71 @@ namespace TodayDangol.Logic
             return false;
         }
 
+        public bool HasDish(Cell c) => _dishes.Exists(d => d.Seat == c);
+
+        /// <summary>앉을 수 있는 좌석: 손님도 없고 빈 그릇도 없는 곳.</summary>
         public List<Cell> FreeSeats()
         {
             var list = SeatCells();
-            list.RemoveAll(IsSeatTaken);
+            list.RemoveAll(c => IsSeatTaken(c) || HasDish(c));
             return list;
         }
+
+        /// <summary>빈 그릇 치우기: 작은 팁을 받고 좌석이 바로 빈다.</summary>
+        public bool ClearDish(Cell seat)
+        {
+            int i = _dishes.FindIndex(d => d.Seat == seat);
+            if (i < 0) return false;
+            _dishes.RemoveAt(i);
+            int tip = Math.Max(0, Config.service.dishTipCoins);
+            Coins += tip;
+            Metrics.coinsEarned += tip;
+            Metrics.dishesCleared++;
+            if (tip > 0) Payments.Add(new Payment { Seat = seat, Coins = tip, Remaining = PaymentSeconds, Dish = true });
+            return true;
+        }
+
+        // ------------------------------------------------------------------ 러시 타임
+
+        private bool _wasRush;
+
+        /// <summary>러시 주기 안에서 지난 시간 (첫 러시 전이면 음수).</summary>
+        private double RushPhase
+        {
+            get
+            {
+                var r = Config.rush;
+                if (r == null || r.everySeconds <= 0 || r.durationSeconds <= 0) return double.NaN;
+                double t = PlaySeconds - r.firstAtSeconds;
+                return t < 0 ? t : t % r.everySeconds;
+            }
+        }
+
+        public bool IsRush
+        {
+            get { double p = RushPhase; return !double.IsNaN(p) && p >= 0 && p < Config.rush.durationSeconds; }
+        }
+
+        /// <summary>러시 중이면 남은 초, 아니면 0.</summary>
+        public float RushRemaining => IsRush ? (float)(Config.rush.durationSeconds - RushPhase) : 0f;
+
+        /// <summary>다음 러시까지 남은 초 (러시 중이면 0).</summary>
+        public float SecondsToNextRush
+        {
+            get
+            {
+                double p = RushPhase;
+                if (double.IsNaN(p)) return float.PositiveInfinity;
+                if (p < 0) return (float)-p;
+                if (p < Config.rush.durationSeconds) return 0f;
+                return (float)(Config.rush.everySeconds - p);
+            }
+        }
+
+        /// <summary>러시 예고 중 (warnSeconds 안에 시작).</summary>
+        public bool IsRushSoon { get { float s = SecondsToNextRush; return s > 0 && s <= Config.rush.warnSeconds; } }
+
+        public event Action OnRushStart;
 
         public int SeatCount => SeatCells().Count;
 
@@ -220,13 +294,16 @@ namespace TodayDangol.Logic
         {
             if (dt <= 0) return;
             PlaySeconds += dt;
+            bool rush = IsRush;
+            if (rush && !_wasRush) { Metrics.rushes++; OnRushStart?.Invoke(); }
+            _wasRush = rush;
 
             // 손님 입장: 빈 좌석이 있으면 일정 간격으로
             var free = FreeSeats();
             if (free.Count > 0)
             {
                 _spawnTimer += dt;
-                if (_spawnTimer >= ArrivalInterval)
+                if (_spawnTimer >= CurrentArrivalInterval)
                 {
                     _spawnTimer = 0;
                     SpawnGuest(free);
@@ -258,6 +335,12 @@ namespace TodayDangol.Logic
                 if (t.Remaining <= 0) { t.Remaining = 0; t.State = TicketState.Ready; }
             }
             MoveReadyToShelf();
+
+            for (int i = _dishes.Count - 1; i >= 0; i--)
+            {
+                _dishes[i].Remaining -= dt;
+                if (_dishes[i].Remaining <= 0) _dishes.RemoveAt(i);
+            }
 
             for (int i = Payments.Count - 1; i >= 0; i--)
             {
@@ -329,7 +412,8 @@ namespace TodayDangol.Logic
         private void Pay(Visit v)
         {
             int price = v.Menu != null ? v.Menu.price : 0;
-            int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate, AtmosphereTip);
+            float extra = AtmosphereTip + (IsRush ? Config.rush.tipBonus : 0f);
+            int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate, extra);
             Coins += coins;
             Metrics.guestsServed++;
             Metrics.coinsEarned += coins;
@@ -337,7 +421,13 @@ namespace TodayDangol.Logic
             Payments.Add(new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds });
         }
 
-        private void FinishVisit(Visit v) => _visits.Remove(v);
+        /// <summary>먹고 떠남: 좌석에 빈 그릇을 남긴다 (치우면 팁, 안 치워도 잠시 뒤 사라짐).</summary>
+        private void FinishVisit(Visit v)
+        {
+            _visits.Remove(v);
+            if (Config.service.dishAutoClearSeconds > 0 && SeatCells().Contains(v.Seat))
+                _dishes.Add(new Dish { Seat = v.Seat, Remaining = Config.service.dishAutoClearSeconds });
+        }
 
         // ------------------------------------------------------------------ 조리 기구
 
@@ -435,7 +525,7 @@ namespace TodayDangol.Logic
         /// <summary>손님이 앉아 있는 좌석, 또는 손님이 앉은 좌석을 살리고 있는 테이블은 옮기거나 치울 수 없다.</summary>
         public bool IsLocked(Cell c)
         {
-            if (IsSeatTaken(c)) return true;
+            if (IsSeatTaken(c) || HasDish(c)) return true;
             if (!Layout.IsTable(c)) return false;
             foreach (var v in _visits)
                 if (CafeLayout.IsAdjacent(v.Seat, c)) return true;
@@ -495,6 +585,10 @@ namespace TodayDangol.Logic
         }
 
         public float ArrivalInterval => Economy.ArrivalInterval(Config.guest.arrivalIntervalSeconds, Atmosphere, Config.atmosphere);
+        /// <summary>지금 실제 도착 간격 (러시 중이면 더 짧음).</summary>
+        public float CurrentArrivalInterval => IsRush
+            ? Math.Max(Config.rush.minIntervalSeconds, ArrivalInterval * Config.rush.arrivalMultiplier)
+            : ArrivalInterval;
         public float AtmosphereTip => Economy.AtmosphereTip(Atmosphere, Config.atmosphere);
 
         /// <summary>그 테마의 가구가 카페에 몇 개 놓였는지.</summary>
