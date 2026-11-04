@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_px as fp
 import decor_px as dp
+import outdoor_px as op
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 SPR = os.path.join(ROOT, 'Assets/Resources/Sprites')
@@ -177,6 +178,16 @@ def build(W, D, style, porch=True):
                 for j in range(TOP): p[SIDE + vx * C + i, WALL_H + vy * TOP + j] = col
     # 옆벽(얇게) + 바닥 앞 가장자리
     d.rectangle([0, 0, SIDE - 1, WALL_H + D * CD - 1], fill=st['wall_top']); d.rectangle([iw - SIDE, 0, iw - 1, WALL_H + D * CD - 1], fill=st['wall_top'])
+    # 벽 아래 바닥에 부드러운 그림자 (뒷벽 6px, 옆벽 4px, 베이어 디더링)
+    for vy in range(6):
+        for x in range(SIDE, iw - SIDE):
+            if op.bayer(x, vy) > vy / 6:
+                c = p[x, WALL_H + vy][:3]; p[x, WALL_H + vy] = op.mix(c, (90, 60, 40), 0.22) + (255,)
+    for y in range(WALL_H, WALL_H + D * CD):
+        for k in range(4):
+            if op.bayer(k, y) > k / 4:
+                for x in (SIDE + k, iw - SIDE - 1 - k):
+                    c = p[x, y][:3]; p[x, y] = op.mix(c, (90, 60, 40), 0.18) + (255,)
     y0 = WALL_H + D * CD
     if porch:
         # 앞 데크: 입구 발매트(가운데) + 왼쪽 사장님 카운터
@@ -193,24 +204,33 @@ def build(W, D, style, porch=True):
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
 CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)
+def chair(fid):
+    pv = next(q for q in pivots if q['id'] == fid)
+    return Image.open(os.path.join(SPR, 'Furniture', fid + '.png')).convert('RGBA'), pv['x'], pv['y']
+CHAIRS = {'l': chair('basic_chair_px'), 'r': chair('basic_chair_mx')}
+garden_px = 0
 for style in STYLES:
     suffix = '' if style == 'basic' else f'_{style}'
     for D in DEPTHS:
         key = f'room_td_{CAFE_W}x{D}{suffix}'
-        im, px, py = build(CAFE_W, D, style)
+        room, _, _ = build(CAFE_W, D, style)
+        # 바깥(숲·지붕·테라스·정원)으로 감싸기 — 2026-11-04 야외 방향
+        im, ox, oy, garden_px = op.wrap(room, WALL_H, mat_x=SIDE + (CAFE_W // 2) * CW + CW // 2,
+                                        porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS)
         im.save(os.path.join(SPR, 'Room', key + '.png'))
-        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': px, 'pivotY': py})
+        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H)})
     key = f'home_td{suffix}'
-    im, px, py = build(HOME[0], HOME[1], style, porch=False)
+    room, _, _ = build(HOME[0], HOME[1], style, porch=False)
+    im, ox, oy, _ = op.wrap(room, WALL_H, seed=11)
     im.save(os.path.join(SPR, 'Room', key + '.png'))
-    rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': px, 'pivotY': py})
+    rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H)})
 # 예전 쿼터뷰 방 그림 정리
 for f in os.listdir(os.path.join(SPR, 'Room')):
     if f.startswith(('room_bg_', 'home_bg_')): os.remove(os.path.join(SPR, 'Room', f))
 
 layout = {
     '_note': 'export_topdown.py가 만든 파일 (3/4 탑다운). 단위 = 그림 픽셀 = Unity 월드 1. 칸 (x,y) 중심 = (x*cellW + cellW/2, -(y*cellD + cellD/2)), 바닥 뒤-왼쪽 모서리가 (0,0). 벽 칸 (x,-1)의 그림 기준점 = (x*cellW + cellW/2, 0)',
-    'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH,
+    'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH, 'garden': garden_px,
     'guestPivotX': 24, 'guestPivotY': 1,
     'furniture': pivots, 'rooms': rooms,
 }

@@ -5,6 +5,7 @@
   "cellD": 24,
   "wallH": 112,
   "porch": 24,
+  "garden": 338,
   "guestPivotX": 24,
   "guestPivotY": 1,
   "furniture": [
@@ -399,113 +400,113 @@
       "key": "room_td_7x10",
       "width": 7,
       "depth": 10,
-      "pivotX": 6,
-      "pivotY": 270
+      "pivotX": 54,
+      "pivotY": 602
     },
     {
       "key": "room_td_7x14",
       "width": 7,
       "depth": 14,
-      "pivotX": 6,
-      "pivotY": 366
+      "pivotX": 54,
+      "pivotY": 698
     },
     {
       "key": "room_td_7x18",
       "width": 7,
       "depth": 18,
-      "pivotX": 6,
-      "pivotY": 462
+      "pivotX": 54,
+      "pivotY": 794
     },
     {
       "key": "home_td",
       "width": 7,
       "depth": 7,
-      "pivotX": 6,
-      "pivotY": 174
+      "pivotX": 54,
+      "pivotY": 218
     },
     {
       "key": "room_td_7x10_forest",
       "width": 7,
       "depth": 10,
-      "pivotX": 6,
-      "pivotY": 270
+      "pivotX": 54,
+      "pivotY": 602
     },
     {
       "key": "room_td_7x14_forest",
       "width": 7,
       "depth": 14,
-      "pivotX": 6,
-      "pivotY": 366
+      "pivotX": 54,
+      "pivotY": 698
     },
     {
       "key": "room_td_7x18_forest",
       "width": 7,
       "depth": 18,
-      "pivotX": 6,
-      "pivotY": 462
+      "pivotX": 54,
+      "pivotY": 794
     },
     {
       "key": "home_td_forest",
       "width": 7,
       "depth": 7,
-      "pivotX": 6,
-      "pivotY": 174
+      "pivotX": 54,
+      "pivotY": 218
     },
     {
       "key": "room_td_7x10_ocean",
       "width": 7,
       "depth": 10,
-      "pivotX": 6,
-      "pivotY": 270
+      "pivotX": 54,
+      "pivotY": 602
     },
     {
       "key": "room_td_7x14_ocean",
       "width": 7,
       "depth": 14,
-      "pivotX": 6,
-      "pivotY": 366
+      "pivotX": 54,
+      "pivotY": 698
     },
     {
       "key": "room_td_7x18_ocean",
       "width": 7,
       "depth": 18,
-      "pivotX": 6,
-      "pivotY": 462
+      "pivotX": 54,
+      "pivotY": 794
     },
     {
       "key": "home_td_ocean",
       "width": 7,
       "depth": 7,
-      "pivotX": 6,
-      "pivotY": 174
+      "pivotX": 54,
+      "pivotY": 218
     },
     {
       "key": "room_td_7x10_retro",
       "width": 7,
       "depth": 10,
-      "pivotX": 6,
-      "pivotY": 270
+      "pivotX": 54,
+      "pivotY": 602
     },
     {
       "key": "room_td_7x14_retro",
       "width": 7,
       "depth": 14,
-      "pivotX": 6,
-      "pivotY": 366
+      "pivotX": 54,
+      "pivotY": 698
     },
     {
       "key": "room_td_7x18_retro",
       "width": 7,
       "depth": 18,
-      "pivotX": 6,
-      "pivotY": 462
+      "pivotX": 54,
+      "pivotY": 794
     },
     {
       "key": "home_td_retro",
       "width": 7,
       "depth": 7,
-      "pivotX": 6,
-      "pivotY": 174
+      "pivotX": 54,
+      "pivotY": 218
     }
   ]
 }

@@ -16,6 +16,8 @@ namespace TodayDangol.Game
         public int wallH = 112;
         /// <summary>바닥 앞 데크 깊이 (입구 발매트·사장님 자리).</summary>
         public int porch = 24;
+        /// <summary>앞 데크 아래 → 그림 아래 끝 길이 (테라스 + 정원 길). 손님은 이 길 끝에서 걸어 들어옴. 0이면 데크 바로 밖.</summary>
+        public int garden = 0;
         public float guestPivotX = 24, guestPivotY = 1;
         public List<FurniturePivot> furniture = new List<FurniturePivot>();
         public List<RoomPivot> rooms = new List<RoomPivot>();
@@ -406,7 +408,11 @@ namespace TodayDangol.Game
         /// <summary>입구 발매트: 앞 데크 가운데 칸 (y = 깊이).</summary>
         private Cell EntranceCell => new Cell(S.Layout.Width / 2, S.Layout.Height);
         private Vector2 MatPos => CellCenter(EntranceCell);
-        private Vector2 OutsidePos => CellCenter(new Cell(EntranceCell.X, EntranceCell.Y + 1));
+        /// <summary>손님이 나타나고 사라지는 곳: 정원 길 아래 끝 (그림 밖으로 살짝).</summary>
+        private Vector2 OutsidePos => _layout.garden > 0
+            ? new Vector2(MatPos.x, -(S.Layout.Height * CD + _layout.porch + _layout.garden + 8))
+            : CellCenter(new Cell(EntranceCell.X, EntranceCell.Y + 1));
+        private const float FadeDistance = 36f;
 
         private Actor FindActor(Visit v)
         {
@@ -452,10 +458,12 @@ namespace TodayDangol.Game
             for (int k = _actors.Count - 1; k >= 0; k--)
             {
                 var a = _actors[k];
-                Step(a, WalkSpeed * dt);
+                // 바깥(테라스·정원 길)에서는 두 배로 빨리 — 주문까지 걸리는 시간이 너무 늘지 않게
+                bool outside = a.Pos.y < -(S.Layout.Height * CD + _layout.porch);
+                Step(a, WalkSpeed * (outside ? 2f : 1f) * dt);
                 if (a.Leaving)
                 {
-                    if (a.Path.Count <= 1) a.Alpha = Mathf.MoveTowards(a.Alpha, 0f, dt * 2.5f);
+                    if (a.Path.Count <= 1 && (a.Pos - OutsidePos).magnitude < FadeDistance) a.Alpha = Mathf.MoveTowards(a.Alpha, 0f, dt * 2.5f);
                     if (a.Path.Count == 0 && a.Alpha <= 0f) _actors.RemoveAt(k);
                 }
                 else
