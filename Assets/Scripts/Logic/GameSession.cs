@@ -996,6 +996,7 @@ namespace TodayDangol.Logic
                 if (ready != null) return Serve(ready);
                 return _dishes.Count > 0 && ClearDish(_dishes[0].Seat);
             }
+            if (d.job == StaffJob.Dish) return _dishes.Count > 0 && ClearDish(_dishes[0].Seat);
             if (d.job == StaffJob.Start)
             {
                 var t = _tickets.Find(x => x.State == TicketState.Waiting && StationHasRoom(x.Station));

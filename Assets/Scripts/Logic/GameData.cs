@@ -134,7 +134,7 @@ namespace TodayDangol.Logic
         public string id;
         public string nameKey;
         public string icon;
-        /// <summary>serve(선반 완성품 서빙 + 할 일 없으면 빈 그릇) / start(주문표를 기구에 넣기).</summary>
+        /// <summary>serve(선반 완성품 서빙 + 할 일 없으면 빈 그릇) / start(주문표를 기구에 넣기) / dish(빈 그릇만).</summary>
         public string job;
         public int hireCost;
         /// <summary>이 직원을 쓰려면 먼저 고용해야 하는 직원 id (없으면 빈 문자열).</summary>
@@ -149,6 +149,8 @@ namespace TodayDangol.Logic
     {
         public const string Serve = "serve";
         public const string Start = "start";
+        /// <summary>빈 그릇 치우기 전담 (후반 손 부담 줄이기, 2026-11-04).</summary>
+        public const string Dish = "dish";
     }
 
     /// <summary>좌석 수에 따른 도착 간격 배율 (v3-M4). 간격 = 분위기 간격 × (refSeats/좌석)^exponent, 하한 minIntervalSeconds.</summary>

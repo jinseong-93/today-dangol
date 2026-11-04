@@ -51,6 +51,7 @@ namespace TodayDangol.Tests
             c.interiors.Add(new InteriorDef { id = "basic" });
             c.interiors.Add(new InteriorDef { id = "woods", theme = "forest", price = 100, tokenCost = 2, atmosphere = 5, bonusThemeItems = 2 });
             c.sets.Add(new SetDef { id = "forest_mini", theme = "forest", items = new List<string> { "plant", "hearth" }, guestWeightBonus = 1.5f, cozyBonus = 30 });
+            c.staff.Add(new StaffDef { id = "busser", job = StaffJob.Dish, hireCost = 50, intervals = new List<float> { 2f } });
             c.staff.Add(new StaffDef { id = "cook", job = StaffJob.Start, hireCost = 200, requires = "server", intervals = new List<float> { 3f } });
             c.start.tables.Add(new CellData { x = 2, y = 2 });
             c.start.furniture.Add(new PlacedData { id = "chair", x = 1, y = 2 });

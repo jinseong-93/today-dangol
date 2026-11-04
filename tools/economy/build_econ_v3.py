@@ -2,7 +2,7 @@
 수치는 Assets/Resources/Data/config.json(= tools/data/build_v3_data.py)에서, 흐름은 플레이 시뮬레이션 분 단위 기록에서 읽는다.
 
 사용 (저장소 루트):
-  SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~사람처럼"
+  SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"
   python3 tools/economy/build_econ_v3.py            → docs/오늘의단골_경제모델_v3.xlsx
 
 시뮬레이션 봇은 0.7초마다 누르는 '아주 부지런한' 사람이라, 사람 시간 = 봇 시간 × HUMAN (기본 2.5)로 어림한다.
@@ -62,7 +62,7 @@ miles = [
     ('친구 24명', first(lambda r: r['friends'] >= 24)),
     ('단짝 24명', first(lambda r: r['besties'] >= 24)),
     (f'기구 4개 모두 Lv{st_max}', first(lambda r: r['stationAvgLevel'] >= st_max - 0.001)),
-    ('직원 둘 다 최고 레벨', first(lambda r: r['staffLevels'] >= staff_max)),
+    ('직원 모두 최고 레벨', first(lambda r: r['staffLevels'] >= staff_max)),
 ]
 rows = []
 for name, m in miles:
@@ -82,7 +82,7 @@ for i, line in enumerate([
     '· v1 경제 모델(docs/오늘의단골_경제모델_v1.xlsx)은 숨은 취향·단골 규칙 기준이라 기록으로만 남김.',
     '',
     '다시 만들기:',
-    '  SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~사람처럼"',
+    '  SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"',
     '  python3 tools/economy/build_econ_v3.py',
 ], 1):
     ws.cell(i, 1, line).font = Font(bold=(i == 1), size=13 if i == 1 else 11)

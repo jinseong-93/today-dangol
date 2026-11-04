@@ -1724,6 +1724,14 @@
     {
       "key": "ui.reputation_max",
       "value": "소문 {0}"
+    },
+    {
+      "key": "staff.busser",
+      "value": "그릇 알바"
+    },
+    {
+      "key": "staff_desc.dish",
+      "value": "빈 그릇을 치워요 · 팁도 받아 줘요"
     }
   ]
 }

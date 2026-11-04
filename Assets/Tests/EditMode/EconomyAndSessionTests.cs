@@ -731,6 +731,24 @@ namespace TodayDangol.Tests
             Assert.AreEqual("frame", u.Layout.WallAt(new Cell(1, -1)));
         }
 
+        [Test]
+        public void 그릇_알바는_빈_그릇만_치우고_주문은_건드리지_않는다()
+        {
+            var s = RichSession();
+            Assert.IsTrue(s.Hire("busser"));
+            Assert.IsFalse(s.IsAutomated);
+            var v = s.DebugSpawnGuest();
+            Run(s, 3f);
+            Assert.AreEqual(TicketState.Waiting, s.Tickets[0].State, "주문표는 안 넣음");
+            s.StartTicket(s.Tickets[0]);
+            Run(s, 4.2f);
+            Assert.AreEqual(TicketState.Ready, s.Tickets[0].State, "서빙도 안 함");
+            s.Serve(s.Tickets[0]);
+            Run(s, 10.1f + 2.1f);
+            Assert.AreEqual(1, s.Metrics.dishesCleared, "그릇은 치움");
+            Assert.IsFalse(s.HasDish(v.Seat));
+        }
+
         // ------------------------------------------------------------------ 손님 단계적 등장 (2026-11-04)
 
         [Test]
