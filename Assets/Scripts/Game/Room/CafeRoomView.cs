@@ -327,9 +327,9 @@ namespace TodayDangol.Game
 
         private void DrawObjects()
         {
-            // 손님 몸통 영역과 깊이를 먼저 모은다 → 앞쪽 가구 반투명 판정
+            // 손님 얼굴 영역과 깊이를 먼저 모은다 → 얼굴을 가리는 앞쪽 '키 큰' 가구만 반투명 (2026-11-04)
             _guestBodies.Clear();
-            foreach (var a in _actors) _guestBodies.Add((GuestBody(a.Pos), ActorDepth(a)));
+            foreach (var a in _actors) _guestBodies.Add((GuestFace(a.Pos), ActorDepth(a)));
 
             bool home = S.EditSpace == CafeSpace.Home;
             if (home) _guestBodies.Clear();   // 집에는 카페 손님이 안 보임
@@ -340,7 +340,9 @@ namespace TodayDangol.Game
                 if (sp == null) continue;
                 int depth = kv.Key.X + kv.Key.Y;
                 var pos = CellCenter(kv.Key);
-                var tint = !flat && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
+                // 의자·스툴 같은 낮은 좌석은 흐리게 하지 않음 (손님 다리가 가려지는 건 자연스러움)
+                bool low = S.Db.GetFurniture(kv.Value)?.IsSeat ?? false;
+                var tint = !flat && !low && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
                 Put(sp, pos, flat ? -7000 + depth : depth * 10, tint, null, L.IsFlipped(kv.Key));
             }
 
@@ -350,12 +352,12 @@ namespace TodayDangol.Game
                 if (tableSprite == null) break;
                 int depth = t.X + t.Y;
                 var pos = CellCenter(t);
-                var tint = CoversGuest(tableSprite, pos, depth) ? SeeThrough : Color.white;
-                Put(tableSprite, pos, depth * 10 + 2, tint);
+                // 테이블은 낮아서 흐리게 하지 않음: 뒤에 앉은 손님은 '테이블 뒤에 앉은' 모습 그대로
+                Put(tableSprite, pos, depth * 10 + 2, Color.white);
                 // 테이블 위 소품 (v3-M5): 상판 위, 테이블 바로 앞 순서
                 var top = L.TabletopAt(t);
                 var topSprite = top != null ? FurnitureSprite(top, out _) : null;
-                if (topSprite != null) Put(topSprite, pos, depth * 10 + 3, CoversGuest(topSprite, pos, depth) ? SeeThrough : Color.white);
+                if (topSprite != null) Put(topSprite, pos, depth * 10 + 3, Color.white);
             }
 
             // 벽 장식 (v3-M5): 벽면이라 늘 바닥 가구보다 뒤 (러그보다는 앞)
@@ -414,10 +416,13 @@ namespace TodayDangol.Game
             return id + (dx > 0 ? "_px" : dx < 0 ? "_mx" : dy > 0 ? "_py" : "_my");
         }
 
-        /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>
-        private static Rect GuestBody(Vector2 feet) => new Rect(feet.x - 16f, feet.y + 6f, 32f, 38f);
+        /// <summary>
+        /// 48px 손님 그림에서 얼굴 부분. 예전엔 몸통 전체(발 위 6~44px)로 판정해서, 테이블 뒤에 앉은 손님이 있으면
+        /// 그 테이블이 늘 흐려졌음 → 얼굴(발 위 22~44px)만 보고, 키 큰 장식만 흐리게.
+        /// </summary>
+        private static Rect GuestFace(Vector2 feet) => new Rect(feet.x - 13f, feet.y + 22f, 26f, 22f);
 
-        /// <summary>이 가구가 자기보다 뒤(깊이가 작은)에 있는 손님의 몸통과 겹치면 true.</summary>
+        /// <summary>이 가구가 자기보다 뒤(깊이가 작은)에 있는 손님의 얼굴과 겹치면 true.</summary>
         private bool CoversGuest(Sprite sp, Vector2 pos, int depth)
         {
             var b = sp.bounds;
