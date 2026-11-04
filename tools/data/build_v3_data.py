@@ -27,10 +27,12 @@ for fid, name, tags, _ in fp.MODELS:
     theme = next((THEME[p] for p in parts if p in THEME), '')
     seat = fid in SEATS
     price = SEATS.get(fid) or (60 if not tag and not theme else 90 if not theme or not tag else 140)
+    # 분위기 점수(M2): 장식은 가격에 비례(60→3, 90→4, 140→6), 좌석은 1(쿠션류 2)
+    atmos = (2 if fid in ('beanbag', 'shell_cushion') else 1) if seat else round(price / 22)
     furniture.append({'id': fid, 'nameKey': 'furn.' + fid, 'kind': 'seat' if seat else 'decor',
-                      'tag': tag, 'theme': theme, 'price': price, 'unlockStage': 0})
+                      'tag': tag, 'theme': theme, 'price': price, 'atmosphere': atmos, 'unlockStage': 0})
     names['furn.' + fid] = name
-furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'unlockStage': 0})
+furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'unlockStage': 0})
 names['furn.table'] = '카페 테이블'
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
 
@@ -52,7 +54,11 @@ cfg = {
     '_source': SRC,
     'grid': {'width': 8, 'height': 8},
     'favoriteRadius': 1,
-    'guest': {'arrivalIntervalSeconds': 3.5, 'walkInSeconds': 2.5, 'eatSeconds': 10},   # 6초는 좌석이 놀아서 3.5초로 (PacingSimTests)
+    'guest': {'arrivalIntervalSeconds': 4.0, 'walkInSeconds': 2.5, 'eatSeconds': 10},   # 분위기 0일 때. 6초는 좌석이 놀아서 줄임 (PacingSimTests)
+    'atmosphere': {'_note': '분위기 점수 = 놓인 가구·테이블의 atmosphere 합. 점점 덜 오르는 곡선: 도착 간격 = 하한 + (기본−하한)×half/(half+점수), 팁 = 최대×점수/(half+점수). 처음 직선식은 5분 만에 상한(PacingSim)이라 바꿈',
+                   'minIntervalSeconds': 2.2, 'intervalHalfPoints': 60, 'maxTip': 0.4, 'tipHalfPoints': 100},
+    'themeWeightPerItem': 0.6,
+    '_themeNote': '손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)',
     'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2},
     'start': {
         'coins': 30,
@@ -83,6 +89,7 @@ for k, v in {
     'ui.tap_ticket': '주문표를 눌러 만들어요', 'ui.guest_tag': '{0} · {1} 주문', 'ui.guest_eating': '{0} · 맛있게 먹는 중',
     'ui.guest_walking': '{0} · 자리로 가는 중', 'toast.first_serve': '첫 서빙! 완성된 메뉴를 눌러 손님에게 가져다줘요',
     'toast.fast_tip': '빠른 서빙 팁!', 'ui.metrics_view': '<b>지표</b>  (플레이 {0})\n첫 서빙 {1} · 첫 구매 {2}\n손님 {3} · 빠른 서빙 {4} · 번 코인 {5}\n가구 구매 {6} · 배치 {7} · 이동 {8}',
+    'ui.atmosphere_kind': '분위기 +{0}', 'ui.atmosphere_chip': '분위기 {0}', 'ui.atmos_effect': '손님 {0}초마다 · 팁 +{1}%',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8}',
 }.items(): put(k, v)
 json.dump(texts, open(tp, 'w'), ensure_ascii=False, indent=2)

@@ -77,14 +77,31 @@ namespace TodayDangol.Game
             float pad = W * 0.03f, gap = pad * 0.5f;
             float chipH = H * 0.05f, chipY = H * 0.012f;
             float x = pad;
-            x = DrawStatChip(new Rect(x, chipY, W * 0.42f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
-            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "react_smile",
-                string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount));
+            x = DrawStatChip(new Rect(x, chipY, W * 0.33f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
+            x = DrawStatChip(new Rect(x, chipY, W * 0.27f, chipH), "react_smile", string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount)) + gap;
+            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_atmos", string.Format(T("ui.atmosphere_chip"), S.Atmosphere));
 
-            float bw = (W - pad * 2 - gap) / 2f;
-            float by = H * 0.068f, bh = H * 0.04f;
+            // 버튼 2개 + 테마 가구 수 (숲·바다·레트로: 많을수록 그 테마 손님이 자주 옴)
+            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.2f;
             if (Button(new Rect(pad, by, bw, bh), T("ui.shop"), Brown, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
             if (Button(new Rect(pad + bw + gap, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
+            var strip = new Rect(pad + (bw + gap) * 2, by, W - pad - (pad + (bw + gap) * 2), bh);
+            PaperPanel(strip);
+            string[] themes = { "forest", "ocean", "retro" };
+            float cw = strip.width / themes.Length;
+            for (int i = 0; i < themes.Length; i++)
+            {
+                var cell = new Rect(strip.x + i * cw, strip.y, cw, strip.height);
+                var tex = _sprites.Icon("theme_" + themes[i]);
+                float iconW = 0f;
+                if (tex != null)
+                {
+                    float k = Mathf.Max(1f, Mathf.Floor(cell.height * 0.75f / tex.height));
+                    iconW = tex.width * k;
+                    GUI.DrawTexture(new Rect(Mathf.Round(cell.x + 8), Mathf.Round(cell.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
+                }
+                GUI.Label(new Rect(cell.x + iconW + 12, cell.y, cell.width - iconW - 14, cell.height), $"{S.ThemeCount(themes[i])}", _bold);
+            }
         }
 
         // ================================================================== 방 위 표시 (그림은 CafeRoomView)
@@ -132,6 +149,8 @@ namespace TodayDangol.Game
                 GUI.Label(label, text, new GUIStyle(_bold) { alignment = TextAnchor.MiddleCenter });
             }
 
+            DrawFloaters();
+
             // ---- 누르기 (말풍선 → 칸)
             if (modal || e.type != EventType.MouseDown) return;
             var m = e.mousePosition;
@@ -146,6 +165,29 @@ namespace TodayDangol.Game
             {
                 OnRoomCellClicked(cell);
                 e.Use();
+            }
+        }
+
+        // 가구를 놓으면 그 칸 위로 떠오르는 '분위기 +N' (1.2초)
+        private readonly List<(Cell cell, string text, float t0)> _floaters = new List<(Cell, string, float)>();
+        private const float FloaterSeconds = 1.2f;
+
+        private void DrawFloaters()
+        {
+            for (int i = _floaters.Count - 1; i >= 0; i--)
+            {
+                var f = _floaters[i];
+                float t = (Time.unscaledTime - f.t0) / FloaterSeconds;
+                if (t >= 1f) { _floaters.RemoveAt(i); continue; }
+                var r = _room.CellToGuiRect(f.cell);
+                var size = _bold.CalcSize(new GUIContent(f.text));
+                var box = new Rect(r.center.x - size.x / 2f - 8, r.y - r.height * (0.5f + t * 1.2f), size.x + 16, size.y + 6);
+                float alpha = 1f - t * t;
+                PaperPanel(box, new Color(Gold.r, Gold.g, Gold.b, alpha), 1);   // 패널 조각은 자기 색을 쓰므로 알파를 색에 넣음
+                var old = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.Label(box, f.text, new GUIStyle(_bold) { alignment = TextAnchor.MiddleCenter });
+                GUI.color = old;
             }
         }
 
@@ -211,8 +253,14 @@ namespace TodayDangol.Game
         {
             if (_selectedInventory >= 0)
             {
+                var placing = S.Db.GetFurniture(S.Inventory[_selectedInventory]);
                 if (!S.PlaceFromInventory(_selectedInventory, cell)) { _selectedInventory = -1; SelectOrInspect(cell); }
-                else _selectedInventory = -1;   // 같은 종류가 더 있으면 가구 바가 다시 고름
+                else
+                {
+                    _selectedInventory = -1;   // 같은 종류가 더 있으면 가구 바가 다시 고름
+                    if (placing != null && placing.atmosphere > 0)
+                        _floaters.Add((cell, string.Format(T("ui.atmosphere_kind"), placing.atmosphere), Time.unscaledTime));
+                }
                 return;
             }
             if (_selectedCell.HasValue)

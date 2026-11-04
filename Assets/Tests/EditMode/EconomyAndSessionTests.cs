@@ -168,6 +168,63 @@ namespace TodayDangol.Tests
             Assert.AreEqual(30, s.Coins);
         }
 
+        // ------------------------------------------------------------------ 분위기·테마 (M2)
+
+        [Test]
+        public void 분위기_점수는_놓인_가구와_테이블의_합이고_도착_간격과_팁을_바꾼다()
+        {
+            var s = NewSession();
+            int start = s.Atmosphere;   // 테이블 1 + 의자 2
+            Assert.AreEqual(1 + 1 + 1, start);
+            float before = s.ArrivalInterval;
+            s.DebugAddCoins(500);
+            Assert.IsTrue(s.Buy("plant"));
+            Assert.IsTrue(s.PlaceFromInventory(0, new Cell(0, 0)));
+            Assert.AreEqual(start + 6, s.Atmosphere);
+            Assert.Less(s.ArrivalInterval, before);
+            Assert.Greater(s.AtmosphereTip, 0f);
+            Assert.IsTrue(s.Recall(new Cell(0, 0)));
+            Assert.AreEqual(start, s.Atmosphere, "보관하면 빠짐");
+        }
+
+        [Test]
+        public void 분위기_효과는_점점_덜_오르는_곡선이고_하한_상한을_넘지_않는다()
+        {
+            var cfg = new AtmosphereConfig { minIntervalSeconds = 2f, intervalHalfPoints = 60, maxTip = 0.4f, tipHalfPoints = 100 };
+            Assert.AreEqual(4f, Economy.ArrivalInterval(4f, 0, cfg), 1e-5);
+            Assert.AreEqual(3f, Economy.ArrivalInterval(4f, 60, cfg), 1e-5, "half 점수에서 중간");
+            Assert.Greater(Economy.ArrivalInterval(4f, 100000, cfg), 2f);
+            Assert.AreEqual(0.2f, Economy.AtmosphereTip(100, cfg), 1e-5, "half 점수에서 최대의 절반");
+            Assert.Less(Economy.AtmosphereTip(100000, cfg), 0.4f);
+            float gainEarly = Economy.AtmosphereTip(20, cfg) - Economy.AtmosphereTip(0, cfg);
+            float gainLate = Economy.AtmosphereTip(220, cfg) - Economy.AtmosphereTip(200, cfg);
+            Assert.Greater(gainEarly, gainLate, "같은 20점이라도 처음이 더 큼");
+            Assert.AreEqual(13, Economy.CoinsForServing(10, 1f, true, 0.2f, 0.1f), "10 × (1 + 0.2 + 0.1)");
+        }
+
+        [Test]
+        public void 테마_가구가_많으면_그_테마_손님이_더_자주_온다()
+        {
+            int Count(bool forest)
+            {
+                int n = 0;
+                for (int seed = 0; seed < 300; seed++)
+                {
+                    var s = new GameSession(TestData.Db(), seed);
+                    if (forest)
+                    {
+                        s.DebugAddCoins(1000);
+                        for (int i = 0; i < 5; i++) { s.Buy("plant"); s.PlaceFromInventory(0, new Cell(5 + i % 3, 5 + i / 3)); }
+                    }
+                    var v = s.DebugSpawnGuest();
+                    if (v.Guest.theme == "forest") n++;
+                }
+                return n;
+            }
+            int plain = Count(false), forestCafe = Count(true);
+            Assert.Greater(forestCafe, plain + 40, $"숲 가구 5개: {forestCafe}/300, 없음: {plain}/300");
+        }
+
         // ------------------------------------------------------------------ 저장
 
         [Test]

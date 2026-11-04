@@ -4,11 +4,26 @@ namespace TodayDangol.Logic
 {
     public static class Economy
     {
-        /// <summary>결제 코인 = 메뉴 가격 × 가격 배율 × (1 + 빠른 서빙 팁 비율). 반올림.</summary>
-        public static int CoinsForServing(int menuPrice, float priceMultiplier, bool fastServe, float fastTipRate)
+        /// <summary>결제 코인 = 메뉴 가격 × 가격 배율 × (1 + 빠른 서빙 팁 + 분위기 팁). 반올림.</summary>
+        public static int CoinsForServing(int menuPrice, float priceMultiplier, bool fastServe, float fastTipRate, float atmosphereTip = 0f)
         {
-            double v = menuPrice * (double)priceMultiplier * (1.0 + (fastServe ? fastTipRate : 0.0));
+            double v = menuPrice * (double)priceMultiplier * (1.0 + (fastServe ? fastTipRate : 0.0) + atmosphereTip);
             return (int)Math.Round(v, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>도착 간격 = 하한 + (기본 − 하한) × half / (half + 분위기). 분위기 0이면 기본, 무한히 높으면 하한.</summary>
+        public static float ArrivalInterval(float baseSeconds, int atmosphere, AtmosphereConfig cfg)
+        {
+            float a = Math.Max(0, atmosphere);
+            float span = Math.Max(0f, baseSeconds - cfg.minIntervalSeconds);
+            return cfg.minIntervalSeconds + span * cfg.intervalHalfPoints / (cfg.intervalHalfPoints + a);
+        }
+
+        /// <summary>분위기 팁 비율 = 최대 × 분위기 / (half + 분위기).</summary>
+        public static float AtmosphereTip(int atmosphere, AtmosphereConfig cfg)
+        {
+            float a = Math.Max(0, atmosphere);
+            return cfg.maxTip * a / (cfg.tipHalfPoints + a);
         }
     }
 

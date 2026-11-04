@@ -21,9 +21,11 @@ namespace TodayDangol.Tests
             return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(dir, name)), Opt);
         }
 
-        [Test]
-        public void 부지런한_플레이어_10분_템포()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void 부지런한_플레이어_10분_템포(bool decorate)
         {
+            TestContext.WriteLine(decorate ? "== 장식도 사는 플레이어" : "== 의자만 사는 플레이어");
             var db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus,
                 Read<StationList>("stations.json").stations, Read<FurnitureList>("furniture.json").furniture,
                 Read<GuestList>("guests.json").guests, new TextTable(null));
@@ -52,8 +54,25 @@ namespace TodayDangol.Tests
                         break;
                     }
                 }
+                // 의자를 다 놓았으면 장식(분위기)을 산다: 테이블에서 떨어진 빈 칸에 가장 싼 장식
+                if (decorate && s.Coins >= 90 && s.SeatCount >= 8)
+                {
+                    for (int x = 0; x < 8; x++)
+                    {
+                        bool placed = false;
+                        for (int y = 0; y < 8; y++)
+                        {
+                            var c = new Cell(x, y);
+                            if (!s.Layout.IsEmpty(c) || s.Layout.HasAdjacentTable(c)) continue;
+                            string id = x % 2 == 0 ? "fireplace" : "log_deco";   // 숲 테마 90코인짜리
+                            if (s.Buy(id)) placed = s.PlaceFromInventory(s.Inventory.IndexOf(id), c);
+                            break;
+                        }
+                        if (placed) break;
+                    }
+                }
                 if (step % 600 == 599)
-                    TestContext.WriteLine($"{(step + 1) / 600}분: 코인 {s.Coins}, 손님 {s.Metrics.guestsServed}, 빠른 서빙 {s.Metrics.fastServes}, 좌석 {s.SeatCount}, 번 코인 {s.Metrics.coinsEarned}");
+                    TestContext.WriteLine($"{(step + 1) / 600}분: 코인 {s.Coins}, 손님 {s.Metrics.guestsServed}, 좌석 {s.SeatCount}, 분위기 {s.Atmosphere} (간격 {s.ArrivalInterval:0.00}초·팁 {s.AtmosphereTip:P0}), 번 코인 {s.Metrics.coinsEarned}");
             }
             TestContext.WriteLine($"첫 의자 구매: {firstChair:0}초, 분당 손님 {s.Metrics.guestsServed / 10.0:0.0}");
             Assert.Greater(s.Metrics.guestsServed, 20, "10분에 손님 20명은 넘어야 '바쁜' 느낌");

@@ -9,6 +9,7 @@
       "tag": "",
       "theme": "",
       "price": 120,
+      "atmosphere": 1,
       "unlockStage": 0
     },
     {
@@ -18,6 +19,7 @@
       "tag": "plant",
       "theme": "forest",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -27,6 +29,7 @@
       "tag": "plant",
       "theme": "ocean",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -36,6 +39,7 @@
       "tag": "book",
       "theme": "forest",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -45,6 +49,7 @@
       "tag": "book",
       "theme": "retro",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -54,6 +59,7 @@
       "tag": "cushion",
       "theme": "",
       "price": 90,
+      "atmosphere": 2,
       "unlockStage": 0
     },
     {
@@ -63,6 +69,7 @@
       "tag": "cushion",
       "theme": "ocean",
       "price": 90,
+      "atmosphere": 2,
       "unlockStage": 0
     },
     {
@@ -72,6 +79,7 @@
       "tag": "flower",
       "theme": "forest",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -81,6 +89,7 @@
       "tag": "flower",
       "theme": "retro",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -90,6 +99,7 @@
       "tag": "music",
       "theme": "retro",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -99,6 +109,7 @@
       "tag": "music",
       "theme": "ocean",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -108,6 +119,7 @@
       "tag": "snack",
       "theme": "retro",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -117,6 +129,7 @@
       "tag": "snack",
       "theme": "forest",
       "price": 140,
+      "atmosphere": 6,
       "unlockStage": 0
     },
     {
@@ -126,6 +139,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -135,6 +149,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -144,6 +159,7 @@
       "tag": "",
       "theme": "retro",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -153,6 +169,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -162,6 +179,7 @@
       "tag": "",
       "theme": "ocean",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -171,6 +189,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -180,6 +199,7 @@
       "tag": "",
       "theme": "forest",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -189,6 +209,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -198,6 +219,7 @@
       "tag": "",
       "theme": "forest",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -207,6 +229,7 @@
       "tag": "",
       "theme": "forest",
       "price": 70,
+      "atmosphere": 1,
       "unlockStage": 0
     },
     {
@@ -216,6 +239,7 @@
       "tag": "",
       "theme": "ocean",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -225,6 +249,7 @@
       "tag": "",
       "theme": "ocean",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -234,6 +259,7 @@
       "tag": "",
       "theme": "retro",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -243,6 +269,7 @@
       "tag": "",
       "theme": "retro",
       "price": 90,
+      "atmosphere": 4,
       "unlockStage": 0
     },
     {
@@ -252,6 +279,7 @@
       "tag": "",
       "theme": "",
       "price": 40,
+      "atmosphere": 1,
       "unlockStage": 0
     },
     {
@@ -261,6 +289,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -270,6 +299,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     },
     {
@@ -279,6 +309,7 @@
       "tag": "",
       "theme": "",
       "price": 60,
+      "atmosphere": 3,
       "unlockStage": 0
     }
   ]

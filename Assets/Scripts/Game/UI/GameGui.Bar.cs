@@ -53,7 +53,11 @@ namespace TodayDangol.Game
             }
             else
             {
-                GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), T("ui.bar_tip"), _small);
+                // 처음엔 사용법, 무언가 산 뒤로는 지금 분위기 효과(손님 간격·팁)
+                string idle = S.Metrics.itemsBought == 0 ? T("ui.bar_tip")
+                    : $"<b>{string.Format(T("ui.atmosphere_chip"), S.Atmosphere)}</b>  " +
+                      string.Format(T("ui.atmos_effect"), S.ArrivalInterval.ToString("0.0"), Mathf.RoundToInt(S.AtmosphereTip * 100));
+                GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), idle, _small);
             }
             y += info.height + H * GapH;
 
@@ -104,9 +108,11 @@ namespace TodayDangol.Game
         /// <summary>가구 설명 한 줄: 테이블·좌석은 역할, 장식은 소품 태그·테마.</summary>
         private string Describe(FurnitureDef f)
         {
+            string atmos = f.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), f.atmosphere) : "";
             if (f.IsTable) return T("ui.table_kind");
-            if (f.IsSeat) return T("ui.seat_kind");
+            if (f.IsSeat) return T("ui.seat_kind") + (atmos.Length > 0 ? " · " + atmos : "");
             var parts = new List<string>();
+            if (atmos.Length > 0) parts.Add(atmos);
             if (!string.IsNullOrEmpty(f.tag)) parts.Add(T("tag." + f.tag));
             if (!string.IsNullOrEmpty(f.theme)) parts.Add(T("theme." + f.theme));
             return parts.Count > 0 ? string.Join(" · ", parts) : T("ui.decor_kind");

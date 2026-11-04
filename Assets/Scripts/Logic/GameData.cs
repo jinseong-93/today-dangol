@@ -47,6 +47,22 @@ namespace TodayDangol.Logic
         public float fastServeTipRate = 0.2f;
     }
 
+    /// <summary>
+    /// 분위기 점수(놓인 가구의 atmosphere 합)의 효과 (v3-M2). 점점 덜 오르는 곡선이라 꾸밀수록 계속 좋아지지만 끝이 있다.
+    /// 도착 간격 = 하한 + (기본 − 하한) × half / (half + 점수),  팁 = 최대 × 점수 / (half + 점수)
+    /// </summary>
+    [Serializable]
+    public class AtmosphereConfig
+    {
+        /// <summary>도착 간격 하한(초). 기본 간격 = guest.arrivalIntervalSeconds.</summary>
+        public float minIntervalSeconds = 2.2f;
+        /// <summary>이 점수에서 도착 간격이 기본과 하한의 중간.</summary>
+        public float intervalHalfPoints = 60f;
+        public float maxTip = 0.4f;
+        /// <summary>이 점수에서 팁이 최대의 절반.</summary>
+        public float tipHalfPoints = 100f;
+    }
+
     [Serializable]
     public class StartConfig
     {
@@ -77,6 +93,9 @@ namespace TodayDangol.Logic
         public int favoriteRadius = 1;
         public GuestConfig guest = new GuestConfig();
         public ServiceConfig service = new ServiceConfig();
+        public AtmosphereConfig atmosphere = new AtmosphereConfig();
+        /// <summary>손님 등장 가중치 = 1 + (그 손님 테마의 가구 수 × 이 값) (v3-M2).</summary>
+        public float themeWeightPerItem = 0.6f;
         public StartConfig start = new StartConfig();
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
@@ -136,6 +155,8 @@ namespace TodayDangol.Logic
         /// <summary>테마 forest / ocean / retro. 없으면 빈 문자열.</summary>
         public string theme;
         public int price;
+        /// <summary>분위기 점수 — 놓여 있으면 카페 전체 분위기에 더해짐 (v3-M2).</summary>
+        public int atmosphere;
         public int unlockStage;
 
         public bool IsTable => kind == FurnitureKind.Table;

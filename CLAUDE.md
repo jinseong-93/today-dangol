@@ -36,8 +36,9 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 좌석 = 좌석 가구(kind=seat) 중 상하좌우에 테이블이 있는 칸. 손님은 빈 좌석이 있으면 `guest.arrivalIntervalSeconds`마다 입장 → walkInSeconds 뒤 주문 → 주문표(Waiting) → 기구에 넣기(Cooking) → 완성(Ready, 기구 칸 차지) → 서빙 → eatSeconds 뒤 결제(빠른 서빙 팁) 후 떠남.
 - `Assets/Scripts/Game`: `GameBootstrap`이 자동 생성 → Play만 누르면 실행. 화면 = `CafeRoomView`(쿼터뷰 월드 스프라이트, 손님 Actor 이동) + `GameGui` 부분 클래스(.cs 배치·상단·방 위 표시·칸 누르기 / .Counter 사장님·주문표·조리 기구 / .Bar 가구 바·정보 줄 / .Panels 상점·디버그 / .Widgets 도트 UI 부품).
 - `Assets/Resources/Data/*.json`: config(시작 카페·도착 간격·서빙 팁), menus(기구·제조 시간), stations, furniture(31: table/seat/decor), guests(24: 테마·좋아하는 소품), texts_ko. 생성: `tools/data/build_v3_data.py`.
-- 테스트: `dotnet test tools/LogicTests` (24개: 규칙 + GridPath + 실제 데이터 검사 + 템포 시뮬레이션 `PacingSimTests`), Unity Test Runner(EditMode)는 규칙·GridPath만.
+- 테스트: `dotnet test tools/LogicTests` (28개: 규칙 + GridPath + 실제 데이터 검사 + 템포 시뮬레이션 `PacingSimTests` 의자만/장식도 2가지), Unity Test Runner(EditMode)는 규칙·GridPath만.
 - 저장: `Application.persistentDataPath/save.json` (version 3, 그보다 낮으면 새로 시작).
+- v3-M2(2026-11-04, Unity 미검증): 분위기 점수 = 놓인 가구·테이블 atmosphere 합 → 도착 간격(4초→하한 2.2초)·결제 팁(최대 40%), 둘 다 점점 덜 오르는 곡선(config.atmosphere). 테마 가구 수 → 그 테마 손님 등장 가중치(1 + 수 × 0.6). 상단: 코인·손님·분위기 칩 + 숲/바다/레트로 가구 수, 정보 줄: 분위기 효과(손님 N초마다·팁 +N%), 가구 설명에 '분위기 +N', 놓으면 '분위기 +N'이 떠오름.
 - 결정한 것: 기구가 완성품을 들고 있는 동안은 다음 주문을 못 넣음(서빙을 재촉하는 긴장). 늦게 서빙해도 실패 없음(팁만 없음). 도착 간격 3.5초(6초는 좌석이 놀았음, PacingSim).
 
 ## 디자인 현황 (2026-11-03)
@@ -62,7 +63,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - 결정한 것: 쿼터뷰에서 직사각형 격자는 화면에서 항상 2:1 마름모라, '세로로 긴 카페'는 바닥 모양 변경(B)·확대 이동(C) 대신 벽·입구로 장면을 키우는 A안으로. 방 화면의 '자리 1~4' 글자 줄 삭제 → 손님이 앉으면 힌트 대사 풍선이 5초 자동으로 뜨고(나중에 앉은 손님 우선), 손님·말풍선을 누르면 다시 봄. 글자 줄은 격자 디버그 화면에만.
 - 손님 이동(2026-11-03, A안 폴짝 이동, Unity 미검증): 규칙은 즉시 착석·퇴장 그대로, 화면만 CafeRoomView의 Actor가 밖→발매트→(가구·테이블 피해) 테이블 뒤, 떠날 때 테이블→발매트→밖(페이드). 길 찾기 `Logic/GridPath`(4방향 BFS, 테스트 5개). 72px/초, 칸마다 폴짝 5px + 착지 납작. 걸어오는 중엔 말풍선·힌트 없음(앉은 뒤 자동 힌트), 반응 말풍선은 떠나는 손님을 따라감. 러그 칸은 지나갈 수 있음. 디버그 배속은 최대 8배까지 반영. 미리보기: tools/design/walk_preview.py.
 - 컴파일 검사: `dotnet build tools/UnityCompileCheck` (NuGet UnityEngine.Modules 2021.3로 Logic+Game 컴파일만 확인).
-- 다음 작업 순서(v3): M1 굴러가는 뼈대(완료, Unity 확인 필요) → M2 상점·배치(분위기·테마 점수) → M3 호감도·테마 재화·상위 가구·레시피 → M4 직원·기구 업그레이드·오프라인·확장 → 플레이테스트.
+- 다음 작업 순서(v3): M1 굴러가는 뼈대·M2 분위기·테마(완료, Unity 확인 필요) → M3 호감도·테마 재화·상위 가구·레시피 → M4 직원·기구 업그레이드·오프라인·확장 → 플레이테스트.
 
 ## 도구 스크립트
 - tools/design/guests_px.py: 스크립트로 손님 도트 생성 (종별 모양 + 개체 팔레트·소품)

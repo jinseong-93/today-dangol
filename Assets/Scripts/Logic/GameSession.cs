@@ -224,7 +224,7 @@ namespace TodayDangol.Logic
             if (free.Count > 0)
             {
                 _spawnTimer += dt;
-                if (_spawnTimer >= Config.guest.arrivalIntervalSeconds)
+                if (_spawnTimer >= ArrivalInterval)
                 {
                     _spawnTimer = 0;
                     SpawnGuest(free);
@@ -269,7 +269,7 @@ namespace TodayDangol.Logic
         {
             var candidates = Db.Guests.FindAll(g => g.unlockStage <= 0 && !IsPresent(g.id));
             if (candidates.Count == 0 || freeSeats.Count == 0) return;
-            var guest = candidates[_rng.Next(candidates.Count)];
+            var guest = PickWeighted(candidates);
             var seat = freeSeats[_rng.Next(freeSeats.Count)];
             _visits.Add(new Visit
             {
@@ -280,6 +280,22 @@ namespace TodayDangol.Logic
                 PhaseRemaining = Config.guest.walkInSeconds
             });
         }
+
+        /// <summary>테마 가구가 많을수록 그 테마 손님이 더 자주 온다: 가중치 = 1 + 테마 가구 수 × themeWeightPerItem.</summary>
+        private GuestDef PickWeighted(List<GuestDef> candidates)
+        {
+            double total = 0;
+            foreach (var g in candidates) total += GuestWeight(g);
+            double r = _rng.NextDouble() * total;
+            foreach (var g in candidates)
+            {
+                r -= GuestWeight(g);
+                if (r <= 0) return g;
+            }
+            return candidates[candidates.Count - 1];
+        }
+
+        public double GuestWeight(GuestDef g) => 1.0 + ThemeCount(g.theme) * Config.themeWeightPerItem;
 
         /// <summary>디버그·테스트용: 지금 바로 손님 한 명 입장 (빈 좌석이 있을 때).</summary>
         public Visit DebugSpawnGuest()
@@ -309,7 +325,7 @@ namespace TodayDangol.Logic
         private void FinishVisit(Visit v)
         {
             int price = v.Menu != null ? v.Menu.price : 0;
-            int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate);
+            int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate, AtmosphereTip);
             Coins += coins;
             Metrics.guestsServed++;
             Metrics.coinsEarned += coins;
@@ -435,6 +451,32 @@ namespace TodayDangol.Logic
         /// <summary>칸에 있는 것의 가구 정의 (테이블 포함). 없으면 null.</summary>
         public FurnitureDef ItemAt(Cell c) =>
             Layout.IsTable(c) ? Db.GetFurniture(TableId) : Db.GetFurniture(Layout.FurnitureAt(c));
+
+        // ------------------------------------------------------------------ 분위기·테마 (v3-M2)
+
+        /// <summary>카페 분위기 점수 = 놓인 가구와 테이블의 atmosphere 합.</summary>
+        public int Atmosphere
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var kv in Layout.Furniture) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
+                sum += Layout.Tables.Count * (Db.GetFurniture(TableId)?.atmosphere ?? 0);
+                return sum;
+            }
+        }
+
+        public float ArrivalInterval => Economy.ArrivalInterval(Config.guest.arrivalIntervalSeconds, Atmosphere, Config.atmosphere);
+        public float AtmosphereTip => Economy.AtmosphereTip(Atmosphere, Config.atmosphere);
+
+        /// <summary>그 테마의 가구가 카페에 몇 개 놓였는지.</summary>
+        public int ThemeCount(string theme)
+        {
+            if (string.IsNullOrEmpty(theme)) return 0;
+            int n = 0;
+            foreach (var kv in Layout.Furniture) if (Db.GetFurniture(kv.Value)?.theme == theme) n++;
+            return n;
+        }
 
         // ------------------------------------------------------------------ 오프라인 (자동화 = v3-M4)
 

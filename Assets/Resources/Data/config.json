@@ -6,11 +6,19 @@
   },
   "favoriteRadius": 1,
   "guest": {
-    "arrivalIntervalSeconds": 3.5,
+    "arrivalIntervalSeconds": 4.0,
     "walkInSeconds": 2.5,
-    "eatSeconds": 10,
-    "_note": "v3-M1 시뮬레이션(tools/LogicTests/PacingSimTests): 6초는 좌석 3~4개만 차서 의자를 늘려도 수입이 그대로 → 3.5초(좌석 8개면 분당 약 16명). 분위기 점수(M2)로 2.5초까지 줄이는 여지를 남김"
+    "eatSeconds": 10
   },
+  "atmosphere": {
+    "_note": "분위기 점수 = 놓인 가구·테이블의 atmosphere 합. 점점 덜 오르는 곡선: 도착 간격 = 하한 + (기본−하한)×half/(half+점수), 팁 = 최대×점수/(half+점수). 처음 직선식은 5분 만에 상한(PacingSim)이라 바꿈",
+    "minIntervalSeconds": 2.2,
+    "intervalHalfPoints": 60,
+    "maxTip": 0.4,
+    "tipHalfPoints": 100
+  },
+  "themeWeightPerItem": 0.6,
+  "_themeNote": "손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)",
   "service": {
     "fastServeSeconds": 15,
     "fastServeTipRate": 0.2

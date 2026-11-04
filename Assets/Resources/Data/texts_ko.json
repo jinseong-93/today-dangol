@@ -828,6 +828,18 @@
     {
       "key": "ui.tip_short",
       "value": "팁!"
+    },
+    {
+      "key": "ui.atmosphere_kind",
+      "value": "분위기 +{0}"
+    },
+    {
+      "key": "ui.atmosphere_chip",
+      "value": "분위기 {0}"
+    },
+    {
+      "key": "ui.atmos_effect",
+      "value": "손님 {0}초마다 · 팁 +{1}%"
     }
   ]
 }

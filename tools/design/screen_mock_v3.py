@@ -37,10 +37,15 @@ def chip(rect, ic, text):
     inner = wood(rect, max(1, K - 1)); k = max(1, int(rect[3] * 0.7 // 16)); put_icon(ic, inner[0] + 2, rect[1] + rect[3] / 2 - 8 * k, k)
     d.text((inner[0] + 16 * k + 16, rect[1] + rect[3] / 2), text, font=FB, fill=INK, anchor='lm')
 gap = pad * 0.5; x = pad
-chip((x, H * 0.012, W * 0.42, H * 0.05), 'hud_coin', '268'); x += W * 0.42 + gap
-chip((x, H * 0.012, W - pad - x, H * 0.05), 'react_smile', '손님 4/6')
-bw = (W - pad * 2 - gap) / 2
-button((pad, H * 0.068, bw, H * 0.04), '상점', (115, 84, 64)); button((pad + bw + gap, H * 0.068, bw, H * 0.04), '디버그', (115, 84, 64))
+chip((x, H * 0.012, W * 0.33, H * 0.05), 'hud_coin', '268'); x += W * 0.33 + gap
+chip((x, H * 0.012, W * 0.27, H * 0.05), 'react_smile', '손님 4/6'); x += W * 0.27 + gap
+chip((x, H * 0.012, W - pad - x, H * 0.05), 'hud_atmos', '분위기 34')
+bw = W * 0.2; by = H * 0.068; bh = H * 0.04
+button((pad, by, bw, bh), '상점', (115, 84, 64)); button((pad + bw + gap, by, bw, bh), '디버그', (115, 84, 64))
+sx = pad + (bw + gap) * 2; sw_ = W - pad - sx; paper((sx, by, sw_, bh))
+for i, (th, n) in enumerate([('theme_forest', 3), ('theme_ocean', 1), ('theme_retro', 2)]):
+    cx = sx + i * sw_ / 3; kk = max(1, int(bh * 0.75 // 16)); put_icon(th, cx + 8, by + bh / 2 - 8 * kk, kk)
+    d.text((cx + 16 * kk + 12, by + bh / 2), str(n), font=FB, fill=INK, anchor='lm')
 # ---- 방
 BAR_TOP = H - (0.015 + 0.088 + 0.005 + 0.038) * H; COUNTER_TOP = BAR_TOP - (0.01 + 0.17) * H
 region = (W * 0.01, H * 0.112, W * 0.98, COUNTER_TOP - H * 0.112 - 0.005 * H)
@@ -81,6 +86,9 @@ b = bubble((tx, ty), 'hud_coin'); lab = '+12 팁!'; lw = d.textlength(lab, font=
 lx0 = b[0] + b[2] + 2
 if lx0 + lw > region[0] + region[2]: lx0 = b[0] - lw - 2
 paper((lx0, b[1] + b[3] * 0.15, lw, b[3] * 0.5), (255, 219, 102), 1); d.text((lx0 + lw / 2, b[1] + b[3] * 0.4), lab, font=FB, fill=INK, anchor='mm')
+# 떠오르는 '분위기 +6' (방금 책장을 놓음)
+fx, fy = w2g(*cell(1, 6)); lab2 = '분위기 +6'; lw2 = d.textlength(lab2, font=FB) + 16
+paper((fx - lw2 / 2, fy - 150, lw2, UNIT + 10), (255, 219, 102), 1); d.text((fx, fy - 150 + (UNIT + 10) / 2), lab2, font=FB, fill=INK, anchor='mm')
 # ---- 카운터
 inner = wood((pad, COUNTER_TOP, W - pad * 2, H * 0.17)); ix, iy, iw, ih = inner
 ownerW = ih * 0.8; topH = ih * 0.28
@@ -101,7 +109,7 @@ for i, (ic, label, state, prog, menu) in enumerate([('station_coffee', '만드�
     mk = max(1, int(sh * 0.36 // 16)); put_icon(menu, tx0, sy + K + sh * 0.42, mk)
     by = sy + sh - 4 * K; d.rectangle([bx + 2 * K, by, bx + bw3 - 2 * K, by + 2 * K], fill=(219, 204, 184)); d.rectangle([bx + 2 * K, by, bx + 2 * K + (bw3 - 4 * K) * prog, by + 2 * K], fill=(115, 191, 102) if state == 'ready' else (224, 133, 84))
 # ---- 정보 줄 + 가구 바
-y = BAR_TOP; paper((pad, y, W - pad * 2, H * 0.038)); d.text((pad + 10 + K, y + H * 0.019), '가구를 눌러 사고 바닥에 놓아요 · 테이블 옆 의자가 좌석이에요', font=F, fill=INK, anchor='lm')
+y = BAR_TOP; paper((pad, y, W - pad * 2, H * 0.038)); d.text((pad + 10 + K, y + H * 0.019), '분위기 34', font=FBS, fill=INK, anchor='lm'); d.text((pad + 10 + K + d.textlength('분위기 34  ', font=FBS), y + H * 0.019), '손님 3.4초마다 · 팁 +10%', font=F, fill=INK, anchor='lm')
 y += H * 0.043; bh = H * 0.088; wood((pad, y, W - pad * 2, bh)); aw = W * 0.075; wk = 5 * K
 button((pad + wk, y + wk, aw - wk, bh - 2 * wk), '◀', (199, 146, 92), False); button((W - pad - aw, y + wk, aw - wk, bh - 2 * wk), '▶', (199, 146, 92))
 sw = (W - pad * 2 - aw * 2) / 5; furnj = {f['id']: f for f in json.load(open(R + 'Data/furniture.json'))['furniture']}

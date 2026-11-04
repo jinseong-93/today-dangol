@@ -8,9 +8,9 @@ namespace TodayDangol.Tests
     {
         public static List<FurnitureDef> Furniture() => new List<FurnitureDef>
         {
-            new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120 },
-            new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40 },
-            new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100 },
+            new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120, atmosphere = 1 },
+            new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40, atmosphere = 1 },
+            new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100, atmosphere = 6 },
         };
 
         public static List<GuestDef> Guests() => new List<GuestDef>
