@@ -49,6 +49,7 @@ namespace TodayDangol.Tests
         }
 
         [TestCase(30)]
+        [TestCase(90)]
         public void 사람처럼_30분_플레이(int minutes)
         {
             _db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
@@ -62,6 +63,7 @@ namespace TodayDangol.Tests
             string[] decor = { "check_rug", "wildflower", "fruit_basket", "mushroom_stool", "bookshelf", "monstera", "shell_lamp", "gramophone" };
             int decorIdx = 0;
 
+            double nextShop = 20;
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -71,8 +73,10 @@ namespace TodayDangol.Tests
                 if (hand <= 0f)
                 {
                     bool acted = false;
+                    // 사람은 바빠도 가끔(20초마다) 가게를 들여다봄 — 이게 없으면 후반에 손이 서빙에만 묶여 아무것도 안 삼
+                    if (_s.PlaySeconds >= nextShop) { nextShop = _s.PlaySeconds + 20; acted = Decorate(buys, decor, ref decorIdx); }
                     var ready = _s.Tickets.FirstOrDefault(t => t.State == TicketState.Ready);
-                    if (ready != null) acted = _s.Serve(ready);
+                    if (!acted && ready != null) acted = _s.Serve(ready);
                     if (!acted)
                     {
                         var startable = _s.Tickets.FirstOrDefault(t => t.State == TicketState.Waiting && _s.StationHasRoom(t.Station));
@@ -133,6 +137,10 @@ namespace TodayDangol.Tests
             // 6) 기구 업그레이드: 가장 낮은 레벨부터 (모으는 동안은 2레벨까지만)
             var up = _db.Stations.Where(st => _s.StationUpgradeCost(st.id) > 0).OrderBy(st => _s.StationLevel(st.id)).FirstOrDefault();
             if (up != null && (!saving || _s.StationLevel(up.id) < 2) && _s.UpgradeStation(up.id)) { buys.Add($"{up.id} Lv{_s.StationLevel(up.id)}({M()})"); return true; }
+            // 7) 직원 레벨업 (v3-M4)
+            if (!saving)
+                foreach (var d in _db.Config.staff)
+                    if (_s.StaffUpgradeCost(d.id) > 0 && _s.UpgradeStaff(d.id)) { buys.Add($"직원 {d.id} Lv{_s.StaffLevel(d.id)}({M()})"); return true; }
             if (saving) return false;
             // 4) 상위 가구 (v3-M3): 재화가 모이면 바로. 벽 쪽 빈 칸이 없으면 기본 장식 하나를 빼고 그 자리에
             foreach (var p in _db.Furniture.Where(f => f.IsPremium && _s.CanAfford(f)))
