@@ -47,6 +47,12 @@ for f in furniture:
         f.update({'price': c, 'tokenCost': t, 'atmosphere': a, 'effect': e, 'effectValue': v})
     else:
         f.update({'tokenCost': 0, 'effect': '', 'effectValue': 0})
+# 벽 장식·테이블 소품(v3-M5, tools/design/decor_px.py): 바닥을 차지하지 않음, 분위기는 바닥 장식보다 작게(1~3)
+import decor_px as dpx
+for fid, name, kind, tag, theme, price, atmos, _ in dpx.DECOR:
+    furniture.append({'id': fid, 'nameKey': 'furn.' + fid, 'kind': kind, 'tag': tag, 'theme': theme, 'price': price,
+                      'atmosphere': atmos, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
+    names['furn.' + fid] = name
 furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
 names['furn.table'] = '카페 테이블'
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
@@ -111,6 +117,9 @@ cfg = {
         'furniture': [{'id': 'basic_chair', 'x': 1, 'y': 2}, {'id': 'basic_chair', 'x': 2, 'y': 3},
                       {'id': 'basic_chair', 'x': 4, 'y': 1}, {'id': 'basic_chair', 'x': 3, 'y': 2},
                       {'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 5, 'y': 0}],
+        '_wallsNote': '시작 벽 장식(예전 방 그림에 그려져 있던 것): x=-1이면 왼쪽 벽 y번째 칸, y=-1이면 오른쪽 벽 x번째 칸',
+        'walls': [{'id': 'menu_board', 'x': -1, 'y': 1}, {'id': 'mug_shelf', 'x': -1, 'y': 3},
+                  {'id': 'wall_clock', 'x': 1, 'y': -1}, {'id': 'small_window', 'x': 3, 'y': -1}, {'id': 'small_window', 'x': 4, 'y': -1}],
     },
     # ---- v3-M5 하우징 (game-design-v3.md 11장)
     '_interiorNote': '인테리어 = 벽지 + 바닥 한 벌. 그림은 export_room.py가 만듦(카페 room_bg_{크기}[_{id}], 집 home_bg_{id}). 테마 인테리어는 그 테마 가구 2개만큼 손님 가중치',
@@ -130,7 +139,8 @@ cfg = {
          'items': ['magazine_rack', 'rose_vase', 'gramophone', 'cookie_stand', 'neon_sign'], 'guestWeightBonus': 1.5, 'cozyBonus': 30},
     ],
     'home': {'_note': '사장님 집(6×6, 첫 확장 뒤 열림). 아늑함 60마다 오프라인 상한 +1시간(최대 1). 집을 볼 때 40초마다 단짝이 25초 놀러 옴 → 누르면 사진',
-             'size': 6, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25},
+             'size': 6, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25,
+             'startWalls': [{'id': 'small_window', 'x': 2, 'y': -1}, {'id': 'wall_clock', 'x': -1, 'y': 2}]},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -177,7 +187,7 @@ for k, v in {
     'ui.hire': '고용', 'ui.staff_row': 'Lv {0} · {1}초마다', 'ui.staff_requires': '{0}부터 고용해요',
     'staff_desc.serve': '완성품을 서빙하고 빈 그릇을 치워요', 'staff_desc.start': '주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요',
     'toast.hired': '{0}을(를) 고용했어요!',
-    'ui.debug_offline': '오프라인 1시간', 'ui.debug_visit': '단짝 방문', 
+    'ui.debug_offline': '오프라인 1시간', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
     'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.flip': '뒤집기', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',

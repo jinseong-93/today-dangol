@@ -98,56 +98,7 @@ def build_room(N, style='basic', deck=True):
             room[(-1, i, z)] = c                     # 왼쪽 뒷벽 (방 쪽 면 = 어두운 오른쪽 면)
             if i >= 0: room[(i, -1, z)] = c          # 오른쪽 뒷벽 (방 쪽 면 = 기본 왼쪽 면)
 
-    DZ = 6                                           # 벽이 높아진 만큼 장식을 위로 (가구 머리 위로 보이게)
-    def on_left(y, z, c): room[(0, y, z + DZ)] = c   # 왼쪽 벽에 붙은 장식 (방 쪽으로 1복셀)
-    def on_right(x, z, c): room[(x, 0, z + DZ)] = c  # 오른쪽 벽에 붙은 장식
-
-    # 왼쪽 벽: 칠판 메뉴판
-    for y in range(6, 23):
-        for z in range(18, 26):
-            edge = y in (6, 22) or z in (13, 25)
-            on_left(y, z, FRAME if edge else BOARD)
-    for z, (y0, y1) in ((22, (9, 18)), (19, (9, 20)), (16, (9, 16))):
-        for y in range(y0, y1 + 1, 1):
-            if (y - y0) % 4 != 3: on_left(y, z, CHALK)
-    # 왼쪽 벽: 머그잔 선반 (6×6은 조금 앞으로 당김)
-    sh = 0 if N >= 8 else -3
-    for y in range(29 + sh, 49 + sh): on_left(y, 15, FRAME)
-    for y0, col in ((31, hx("#F6F3EE")), (35, hx("#D9544D")), (39, hx("#6CC3B8")), (43, hx("#F2C14E"))):
-        for y in (y0 + sh, y0 + sh + 1):
-            for z in (16, 17): on_left(y, z, col)
-    # 왼쪽 벽: 액자 (언덕 그림), 10×10은 하나 더 (바다 그림)
-    frames = [(52, hx("#7FAE6E"))] if N >= 8 else []
-    if N >= 10: frames.append((66, hx("#5AA6C8")))
-    for f0, low in frames:
-        for y in range(f0, f0 + 8):
-            for z in range(17, 24):
-                edge = y in (f0, f0 + 7) or z in (17, 23)
-                on_left(y, z, FRAME if edge else (low if z <= 19 else hx("#BFE3EE")))
-
-    # 오른쪽 벽: 큰 창문 (6×6은 좁은 창), 10×10은 작은 창 하나 더
-    wins = [(30, 54, 42)] if N >= 8 else [(24, 44, 34)]
-    if N >= 10: wins.append((58, 70, 64))
-    for x0, x1, mid in wins:
-        for x in range(x0, x1 + 1):
-            for z in range(9, 23):
-                edge = x in (x0, x1) or z in (9, 22) or x == mid or z == 16
-                on_right(x, z, FRAME if edge else (GLASS2 if (x + z) % 7 == 0 else GLASS))
-    # 오른쪽 벽: 둥근 시계
-    for x in range(11, 20):
-        for z in range(18, 27):
-            d = ((x - 15) ** 2 + (z - 22) ** 2) ** 0.5
-            if d <= 4.4: on_right(x, z, FRAME if d > 3.3 else hx("#FBF4E2"))
-    on_right(15, 22, INK); on_right(15, 23, INK); on_right(15, 24, INK); on_right(16, 22, INK); on_right(17, 22, INK)
-    # 오른쪽 벽: 작은 화분 선반 (벽 끝 쪽, 6×6은 자리가 없어 생략)
-    if N >= 8:
-        px0 = S - 7
-        for x in range(px0, px0 + 6): on_right(x, 13, FRAME)
-        for x in (px0 + 2, px0 + 3):
-            for z in (14, 15): on_right(x, z, POT)
-        for dx, z in ((1, 16), (2, 16), (3, 16), (4, 16), (2, 17), (3, 17), (3, 18)):
-            x = px0 + dx
-            on_right(x, z, LEAF2 if (x + z) % 2 else LEAF)
+    # 벽 장식(메뉴판·시계·창문·액자…)은 v3-M5부터 그림에 박지 않고 '벽 장식' 가구로 따로 걸음 (decor_px.py)
     # 두 벽 위쪽 전구 줄
     for i in range(0, S):
         room[(0, i, WALL_H - 2)] = WIRE if i % 5 else (BULB if (i // 5) % 2 else BULB2)
@@ -217,6 +168,24 @@ for fid, f in items:
     im.save(os.path.join(SPR_DIR, "Furniture", f"{fid}.png"))
     # 러그는 바닥에 깔림 → 항상 맨 아래. 좌석은 손님이 앉는 높이(seatLift, 그림 픽셀) = 앉는 면 복셀 높이 × 3 − 약간
     pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": fid.endswith("rug"), "seatLift": SEAT_LIFT.get(fid, 0)})
+
+# ---------------------------------------------------------------- 벽 장식 + 테이블 소품 (v3-M5, decor_px.py)
+import decor_px as dp
+WW, WH = 8 * C + 24, 8 * C // 2 + 44 * C // 2 + 24          # 벽 장식은 높이 걸려서 캔버스를 위로 크게
+WOX, WOY = WW // 2, 44 * C // 2 + 8
+wax, way = iso_fn(WOX, WOY)(3.5, 3.5)
+for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
+    if kind == "wall":
+        for side, left in (("L", True), ("R", False)):
+            im = draw_vox(f().to_vox(left), WW, WH, WOX, WOY)
+            im, pv = crop_with_pivot(im, wax, way)
+            im.save(os.path.join(SPR_DIR, "Furniture", f"{fid}_{side}.png"))
+            pivots.append({"id": f"{fid}_{side}", "x": pv[0], "y": pv[1], "flat": False, "seatLift": 0})
+    else:
+        im = fp.render(f(), None)
+        im, pv = crop_with_pivot(im, fax, fay)
+        im.save(os.path.join(SPR_DIR, "Furniture", f"{fid}.png"))
+        pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": False, "seatLift": 0})
 
 layout = {
     "_note": "export_room.py가 만든 파일. 단위는 그림 픽셀(=Unity 월드 1). 칸 (x,y) 중심 = ((x-y)*cellHalfW, -(x+y)*cellHalfH)",

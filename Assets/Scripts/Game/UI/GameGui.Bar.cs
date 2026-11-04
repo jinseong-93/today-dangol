@@ -91,7 +91,7 @@ namespace TodayDangol.Game
                 var icon = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height * 0.78f);
                 // 모든 칸을 같은 배율로 (가장 키 큰 가구 기준) → 가구끼리 크기 비교가 됨
                 float iconScale = Mathf.Max(1f, icon.height / TallestForBar());
-                DrawSprite(_sprites.Furniture(f.id), icon, 1f, null, iconScale);
+                DrawSprite(_sprites.Furniture(IconId(f)), icon, 1f, null, iconScale);
                 string badge = spare > 0 ? $"×{spare}" : $"{f.price:N0}";
                 GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
                 // 상위 가구: 왼쪽 위에 재화 아이콘 + 개수
@@ -121,6 +121,14 @@ namespace TodayDangol.Game
         {
             string atmos = f.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), f.atmosphere) : "";
             if (f.IsTable) return T("ui.table_kind");
+            if (f.IsWall || f.IsTabletop)   // 벽 장식·테이블 소품 (v3-M5)
+            {
+                var p = new List<string> { T(f.IsWall ? "ui.wall_kind" : "ui.tabletop_kind") };
+                if (atmos.Length > 0) p.Add(atmos);
+                if (!string.IsNullOrEmpty(f.tag)) p.Add(T("tag." + f.tag));
+                if (!string.IsNullOrEmpty(f.theme)) p.Add(T("theme." + f.theme));
+                return string.Join(" · ", p);
+            }
             if (f.IsSeat) return T("ui.seat_kind") + (atmos.Length > 0 ? " · " + atmos : "");
             var parts = new List<string>();
             if (atmos.Length > 0) parts.Add(atmos);

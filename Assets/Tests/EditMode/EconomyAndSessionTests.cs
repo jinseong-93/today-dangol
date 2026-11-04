@@ -652,6 +652,85 @@ namespace TodayDangol.Tests
             Assert.AreEqual(w1, s.GuestWeight(cat), 0.001, "효과는 다 놓여 있을 때만");
         }
 
+        // ------------------------------------------------------------------ 벽 장식·테이블 소품 (v3-M5)
+
+        [Test]
+        public void 벽_장식은_벽_칸에만_걸고_바닥을_차지하지_않으며_분위기에_더해진다()
+        {
+            var s = RichSession();
+            s.Buy("frame");
+            int idx = s.Inventory.IndexOf("frame");
+            Assert.IsFalse(s.PlaceFromInventory(idx, new Cell(0, 0)), "바닥에는 못 놓음");
+            Assert.IsFalse(s.PlaceFromInventory(idx, new Cell(-1, -1)), "모서리는 벽 칸이 아님");
+            Assert.IsFalse(s.PlaceFromInventory(idx, new Cell(-1, 6)), "6×6 왼쪽 벽은 0~5");
+            int atmos = s.Atmosphere, forest = s.ThemeCount("forest");
+            Assert.IsTrue(s.PlaceFromInventory(idx, new Cell(-1, 2)));
+            Assert.AreEqual("frame", s.Layout.WallAt(new Cell(-1, 2)));
+            Assert.IsTrue(s.Layout.IsEmpty(new Cell(0, 2)), "바닥은 그대로 빔");
+            Assert.AreEqual(atmos + 2, s.Atmosphere);
+            Assert.AreEqual(forest + 1, s.ThemeCount("forest"));
+            Assert.AreEqual("frame", s.ItemAt(new Cell(-1, 2)).id);
+            Assert.IsTrue(s.MoveItem(new Cell(-1, 2), new Cell(3, -1)), "오른쪽 벽으로 옮김");
+            Assert.IsFalse(s.MoveItem(new Cell(3, -1), new Cell(3, 3)), "바닥으로는 못 옮김");
+            Assert.IsTrue(s.Recall(new Cell(3, -1)));
+            Assert.IsTrue(s.Inventory.Contains("frame"));
+            s.Expand();
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("frame"), new Cell(7, -1)), "넓히면 벽도 길어짐");
+        }
+
+        [Test]
+        public void 테이블_소품은_테이블_하나에_하나_테이블과_함께_움직이고_먼저_보관된다()
+        {
+            var s = RichSession();
+            s.Buy("cactus"); s.Buy("cactus");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.IndexOf("cactus"), new Cell(4, 4)), "테이블이 아닌 칸");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("cactus"), new Cell(2, 2)));
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.IndexOf("cactus"), new Cell(2, 2)), "이미 하나 있음");
+            Assert.AreEqual("cactus", s.ItemAt(new Cell(2, 2)).id, "소품이 먼저 보임");
+            Assert.IsTrue(s.MoveItem(new Cell(2, 2), new Cell(4, 4)), "테이블을 옮기면");
+            Assert.AreEqual("cactus", s.Layout.TabletopAt(new Cell(4, 4)), "소품도 같이");
+            Assert.IsTrue(s.Recall(new Cell(4, 4)));
+            Assert.IsTrue(s.Layout.IsTable(new Cell(4, 4)), "첫 회수는 소품만");
+            Assert.AreEqual(2, s.Inventory.FindAll(x => x == "cactus").Count);
+        }
+
+        [Test]
+        public void 테이블_위_소품도_좋아하는_것으로_친다()
+        {
+            var s = RichSession();
+            var cat = s.Db.GetGuest("cat_a");   // 식물
+            Assert.IsFalse(s.IsFavoriteNear(cat, new Cell(1, 2)));
+            s.Buy("cactus");
+            s.PlaceFromInventory(s.Inventory.IndexOf("cactus"), new Cell(2, 2));
+            Assert.IsTrue(s.IsFavoriteNear(cat, new Cell(1, 2)), "옆 테이블 위 선인장");
+        }
+
+        [Test]
+        public void 벽_장식_소품도_되돌리고_저장되며_예전_저장에는_시작_벽_장식을_걸어_준다()
+        {
+            var db = TestData.Db();
+            db.Config.start.walls.Add(new PlacedData { id = "frame", x = 1, y = -1 });
+            var s = new GameSession(db, 1);
+            Assert.AreEqual("frame", s.Layout.WallAt(new Cell(1, -1)), "새 게임은 시작 벽 장식");
+            s.DebugAddCoins(1000);
+            s.Buy("cactus");
+            s.PlaceFromInventory(s.Inventory.IndexOf("cactus"), new Cell(2, 2));
+            s.MoveItem(new Cell(1, -1), new Cell(-1, 0));
+            Assert.IsTrue(s.Undo());
+            Assert.AreEqual("frame", s.Layout.WallAt(new Cell(1, -1)));
+            var data = s.ToSaveData(0);
+            var t = new GameSession(db, 2);
+            t.Load(data);
+            Assert.AreEqual("frame", t.Layout.WallAt(new Cell(1, -1)));
+            Assert.AreEqual("cactus", t.Layout.TabletopAt(new Cell(2, 2)));
+            Assert.AreEqual(1, t.Layout.Walls.Count, "두 번 걸지 않음");
+
+            data.walls.Clear(); data.wallsInit = false;   // 벽 장식이 그림이던 때의 저장
+            var u = new GameSession(db, 3);
+            u.Load(data);
+            Assert.AreEqual("frame", u.Layout.WallAt(new Cell(1, -1)));
+        }
+
         // ------------------------------------------------------------------ 가구
 
         [Test]

@@ -35,6 +35,11 @@ namespace TodayDangol.Logic
         private readonly List<Cell> _tables = new List<Cell>();
         private readonly Dictionary<Cell, string> _furniture = new Dictionary<Cell, string>();
         private readonly HashSet<Cell> _flipped = new HashSet<Cell>();
+        // 벽 장식: 왼쪽 벽 칸 = (-1, y), 오른쪽 벽 칸 = (x, -1). 테이블 소품: 테이블 칸 → 소품 id (v3-M5)
+        private readonly Dictionary<Cell, string> _walls = new Dictionary<Cell, string>();
+        private readonly Dictionary<Cell, string> _tabletops = new Dictionary<Cell, string>();
+        public IReadOnlyDictionary<Cell, string> Walls => _walls;
+        public IReadOnlyDictionary<Cell, string> Tabletops => _tabletops;
 
         public IReadOnlyList<Cell> Tables => _tables;
         public IReadOnlyDictionary<Cell, string> Furniture => _furniture;
@@ -81,6 +86,62 @@ namespace TodayDangol.Logic
             _tables.Clear(); _tables.AddRange(o._tables);
             _furniture.Clear(); foreach (var kv in o._furniture) _furniture[kv.Key] = kv.Value;
             _flipped.Clear(); foreach (var c in o._flipped) _flipped.Add(c);
+            _walls.Clear(); foreach (var kv in o._walls) _walls[kv.Key] = kv.Value;
+            _tabletops.Clear(); foreach (var kv in o._tabletops) _tabletops[kv.Key] = kv.Value;
+        }
+
+        // ---- 벽 장식·테이블 소품 (v3-M5): 바닥 칸을 차지하지 않음
+
+        /// <summary>벽 칸: 왼쪽 벽 (-1, 0..H-1), 오른쪽 벽 (0..W-1, -1). 모서리 (-1,-1)은 없음.</summary>
+        public bool IsWallSlot(Cell c) => (c.X == -1 && c.Y >= 0 && c.Y < Height) || (c.Y == -1 && c.X >= 0 && c.X < Width);
+
+        public string WallAt(Cell c) => _walls.TryGetValue(c, out var id) ? id : null;
+
+        public bool PlaceWall(string id, Cell c)
+        {
+            if (string.IsNullOrEmpty(id) || !IsWallSlot(c) || _walls.ContainsKey(c)) return false;
+            _walls[c] = id;
+            return true;
+        }
+
+        public string RemoveWall(Cell c)
+        {
+            var id = WallAt(c);
+            if (id != null) _walls.Remove(c);
+            return id;
+        }
+
+        public bool MoveWall(Cell from, Cell to)
+        {
+            var id = WallAt(from);
+            if (id == null || !IsWallSlot(to) || _walls.ContainsKey(to)) return false;
+            _walls.Remove(from);
+            _walls[to] = id;
+            return true;
+        }
+
+        public string TabletopAt(Cell table) => _tabletops.TryGetValue(table, out var id) ? id : null;
+
+        public bool PlaceTabletop(string id, Cell table)
+        {
+            if (string.IsNullOrEmpty(id) || !IsTable(table) || _tabletops.ContainsKey(table)) return false;
+            _tabletops[table] = id;
+            return true;
+        }
+
+        public string RemoveTabletop(Cell table)
+        {
+            var id = TabletopAt(table);
+            if (id != null) _tabletops.Remove(table);
+            return id;
+        }
+
+        /// <summary>바닥 가구 + 벽 장식 + 테이블 소품 전부 (분위기·테마·세트·좋아하는 것 계산용). 칸 = 놓인 칸/벽 칸/테이블 칸.</summary>
+        public IEnumerable<KeyValuePair<Cell, string>> AllItems()
+        {
+            foreach (var kv in _furniture) yield return kv;
+            foreach (var kv in _walls) yield return kv;
+            foreach (var kv in _tabletops) yield return kv;
         }
 
         public bool InBounds(Cell c) => c.X >= 0 && c.Y >= 0 && c.X < Width && c.Y < Height;
@@ -110,6 +171,7 @@ namespace TodayDangol.Logic
             int i = _tables.IndexOf(from);
             if (i < 0 || !IsEmpty(to)) return false;
             _tables[i] = to;
+            if (_tabletops.TryGetValue(from, out var top)) { _tabletops.Remove(from); _tabletops[to] = top; }   // 소품도 같이
             return true;
         }
 
@@ -118,6 +180,7 @@ namespace TodayDangol.Logic
         {
             int i = _tables.IndexOf(c);
             if (i >= 0) _tables.RemoveAt(i);
+            _tabletops.Remove(c);   // 소품은 부르는 쪽(GameSession)이 먼저 보관함으로
             return i;
         }
 

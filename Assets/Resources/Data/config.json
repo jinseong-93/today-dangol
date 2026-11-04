@@ -171,6 +171,34 @@
         "x": 5,
         "y": 0
       }
+    ],
+    "_wallsNote": "시작 벽 장식(예전 방 그림에 그려져 있던 것): x=-1이면 왼쪽 벽 y번째 칸, y=-1이면 오른쪽 벽 x번째 칸",
+    "walls": [
+      {
+        "id": "menu_board",
+        "x": -1,
+        "y": 1
+      },
+      {
+        "id": "mug_shelf",
+        "x": -1,
+        "y": 3
+      },
+      {
+        "id": "wall_clock",
+        "x": 1,
+        "y": -1
+      },
+      {
+        "id": "small_window",
+        "x": 3,
+        "y": -1
+      },
+      {
+        "id": "small_window",
+        "x": 4,
+        "y": -1
+      }
     ]
   },
   "_interiorNote": "인테리어 = 벽지 + 바닥 한 벌. 그림은 export_room.py가 만듦(카페 room_bg_{크기}[_{id}], 집 home_bg_{id}). 테마 인테리어는 그 테마 가구 2개만큼 손님 가중치",
@@ -264,7 +292,19 @@
     "cozyPerBonusHour": 60,
     "maxBonusHours": 1,
     "visitIntervalSeconds": 40,
-    "visitSeconds": 25
+    "visitSeconds": 25,
+    "startWalls": [
+      {
+        "id": "small_window",
+        "x": 2,
+        "y": -1
+      },
+      {
+        "id": "wall_clock",
+        "x": -1,
+        "y": 2
+      }
+    ]
   },
   "offline": {
     "efficiency": 0.1,

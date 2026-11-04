@@ -102,7 +102,7 @@ namespace TodayDangol.Game
             {
                 var r = Row();
                 PaperPanel(r);
-                DrawSprite(_sprites.Furniture(f.id), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
+                DrawSprite(_sprites.Furniture(IconId(f)), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
                 int owned = CountOwned(f.id);
                 GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
                 GUI.Label(TextS(r, ix), Describe(f), _small);

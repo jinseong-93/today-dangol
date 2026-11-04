@@ -38,7 +38,7 @@ namespace TodayDangol.Game
             float x = region.x + pad, w = (sp.x - pad - x - 4 * 4) / 5f;
             Rect Next() { var r = new Rect(x, top, w, bh); x += w + 4; return r; }
             var selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
-            if (Button(Next(), T("ui.flip"), Brown, !modal && selDef != null && !selDef.IsTable)) S.Flip(_selectedCell.Value);
+            if (Button(Next(), T("ui.flip"), Brown, !modal && selDef != null && selDef.IsFloor && !selDef.IsTable)) S.Flip(_selectedCell.Value);
             if (Button(Next(), T("ui.undo"), Brown, !modal && S.UndoCount > 0))
             {
                 ClearSelection();
@@ -89,7 +89,7 @@ namespace TodayDangol.Game
                 e.Use();
                 return;
             }
-            if (region.Contains(e.mousePosition) && _room.TryGuiToCell(e.mousePosition, out var cell))
+            if (region.Contains(e.mousePosition) && TryRoomCell(e.mousePosition, out var cell))
             {
                 OnRoomCellClicked(cell);
                 e.Use();

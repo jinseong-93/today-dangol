@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -42,7 +43,7 @@ namespace TodayDangol.Tests
             var db = LoadDb();
             Assert.AreEqual(6, new GameSession(db, 1).Layout.Width, "6×6에서 시작 (v3-M4)");
             Assert.AreEqual(24, db.Guests.Count);
-            Assert.AreEqual(31, db.Furniture.Count);
+            Assert.AreEqual(31 + 16, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
             Assert.AreEqual(4, db.Stations.Count);
             Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");
@@ -136,6 +137,28 @@ namespace TodayDangol.Tests
                     Assert.AreEqual(set.theme, f.theme, $"{set.id}: {id}는 같은 테마");
                 }
             }
+        }
+
+        [Test]
+        public void 벽_장식은_양쪽_벽_그림이_있고_시작_벽_장식은_벽_칸에_걸린다()
+        {
+            var db = LoadDb();
+            string furn = Path.Combine(DataDir, "../Sprites/Furniture");
+            string layout = File.ReadAllText(Path.Combine(DataDir, "sprite_layout.json"));
+            var walls = db.Furniture.FindAll(f => f.IsWall);
+            var tops = db.Furniture.FindAll(f => f.IsTabletop);
+            Assert.GreaterOrEqual(walls.Count, 6);
+            Assert.GreaterOrEqual(tops.Count, 4);
+            foreach (var f in walls)
+                foreach (var side in new[] { "_L", "_R" })
+                {
+                    Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + side + ".png")), f.id + side);
+                    StringAssert.Contains("\"" + f.id + side + "\"", layout);
+                }
+            foreach (var f in tops) Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + ".png")), f.id);
+            foreach (var f in walls.Concat(tops)) Assert.LessOrEqual(f.atmosphere, 3, $"{f.id}: 바닥 장식보다 작게");
+            var s = new GameSession(db, 1);
+            Assert.AreEqual(db.Config.start.walls.Count, s.Layout.Walls.Count, "시작 벽 장식이 모두 걸림");
         }
 
         [Test]

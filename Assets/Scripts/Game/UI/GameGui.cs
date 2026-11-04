@@ -223,7 +223,7 @@ namespace TodayDangol.Game
                 e.Use();
                 return;
             }
-            if (region.Contains(m) && _room.TryGuiToCell(m, out var cell))
+            if (region.Contains(m) && TryRoomCell(m, out var cell))
             {
                 OnRoomCellClicked(cell);
                 e.Use();
@@ -372,7 +372,8 @@ namespace TodayDangol.Game
             {
                 var from = _selectedCell.Value;
                 if (cell == from) { _selectedCell = null; return; }
-                if (S.EditLayout.IsEmpty(cell))
+                var EL = S.EditLayout;
+                if (EL.IsEmpty(cell) || (EL.IsWallSlot(cell) && EL.WallAt(cell) == null && EL.IsWallSlot(from)))
                 {
                     if (!S.MoveItem(from, cell)) _c.ShowToast("ui.in_use");
                     _selectedCell = null;
@@ -401,6 +402,20 @@ namespace TodayDangol.Game
             _room.HighlightCells.Clear();
             var def = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
             if (def == null && _barFocusId != null) def = S.Db.GetFurniture(_barFocusId);
+            // 벽에 거는 것: 빈 벽 칸 / 테이블 소품: 소품 없는 테이블 / 고른 벽 장식 옮기기: 빈 벽 칸 (v3-M5)
+            var EL = S.EditLayout;
+            bool movingWall = def == null && _selectedCell.HasValue && EL.IsWallSlot(_selectedCell.Value);
+            if (def != null && def.IsWall || movingWall)
+            {
+                for (int i = 0; i < EL.Height; i++) { var c = new Cell(-1, i); if (EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
+                for (int i = 0; i < EL.Width; i++) { var c = new Cell(i, -1); if (EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
+                return;
+            }
+            if (def != null && def.IsTabletop)
+            {
+                foreach (var t in EL.Tables) if (EL.TabletopAt(t) == null) _room.HighlightCells.Add(t);
+                return;
+            }
             if (def == null || !def.IsSeat) return;
             if (IsHome) return;   // 집엔 좌석 규칙이 없음
             foreach (var t in S.Layout.Tables)
@@ -409,6 +424,18 @@ namespace TodayDangol.Game
                     if (S.Layout.IsEmpty(c) && !_room.HighlightCells.Contains(c)) _room.HighlightCells.Add(c);
             }
         }
+
+        /// <summary>방 화면 점 → 칸: 벽 장식을 들고 있으면 벽만, 아니면 바닥 먼저 → 벽 (v3-M5).</summary>
+        private bool TryRoomCell(Vector2 m, out Cell cell)
+        {
+            var holding = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
+            if (holding != null && holding.IsWall) return _room.TryGuiToWall(m, out cell);
+            if (_room.TryGuiToCell(m, out cell)) return true;
+            return _room.TryGuiToWall(m, out cell);
+        }
+
+        /// <summary>가구 그림 이름: 벽 장식은 왼쪽 벽 그림({id}_L)을 아이콘으로.</summary>
+        private string IconId(FurnitureDef f) => f != null && f.IsWall ? f.id + "_L" : f?.id;
 
         private void ClearSelection()
         {

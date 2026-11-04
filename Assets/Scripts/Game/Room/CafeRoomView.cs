@@ -217,8 +217,81 @@ namespace TodayDangol.Game
         /// <summary>바닥 표시: 고른 칸(노랑), 놓으면 좋은 칸(초록).</summary>
         private void DrawMarks()
         {
-            foreach (var c in HighlightCells) Put(_diamond, FloorCenter(c), -9000, HintTint);
-            if (SelectedCell.HasValue) Put(_diamond, FloorCenter(SelectedCell.Value), -8000, SelectTint);
+            foreach (var c in HighlightCells)
+                if (IsWallCell(c)) PutWallMark(c, -5000, HintTint);
+                else Put(_diamond, FloorCenter(c), -9000, HintTint);
+            if (SelectedCell.HasValue)
+            {
+                var c = SelectedCell.Value;
+                if (IsWallCell(c)) PutWallMark(c, -4990, SelectTint);
+                else Put(_diamond, FloorCenter(c), -8000, SelectTint);
+            }
+        }
+
+        // ---------------------------------------------------------------- 벽 장식 칸 (v3-M5)
+        // 왼쪽 벽 칸 (-1, i) = 바닥 칸 (0, i)의 뒤-왼쪽 모서리 위 벽면, 오른쪽 벽 칸 (i, -1) = 칸 (i, 0)의 뒤-오른쪽 모서리 위.
+        private const float WallMarkLow = 46f, WallMarkHigh = 100f;   // 벽 장식이 걸리는 높이(그림 픽셀, 대략 복셀 z 16~33)
+        private Sprite _wallMarkL, _wallMarkR;
+
+        private static bool IsWallCell(Cell c) => c.X == -1 || c.Y == -1;
+
+        /// <summary>벽 칸 → 그 벽 장식을 그리는 기준 바닥 칸.</summary>
+        private static Cell WallAnchor(Cell slot) => slot.X == -1 ? new Cell(0, slot.Y) : new Cell(slot.X, 0);
+
+        private void PutWallMark(Cell slot, int order, Color tint)
+        {
+            bool left = slot.X == -1;
+            if (left && _wallMarkL == null) _wallMarkL = MakeWallMark(true);
+            if (!left && _wallMarkR == null) _wallMarkR = MakeWallMark(false);
+            var pos = CellCenter(WallAnchor(slot)) + (left ? new Vector2(-_layout.cellHalfW, 0f) : Vector2.zero);
+            Put(left ? _wallMarkL : _wallMarkR, pos, order, tint);
+        }
+
+        /// <summary>벽면 평행사변형 (왼쪽 벽: 아래 가장자리가 오른쪽 위로, 오른쪽 벽: 오른쪽 아래로). 기준점 = 왼쪽 아래.</summary>
+        private Sprite MakeWallMark(bool left)
+        {
+            int w = _layout.cellHalfW, h = _layout.cellHalfH + (int)WallMarkHigh;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float edge = left ? 0.5f * (x + 0.5f) : _layout.cellHalfH - 0.5f * (x + 0.5f);
+                    float d = y - edge;
+                    bool inside = d >= WallMarkLow && d <= WallMarkHigh;
+                    bool border = inside && (d < WallMarkLow + 1.5f || d > WallMarkHigh - 1.5f || x == 0 || x == w - 1);
+                    px[y * w + x] = inside ? new Color32(255, 255, 255, (byte)(border ? 230 : 90)) : new Color32(0, 0, 0, 0);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+        }
+
+        /// <summary>화면 점 → 벽 칸 (벽면 위쪽이면). 바닥 칸 판정이 실패했을 때 GameGui가 씀.</summary>
+        public bool TryGuiToWall(Vector2 gui, out Cell slot)
+        {
+            slot = default;
+            if (_cam == null || !Active) return false;
+            var w = (Vector2)_cam.ScreenToWorldPoint(new Vector3(gui.x, Screen.height - gui.y, 0f));
+            var L = S.EditLayout;
+            float hw = _layout.cellHalfW, hh = _layout.cellHalfH;
+            if (w.x <= 0f)
+            {
+                int i = Mathf.FloorToInt(-w.x / hw);
+                var rel = w - CellCenter(new Cell(0, i));
+                float d = rel.y - (rel.x + hw) * hh / hw;   // 벽 아래 가장자리 (-hw,0)→(0,hh) 위로 얼마나
+                slot = new Cell(-1, i);
+                if (d >= 0f && d <= WallMarkHigh + 20f && L.IsWallSlot(slot)) return true;
+            }
+            if (w.x >= 0f)
+            {
+                int i = Mathf.FloorToInt(w.x / hw);
+                var rel = w - CellCenter(new Cell(i, 0));
+                float d = rel.y - (hh - rel.x * hh / hw);   // 벽 아래 가장자리 (0,hh)→(hw,0) 위로 얼마나
+                slot = new Cell(i, -1);
+                if (d >= 0f && d <= WallMarkHigh + 20f && L.IsWallSlot(slot)) return true;
+            }
+            return false;
         }
 
         private readonly List<(Rect body, int depth)> _guestBodies = new List<(Rect, int)>();
@@ -250,6 +323,19 @@ namespace TodayDangol.Game
                 var pos = CellCenter(t);
                 var tint = CoversGuest(tableSprite, pos, depth) ? SeeThrough : Color.white;
                 Put(tableSprite, pos, depth * 10 + 2, tint);
+                // 테이블 위 소품 (v3-M5): 상판 위, 테이블 바로 앞 순서
+                var top = L.TabletopAt(t);
+                var topSprite = top != null ? FurnitureSprite(top, out _) : null;
+                if (topSprite != null) Put(topSprite, pos, depth * 10 + 3, CoversGuest(topSprite, pos, depth) ? SeeThrough : Color.white);
+            }
+
+            // 벽 장식 (v3-M5): 벽면이라 늘 바닥 가구보다 뒤 (러그보다는 앞)
+            foreach (var kv in L.Walls)
+            {
+                bool left = kv.Key.X == -1;
+                var sp = FurnitureSprite(kv.Value + (left ? "_L" : "_R"), out _);
+                if (sp == null) continue;
+                Put(sp, CellCenter(WallAnchor(kv.Key)), -6000 + (left ? kv.Key.Y : kv.Key.X), Color.white);
             }
 
             if (home) { DrawHomeVisitor(); return; }

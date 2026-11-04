@@ -199,6 +199,7 @@ namespace TodayDangol.Logic
         /// <summary>단짝 방문: 집을 보고 있을 때 이 간격마다 단짝 한 명이 놀러 와 visitSeconds 동안 머묾.</summary>
         public float visitIntervalSeconds = 40f;
         public float visitSeconds = 25f;
+        public List<PlacedData> startWalls = new List<PlacedData>();
     }
 
     [Serializable]
@@ -207,6 +208,8 @@ namespace TodayDangol.Logic
         public int coins = 30;
         public List<CellData> tables = new List<CellData>();
         public List<PlacedData> furniture = new List<PlacedData>();
+        /// <summary>시작 벽 장식 (x = -1이면 왼쪽 벽 y번째, y = -1이면 오른쪽 벽 x번째).</summary>
+        public List<PlacedData> walls = new List<PlacedData>();
     }
 
     [Serializable]
@@ -307,6 +310,10 @@ namespace TodayDangol.Logic
         public const string Table = "table";
         public const string Seat = "seat";
         public const string Decor = "decor";
+        /// <summary>벽에 거는 장식 (바닥을 차지하지 않음, v3-M5).</summary>
+        public const string Wall = "wall";
+        /// <summary>테이블 위 작은 소품 (테이블 하나에 하나, v3-M5).</summary>
+        public const string Tabletop = "tabletop";
     }
 
     [Serializable]
@@ -334,6 +341,10 @@ namespace TodayDangol.Logic
 
         public bool IsTable => kind == FurnitureKind.Table;
         public bool IsSeat => kind == FurnitureKind.Seat;
+        public bool IsWall => kind == FurnitureKind.Wall;
+        public bool IsTabletop => kind == FurnitureKind.Tabletop;
+        /// <summary>바닥 칸에 놓는 것 (테이블·좌석·장식).</summary>
+        public bool IsFloor => !IsWall && !IsTabletop;
     }
 
     [Serializable]

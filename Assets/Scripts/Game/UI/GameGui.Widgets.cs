@@ -219,6 +219,7 @@ namespace TodayDangol.Game
             float max = 1f;
             foreach (var f in S.Db.Furniture)
             {
+                if (f.IsWall) continue;   // 벽 장식은 높이 걸린 그림이라 비교에서 뺌
                 var t = _sprites.Furniture(f.id);
                 if (t != null) max = Mathf.Max(max, t.height);
             }

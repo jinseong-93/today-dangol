@@ -747,7 +747,7 @@
     },
     {
       "key": "furn.menu_board",
-      "value": "메뉴 보드"
+      "value": "칠판 메뉴판"
     },
     {
       "key": "furn.table",
@@ -1640,6 +1640,74 @@
     {
       "key": "ui.debug_visit",
       "value": "단짝 방문"
+    },
+    {
+      "key": "furn.wall_clock",
+      "value": "둥근 벽시계"
+    },
+    {
+      "key": "furn.small_window",
+      "value": "작은 창문"
+    },
+    {
+      "key": "furn.mug_shelf",
+      "value": "머그잔 선반"
+    },
+    {
+      "key": "furn.frame_hill",
+      "value": "언덕 그림 액자"
+    },
+    {
+      "key": "furn.plant_shelf",
+      "value": "화분 벽선반"
+    },
+    {
+      "key": "furn.frame_sea",
+      "value": "바다 그림 액자"
+    },
+    {
+      "key": "furn.porthole",
+      "value": "둥근 현창"
+    },
+    {
+      "key": "furn.retro_poster",
+      "value": "레코드 포스터"
+    },
+    {
+      "key": "furn.wall_lamp",
+      "value": "놋쇠 벽등"
+    },
+    {
+      "key": "furn.flower_vase",
+      "value": "꽃병"
+    },
+    {
+      "key": "furn.candle",
+      "value": "촛불"
+    },
+    {
+      "key": "furn.cake_stand",
+      "value": "케이크 스탠드"
+    },
+    {
+      "key": "furn.mini_cactus",
+      "value": "작은 선인장"
+    },
+    {
+      "key": "furn.book_stack",
+      "value": "책 더미"
+    },
+    {
+      "key": "furn.shell_dish",
+      "value": "조개 접시"
+    },
+    {
+      "key": "ui.wall_kind",
+      "value": "벽 장식 · 벽을 눌러 걸어요"
+    },
+    {
+      "key": "ui.tabletop_kind",
+      "value": "테이블 소품 · 테이블을 눌러 올려요"
     }
   ]
 }

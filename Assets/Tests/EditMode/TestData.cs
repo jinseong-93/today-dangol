@@ -11,6 +11,9 @@ namespace TodayDangol.Tests
             new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120, atmosphere = 1 },
             new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40, atmosphere = 1 },
             new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100, atmosphere = 6 },
+            // 벽 장식·테이블 소품 (v3-M5)
+            new FurnitureDef { id = "frame", nameKey = "furn.frame", kind = FurnitureKind.Wall, theme = "forest", price = 20, atmosphere = 2 },
+            new FurnitureDef { id = "cactus", nameKey = "furn.cactus", kind = FurnitureKind.Tabletop, tag = "plant", price = 20, atmosphere = 1 },
             // 상위 가구 (v3-M3): 코인 50 + 도토리 3, 식사 2초 빨리
             new FurnitureDef { id = "hearth", nameKey = "furn.hearth", kind = FurnitureKind.Decor, theme = "forest", price = 50, tokenCost = 3,
                 atmosphere = 10, effect = FurnitureEffect.EatSeconds, effectValue = 2 },
