@@ -53,10 +53,10 @@ staff_max = sum(len(s['intervals']) for s in CFG['staff'])
 miles = [
     ('기구 업그레이드 시작', first(lambda r: r['stationAvgLevel'] > 1.0)),
     ('첫 친구', first(lambda r: r['friends'] >= 1)),
-    ('바닥 8×8', first(lambda r: r['floor'] >= 8)),
+    ('바닥 10×10', first(lambda r: r['floor'] >= 10)),
     ('손님 2무리 (16명)', first(lambda r: r['unlockedGuests'] >= 16)),
     ('첫 직원', first(lambda r: r['staffLevels'] >= 1)),
-    ('바닥 10×10', first(lambda r: r['floor'] >= 10)),
+    ('바닥 12×12', first(lambda r: r['floor'] >= 12)),
     ('첫 단짝', first(lambda r: r['besties'] >= 1)),
     ('손님 3무리 (24명)', first(lambda r: r['unlockedGuests'] >= 24)),
     ('친구 24명', first(lambda r: r['friends'] >= 24)),

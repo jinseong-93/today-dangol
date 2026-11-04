@@ -79,21 +79,15 @@ namespace TodayDangol.Game
             DrawRushBanner(region);
             DrawRoomButtons(region, modal);
 
-            var e = Event.current;
-            if (modal || e.type != EventType.MouseDown) return;
-            if (hasVisitor && visitorHit.Contains(e.mousePosition))
+            if (!RoomPointer(region, modal, out var m)) return;
+            if (hasVisitor && visitorHit.Contains(m))
             {
                 var g = S.Visitor.Guest;
                 bool fresh = S.TakePhoto();
                 if (S.Visitor.Photographed) _c.ShowToastText(string.Format(T(fresh ? "toast.photo_new" : "toast.photo_again"), T(g.nameKey)));
-                e.Use();
                 return;
             }
-            if (region.Contains(e.mousePosition) && TryRoomCell(e.mousePosition, out var cell))
-            {
-                OnRoomCellClicked(cell);
-                e.Use();
-            }
+            if (TryRoomCell(m, out var cell)) OnRoomCellClicked(cell);
         }
 
         /// <summary>글자 풍선 (꼬리가 tip 아래). 손님 풍선과 같은 모양.</summary>

@@ -102,8 +102,8 @@ if os.path.exists(D + 'upgrades.json'): os.remove(D + 'upgrades.json')   # v1 �
 cfg = {
     '_source': SRC,
     'grid': {'width': 8, 'height': 8},
-    'expansion': {'_note': '바닥 확장(v3-M4): 6×6에서 시작해 8×8, 10×10으로. 앞쪽(입구 쪽)으로 넓어지고 카메라가 물러남. 코인이 넘치던 문제(sim-report)의 큰 목표',
-                  'sizes': [6, 8, 10], 'costs': [0, 1500, 6000]},
+    'expansion': {'_note': '바닥 확장(v3-M4, 2026-11-04 8×8 시작으로): 8×8에서 시작해 10×10, 12×12로 (6×6은 너무 좁아 보여 없앰). 화면은 높이에 맞게 확대하고 넘친 좌우는 끌어서 봄. 앞쪽(입구 쪽)으로 넓어지고 카메라가 물러남. 코인이 넘치던 문제(sim-report)의 큰 목표',
+                  'sizes': [8, 10, 12], 'costs': [0, 4000, 15000]},
     'stationUpgrade': {'_note': '조리 기구 레벨 1~10 (긴 성장 곡선, 2026-11-04 — 처음 1~5는 35분에 끝남): 비용 150 × 2^(L-1), 레벨마다 제조 7% 빨리·첫 기구 메뉴 가격 +15%, 3·7레벨에 한 칸씩',
                        'costs': [round(150 * 2.0 ** i / 10) * 10 for i in range(9)], 'cookSpeedPerLevel': 0.07, 'priceBonusPerLevel': 0.15,
                        'extraSlotLevel': 3, 'secondExtraSlotLevel': 7},
@@ -135,10 +135,10 @@ cfg = {
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
     'start': {
         'coins': 30,
-        '_note': '시작 카페(6×6): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸',
+        '_note': '시작 카페(8×8): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸',
         'tables': [],
         'tableSets': [{'id': 'table_set2', 'x': 1, 'y': 3}, {'id': 'table_set2', 'x': 4, 'y': 2}],
-        'furniture': [{'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 5, 'y': 0}],
+        'furniture': [{'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 7, 'y': 0}],
         '_wallsNote': '시작 벽 장식(예전 방 그림에 그려져 있던 것): x=-1이면 왼쪽 벽 y번째 칸, y=-1이면 오른쪽 벽 x번째 칸',
         'walls': [{'id': 'menu_board', 'x': -1, 'y': 1}, {'id': 'mug_shelf', 'x': -1, 'y': 3},
                   {'id': 'wall_clock', 'x': 1, 'y': -1}, {'id': 'small_window', 'x': 3, 'y': -1}, {'id': 'small_window', 'x': 4, 'y': -1}],

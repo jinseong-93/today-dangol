@@ -128,7 +128,7 @@ def build_room(N, style='basic', deck=True):
 os.makedirs(os.path.join(SPR_DIR, "Room"), exist_ok=True)
 rooms = []
 for style in STYLES:
-    for n in (6, 8, 10):
+    for n in (8, 10, 12):   # 2026-11-04: 8×8에서 시작, 12×12까지 (6×6 단계 없앰)
         key = f"room_bg_{n}" + ("" if style == 'basic' else f"_{style}")
         im, pv = build_room(n, style)
         im.save(os.path.join(SPR_DIR, f"Room/{key}.png"))

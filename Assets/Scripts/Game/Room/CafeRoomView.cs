@@ -122,7 +122,33 @@ namespace TodayDangol.Game
                 return;
             }
             _bg.sprite = MakeSprite(key, tex, pv.pivotX, pv.pivotY);
+            _panX = 0f;   // 방이 바뀌면 가운데부터
         }
+
+        // ---- 확대 + 좌우 끌기 (2026-11-04, 사용자 "카페가 좁아 보임")
+        /// <summary>폭에 맞춘 배율보다 최대 이만큼 더 확대 (방이 화면 높이를 채우도록). 넘친 좌우는 끌어서 봄.</summary>
+        private const float MaxZoomOverFit = 1.6f;
+        private float _panX;   // 월드 단위, 0 = 가운데
+
+        /// <summary>화면에서 손가락으로 끈 만큼(IMGUI 픽셀) 방을 좌우로 옮긴다. 넘친 만큼만.</summary>
+        public void Pan(float guiDx)
+        {
+            if (_ppx <= 0f) return;
+            _panX -= guiDx / _ppx;
+            _panX = Mathf.Clamp(_panX, -PanLimit, PanLimit);
+        }
+
+        private float PanLimit
+        {
+            get
+            {
+                if (_bg == null || _bg.sprite == null || _ppx <= 0f) return 0f;
+                return Mathf.Max(0f, (_bg.sprite.bounds.size.x * _ppx - _guiRegion.width) / 2f / _ppx);
+            }
+        }
+
+        /// <summary>끌어서 볼 곳이 있는지 (방이 화면보다 넓음).</summary>
+        public bool CanPan => PanLimit > 0.5f;
 
         /// <summary>방을 그릴 화면 영역 (IMGUI 좌표: 왼쪽 위 기준). GameGui가 매 프레임 알려준다.</summary>
         public void SetRegion(Rect guiRegion)
@@ -166,12 +192,15 @@ namespace TodayDangol.Game
             if (_bg.sprite == null) return;
             var b = _bg.sprite.bounds;   // 방 그림의 월드 범위 (배경은 원점에 있음)
             // 카페가 메인이라 영역에 꽉 차게 (정수가 아니면 도트 크기가 2·3픽셀로 섞이지만 점 필터라 흐려지지 않음)
-            _ppx = Mathf.Max(1f, Mathf.Min(_guiRegion.width / b.size.x, _guiRegion.height / b.size.y));
+            // 높이를 채우게 확대하되(폭 맞춤의 최대 1.6배), 넘친 좌우는 끌어서 봄
+            float fit = Mathf.Min(_guiRegion.width / b.size.x, _guiRegion.height / b.size.y);
+            _ppx = Mathf.Max(1f, Mathf.Min(_guiRegion.height / b.size.y, fit * MaxZoomOverFit));
+            _panX = Mathf.Clamp(_panX, -PanLimit, PanLimit);
             _cam.orthographicSize = Screen.height / (2f * _ppx);
             // 방 중심이 영역 중심에 오도록. 화면 좌표 s = (w - p) * ppx + 화면중심 → p = w - (s - 화면중심) / ppx
             var target = new Vector2(_guiRegion.center.x, Screen.height - _guiRegion.center.y);
             var screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
-            Vector2 p = (Vector2)b.center - (target - screenCenter) / _ppx;
+            Vector2 p = (Vector2)b.center - (target - screenCenter) / _ppx + new Vector2(_panX, 0f);
             p.x = Mathf.Round(p.x * _ppx) / _ppx;
             p.y = Mathf.Round(p.y * _ppx) / _ppx;
             _cam.transform.position = new Vector3(p.x, p.y, -10f);

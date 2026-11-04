@@ -26,7 +26,7 @@ namespace TodayDangol.Tests
         {
             var s = new GameSession(db, seed);
             s.DebugAddCoins(100_000_000);
-            s.Expand(); s.Expand();
+            while (s.Layout.Width < 10 && s.Expand()) { }   // 10×10 (시작 크기와 상관없이)
             foreach (var t in s.Layout.Tables.ToList()) s.Recall(t);
             foreach (var kv in s.Layout.Furniture.ToList()) s.Recall(kv.Key);
             void Put(string id, int x, int y) { s.Buy(id); s.PlaceFromInventory(s.Inventory.LastIndexOf(id), new Cell(x, y)); }

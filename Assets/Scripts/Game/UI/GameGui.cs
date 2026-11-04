@@ -39,7 +39,8 @@ namespace TodayDangol.Game
         private string T(string key) => S.Db.Texts.Get(key);
 
         // 화면 높이 비율. 아래부터 가구 바 → 정보 줄 → 카운터를 쌓고, 상단 바 아래 남는 세로는 전부 카페에
-        private const float TopH = 0.112f, BottomPadH = 0.015f, BarH = 0.088f, InfoH = 0.038f, GapH = 0.005f, CounterH = 0.17f;
+        // 2026-11-04 "카페가 좁아 보임": 가구 바 0.088→0.075, 정보 줄 0.038→0.034, 카운터 0.17→0.14 (방 영역 약 +5%)
+        private const float TopH = 0.112f, BottomPadH = 0.015f, BarH = 0.075f, InfoH = 0.034f, GapH = 0.005f, CounterH = 0.14f;
         private static float BarStackTop(float H) => H - (BottomPadH + BarH + GapH + InfoH) * H;
         private static float CounterTop(float H) => BarStackTop(H) - (GapH * 2 + CounterH) * H;
 
@@ -206,28 +207,57 @@ namespace TodayDangol.Game
             DrawRushBanner(region);
             DrawRoomButtons(region, modal);
 
-            // ---- 누르기 (말풍선 → 칸)
-            if (modal || e.type != EventType.MouseDown) return;
-            var m = e.mousePosition;
+            // ---- 누르기 (말풍선 → 칸). 누르고 끌면 방을 좌우로, 끌지 않고 떼면 누르기
+            if (!RoomPointer(region, modal, out var m)) return;
             foreach (var h in dishHits)
             {
                 if (!h.r.Contains(m)) continue;
                 S.ClearDish(h.seat);
-                e.Use();
                 return;
             }
             foreach (var h in hits)
             {
                 if (!h.r.Contains(m)) continue;
                 ToggleBalloon(h.v);
-                e.Use();
                 return;
             }
-            if (region.Contains(m) && TryRoomCell(m, out var cell))
+            if (TryRoomCell(m, out var cell)) OnRoomCellClicked(cell);
+        }
+
+        // ---- 방 누르기·끌기 (2026-11-04): 방이 화면보다 넓으면 좌우로 끌어서 봄
+        private bool _roomPressed, _roomDragging;
+        private Vector2 _roomPressPos, _roomLastPos;
+        private const float DragThreshold = 14f;
+
+        /// <summary>방 영역의 누르기/끌기를 처리. 끌지 않고 손을 떼면 true + 누른 자리(tap).</summary>
+        private bool RoomPointer(Rect region, bool modal, out Vector2 tap)
+        {
+            tap = default;
+            var e = Event.current;
+            if (modal) { _roomPressed = false; return false; }
+            switch (e.type)
             {
-                OnRoomCellClicked(cell);
-                e.Use();
+                case EventType.MouseDown:
+                    if (!region.Contains(e.mousePosition)) break;
+                    _roomPressed = true; _roomDragging = false;
+                    _roomPressPos = _roomLastPos = e.mousePosition;
+                    e.Use();
+                    break;
+                case EventType.MouseDrag:
+                    if (!_roomPressed) break;
+                    if (!_roomDragging && _room.CanPan && (e.mousePosition - _roomPressPos).magnitude > DragThreshold) _roomDragging = true;
+                    if (_roomDragging) _room.Pan(e.mousePosition.x - _roomLastPos.x);
+                    _roomLastPos = e.mousePosition;
+                    e.Use();
+                    break;
+                case EventType.MouseUp:
+                    if (!_roomPressed) break;
+                    _roomPressed = false;
+                    e.Use();
+                    if (!_roomDragging) { tap = _roomPressPos; return true; }
+                    break;
             }
+            return false;
         }
 
         /// <summary>러시 타임 띠: 방 위쪽 가운데. 예고(곧 러시) → 러시 중(남은 초·팁) — 러시 중엔 방을 살짝 노을빛으로.</summary>
