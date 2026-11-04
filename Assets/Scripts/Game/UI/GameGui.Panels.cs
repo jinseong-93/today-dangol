@@ -203,9 +203,10 @@ namespace TodayDangol.Game
         private int CountOwned(string id)
         {
             int n = CountInInventory(id);
-            foreach (var kv in S.Layout.Furniture) if (kv.Value == id) n++;
-            foreach (var kv in S.Home.Furniture) if (kv.Value == id) n++;
-            if (id == S.TableId) n += S.Layout.Tables.Count + S.Home.Tables.Count;
+            foreach (var kv in S.Layout.Furniture) if (kv.Value == id && !S.Layout.IsSetChair(kv.Key)) n++;
+            foreach (var kv in S.Home.Furniture) if (kv.Value == id && !S.Home.IsSetChair(kv.Key)) n++;
+            foreach (var t in S.Layout.Tables) if ((S.Layout.TableIdAt(t) ?? S.TableId) == id) n++;
+            foreach (var t in S.Home.Tables) if ((S.Home.TableIdAt(t) ?? S.TableId) == id) n++;
             return n;
         }
 

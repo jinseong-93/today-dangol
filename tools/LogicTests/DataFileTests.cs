@@ -43,7 +43,7 @@ namespace TodayDangol.Tests
             var db = LoadDb();
             Assert.AreEqual(6, new GameSession(db, 1).Layout.Width, "6×6에서 시작 (v3-M4)");
             Assert.AreEqual(24, db.Guests.Count);
-            Assert.AreEqual(31 + 16, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6");
+            Assert.AreEqual(31 + 16 + 3, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
             Assert.AreEqual(4, db.Stations.Count);
             Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");

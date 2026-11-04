@@ -39,6 +39,9 @@ namespace TodayDangol.Logic
         private readonly Dictionary<Cell, string> _walls = new Dictionary<Cell, string>();
         private readonly Dictionary<Cell, string> _tabletops = new Dictionary<Cell, string>();
         public IReadOnlyDictionary<Cell, string> Walls => _walls;
+        // 테이블 세트 (2026-11-04): 테이블 칸 → 테이블 가구 id, 세트 의자 칸 → 그 테이블 칸
+        private readonly Dictionary<Cell, string> _tableIds = new Dictionary<Cell, string>();
+        private readonly Dictionary<Cell, Cell> _setChairs = new Dictionary<Cell, Cell>();
         public IReadOnlyDictionary<Cell, string> Tabletops => _tabletops;
 
         public IReadOnlyList<Cell> Tables => _tables;
@@ -88,6 +91,41 @@ namespace TodayDangol.Logic
             _flipped.Clear(); foreach (var c in o._flipped) _flipped.Add(c);
             _walls.Clear(); foreach (var kv in o._walls) _walls[kv.Key] = kv.Value;
             _tabletops.Clear(); foreach (var kv in o._tabletops) _tabletops[kv.Key] = kv.Value;
+            _tableIds.Clear(); foreach (var kv in o._tableIds) _tableIds[kv.Key] = kv.Value;
+            _setChairs.Clear(); foreach (var kv in o._setChairs) _setChairs[kv.Key] = kv.Value;
+        }
+
+        // ---- 테이블 세트: 테이블 + 의자를 한 덩어리로 놓고·옮기고·치움
+
+        /// <summary>그 테이블의 가구 id (세트면 세트 id). 예전 테이블은 null.</summary>
+        public string TableIdAt(Cell table) => _tableIds.TryGetValue(table, out var id) ? id : null;
+
+        public bool IsSetChair(Cell c) => _setChairs.ContainsKey(c);
+
+        /// <summary>세트 의자 칸이면 그 테이블 칸.</summary>
+        public Cell? SetTableOf(Cell c) => _setChairs.TryGetValue(c, out var t) ? t : (Cell?)null;
+
+        /// <summary>그 테이블에 딸린 세트 의자 칸들.</summary>
+        public List<Cell> SetChairsOf(Cell table)
+        {
+            var list = new List<Cell>();
+            foreach (var kv in _setChairs) if (kv.Value == table) list.Add(kv.Key);
+            return list;
+        }
+
+        /// <summary>테이블 세트 놓기: 테이블 칸과 의자 칸이 모두 비어 있어야 함. chairs = (의자 가구 id, 테이블 기준 dx, dy).</summary>
+        public bool PlaceSet(string tableId, Cell c, IList<(string id, int dx, int dy)> chairs)
+        {
+            if (!IsEmpty(c)) return false;
+            foreach (var ch in chairs) if (!IsEmpty(new Cell(c.X + ch.dx, c.Y + ch.dy))) return false;
+            AddTable(c, tableId);
+            foreach (var ch in chairs)
+            {
+                var cc = new Cell(c.X + ch.dx, c.Y + ch.dy);
+                _furniture[cc] = ch.id;
+                _setChairs[cc] = c;
+            }
+            return true;
         }
 
         // ---- 벽 장식·테이블 소품 (v3-M5): 바닥 칸을 차지하지 않음
@@ -156,12 +194,13 @@ namespace TodayDangol.Logic
         public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c);
 
         /// <summary>테이블을 추가한다. 그 칸에 가구가 있으면 그 가구 id를 돌려준다(보관함으로 돌려보내야 함).</summary>
-        public string AddTable(Cell c)
+        public string AddTable(Cell c, string tableId = null)
         {
             if (!InBounds(c) || IsTable(c)) return null;
             string displaced = FurnitureAt(c);
             if (displaced != null) { _furniture.Remove(c); _flipped.Remove(c); }
             _tables.Add(c);
+            if (tableId != null) _tableIds[c] = tableId;
             return displaced;
         }
 
@@ -169,9 +208,24 @@ namespace TodayDangol.Logic
         public bool MoveTable(Cell from, Cell to)
         {
             int i = _tables.IndexOf(from);
-            if (i < 0 || !IsEmpty(to)) return false;
+            if (i < 0 || from == to) return false;
+            // 세트면 의자도 같은 만큼 옮김: 새 자리가 비었거나 이 세트가 차지한 칸이어야 함
+            var chairs = SetChairsOf(from);
+            int dx = to.X - from.X, dy = to.Y - from.Y;
+            bool Free(Cell c) => IsEmpty(c) || c == from || chairs.Contains(c);
+            if (!Free(to) || !InBounds(to)) return false;
+            foreach (var ch in chairs) { var nc = new Cell(ch.X + dx, ch.Y + dy); if (!InBounds(nc) || !Free(nc)) return false; }
+            var ids = new List<string>();
+            foreach (var ch in chairs) { ids.Add(_furniture[ch]); _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); }
             _tables[i] = to;
+            if (_tableIds.TryGetValue(from, out var tid)) { _tableIds.Remove(from); _tableIds[to] = tid; }
             if (_tabletops.TryGetValue(from, out var top)) { _tabletops.Remove(from); _tabletops[to] = top; }   // 소품도 같이
+            for (int k = 0; k < chairs.Count; k++)
+            {
+                var nc = new Cell(chairs[k].X + dx, chairs[k].Y + dy);
+                _furniture[nc] = ids[k];
+                _setChairs[nc] = to;
+            }
             return true;
         }
 
@@ -181,6 +235,8 @@ namespace TodayDangol.Logic
             int i = _tables.IndexOf(c);
             if (i >= 0) _tables.RemoveAt(i);
             _tabletops.Remove(c);   // 소품은 부르는 쪽(GameSession)이 먼저 보관함으로
+            _tableIds.Remove(c);
+            foreach (var ch in SetChairsOf(c)) { _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); }   // 세트 의자는 같이 사라짐
             return i;
         }
 
@@ -196,6 +252,7 @@ namespace TodayDangol.Logic
         /// <summary>가구를 치운다. 치운 가구 id(없으면 null).</summary>
         public string Remove(Cell c)
         {
+            if (_setChairs.ContainsKey(c)) return null;   // 세트 의자는 따로 못 치움 (테이블째)
             string id = FurnitureAt(c);
             if (id != null) { _furniture.Remove(c); _flipped.Remove(c); }
             return id;
@@ -204,7 +261,7 @@ namespace TodayDangol.Logic
         public bool Move(Cell from, Cell to)
         {
             string id = FurnitureAt(from);
-            if (id == null || !IsEmpty(to)) return false;
+            if (id == null || !IsEmpty(to) || _setChairs.ContainsKey(from)) return false;
             _furniture.Remove(from);
             _furniture[to] = id;
             if (_flipped.Remove(from)) _flipped.Add(to);   // 뒤집은 채로 옮김

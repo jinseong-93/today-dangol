@@ -1732,6 +1732,22 @@
     {
       "key": "staff_desc.dish",
       "value": "빈 그릇을 치워요 · 팁도 받아 줘요"
+    },
+    {
+      "key": "furn.wood_stool",
+      "value": "나무 스툴"
+    },
+    {
+      "key": "furn.table_set2",
+      "value": "2인 테이블 세트"
+    },
+    {
+      "key": "furn.table_set4",
+      "value": "4인 테이블 세트"
+    },
+    {
+      "key": "ui.tableset_kind",
+      "value": "테이블 세트 · 손님 {0}명 · 의자가 테이블을 바라봐요"
     }
   ]
 }

@@ -77,6 +77,9 @@ namespace TodayDangol.Logic
         // v3-M5 하우징
         public List<PlacedData> homePlaced = new List<PlacedData>();
         public List<CellData> homeTables = new List<CellData>();
+        /// <summary>테이블 가구 id (세트 포함, 2026-11-04). 있으면 tables/homeTables 대신 이걸로 놓음 — 세트 의자는 여기서 다시 만듦.</summary>
+        public List<PlacedData> tableIds = new List<PlacedData>();
+        public List<PlacedData> homeTableIds = new List<PlacedData>();
         public List<string> interiors = new List<string>();
         public string cafeInterior;
         public string homeInterior;
@@ -307,6 +310,7 @@ namespace TodayDangol.Logic
                 Metrics = new PlayMetrics();
                 Inventory = new List<string>();
                 foreach (var t in Config.start.tables) Layout.AddTable(new Cell(t.x, t.y));
+                foreach (var t in Config.start.tableSets) PlaceTableLoaded(Layout, t);
                 foreach (var f in Config.start.furniture) PlaceLoaded(Layout, f);
                 PlaceStartWalls();
             }
@@ -316,9 +320,11 @@ namespace TodayDangol.Logic
                 PlaySeconds = save.playSeconds;
                 Metrics = save.metrics ?? new PlayMetrics();
                 Inventory = save.inventory ?? new List<string>();
-                if (save.tables != null) foreach (var t in save.tables) Layout.AddTable(new Cell(t.x, t.y));
+                if (save.tableIds != null && save.tableIds.Count > 0) foreach (var t in save.tableIds) PlaceTableLoaded(Layout, t);
+                else if (save.tables != null) foreach (var t in save.tables) Layout.AddTable(new Cell(t.x, t.y), TableId);
                 if (save.placed != null) foreach (var p in save.placed) PlaceLoaded(Layout, p);
-                if (save.homeTables != null) foreach (var t in save.homeTables) Home.AddTable(new Cell(t.x, t.y));
+                if (save.homeTableIds != null && save.homeTableIds.Count > 0) foreach (var t in save.homeTableIds) PlaceTableLoaded(Home, t);
+                else if (save.homeTables != null) foreach (var t in save.homeTables) Home.AddTable(new Cell(t.x, t.y), TableId);
                 if (save.homePlaced != null) foreach (var p in save.homePlaced) PlaceLoaded(Home, p);
                 if (save.interiors != null) foreach (var id in save.interiors) if (InteriorDefOf(id) != null) _interiors.Add(id);
                 if (OwnsInterior(save.cafeInterior)) CafeInterior = save.cafeInterior;
@@ -357,6 +363,23 @@ namespace TodayDangol.Logic
                 if (Db.GetFurniture(w.id)?.IsWall == true) Home.PlaceWall(w.id, new Cell(w.x, w.y));
         }
 
+        /// <summary>테이블(세트면 의자까지) 놓기. 세트 의자 칸이 막혀 있으면 테이블만 (의자는 보관함으로).</summary>
+        private void PlaceTableLoaded(CafeLayout layout, PlacedData t)
+        {
+            var def = Db.GetFurniture(t.id) ?? Db.GetFurniture(TableId);
+            if (def == null) return;
+            var c = new Cell(t.x, t.y);
+            if (def.IsTableSet && layout.PlaceSet(def.id, c, SeatsOf(def))) return;
+            layout.AddTable(c, def.id);
+        }
+
+        private static List<(string, int, int)> SeatsOf(FurnitureDef def)
+        {
+            var list = new List<(string, int, int)>();
+            foreach (var ch in def.chairs) list.Add((ch.id, ch.dx, ch.dy));
+            return list;
+        }
+
         private void PlaceLoaded(CafeLayout layout, PlacedData p)
         {
             if (Db.GetFurniture(p.id) == null) return;
@@ -375,8 +398,11 @@ namespace TodayDangol.Logic
                 playSeconds = PlaySeconds,
                 metrics = Metrics
             };
-            foreach (var kv in Layout.Furniture) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Layout.IsFlipped(kv.Key) });
-            foreach (var kv in Home.Furniture) s.homePlaced.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Home.IsFlipped(kv.Key) });
+            // 세트 의자는 테이블(tableIds)에서 다시 만들어지므로 따로 저장하지 않음
+            foreach (var kv in Layout.Furniture) if (!Layout.IsSetChair(kv.Key)) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Layout.IsFlipped(kv.Key) });
+            foreach (var kv in Home.Furniture) if (!Home.IsSetChair(kv.Key)) s.homePlaced.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Home.IsFlipped(kv.Key) });
+            foreach (var t in Layout.Tables) s.tableIds.Add(new PlacedData { id = Layout.TableIdAt(t) ?? TableId, x = t.X, y = t.Y });
+            foreach (var t in Home.Tables) s.homeTableIds.Add(new PlacedData { id = Home.TableIdAt(t) ?? TableId, x = t.X, y = t.Y });
             foreach (var kv in Layout.Walls) s.walls.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
             foreach (var kv in Layout.Tabletops) s.tabletops.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
             foreach (var kv in Home.Walls) s.homeWalls.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
@@ -882,6 +908,13 @@ namespace TodayDangol.Logic
         {
             int need = 0;
             if (save.tables != null) foreach (var t in save.tables) need = Math.Max(need, Math.Max(t.x, t.y) + 1);
+            if (save.tableIds != null)
+                foreach (var t in save.tableIds)
+                {
+                    need = Math.Max(need, Math.Max(t.x, t.y) + 1);
+                    var d = Db.GetFurniture(t.id);
+                    if (d != null && d.chairs != null) foreach (var ch in d.chairs) need = Math.Max(need, Math.Max(t.x + ch.dx, t.y + ch.dy) + 1);
+                }
             if (save.placed != null) foreach (var p in save.placed) need = Math.Max(need, Math.Max(p.x, p.y) + 1);
             for (int i = 0; i <= MaxFloorLevel; i++) if (FloorSize(i) >= need) return i;
             return MaxFloorLevel;
@@ -1093,7 +1126,8 @@ namespace TodayDangol.Logic
             PushUndo();
             if (def.IsWall) L.PlaceWall(def.id, cell);
             else if (def.IsTabletop) L.PlaceTabletop(def.id, cell);
-            else if (def.IsTable) L.AddTable(cell);
+            else if (def.IsTableSet) { if (!L.PlaceSet(def.id, cell, SeatsOf(def))) { DropUndo(); return false; } }
+            else if (def.IsTable) L.AddTable(cell, def.id);
             else if (!L.Place(def.id, cell)) { DropUndo(); return false; }
             Inventory.RemoveAt(inventoryIndex);
             Metrics.furniturePlaced++;
@@ -1104,6 +1138,7 @@ namespace TodayDangol.Logic
         /// <summary>손님이 앉아 있는 좌석, 또는 손님이 앉은 좌석을 살리고 있는 테이블은 옮기거나 치울 수 없다.</summary>
         public bool IsLocked(Cell c)
         {
+            c = Norm(c);
             if (EditSpace == CafeSpace.Home) return Visitor != null && Visitor.Cell == c;   // 집: 단짝이 앉은 자리만
             if (Layout.IsWallSlot(c)) return false;   // 벽 장식은 언제든
             if (IsSeatTaken(c) || HasDish(c)) return true;
@@ -1113,9 +1148,13 @@ namespace TodayDangol.Logic
             return false;
         }
 
+        /// <summary>세트 의자 칸은 그 세트의 테이블 칸으로 (의자를 눌러도 세트 전체를 고름).</summary>
+        public Cell Norm(Cell c) => EditLayout.SetTableOf(c) ?? c;
+
         public bool MoveItem(Cell from, Cell to)
         {
             var L = EditLayout;
+            from = Norm(from);
             if (L.IsWallSlot(from))   // 벽 장식은 다른 빈 벽 칸으로
             {
                 if (!L.IsWallSlot(to) || L.WallAt(to) != null || L.WallAt(from) == null) return false;
@@ -1124,7 +1163,8 @@ namespace TodayDangol.Logic
                 Metrics.furnitureMoves++;
                 return true;
             }
-            if (IsLocked(from) || !L.IsEmpty(to)) return false;
+            bool ownCell = L.IsTable(from) && (L.SetTableOf(to) == from);   // 세트를 자기 의자 칸 쪽으로 한 칸 옮김
+            if (IsLocked(from) || (!L.IsEmpty(to) && !ownCell)) return false;
             PushUndo();
             bool ok = L.IsTable(from) ? L.MoveTable(from, to) : L.Move(from, to);
             if (ok) Metrics.furnitureMoves++;
@@ -1136,6 +1176,7 @@ namespace TodayDangol.Logic
         public bool Recall(Cell cell)
         {
             var L = EditLayout;
+            cell = Norm(cell);
             // 벽 장식, 테이블 소품(테이블보다 먼저, 손님이 앉아 있어도)은 언제든 보관
             if (L.WallAt(cell) != null) { PushUndo(); Inventory.Add(L.RemoveWall(cell)); return true; }
             if (L.TabletopAt(cell) != null) { PushUndo(); Inventory.Add(L.RemoveTabletop(cell)); return true; }
@@ -1143,8 +1184,9 @@ namespace TodayDangol.Logic
             if (L.IsTable(cell))
             {
                 PushUndo();
+                string tid = L.TableIdAt(cell) ?? TableId;   // 세트면 세트째 보관함으로 (의자 포함)
                 L.RemoveTable(cell);
-                Inventory.Add(TableId);
+                Inventory.Add(tid);
                 return true;
             }
             if (L.FurnitureAt(cell) == null) return false;
@@ -1158,7 +1200,7 @@ namespace TodayDangol.Logic
         {
             get
             {
-                var t = Db.Furniture.Find(f => f.IsTable);
+                var t = Db.Furniture.Find(f => f.IsTable && !f.IsTableSet);   // 테이블만 (세트 아님)
                 return t != null ? t.id : "table";
             }
         }
@@ -1169,7 +1211,8 @@ namespace TodayDangol.Logic
         {
             var L = EditLayout;
             if (L.IsWallSlot(c)) return Db.GetFurniture(L.WallAt(c));
-            if (L.IsTable(c)) return Db.GetFurniture(L.TabletopAt(c) ?? TableId);
+            c = Norm(c);
+            if (L.IsTable(c)) return Db.GetFurniture(L.TabletopAt(c) ?? L.TableIdAt(c) ?? TableId);
             return Db.GetFurniture(L.FurnitureAt(c));
         }
 
@@ -1177,7 +1220,7 @@ namespace TodayDangol.Logic
 
         public bool Flip(Cell c)
         {
-            if (EditLayout.FurnitureAt(c) == null) return false;
+            if (EditLayout.FurnitureAt(c) == null || EditLayout.IsSetChair(c)) return false;   // 세트 의자는 테이블을 바라보는 방향이 정해져 있음
             PushUndo();
             EditLayout.Flip(c);
             Metrics.flips++;
@@ -1245,7 +1288,7 @@ namespace TodayDangol.Logic
             {
                 int sum = 0;
                 foreach (var kv in Home.AllItems()) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
-                sum += Home.Tables.Count * (Db.GetFurniture(TableId)?.atmosphere ?? 0);
+                foreach (var t in Home.Tables) sum += Db.GetFurniture(Home.TableIdAt(t) ?? TableId)?.atmosphere ?? 0;
                 sum += InteriorDefOf(HomeInterior)?.atmosphere ?? 0;
                 foreach (var set in Config.sets) if (IsSetComplete(set, Home)) sum += set.cozyBonus;
                 return sum;
@@ -1371,7 +1414,7 @@ namespace TodayDangol.Logic
             {
                 int sum = 0;
                 foreach (var kv in Layout.AllItems()) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
-                sum += Layout.Tables.Count * (Db.GetFurniture(TableId)?.atmosphere ?? 0);
+                foreach (var t in Layout.Tables) sum += Db.GetFurniture(Layout.TableIdAt(t) ?? TableId)?.atmosphere ?? 0;
                 sum += InteriorDefOf(CafeInterior)?.atmosphere ?? 0;   // 벽지·바닥 (v3-M5)
                 return sum;
             }

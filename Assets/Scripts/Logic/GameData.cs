@@ -223,6 +223,8 @@ namespace TodayDangol.Logic
         public int coins = 30;
         public List<CellData> tables = new List<CellData>();
         public List<PlacedData> furniture = new List<PlacedData>();
+        /// <summary>시작 테이블 세트 (2026-11-04): 테이블 + 의자를 한 번에.</summary>
+        public List<PlacedData> tableSets = new List<PlacedData>();
         /// <summary>시작 벽 장식 (x = -1이면 왼쪽 벽 y번째, y = -1이면 오른쪽 벽 x번째).</summary>
         public List<PlacedData> walls = new List<PlacedData>();
     }
@@ -355,6 +357,10 @@ namespace TodayDangol.Logic
 
         public bool IsPremium => tokenCost > 0;
 
+        /// <summary>테이블 세트 (kind=table): 테이블과 함께 놓이는 의자 (의자 가구 id, 테이블 기준 칸 차이). 비어 있으면 테이블만.</summary>
+        public List<SetSeat> chairs = new List<SetSeat>();
+        public bool IsTableSet => IsTable && chairs != null && chairs.Count > 0;
+
         public bool IsTable => kind == FurnitureKind.Table;
         public bool IsSeat => kind == FurnitureKind.Seat;
         public bool IsWall => kind == FurnitureKind.Wall;
@@ -399,6 +405,14 @@ namespace TodayDangol.Logic
     public class TextList
     {
         public List<TextEntry> entries = new List<TextEntry>();
+    }
+
+    [Serializable]
+    public class SetSeat
+    {
+        public string id;
+        public int dx;
+        public int dy;
     }
 
     public static class FurnitureEffect

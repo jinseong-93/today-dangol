@@ -393,7 +393,7 @@ namespace TodayDangol.Game
             }
             bool hasItem = S.ItemAt(cell) != null;
             ClearSelection();
-            if (hasItem) _selectedCell = cell;
+            if (hasItem) _selectedCell = S.Norm(cell);   // 세트 의자를 눌러도 세트(테이블 칸)를 고름
         }
 
         /// <summary>좌석 가구를 놓으려고 할 때: 테이블 옆 빈 칸(놓으면 바로 좌석이 되는 칸)을 초록으로.</summary>

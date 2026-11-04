@@ -10,6 +10,9 @@ namespace TodayDangol.Tests
         {
             new FurnitureDef { id = "table", nameKey = "furn.table", kind = FurnitureKind.Table, price = 120, atmosphere = 1 },
             new FurnitureDef { id = "chair", nameKey = "furn.chair", kind = FurnitureKind.Seat, price = 40, atmosphere = 1 },
+            // 2인 테이블 세트: 테이블 + 뒤쪽 의자 2개 (2026-11-04)
+            new FurnitureDef { id = "set2", nameKey = "furn.set2", kind = FurnitureKind.Table, price = 150, atmosphere = 1,
+                chairs = new List<SetSeat> { new SetSeat { id = "chair", dx = -1, dy = 0 }, new SetSeat { id = "chair", dx = 0, dy = -1 } } },
             new FurnitureDef { id = "plant", nameKey = "furn.plant", kind = FurnitureKind.Decor, tag = "plant", theme = "forest", price = 100, atmosphere = 6 },
             // 벽 장식·테이블 소품 (v3-M5)
             new FurnitureDef { id = "frame", nameKey = "furn.frame", kind = FurnitureKind.Wall, theme = "forest", price = 20, atmosphere = 2 },

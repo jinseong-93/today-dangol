@@ -307,7 +307,7 @@ namespace TodayDangol.Game
             var L = S.EditLayout;
             foreach (var kv in L.Furniture)
             {
-                var sp = FurnitureSprite(kv.Value, out bool flat);
+                var sp = FurnitureSprite(ChairFacingId(L, kv.Key, kv.Value), out bool flat);
                 if (sp == null) continue;
                 int depth = kv.Key.X + kv.Key.Y;
                 var pos = CellCenter(kv.Key);
@@ -367,6 +367,22 @@ namespace TodayDangol.Game
             if (S.Visitor == null || S.EditSpace != CafeSpace.Home) return false;
             gui = WorldToGui(SitPosHome(S.Visitor.Cell) + new Vector2(0f, 46f));
             return true;
+        }
+
+        /// <summary>
+        /// 기본 의자는 붙은 테이블 쪽을 바라보는 그림으로 (2026-11-04): 세트 의자는 자기 테이블, 따로 놓은 의자는 상하좌우 첫 테이블.
+        /// 그림: basic_chair_px(+x를 봄)·py·mx·my (export_room.py). 테이블이 없으면 원래 그림.
+        /// </summary>
+        private static string ChairFacingId(CafeLayout L, Cell c, string id)
+        {
+            if (id != "basic_chair") return id;
+            Cell? t = L.SetTableOf(c);
+            if (!t.HasValue)
+                foreach (var n in new[] { new Cell(c.X + 1, c.Y), new Cell(c.X, c.Y + 1), new Cell(c.X - 1, c.Y), new Cell(c.X, c.Y - 1) })
+                    if (L.IsTable(n)) { t = n; break; }
+            if (!t.HasValue) return id;
+            int dx = t.Value.X - c.X, dy = t.Value.Y - c.Y;
+            return id + (dx > 0 ? "_px" : dx < 0 ? "_mx" : dy > 0 ? "_py" : "_my");
         }
 
         /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>

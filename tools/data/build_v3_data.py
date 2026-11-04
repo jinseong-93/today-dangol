@@ -61,6 +61,19 @@ for fid, name, kind, tag, theme, price, atmos, _ in dpx.DECOR:
     names['furn.' + fid] = name
 furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
 names['furn.table'] = '카페 테이블'
+# 테이블 세트 (2026-11-04, 사용자 제안): 테이블 + 의자를 한 덩어리로. 2인 = 뒤쪽 의자 2개(테이블·화면 쪽을 봄 → 앞을 보는 손님 그림과 맞음),
+# 4인 = + 앞쪽 등받이 없는 스툴 2개(등받이가 손님을 가리지 않게). 놓기·옮기기·보관이 세트째. 세트 의자는 테이블을 바라보는 그림으로.
+SETS = [
+    {'id': 'table_set2', 'name': '2인 테이블 세트', 'price': 180,
+     'chairs': [{'id': 'basic_chair', 'dx': -1, 'dy': 0}, {'id': 'basic_chair', 'dx': 0, 'dy': -1}]},
+    {'id': 'table_set4', 'name': '4인 테이블 세트', 'price': 250,
+     'chairs': [{'id': 'basic_chair', 'dx': -1, 'dy': 0}, {'id': 'basic_chair', 'dx': 0, 'dy': -1},
+                {'id': 'wood_stool', 'dx': 1, 'dy': 0}, {'id': 'wood_stool', 'dx': 0, 'dy': 1}]},
+]
+for i, st in enumerate(SETS):
+    furniture.insert(1 + i, {'id': st['id'], 'nameKey': 'furn.' + st['id'], 'kind': 'table', 'tag': '', 'theme': '', 'price': st['price'],
+                             'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'chairs': st['chairs'], 'unlockStage': 0})
+    names['furn.' + st['id']] = st['name']
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
 
 # ---------------- 메뉴·조리 기구
@@ -122,11 +135,10 @@ cfg = {
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
     'start': {
         'coins': 30,
-        '_note': '시작 카페(6×6, v3-M4): 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)',
-        'tables': [{'x': 1, 'y': 3}, {'x': 4, 'y': 2}],
-        'furniture': [{'id': 'basic_chair', 'x': 1, 'y': 2}, {'id': 'basic_chair', 'x': 2, 'y': 3},
-                      {'id': 'basic_chair', 'x': 4, 'y': 1}, {'id': 'basic_chair', 'x': 3, 'y': 2},
-                      {'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 5, 'y': 0}],
+        '_note': '시작 카페(6×6): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸',
+        'tables': [],
+        'tableSets': [{'id': 'table_set2', 'x': 1, 'y': 3}, {'id': 'table_set2', 'x': 4, 'y': 2}],
+        'furniture': [{'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 5, 'y': 0}],
         '_wallsNote': '시작 벽 장식(예전 방 그림에 그려져 있던 것): x=-1이면 왼쪽 벽 y번째 칸, y=-1이면 오른쪽 벽 x번째 칸',
         'walls': [{'id': 'menu_board', 'x': -1, 'y': 1}, {'id': 'mug_shelf', 'x': -1, 'y': 3},
                   {'id': 'wall_clock', 'x': 1, 'y': -1}, {'id': 'small_window', 'x': 3, 'y': -1}, {'id': 'small_window', 'x': 4, 'y': -1}],
@@ -197,7 +209,7 @@ for k, v in {
     'ui.hire': '고용', 'ui.staff_row': 'Lv {0} · {1}초마다', 'ui.staff_requires': '{0}부터 고용해요',
     'staff_desc.serve': '완성품을 서빙하고 빈 그릇을 치워요', 'staff_desc.start': '주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요',
     'toast.hired': '{0}을(를) 고용했어요!',
-    'ui.debug_offline': '오프라인 1시간', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
+    'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 의자가 테이블을 바라봐요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
     'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.flip': '뒤집기', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',

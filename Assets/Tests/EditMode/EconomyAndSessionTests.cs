@@ -749,6 +749,66 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s.HasDish(v.Seat));
         }
 
+        // ------------------------------------------------------------------ 테이블 세트 (2026-11-04)
+
+        [Test]
+        public void 테이블_세트는_의자까지_한번에_놓고_좌석이_생긴다()
+        {
+            var s = RichSession();
+            s.Buy("set2");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.IndexOf("set2"), new Cell(0, 4)), "의자 칸(-1,4)이 바닥 밖");
+            int seats = s.SeatCount;
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("set2"), new Cell(4, 4)));
+            Assert.IsTrue(s.Layout.IsTable(new Cell(4, 4)));
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(3, 4)));
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(4, 3)));
+            Assert.AreEqual(seats + 2, s.SeatCount);
+            Assert.AreEqual("set2", s.ItemAt(new Cell(3, 4)).id, "의자를 눌러도 세트");
+            Assert.AreEqual(new Cell(4, 4), s.Norm(new Cell(4, 3)));
+            Assert.IsFalse(s.Flip(new Cell(3, 4)), "세트 의자는 방향 고정");
+        }
+
+        [Test]
+        public void 테이블_세트는_세트째_옮기고_보관한다()
+        {
+            var s = RichSession();
+            s.Buy("set2");
+            s.PlaceFromInventory(s.Inventory.IndexOf("set2"), new Cell(4, 4));
+            Assert.IsTrue(s.MoveItem(new Cell(3, 4), new Cell(5, 2)), "의자를 잡고 옮겨도 세트째");
+            Assert.IsTrue(s.Layout.IsTable(new Cell(5, 2)));
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(4, 2)));
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(5, 1)));
+            Assert.IsNull(s.Layout.FurnitureAt(new Cell(3, 4)), "예전 자리는 비움");
+            Assert.IsFalse(s.MoveItem(new Cell(5, 2), new Cell(0, 0)), "의자 칸이 바닥 밖이면 못 옮김");
+            int inv = s.Inventory.Count;
+            Assert.IsTrue(s.Recall(new Cell(5, 1)));
+            Assert.AreEqual(inv + 1, s.Inventory.Count, "보관함엔 세트 하나");
+            Assert.AreEqual("set2", s.Inventory[s.Inventory.Count - 1]);
+            Assert.IsNull(s.Layout.FurnitureAt(new Cell(4, 2)), "의자도 같이 사라짐");
+            Assert.IsTrue(s.Undo());
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(4, 2)), "되돌리면 의자까지");
+        }
+
+        [Test]
+        public void 손님이_앉은_세트는_못_옮기고_저장하면_의자까지_돌아온다()
+        {
+            var db = TestData.Db();
+            db.Config.start.tables.Clear();
+            db.Config.start.furniture.Clear();
+            db.Config.start.tableSets.Add(new PlacedData { id = "set2", x = 2, y = 2 });
+            var s = new GameSession(db, 1);
+            Assert.AreEqual(2, s.SeatCount);
+            s.DebugSpawnGuest();
+            Assert.IsTrue(s.IsLocked(new Cell(1, 2)) && s.IsLocked(new Cell(2, 2)), "앉은 세트는 잠김");
+            var data = s.ToSaveData(0);
+            Assert.AreEqual(0, data.placed.Count, "세트 의자는 따로 저장 안 함");
+            var t = new GameSession(db, 2);
+            t.Load(data);
+            Assert.AreEqual("chair", t.Layout.FurnitureAt(new Cell(1, 2)));
+            Assert.IsTrue(t.Layout.IsSetChair(new Cell(2, 1)));
+            Assert.AreEqual(2, t.SeatCount);
+        }
+
         // ------------------------------------------------------------------ 손님 단계적 등장 (2026-11-04)
 
         [Test]

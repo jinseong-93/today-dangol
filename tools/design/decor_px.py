@@ -131,6 +131,27 @@ def book_stack():
     return v
 
 
+# ---------------------------------------------------------------- 좌석 (테이블 세트용, 2026-11-04)
+def wood_stool():
+    """등받이 없는 나무 스툴: 4인 세트의 앞쪽 자리 (앞을 보는 손님 그림이 등받이에 안 가리게)."""
+    v = fp.V()
+    for (x, y) in ((2, 2), (5, 2), (2, 5), (5, 5)): v.box(x, y, 0, x, y, 3, fp.WD)
+    v.box(2, 2, 4, 5, 5, 4, fp.W_)
+    return v
+
+
+def rotate_chair(vox, facing):
+    """기본 의자(등받이 -y, +y를 봄)를 돌린 모델. facing: py(원래)/px/my/mx = 의자가 바라보는 쪽."""
+    out = fp.V()
+    for (x, y, z), c in vox.items():
+        if facing == "py": k = (x, y, z)
+        elif facing == "px": k = (y, x, z)              # 등받이 -x
+        elif facing == "my": k = (x, 7 - y, z)          # 등받이 +y
+        else: k = (7 - y, x, z)                         # mx: 등받이 +x
+        out[k] = c
+    return out
+
+
 DECOR = [
     # id, 이름, kind, 태그, 테마, 가격, 분위기, 모델
     ("menu_board", "칠판 메뉴판", "wall", "", "", 40, 2, menu_board),
@@ -149,4 +170,5 @@ DECOR = [
     ("mini_cactus", "작은 선인장", "tabletop", "plant", "forest", 40, 2, mini_cactus),
     ("book_stack", "책 더미", "tabletop", "book", "forest", 40, 2, book_stack),
     ("shell_dish", "조개 접시", "tabletop", "", "ocean", 40, 2, shell_dish),
+    ("wood_stool", "나무 스툴", "seat", "", "", 30, 1, wood_stool),
 ]

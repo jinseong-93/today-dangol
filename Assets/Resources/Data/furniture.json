@@ -16,6 +16,66 @@
       "unlockStage": 0
     },
     {
+      "id": "table_set2",
+      "nameKey": "furn.table_set2",
+      "kind": "table",
+      "tag": "",
+      "theme": "",
+      "price": 180,
+      "atmosphere": 1,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0,
+      "chairs": [
+        {
+          "id": "basic_chair",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "id": "basic_chair",
+          "dx": 0,
+          "dy": -1
+        }
+      ],
+      "unlockStage": 0
+    },
+    {
+      "id": "table_set4",
+      "nameKey": "furn.table_set4",
+      "kind": "table",
+      "tag": "",
+      "theme": "",
+      "price": 250,
+      "atmosphere": 1,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0,
+      "chairs": [
+        {
+          "id": "basic_chair",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "id": "basic_chair",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "id": "wood_stool",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "id": "wood_stool",
+          "dx": 0,
+          "dy": 1
+        }
+      ],
+      "unlockStage": 0
+    },
+    {
       "id": "monstera",
       "nameKey": "furn.monstera",
       "kind": "decor",
@@ -608,6 +668,19 @@
       "theme": "ocean",
       "price": 40,
       "atmosphere": 2,
+      "tokenCost": 0,
+      "effect": "",
+      "effectValue": 0,
+      "unlockStage": 0
+    },
+    {
+      "id": "wood_stool",
+      "nameKey": "furn.wood_stool",
+      "kind": "seat",
+      "tag": "",
+      "theme": "",
+      "price": 30,
+      "atmosphere": 1,
       "tokenCost": 0,
       "effect": "",
       "effectValue": 0,

@@ -506,6 +506,55 @@
       "y": -6.0,
       "flat": false,
       "seatLift": 0
+    },
+    {
+      "id": "wood_stool",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_px",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_py",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_mx",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_my",
+      "x": 13.0,
+      "y": 9.0,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "table_set2",
+      "x": 37,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "table_set4",
+      "x": 37,
+      "y": 21,
+      "flat": false,
+      "seatLift": 0
     }
   ]
 }

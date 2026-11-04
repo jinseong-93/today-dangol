@@ -120,6 +120,7 @@ namespace TodayDangol.Game
         private string Describe(FurnitureDef f)
         {
             string atmos = f.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), f.atmosphere) : "";
+            if (f.IsTableSet) return string.Format(T("ui.tableset_kind"), f.chairs.Count);
             if (f.IsTable) return T("ui.table_kind");
             if (f.IsWall || f.IsTabletop)   // 벽 장식·테이블 소품 (v3-M5)
             {

@@ -185,7 +185,34 @@ for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
         im = fp.render(f(), None)
         im, pv = crop_with_pivot(im, fax, fay)
         im.save(os.path.join(SPR_DIR, "Furniture", f"{fid}.png"))
-        pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": False, "seatLift": 0})
+        pivots.append({"id": fid, "x": pv[0], "y": pv[1], "flat": False, "seatLift": 12 if kind == "seat" else 0})
+
+# ---------------------------------------------------------------- 의자 방향 4개 + 테이블 세트 아이콘 (2026-11-04)
+# 의자는 붙어 있는 테이블 쪽을 바라보게 그린다: basic_chair_{px,py,mx,my} (py = 원래 그림)
+chair_model = dict((fid, f) for fid, _, _, f in fp.MODELS)["basic_chair"]
+for facing in ("px", "py", "mx", "my"):
+    im = fp.render(dp.rotate_chair(chair_model(), facing), None)
+    im, pv = crop_with_pivot(im, fax, fay)
+    im.save(os.path.join(SPR_DIR, "Furniture", f"basic_chair_{facing}.png"))
+    pivots.append({"id": f"basic_chair_{facing}", "x": pv[0], "y": pv[1], "flat": False, "seatLift": SEAT_LIFT["basic_chair"]})
+
+# 세트 아이콘 (가구 바·가게용 그림만, 방에서는 테이블과 의자를 따로 그림)
+SETS = {"table_set2": [(-1, 0, "basic_chair_px"), (0, -1, "basic_chair_py")],
+        "table_set4": [(-1, 0, "basic_chair_px"), (0, -1, "basic_chair_py"), (1, 0, "wood_stool"), (0, 1, "wood_stool")]}
+def sprite_with_pivot(sid):
+    im = Image.open(os.path.join(SPR_DIR, "Furniture", f"{sid}.png")).convert("RGBA")
+    pv = next(p for p in pivots if p["id"] == sid)
+    return im, pv["x"], im.height - pv["y"]          # 기준점(위에서부터)
+for set_id, chairs in SETS.items():
+    canvas = Image.new("RGBA", (220, 160), (0, 0, 0, 0)); cx, cy = 110, 110
+    parts = [(dx, dy, sid) for dx, dy, sid in chairs] + [(0, 0, "table")]
+    for dx, dy, sid in sorted(parts, key=lambda t: (t[0] + t[1], 0 if t[2] != "table" else 1)):
+        im, px_, py_ = sprite_with_pivot(sid)
+        canvas.alpha_composite(im, (int(cx + (dx - dy) * 24 - px_), int(cy + (dx + dy) * 12 - py_)))
+    canvas, pv = crop_with_pivot(canvas, cx, cy)
+    canvas.save(os.path.join(SPR_DIR, "Furniture", f"{set_id}.png"))
+    pivots.append({"id": set_id, "x": pv[0], "y": pv[1], "flat": False, "seatLift": 0})
+
 
 layout = {
     "_note": "export_room.py가 만든 파일. 단위는 그림 픽셀(=Unity 월드 1). 칸 (x,y) 중심 = ((x-y)*cellHalfW, -(x+y)*cellHalfH)",

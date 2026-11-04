@@ -186,38 +186,21 @@
   },
   "start": {
     "coins": 30,
-    "_note": "시작 카페(6×6, v3-M4): 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)",
-    "tables": [
+    "_note": "시작 카페(6×6): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸",
+    "tables": [],
+    "tableSets": [
       {
+        "id": "table_set2",
         "x": 1,
         "y": 3
       },
       {
+        "id": "table_set2",
         "x": 4,
         "y": 2
       }
     ],
     "furniture": [
-      {
-        "id": "basic_chair",
-        "x": 1,
-        "y": 2
-      },
-      {
-        "id": "basic_chair",
-        "x": 2,
-        "y": 3
-      },
-      {
-        "id": "basic_chair",
-        "x": 4,
-        "y": 1
-      },
-      {
-        "id": "basic_chair",
-        "x": 3,
-        "y": 2
-      },
       {
         "id": "monstera",
         "x": 0,
