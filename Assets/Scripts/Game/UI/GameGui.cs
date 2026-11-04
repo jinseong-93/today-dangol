@@ -132,14 +132,21 @@ namespace TodayDangol.Game
 
             if (_balloonVisit != null) DrawGuestBalloon(_balloonVisit, region);
 
-            // 결제: 떠나는 손님 머리 위에 동전 + 코인 (빠른 서빙이면 팁 표시)
+            // 결제(서빙하는 순간): 손님 머리 위 말풍선 위로 동전이 '딸랑' 튀어 오름 (빠른 서빙이면 팁 표시)
             foreach (var p in S.Payments)
             {
-                if (!_room.TryGetLeavingHeadGui(p.Seat, out var tip))
+                Vector2 tip;
+                var payer = FindVisitAt(p.Seat, p.GuestId);
+                if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
+                else if (!_room.TryGetLeavingHeadGui(p.Seat, out tip))
                 {
                     var r = _room.CellToGuiRect(p.Seat);
                     tip = new Vector2(r.center.x, r.y - r.height * 1.6f);
                 }
+                // 처음 0.25초 동안 폴짝 솟았다가 천천히 떠오름
+                float age = GameSession.PaymentSeconds - p.Remaining;
+                float pop = age < 0.25f ? Mathf.Sin(age / 0.25f * Mathf.PI * 0.5f) : 1f;
+                tip.y -= 14f * k * pop + 4f * k * Mathf.Max(0f, age - 0.25f);
                 var br = DrawIconBubble(tip, "hud_coin", k, "");
                 string text = $"+{p.Coins}" + (p.Fast ? $" {T("ui.tip_short")}" : "");
                 var size = _bold.CalcSize(new GUIContent(text));
@@ -189,6 +196,12 @@ namespace TodayDangol.Game
                 GUI.Label(box, f.text, new GUIStyle(_bold) { alignment = TextAnchor.MiddleCenter });
                 GUI.color = old;
             }
+        }
+
+        private Visit FindVisitAt(Cell seat, string guestId)
+        {
+            foreach (var x in S.Visits) if (x.Seat.Equals(seat) && x.Guest.id == guestId) return x;
+            return null;
         }
 
         private bool IsVisiting(Visit v)

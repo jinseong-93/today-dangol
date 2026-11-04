@@ -76,7 +76,7 @@ namespace TodayDangol.Tests
         }
 
         [Test]
-        public void 주문표를_넣고_완성되면_서빙_식사_뒤_결제한다()
+        public void 주문표를_넣고_완성되면_서빙하는_순간_결제하고_먹은_뒤_떠난다()
         {
             var s = NewSession();
             var v = s.DebugSpawnGuest();
@@ -87,15 +87,17 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s.Serve(t), "아직 만드는 중");
             Run(s, 4.1f);
             Assert.AreEqual(TicketState.Ready, t.State);
+            Assert.IsTrue(t.OnShelf, "완성품은 선반으로");
             long before = s.Coins;
             Assert.IsTrue(s.Serve(t));
+            Assert.AreEqual(before + 12, s.Coins, "서빙 즉시: 커피 10 + 빠른 서빙 20%");
+            Assert.AreEqual(1, s.Payments.Count);
+            Assert.AreEqual(1, s.Metrics.guestsServed);
             Assert.AreEqual(VisitPhase.Eating, v.Phase);
             Assert.IsTrue(v.FastServe, "주문 후 15초 안");
             Run(s, 10.1f);
-            Assert.AreEqual(before + 12, s.Coins, "커피 10 + 빠른 서빙 20%");
-            Assert.AreEqual(1, s.Metrics.guestsServed);
-            Assert.AreEqual(1, s.Payments.Count);
-            CollectionAssert.DoesNotContain(s.Visits, v, "결제 후 떠남");
+            Assert.AreEqual(before + 12, s.Coins, "먹고 떠날 때는 더 받지 않음");
+            CollectionAssert.DoesNotContain(s.Visits, v, "먹은 뒤 떠남");
         }
 
         [Test]
@@ -110,12 +112,11 @@ namespace TodayDangol.Tests
             Run(s, 4.1f);
             long before = s.Coins;
             Assert.IsTrue(s.Serve(t));
-            Run(s, 10.1f);
             Assert.AreEqual(before + 10, s.Coins);
         }
 
         [Test]
-        public void 조리_기구는_한_번에_정해진_개수만_만들고_완성품을_빼야_다음을_넣는다()
+        public void 조리_기구는_정해진_개수만_만들고_완성품은_선반으로_옮겨져_기구를_비운다()
         {
             var s = NewSession();
             s.DebugSpawnGuest();
@@ -125,9 +126,32 @@ namespace TodayDangol.Tests
             Assert.IsTrue(s.StartTicket(s.Tickets[0]));
             Assert.IsFalse(s.StartTicket(s.Tickets[1]), "커피머신 1칸이 사용 중");
             Run(s, 4.1f);
-            Assert.IsFalse(s.StartTicket(s.Tickets[1]), "완성품이 머신에 남아 있음");
-            Assert.IsTrue(s.Serve(s.Tickets[0]));
-            Assert.IsTrue(s.StartTicket(s.Tickets[0]));
+            Assert.AreEqual(1, s.ShelfCount);
+            Assert.IsTrue(s.StartTicket(s.Tickets[1]), "완성품이 선반으로 가서 머신이 빔");
+        }
+
+        [Test]
+        public void 선반이_꽉_차면_완성품이_기구에_남고_서빙하면_선반으로_내려온다()
+        {
+            var db = TestData.Db();
+            db.Config.service.shelfSlots = 1;
+            var s = new GameSession(db, 1234);
+            s.DebugSpawnGuest();
+            s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            var a = s.Tickets[0];
+            var b = s.Tickets[1];
+            Assert.IsTrue(s.StartTicket(a));
+            Run(s, 4.1f);
+            Assert.IsTrue(s.StartTicket(b));
+            Run(s, 4.1f);
+            Assert.IsTrue(a.OnShelf);
+            Assert.IsFalse(b.OnShelf, "선반 1칸이 꽉 참");
+            Assert.AreEqual(TicketState.Ready, b.State);
+            Assert.IsFalse(s.StationHasRoom("coffee_machine"), "완성품이 머신에 남음");
+            Assert.IsTrue(s.Serve(a));
+            Assert.IsTrue(b.OnShelf, "빈 선반으로 바로 옮겨짐");
+            Assert.IsTrue(s.StationHasRoom("coffee_machine"));
         }
 
         // ------------------------------------------------------------------ 가구

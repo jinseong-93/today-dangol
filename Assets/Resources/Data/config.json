@@ -21,7 +21,8 @@
   "_themeNote": "손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)",
   "service": {
     "fastServeSeconds": 15,
-    "fastServeTipRate": 0.2
+    "fastServeTipRate": 0.2,
+    "shelfSlots": 3
   },
   "start": {
     "coins": 30,

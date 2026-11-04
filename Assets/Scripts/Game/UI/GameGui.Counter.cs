@@ -5,7 +5,7 @@ namespace TodayDangol.Game
 {
     /// <summary>
     /// 카운터 (기획 v3 제조): 왼쪽 카피바라 사장님, 오른쪽 위 주문표 레일, 오른쪽 아래 조리 기구.
-    /// 주문표를 누르면 맞는 기구가 돌아가고, 완성된 기구를 누르면 서빙. 여러 기구를 동시에 돌리는 판단이 재미의 중심.
+    /// 주문표를 누르면 맞는 기구가 돌아가고, 완성품은 선반으로 올라가 기구를 비운다. 선반을 누르면 서빙(바로 결제). 여러 기구를 동시에 돌리는 판단이 재미의 중심.
     /// </summary>
     public partial class GameGui
     {
@@ -40,7 +40,10 @@ namespace TodayDangol.Game
 
             var right = new Rect(ownerBox.xMax + 3 * px, inner.y, inner.xMax - ownerBox.xMax - 3 * px, inner.height);
             float railH = right.height * 0.42f;
-            DrawTicketRail(new Rect(right.x, right.y, right.width, railH), modal);
+            // 위 줄: 주문표 레일(왼쪽) + 완성품 선반(오른쪽)
+            float shelfW = S.ShelfSlots > 0 ? right.width * 0.42f : 0f;
+            DrawTicketRail(new Rect(right.x, right.y, right.width - shelfW - (shelfW > 0 ? 2 * px : 0), railH), modal);
+            if (shelfW > 0) DrawShelf(new Rect(right.xMax - shelfW, right.y, shelfW, railH), modal);
             DrawStations(new Rect(right.x, right.y + railH + 2 * px, right.width, right.height - railH - 2 * px), modal);
         }
 
@@ -92,7 +95,43 @@ namespace TodayDangol.Game
             }
         }
 
-        /// <summary>조리 기구 칸: 쉬는 중 / 만드는 중(진행 막대) / 완성(노랑, 누르면 서빙).</summary>
+        /// <summary>완성품 선반: 완성된 메뉴가 올라와 조리 기구를 비움. 누르면 그 손님에게 서빙.</summary>
+        private void DrawShelf(Rect r, bool modal)
+        {
+            int px = PixelSkin.Scale;
+            float labelW = r.width * 0.26f;
+            GUI.Label(new Rect(r.x, r.y, labelW, r.height), T("ui.shelf"), _bold);
+            var shelf = new Rect(r.x + labelW, r.y, r.width - labelW, r.height);
+            int n = S.ShelfSlots;
+            float gap = 2 * px;
+            float size = Mathf.Min(shelf.height - 2 * px, (shelf.width - gap * (n - 1)) / n);
+            // 선반 판자
+            Fill(new Rect(shelf.x, shelf.y + px + size - px, shelf.width, 2 * px), new Color(0.66f, 0.45f, 0.25f));
+            var items = S.ShelfTickets();
+            for (int i = 0; i < n; i++)
+            {
+                var slot = new Rect(shelf.x + i * (size + gap), shelf.y + px, size, size - 2 * px);
+                if (i >= items.Count)
+                {
+                    Fill(new Rect(slot.x + px, slot.y + px, slot.width - 2 * px, slot.height - 2 * px), new Color(0f, 0f, 0f, 0.12f));
+                    continue;
+                }
+                var t = items[i];
+                PaperPanel(slot, Gold, Mathf.Max(1, px - 1));
+                var icon = _sprites.Icon("menu_" + t.Menu.id);
+                if (icon != null)
+                {
+                    float k = Mathf.Max(1f, Mathf.Floor(slot.height * 0.75f / icon.height));
+                    GUI.DrawTexture(new Rect(Mathf.Round(slot.center.x - icon.width * k / 2f), Mathf.Round(slot.center.y - icon.height * k / 2f),
+                        icon.width * k, icon.height * k), icon);
+                }
+                else GUI.Label(slot, T(t.Menu.nameKey), _smallCenter);
+                if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none) && S.Serve(t))
+                    _ownerHopUntil = Time.unscaledTime + 0.12f;
+            }
+        }
+
+        /// <summary>조리 기구 칸: 쉬는 중 / 만드는 중(진행 막대) / 선반이 꽉 차 완성품이 남음(노랑, 누르면 서빙).</summary>
         private void DrawStations(Rect r, bool modal)
         {
             int px = PixelSkin.Scale;
@@ -107,7 +146,7 @@ namespace TodayDangol.Game
                 Ticket cooking = null, ready = null;
                 foreach (var t in S.Tickets)
                 {
-                    if (t.Menu.station != st.id) continue;
+                    if (t.Menu.station != st.id || t.OnShelf) continue;
                     if (t.State == TicketState.Ready && ready == null) ready = t;
                     else if (t.State == TicketState.Cooking && cooking == null) cooking = t;
                 }
@@ -125,7 +164,7 @@ namespace TodayDangol.Game
                 // 오른쪽 위: 상태 글자, 그 아래: 지금 만드는(완성된) 메뉴 아이콘
                 var text = new Rect(box.x + iconSize + 3 * px, box.y + px, box.width - iconSize - 4 * px, box.height * 0.42f);
                 var showing = ready ?? cooking;
-                string status = ready != null ? T("ui.serve") : cooking != null ? T("ui.cooking") : T(st.nameKey);
+                string status = ready != null ? T("ui.shelf_full") : cooking != null ? T("ui.cooking") : T(st.nameKey);
                 FitLabel(text, status, ready != null ? _bold : _small);
                 if (showing != null)
                 {

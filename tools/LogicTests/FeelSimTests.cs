@@ -24,6 +24,8 @@ namespace TodayDangol.Tests
             public string Name;
             public float CookScale = 1f, Eat = 10f, BaseInterval = 4f;
             public int Slots = 1;
+            /// <summary>완성품 선반 칸 (null = config 값, 0 = 선반 없음).</summary>
+            public int? Shelf;
         }
 
         private static GameSession Build(Variant v, int seed)
@@ -35,6 +37,7 @@ namespace TodayDangol.Tests
             foreach (var m in menus) m.cookSeconds *= v.CookScale;
             var st = Read<StationList>("stations.json").stations;
             foreach (var x in st) x.slots = v.Slots;
+            if (v.Shelf.HasValue) cfg.service.shelfSlots = v.Shelf.Value;
             var db = new GameDatabase(cfg, menus, st, Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
             var s = new GameSession(db, seed);
             // 중반 카페: 테이블 4개 + 의자 14개 + 장식으로 분위기 약 60
@@ -49,7 +52,7 @@ namespace TodayDangol.Tests
 
         private class Result { public double Idle, LongGaps, Choice, Wait, MaxQ, Fast, RewardDelay, TapsMin, CoinsMin, GuestsMin; }
 
-        private static Result Play(Variant v, double hand, bool lazy, int minutes = 10)
+        private static Result Play(Variant v, double hand, bool lazy, bool startFirst = false, int minutes = 10)
         {
             var s = Build(v, 11);
             const float dt = 0.05f;
@@ -64,9 +67,9 @@ namespace TodayDangol.Tests
             for (double t = 0; t < minutes * 60; t += dt)
             {
                 s.Tick(dt); ticks++;
-                // 결제(보상) 순간: 서빙 → 결제까지 걸린 시간
-                foreach (var p in s.Payments) { }
-                foreach (var kv in servedAt.Where(kv => !s.Visits.Contains(kv.Key)).ToList()) { delays.Add(s.PlaySeconds - kv.Value); servedAt.Remove(kv.Key); }
+                // 결제(보상) 순간: 서빙 → 그 손님의 결제(코인)가 뜨기까지 걸린 시간
+                foreach (var kv in servedAt.Where(kv => s.Payments.Any(p => p.GuestId == kv.Key.Guest.id && p.Seat.Equals(kv.Key.Seat))).ToList())
+                { delays.Add(s.PlaySeconds - kv.Value); servedAt.Remove(kv.Key); }
                 int waiting = s.Tickets.Count(x => x.State == TicketState.Waiting);
                 qSum += waiting; maxQ = Math.Max(maxQ, waiting);
                 var ready = s.Tickets.Where(x => x.State == TicketState.Ready).ToList();
@@ -82,8 +85,12 @@ namespace TodayDangol.Tests
                 if (lazy && s.PlaySeconds >= nextDistract) { distractedUntil = s.PlaySeconds + 5; nextDistract = s.PlaySeconds + 20 + rng.NextDouble() * 20; }
                 cd -= dt;
                 if (cd > 0 || s.PlaySeconds < distractedUntil || !canAct) continue;
-                if (ready.Count > 0) { servedAt[ready[0].Visit] = s.PlaySeconds; s.Serve(ready[0]); }
+                // startFirst: 기구를 먼저 돌려 놓고 서빙 (선반이 있어야 가능한 순서)
+                if (ready.Count > 0 && !(startFirst && startable.Count > 0)) { servedAt[ready[0].Visit] = s.PlaySeconds; s.Serve(ready[0]); }
                 else s.StartTicket(startable[0]);
+                // 같은 틱에 결제가 생기면(서빙 즉시 결제) 지연 0으로 바로 잡음
+                foreach (var kv in servedAt.Where(kv => s.Payments.Any(p => p.GuestId == kv.Key.Guest.id && p.Seat.Equals(kv.Key.Seat))).ToList())
+                { delays.Add(s.PlaySeconds - kv.Value); servedAt.Remove(kv.Key); }
                 taps++; cd = hand;
             }
             double min = minutes;
@@ -100,19 +107,21 @@ namespace TodayDangol.Tests
         {
             var variants = new[]
             {
-                new Variant { Name = "지금 (제조 4~6초, 식사 10초, 기구 1칸)" },
+                new Variant { Name = "지금 (제조 4~6초, 식사 10초, 기구 1칸, 선반 3칸)" },
+                new Variant { Name = "선반 없음 (완성품이 기구를 막음)", Shelf = 0 },
+                new Variant { Name = "선반 2칸", Shelf = 2 },
                 new Variant { Name = "식사 6초" , Eat = 6f },
                 new Variant { Name = "제조 절반(2~3초)", CookScale = 0.5f },
                 new Variant { Name = "제조 1.5배(6~9초)", CookScale = 1.5f },
                 new Variant { Name = "손님 더 자주(기본 3초)", BaseInterval = 3f },
                 new Variant { Name = "제조 1.5배 + 손님 더 자주 + 식사 6초", CookScale = 1.5f, BaseInterval = 3f, Eat = 6f },
-                new Variant { Name = "기구 2칸(완성품이 덜 막음)", Slots = 2 },
+                new Variant { Name = "기구 2칸 + 선반 3칸", Slots = 2 },
             };
             TestContext.WriteLine("플레이어 | 수치 안 | 할 일 없음 | 3초+ 공백/분 | 선택 순간/분 | 평균 밀린 주문 | 최대 | 빠른 서빙 | 서빙→코인 | 터치/분 | 손님/분 | 코인/분");
-            foreach (var (who, hand, lazy) in new[] { ("부지런", 0.6, false), ("느긋", 1.2, true) })
+            foreach (var (who, hand, lazy, sf) in new[] { ("부지런", 0.6, false, false), ("느긋", 1.2, true, false), ("느긋·기구 먼저", 1.2, true, true) })
             foreach (var v in variants)
             {
-                var r = Play(v, hand, lazy);
+                var r = Play(v, hand, lazy, sf);
                 TestContext.WriteLine($"{who} | {v.Name} | {r.Idle:P0} | {r.LongGaps:0.0} | {r.Choice:0.0} | {r.Wait:0.0} | {r.MaxQ} | {r.Fast:P0} | {r.RewardDelay:0.0}초 | {r.TapsMin:0} | {r.GuestsMin:0.0} | {r.CoinsMin:0}");
             }
         }

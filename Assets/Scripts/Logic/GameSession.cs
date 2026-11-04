@@ -71,6 +71,8 @@ namespace TodayDangol.Logic
         public MenuDef Menu;
         public TicketState State;
         public float Remaining;
+        /// <summary>완성품이 선반에 올라가 있음 (조리 기구 자리를 비움).</summary>
+        public bool OnShelf;
         public float Progress01(float total) => total <= 0 ? 1f : 1f - Math.Max(0f, Remaining) / total;
     }
 
@@ -255,6 +257,7 @@ namespace TodayDangol.Logic
                 t.Remaining -= dt;
                 if (t.Remaining <= 0) { t.Remaining = 0; t.State = TicketState.Ready; }
             }
+            MoveReadyToShelf();
 
             for (int i = Payments.Count - 1; i >= 0; i--)
             {
@@ -312,7 +315,7 @@ namespace TodayDangol.Logic
             v.Menu = menus.Count > 0 ? menus[_rng.Next(menus.Count)] : null;
             v.Phase = VisitPhase.Ordered;
             v.OrderedAt = PlaySeconds;
-            if (v.Menu == null) { ServeDirect(v); return; }
+            if (v.Menu == null) { ServeDirect(v); Pay(v); return; }
             _tickets.Add(new Ticket { Id = _nextId++, Visit = v, Menu = v.Menu, State = TicketState.Waiting });
         }
 
@@ -322,7 +325,8 @@ namespace TodayDangol.Logic
             v.PhaseRemaining = Config.guest.eatSeconds;
         }
 
-        private void FinishVisit(Visit v)
+        /// <summary>서빙하는 순간 결제 (코인이 바로 튀어나옴). 손님은 그 뒤에 먹고 떠난다.</summary>
+        private void Pay(Visit v)
         {
             int price = v.Menu != null ? v.Menu.price : 0;
             int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate, AtmosphereTip);
@@ -331,18 +335,40 @@ namespace TodayDangol.Logic
             Metrics.coinsEarned += coins;
             if (v.FastServe) Metrics.fastServes++;
             Payments.Add(new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds });
-            _visits.Remove(v);
         }
+
+        private void FinishVisit(Visit v) => _visits.Remove(v);
 
         // ------------------------------------------------------------------ 조리 기구
 
-        /// <summary>그 조리 기구에서 지금 만드는 중이거나 완성돼 기다리는 주문 수 (자리를 차지함).</summary>
+        /// <summary>그 조리 기구 자리를 차지한 주문 수: 만드는 중 + 선반이 꽉 차서 기구에 남은 완성품.</summary>
         public int StationLoad(string stationId)
         {
             int n = 0;
             foreach (var t in _tickets)
-                if (t.Menu.station == stationId && t.State != TicketState.Waiting) n++;
+                if (t.Menu.station == stationId && t.State != TicketState.Waiting && !t.OnShelf) n++;
             return n;
+        }
+
+        public int ShelfSlots => Math.Max(0, Config.service.shelfSlots);
+
+        public int ShelfCount
+        {
+            get { int n = 0; foreach (var t in _tickets) if (t.OnShelf) n++; return n; }
+        }
+
+        /// <summary>선반 위 완성품 (올라간 순서).</summary>
+        public List<Ticket> ShelfTickets() => _tickets.FindAll(t => t.OnShelf);
+
+        /// <summary>완성품을 빈 선반으로 옮겨 조리 기구를 비운다 (먼저 완성된 것부터).</summary>
+        private void MoveReadyToShelf()
+        {
+            int room = ShelfSlots - ShelfCount;
+            foreach (var t in _tickets)
+            {
+                if (room <= 0) break;
+                if (t.State == TicketState.Ready && !t.OnShelf) { t.OnShelf = true; room--; }
+            }
         }
 
         public bool StationHasRoom(string stationId)
@@ -368,6 +394,8 @@ namespace TodayDangol.Logic
             var v = t.Visit;
             v.FastServe = PlaySeconds - v.OrderedAt <= Config.service.fastServeSeconds;
             ServeDirect(v);
+            Pay(v);
+            MoveReadyToShelf();
             if (Metrics.firstServeAt < 0)
             {
                 Metrics.firstServeAt = PlaySeconds;

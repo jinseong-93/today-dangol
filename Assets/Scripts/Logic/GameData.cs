@@ -45,6 +45,8 @@ namespace TodayDangol.Logic
         public float fastServeSeconds = 15f;
         /// <summary>빠른 서빙 팁 비율 (0.2 = +20%).</summary>
         public float fastServeTipRate = 0.2f;
+        /// <summary>완성품 선반 칸 수. 완성된 메뉴가 선반으로 옮겨져 조리 기구를 비운다 (꽉 차면 기구에 남음).</summary>
+        public int shelfSlots = 3;
     }
 
     /// <summary>

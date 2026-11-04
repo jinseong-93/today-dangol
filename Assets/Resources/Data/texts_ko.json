@@ -840,6 +840,14 @@
     {
       "key": "ui.atmos_effect",
       "value": "손님 {0}초마다 · 팁 +{1}%"
+    },
+    {
+      "key": "ui.shelf",
+      "value": "완성"
+    },
+    {
+      "key": "ui.shelf_full",
+      "value": "선반 가득"
     }
   ]
 }
