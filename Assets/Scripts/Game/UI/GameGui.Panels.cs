@@ -33,16 +33,15 @@ namespace TodayDangol.Game
             {
                 var r = Row();
                 PaperPanel(r, Gold);
-                int size = S.Layout.Width, cost = S.NextExpandCost;
+                int cost = S.NextExpandCost, w0 = S.Layout.Width, d0 = S.Layout.Height;
                 DrawIconIn("hud_atmos", new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
-                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), size), _label);
+                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), w0, d0), _label);
                 else
                 {
-                    int next = S.FloorSize(S.FloorLevel + 1);
-                    GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), size, next), _label);
+                    GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
                     GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
                     if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
-                        _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width));
+                        _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
                 }
             }
 

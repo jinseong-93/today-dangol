@@ -63,16 +63,18 @@ furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 't
 names['furn.table'] = '카페 테이블'
 # 테이블 세트 (2026-11-04, 사용자 제안): 테이블 + 의자를 한 덩어리로. 2인 = 뒤쪽 의자 2개(테이블·화면 쪽을 봄 → 앞을 보는 손님 그림과 맞음),
 # 4인 = + 앞쪽 등받이 없는 스툴 2개(등받이가 손님을 가리지 않게). 놓기·옮기기·보관이 세트째. 세트 의자는 테이블을 바라보는 그림으로.
+# (탑다운, 2026-11-04) 긴 테이블(가로 두 칸) + 테이블 뒤(벽 쪽) 의자 2개 = 손님이 테이블 뒤에서 화면을 보고 앉음.
+# 4인 = + 양옆 의자 2개(테이블 쪽을 봄). 예전 쿼터뷰 세트(왼쪽·뒤 의자, 앞 스툴)는 git 기록에.
 SETS = [
-    {'id': 'table_set2', 'name': '2인 테이블 세트', 'price': 180,
-     'chairs': [{'id': 'basic_chair', 'dx': -1, 'dy': 0}, {'id': 'basic_chair', 'dx': 0, 'dy': -1}]},
-    {'id': 'table_set4', 'name': '4인 테이블 세트', 'price': 250,
-     'chairs': [{'id': 'basic_chair', 'dx': -1, 'dy': 0}, {'id': 'basic_chair', 'dx': 0, 'dy': -1},
-                {'id': 'wood_stool', 'dx': 1, 'dy': 0}, {'id': 'wood_stool', 'dx': 0, 'dy': 1}]},
+    {'id': 'table_set2', 'name': '2인 테이블 세트', 'price': 180, 'extraTables': [{'id': '', 'dx': 1, 'dy': 0}],
+     'chairs': [{'id': 'basic_chair', 'dx': 0, 'dy': -1}, {'id': 'basic_chair', 'dx': 1, 'dy': -1}]},
+    {'id': 'table_set4', 'name': '4인 테이블 세트', 'price': 250, 'extraTables': [{'id': '', 'dx': 1, 'dy': 0}],
+     'chairs': [{'id': 'basic_chair', 'dx': 0, 'dy': -1}, {'id': 'basic_chair', 'dx': 1, 'dy': -1},
+                {'id': 'basic_chair', 'dx': -1, 'dy': 0}, {'id': 'basic_chair', 'dx': 2, 'dy': 0}]},
 ]
 for i, st in enumerate(SETS):
     furniture.insert(1 + i, {'id': st['id'], 'nameKey': 'furn.' + st['id'], 'kind': 'table', 'tag': '', 'theme': '', 'price': st['price'],
-                             'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'chairs': st['chairs'], 'unlockStage': 0})
+                             'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'chairs': st['chairs'], 'extraTables': st['extraTables'], 'unlockStage': 0})
     names['furn.' + st['id']] = st['name']
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
 
@@ -103,7 +105,10 @@ cfg = {
     '_source': SRC,
     'grid': {'width': 8, 'height': 8},
     'expansion': {'_note': '바닥 확장(v3-M4, 2026-11-04 8×8 시작으로): 8×8에서 시작해 10×10, 12×12로 (6×6은 너무 좁아 보여 없앰). 화면은 높이에 맞게 확대하고 넘친 좌우는 끌어서 봄. 앞쪽(입구 쪽)으로 넓어지고 카메라가 물러남. 코인이 넘치던 문제(sim-report)의 큰 목표',
-                  'sizes': [8, 10, 12], 'costs': [0, 4000, 15000]},
+                  'sizes': [8, 10, 12], 'costs': [0, 4000, 15000],
+                  '_tdNote': '탑다운(2026-11-04, 사용자 결정): 가로 7칸 고정, 깊이 10 → 14 → 18 (입구 쪽으로 깊어짐). 화면 폭에 맞추고 위아래로 끌어 봄',
+                  'widths': [7, 7, 7], 'depths': [10, 14, 18]},
+    'sideWalls': False,
     'stationUpgrade': {'_note': '조리 기구 레벨 1~10 (긴 성장 곡선, 2026-11-04 — 처음 1~5는 35분에 끝남): 비용 150 × 2^(L-1), 레벨마다 제조 7% 빨리·첫 기구 메뉴 가격 +15%, 3·7레벨에 한 칸씩',
                        'costs': [round(150 * 2.0 ** i / 10) * 10 for i in range(9)], 'cookSpeedPerLevel': 0.07, 'priceBonusPerLevel': 0.15,
                        'extraSlotLevel': 3, 'secondExtraSlotLevel': 7},
@@ -137,11 +142,11 @@ cfg = {
         'coins': 30,
         '_note': '시작 카페(8×8): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸',
         'tables': [],
-        'tableSets': [{'id': 'table_set2', 'x': 1, 'y': 3}, {'id': 'table_set2', 'x': 4, 'y': 2}],
-        'furniture': [{'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 7, 'y': 0}],
-        '_wallsNote': '시작 벽 장식(예전 방 그림에 그려져 있던 것): x=-1이면 왼쪽 벽 y번째 칸, y=-1이면 오른쪽 벽 x번째 칸',
-        'walls': [{'id': 'menu_board', 'x': -1, 'y': 1}, {'id': 'mug_shelf', 'x': -1, 'y': 3},
-                  {'id': 'wall_clock', 'x': 1, 'y': -1}, {'id': 'small_window', 'x': 3, 'y': -1}, {'id': 'small_window', 'x': 4, 'y': -1}],
+        'tableSets': [{'id': 'table_set2', 'x': 1, 'y': 3}, {'id': 'table_set2', 'x': 4, 'y': 3}],
+        'furniture': [{'id': 'monstera', 'x': 0, 'y': 0}, {'id': 'wildflower', 'x': 6, 'y': 0}],
+        '_wallsNote': '시작 벽 장식: 뒷벽 x번째 칸 (y = -1). 탑다운은 뒷벽 한 면만',
+        'walls': [{'id': 'menu_board', 'x': 1, 'y': -1}, {'id': 'small_window', 'x': 3, 'y': -1},
+                  {'id': 'wall_clock', 'x': 5, 'y': -1}, {'id': 'mug_shelf', 'x': 6, 'y': -1}],
     },
     # ---- v3-M5 하우징 (game-design-v3.md 11장)
     '_interiorNote': '인테리어 = 벽지 + 바닥 한 벌. 그림은 export_room.py가 만듦(카페 room_bg_{크기}[_{id}], 집 home_bg_{id}). 테마 인테리어는 그 테마 가구 2개만큼 손님 가중치',
@@ -161,8 +166,8 @@ cfg = {
          'items': ['magazine_rack', 'rose_vase', 'gramophone', 'cookie_stand', 'neon_sign'], 'guestWeightBonus': 1.5, 'cozyBonus': 30},
     ],
     'home': {'_note': '사장님 집(6×6, 첫 확장 뒤 열림). 아늑함 60마다 오프라인 상한 +1시간(최대 1). 집을 볼 때 40초마다 단짝이 25초 놀러 옴 → 누르면 사진',
-             'size': 6, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25,
-             'startWalls': [{'id': 'small_window', 'x': 2, 'y': -1}, {'id': 'wall_clock', 'x': -1, 'y': 2}]},
+             'size': 7, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25,
+             'startWalls': [{'id': 'small_window', 'x': 2, 'y': -1}, {'id': 'wall_clock', 'x': 5, 'y': -1}]},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -203,13 +208,13 @@ for k, v in {
     'ui.need_tokens': '{0}이(가) 모자라요', 'ui.recipe_next': '다음: {0}',
     'ui.shop': '가게', 'staff.server': '서빙 알바', 'staff.cook': '주방 알바', 'staff.busser': '그릇 알바', 'staff_desc.dish': '빈 그릇을 치워요 · 팁도 받아 줘요',
     'ui.sec_floor': '바닥', 'ui.sec_stations': '조리 기구', 'ui.sec_staff': '직원', 'ui.sec_furniture': '가구',
-    'ui.expand_row': '{0}×{0} → {1}×{1}  ·  자리가 넓어져요', 'ui.expand_max': '{0}×{0} · 가장 넓은 카페예요', 'ui.expand': '넓히기',
-    'toast.expanded': '카페가 {0}×{0}으로 넓어졌어요!',
+    'ui.expand_row': '{0}×{1} → {2}×{3}  ·  자리가 넓어져요', 'ui.expand_max': '{0}×{1} · 가장 넓은 카페예요', 'ui.expand': '넓히기',
+    'toast.expanded': '카페가 {0}×{1}으로 넓어졌어요!',
     'ui.station_row': 'Lv {0} · 제조 {1}% 빨리 · 가격 +{2}% · 동시에 {3}개', 'ui.upgrade': '올리기', 'ui.max_level': '최고 레벨', 'ui.buy_station': '들이기',
     'ui.hire': '고용', 'ui.staff_row': 'Lv {0} · {1}초마다', 'ui.staff_requires': '{0}부터 고용해요',
     'staff_desc.serve': '완성품을 서빙하고 빈 그릇을 치워요', 'staff_desc.start': '주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요',
     'toast.hired': '{0}을(를) 고용했어요!',
-    'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 의자가 테이블을 바라봐요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
+    'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 테이블 뒤에 앉아요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
     'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.flip': '뒤집기', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',

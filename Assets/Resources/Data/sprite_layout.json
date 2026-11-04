@@ -1,560 +1,511 @@
 {
-  "_note": "export_room.py가 만든 파일. 단위는 그림 픽셀(=Unity 월드 1). 칸 (x,y) 중심 = ((x-y)*cellHalfW, -(x+y)*cellHalfH)",
-  "cellHalfW": 24,
-  "cellHalfH": 12,
-  "roomPivotX": 196.0,
-  "roomPivotY": 216.0,
-  "rooms": [
-    {
-      "key": "room_bg_8",
-      "size": 8,
-      "pivotX": 196.0,
-      "pivotY": 216.0
-    },
-    {
-      "key": "room_bg_10",
-      "size": 10,
-      "pivotX": 244.0,
-      "pivotY": 264.0
-    },
-    {
-      "key": "room_bg_12",
-      "size": 12,
-      "pivotX": 292.0,
-      "pivotY": 312.0
-    },
-    {
-      "key": "home_bg_basic",
-      "size": 6,
-      "pivotX": 148.0,
-      "pivotY": 144.0
-    },
-    {
-      "key": "room_bg_8_forest",
-      "size": 8,
-      "pivotX": 196.0,
-      "pivotY": 216.0
-    },
-    {
-      "key": "room_bg_10_forest",
-      "size": 10,
-      "pivotX": 244.0,
-      "pivotY": 264.0
-    },
-    {
-      "key": "room_bg_12_forest",
-      "size": 12,
-      "pivotX": 292.0,
-      "pivotY": 312.0
-    },
-    {
-      "key": "home_bg_forest",
-      "size": 6,
-      "pivotX": 148.0,
-      "pivotY": 144.0
-    },
-    {
-      "key": "room_bg_8_ocean",
-      "size": 8,
-      "pivotX": 196.0,
-      "pivotY": 216.0
-    },
-    {
-      "key": "room_bg_10_ocean",
-      "size": 10,
-      "pivotX": 244.0,
-      "pivotY": 264.0
-    },
-    {
-      "key": "room_bg_12_ocean",
-      "size": 12,
-      "pivotX": 292.0,
-      "pivotY": 312.0
-    },
-    {
-      "key": "home_bg_ocean",
-      "size": 6,
-      "pivotX": 148.0,
-      "pivotY": 144.0
-    },
-    {
-      "key": "room_bg_8_retro",
-      "size": 8,
-      "pivotX": 196.0,
-      "pivotY": 216.0
-    },
-    {
-      "key": "room_bg_10_retro",
-      "size": 10,
-      "pivotX": 244.0,
-      "pivotY": 264.0
-    },
-    {
-      "key": "room_bg_12_retro",
-      "size": 12,
-      "pivotX": 292.0,
-      "pivotY": 312.0
-    },
-    {
-      "key": "home_bg_retro",
-      "size": 6,
-      "pivotX": 148.0,
-      "pivotY": 144.0
-    }
-  ],
-  "floorOffsetX": -0.5,
-  "floorOffsetY": -1.28,
+  "_note": "export_topdown.py가 만든 파일 (3/4 탑다운). 단위 = 그림 픽셀 = Unity 월드 1. 칸 (x,y) 중심 = (x*cellW + cellW/2, -(y*cellD + cellD/2)), 바닥 뒤-왼쪽 모서리가 (0,0). 벽 칸 (x,-1)의 그림 기준점 = (x*cellW + cellW/2, 0)",
+  "view": "topdown",
+  "cellW": 48,
+  "cellD": 24,
+  "wallH": 112,
+  "porch": 24,
   "guestPivotX": 24,
   "guestPivotY": 1,
-  "guestBackOffset": 10,
   "furniture": [
     {
       "id": "monstera",
-      "x": 16.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "seaweed_tank",
-      "x": 19.0,
-      "y": 12.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "bookshelf",
-      "x": 25.0,
-      "y": 15.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "magazine_rack",
-      "x": 16.0,
-      "y": 10.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "beanbag",
-      "x": 19.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 7
-    },
-    {
-      "id": "shell_cushion",
-      "x": 19.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 7
-    },
-    {
-      "id": "wildflower",
-      "x": 10.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "rose_vase",
-      "x": 13.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "gramophone",
-      "x": 22.0,
-      "y": 12.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "conch_music_box",
-      "x": 16.0,
-      "y": 10.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "cookie_stand",
-      "x": 16.0,
-      "y": 6.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "fruit_basket",
-      "x": 16.0,
-      "y": 10.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "curtain",
-      "x": 25.0,
-      "y": 13.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "sound_panel",
-      "x": 25.0,
-      "y": 15.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "neon_sign",
-      "x": 34.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "dartboard",
-      "x": 19.0,
-      "y": 6.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "shell_lamp",
-      "x": 26.0,
-      "y": 6.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "skylight",
-      "x": 25.0,
-      "y": 15.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "fireplace",
-      "x": 36.0,
-      "y": 26.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "candle_shelf",
-      "x": 32.0,
-      "y": 15.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "log_deco",
-      "x": 22.0,
-      "y": 13.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mushroom_stool",
-      "x": 16.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 15
-    },
-    {
-      "id": "lifebuoy_deco",
-      "x": 22.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "sailboat_model",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "check_rug",
-      "x": 25.0,
-      "y": 15.0,
-      "flat": true,
-      "seatLift": 0
-    },
-    {
-      "id": "retro_clock",
-      "x": 19.0,
-      "y": 10.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "basic_chair",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "white_rug",
-      "x": 19.0,
-      "y": 12.0,
-      "flat": true,
-      "seatLift": 0
-    },
-    {
-      "id": "simple_shelf",
-      "x": 25.0,
-      "y": 15.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "menu_board",
-      "x": 16.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "table",
-      "x": 19.0,
-      "y": 7.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "menu_board_L",
-      "x": 25.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "menu_board_R",
-      "x": 4.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_clock_L",
-      "x": 22.0,
-      "y": -71.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_clock_R",
-      "x": 1.0,
-      "y": -71.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "small_window_L",
-      "x": 25.0,
-      "y": -50.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "small_window_R",
-      "x": 4.0,
-      "y": -50.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mug_shelf_L",
-      "x": 25.0,
-      "y": -57.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mug_shelf_R",
-      "x": 7.0,
-      "y": -57.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "frame_hill_L",
-      "x": 25.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "frame_hill_R",
-      "x": 4.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "plant_shelf_L",
-      "x": 22.0,
-      "y": -56.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "plant_shelf_R",
-      "x": 4.0,
-      "y": -56.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "frame_sea_L",
-      "x": 25.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "frame_sea_R",
-      "x": 4.0,
-      "y": -62.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "porthole_L",
-      "x": 22.0,
-      "y": -71.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "porthole_R",
-      "x": 1.0,
-      "y": -71.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "retro_poster_L",
-      "x": 22.0,
-      "y": -60.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "retro_poster_R",
-      "x": 1.0,
-      "y": -60.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_lamp_L",
-      "x": 16.0,
-      "y": -66.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_lamp_R",
-      "x": 1.0,
-      "y": -66.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "flower_vase",
-      "x": 10.0,
-      "y": -9.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "candle",
-      "x": 10.0,
-      "y": -8.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "cake_stand",
-      "x": 13.0,
-      "y": -12.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mini_cactus",
-      "x": 7.0,
-      "y": -9.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "book_stack",
-      "x": 13.0,
-      "y": -6.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "shell_dish",
-      "x": 13.0,
-      "y": -6.0,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wood_stool",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "basic_chair_px",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "basic_chair_py",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "basic_chair_mx",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "basic_chair_my",
-      "x": 13.0,
-      "y": 9.0,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "table_set2",
-      "x": 37,
+      "x": 25,
       "y": 7,
       "flat": false,
       "seatLift": 0
     },
     {
-      "id": "table_set4",
-      "x": 37,
-      "y": 21,
+      "id": "seaweed_tank",
+      "x": 25,
+      "y": 7,
       "flat": false,
       "seatLift": 0
+    },
+    {
+      "id": "bookshelf",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "magazine_rack",
+      "x": 19,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "beanbag",
+      "x": 25,
+      "y": 10,
+      "flat": false,
+      "seatLift": 7
+    },
+    {
+      "id": "shell_cushion",
+      "x": 25,
+      "y": 7,
+      "flat": false,
+      "seatLift": 7
+    },
+    {
+      "id": "wildflower",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "rose_vase",
+      "x": 19,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "gramophone",
+      "x": 25,
+      "y": 10,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "conch_music_box",
+      "x": 19,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "cookie_stand",
+      "x": 19,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "fruit_basket",
+      "x": 19,
+      "y": 10,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "curtain",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "sound_panel",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "neon_sign",
+      "x": 25,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "dartboard",
+      "x": 25,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "shell_lamp",
+      "x": 19,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "skylight",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "fireplace",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "candle_shelf",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "log_deco",
+      "x": 25,
+      "y": 10,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mushroom_stool",
+      "x": 19,
+      "y": 7,
+      "flat": false,
+      "seatLift": 15
+    },
+    {
+      "id": "lifebuoy_deco",
+      "x": 25,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "sailboat_model",
+      "x": 25,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "check_rug",
+      "x": 25,
+      "y": 13,
+      "flat": true,
+      "seatLift": 0
+    },
+    {
+      "id": "retro_clock",
+      "x": 13,
+      "y": 10,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "basic_chair",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "white_rug",
+      "x": 25,
+      "y": 10,
+      "flat": true,
+      "seatLift": 0
+    },
+    {
+      "id": "simple_shelf",
+      "x": 25,
+      "y": 13,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "menu_board",
+      "x": 19,
+      "y": 1,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "table",
+      "x": 25,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "table_wide",
+      "x": 19,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "basic_chair_px",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_py",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_mx",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "basic_chair_my",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "menu_board_W",
+      "x": 25,
+      "y": -41,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wall_clock_W",
+      "x": 19,
+      "y": -53,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "small_window_W",
+      "x": 25,
+      "y": -17,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mug_shelf_W",
+      "x": 25,
+      "y": -35,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "frame_hill_W",
+      "x": 25,
+      "y": -41,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "plant_shelf_W",
+      "x": 19,
+      "y": -29,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "frame_sea_W",
+      "x": 25,
+      "y": -41,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "porthole_W",
+      "x": 19,
+      "y": -53,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "retro_poster_W",
+      "x": 19,
+      "y": -35,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wall_lamp_W",
+      "x": 13,
+      "y": -41,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "flower_vase",
+      "x": 13,
+      "y": -11,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "candle",
+      "x": 13,
+      "y": -8,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "cake_stand",
+      "x": 13,
+      "y": -14,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mini_cactus",
+      "x": 13,
+      "y": -11,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "book_stack",
+      "x": 13,
+      "y": -8,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "shell_dish",
+      "x": 13,
+      "y": -8,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wood_stool",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "table_set2",
+      "x": 19.0,
+      "y": 7.0,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "table_set4",
+      "x": 61.0,
+      "y": 7.0,
+      "flat": false,
+      "seatLift": 0
+    }
+  ],
+  "rooms": [
+    {
+      "key": "room_td_7x10",
+      "width": 7,
+      "depth": 10,
+      "pivotX": 6,
+      "pivotY": 270
+    },
+    {
+      "key": "room_td_7x14",
+      "width": 7,
+      "depth": 14,
+      "pivotX": 6,
+      "pivotY": 366
+    },
+    {
+      "key": "room_td_7x18",
+      "width": 7,
+      "depth": 18,
+      "pivotX": 6,
+      "pivotY": 462
+    },
+    {
+      "key": "home_td",
+      "width": 7,
+      "depth": 7,
+      "pivotX": 6,
+      "pivotY": 174
+    },
+    {
+      "key": "room_td_7x10_forest",
+      "width": 7,
+      "depth": 10,
+      "pivotX": 6,
+      "pivotY": 270
+    },
+    {
+      "key": "room_td_7x14_forest",
+      "width": 7,
+      "depth": 14,
+      "pivotX": 6,
+      "pivotY": 366
+    },
+    {
+      "key": "room_td_7x18_forest",
+      "width": 7,
+      "depth": 18,
+      "pivotX": 6,
+      "pivotY": 462
+    },
+    {
+      "key": "home_td_forest",
+      "width": 7,
+      "depth": 7,
+      "pivotX": 6,
+      "pivotY": 174
+    },
+    {
+      "key": "room_td_7x10_ocean",
+      "width": 7,
+      "depth": 10,
+      "pivotX": 6,
+      "pivotY": 270
+    },
+    {
+      "key": "room_td_7x14_ocean",
+      "width": 7,
+      "depth": 14,
+      "pivotX": 6,
+      "pivotY": 366
+    },
+    {
+      "key": "room_td_7x18_ocean",
+      "width": 7,
+      "depth": 18,
+      "pivotX": 6,
+      "pivotY": 462
+    },
+    {
+      "key": "home_td_ocean",
+      "width": 7,
+      "depth": 7,
+      "pivotX": 6,
+      "pivotY": 174
+    },
+    {
+      "key": "room_td_7x10_retro",
+      "width": 7,
+      "depth": 10,
+      "pivotX": 6,
+      "pivotY": 270
+    },
+    {
+      "key": "room_td_7x14_retro",
+      "width": 7,
+      "depth": 14,
+      "pivotX": 6,
+      "pivotY": 366
+    },
+    {
+      "key": "room_td_7x18_retro",
+      "width": 7,
+      "depth": 18,
+      "pivotX": 6,
+      "pivotY": 462
+    },
+    {
+      "key": "home_td_retro",
+      "width": 7,
+      "depth": 7,
+      "pivotX": 6,
+      "pivotY": 174
     }
   ]
 }

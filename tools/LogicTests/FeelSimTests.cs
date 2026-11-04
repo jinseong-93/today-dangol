@@ -48,12 +48,12 @@ namespace TodayDangol.Tests
             var s = new GameSession(db, seed);
             // 중반 카페: 테이블 4개 + 의자 14개 + 장식으로 분위기 약 60
             s.DebugAddCoins(100000);
-            // 8×8에서 시작 (2026-11-04) — 예전 비교와 같은 크기
+            // 탑다운 7×10에서 시작 (2026-11-04) — 예전 8×8 비교와 같은 배치를 가로 7칸에 맞춤
             void Put(string id, int x, int y) { s.Buy(id); s.PlaceFromInventory(s.Inventory.IndexOf(id), new Cell(x, y)); }
-            Put("table", 2, 1); Put("table", 6, 6);
-            foreach (var c in new[] { (1, 1), (3, 1), (2, 2), (5, 6), (7, 6), (6, 5), (2, 3), (5, 4), (6, 2), (2, 5) }) Put("basic_chair", c.Item1, c.Item2);
+            Put("table", 2, 1); Put("table", 5, 6);
+            foreach (var c in new[] { (1, 1), (3, 1), (2, 2), (4, 6), (6, 6), (5, 5), (2, 3), (5, 4), (6, 2), (2, 5) }) Put("basic_chair", c.Item1, c.Item2);
             // 벽난로는 M3에서 상위 가구(재화 필요)가 돼서 같은 분위기(4)의 기본 장식으로
-            foreach (var c in new[] { (0, 7), (0, 6), (7, 0), (0, 5), (7, 1), (1, 7), (0, 4), (4, 7), (7, 4) }) Put("check_rug", c.Item1, c.Item2);
+            foreach (var c in new[] { (0, 7), (0, 6), (6, 0), (0, 5), (6, 1), (1, 7), (0, 4), (4, 7), (6, 4) }) Put("check_rug", c.Item1, c.Item2);
             if (v.Topping) s.BuyStation("topping");
             s.DebugAddCoins(-s.Coins);
             return s;

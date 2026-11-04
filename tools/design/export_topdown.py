@@ -1,0 +1,218 @@
+"""Unity용 3/4 탑다운(위에서 비스듬히) 그림 내보내기 — 2026-11-04 쿼터뷰에서 바꿈 (사용자: 세로로 긴 카페).
+같은 복셀 모델(furniture_px · decor_px)을 '윗면 + 앞면'으로 그린다. 칸 하나 = 가로 48px × 깊이 24px(윗면이 반만 보임),
+높이는 복셀당 3px(쿼터뷰 그림과 같은 비율). 월드 좌표(Unity): 바닥 뒤-왼쪽 모서리 = (0,0), 칸 (x,y) 중심 = (x*48+24, -(y*24+12)).
+
+만드는 것
+- Sprites/Furniture/{id}.png : 바닥 가구·테이블(둥근·긴)·의자 4방향·테이블 소품·세트 아이콘 (기준점 = 칸 바닥 가운데)
+- Sprites/Furniture/{id}_W.png : 벽 장식 (뒷벽 정면, 기준점 = 그 벽 칸 아래 가운데)
+- Sprites/Room/room_td_{가로}x{깊이}[_{인테리어}].png, home_td[_{인테리어}].png : 뒷벽 + 바닥 + 앞 데크(입구 발매트·사장님 자리)
+- Resources/Data/sprite_layout.json : 기준점·방 크기
+사용: python3 tools/design/export_topdown.py <저장소 루트>
+"""
+import os, sys, json
+from PIL import Image, ImageDraw
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import furniture_px as fp
+import decor_px as dp
+
+ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
+SPR = os.path.join(ROOT, 'Assets/Resources/Sprites')
+C, TOP, FRONT = 6, 3, 3            # 복셀 가로 6px, 윗면 3px, 높이 3px
+CW, CD = 8 * C, 8 * TOP            # 칸 48 × 24
+WALL_H, SIDE, PORCH = 112, 6, 24   # 뒷벽 높이, 옆벽 두께, 앞 데크 깊이
+hx, mix, tone, INK = fp.hx, fp.mix, fp.tone, fp.INK
+
+
+def outline(im):
+    p = im.load(); snap = im.copy().load(); w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            if snap[x, y][3]: continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                X, Y = x + dx, y + dy
+                if 0 <= X < w and 0 <= Y < h and snap[X, Y][3]:
+                    p[x, y] = mix(snap[X, Y][:3], INK, .55) + (255,); break
+    return im
+
+
+def render_td(vox, cells_x=1):
+    """복셀 → 탑다운 그림. 반환 (그림, 기준점 x, 기준점 y(위에서부터)) — 기준점 = 첫 칸 바닥 가운데."""
+    zmax = max([z for (_, _, z) in vox] + [0])
+    w = cells_x * CW + 8
+    h = 8 * TOP + (zmax + 2) * FRONT + 8
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
+    oy = h - 4 - FRONT                      # y=7 줄, z=0 복셀 앞면 윗선
+    for (x, y, z) in sorted(vox, key=lambda v: (v[1], v[2])):
+        col = vox[(x, y, z)]
+        sx = 4 + x * C; sy = oy - (7 - y) * TOP - z * FRONT
+        if (x, y, z + 1) not in vox:
+            for i in range(C):
+                for j in range(TOP):
+                    X, Y = sx + i, sy - TOP + j
+                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = tone(col, 1) + (255,)
+        if (x, y + 1, z) not in vox:
+            for i in range(C):
+                for j in range(FRONT):
+                    X, Y = sx + i, sy + j
+                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = (tone(col, -1) if j == FRONT - 1 else col) + (255,)
+    outline(im)
+    # 칸 바닥: 앞 가장자리 = oy + FRONT, 뒤 가장자리 = 앞 - 24 → 가운데 = 앞 - 12
+    return im, 4 + 4 * C, oy + FRONT - 4 * TOP
+
+
+def save_sprite(name, im, px, py, pivots, flat=False, seat_lift=0):
+    bb = im.getbbox()
+    if bb:
+        l, t, r, b = bb; im = im.crop(bb); px -= l; py -= t
+    im.save(os.path.join(SPR, 'Furniture', f'{name}.png'))
+    pivots.append({'id': name, 'x': px, 'y': im.height - py, 'flat': flat, 'seatLift': seat_lift})
+
+
+def wide_table():
+    """2인 세트용 긴 테이블 (가로 두 칸)."""
+    v = fp.V()
+    for (x, y) in ((2, 2), (13, 2), (2, 5), (13, 5)): v.box(x, y, 0, x, y, 3, fp.WD)
+    v.box(1, 1, 4, 14, 6, 4, fp.W_)
+    return v
+
+
+def wall_art(w2):
+    """벽 장식 2D 그림(u, z, d) → 뒷벽 정면 그림. 반환 (그림, 기준점 x, y(위에서부터)) — 기준점 = 벽 칸 아래 가운데."""
+    Z0, ZP = 15, C                            # 벽은 정면이라 높이도 복셀당 6px(둥근 시계가 둥글게), z 18이 징두리판 바로 위
+    pts = {(u, z): (c, d) for (u, z, d), c in w2.items()}
+    zs = [z for (_, z) in pts]; zmax = max(zs)
+    w, h = CW + 8, (zmax - Z0 + 2) * ZP + 8
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
+    for (u, z), (c, d) in sorted(pts.items(), key=lambda t: t[1][1]):
+        col = tone(c, 1) if d > 0 else c
+        for i in range(C):
+            for j in range(ZP):
+                X, Y = 4 + u * C + i, h - 4 - (z - Z0 + 1) * ZP + j
+                if 0 <= X < w and 0 <= Y < h: p[X, Y] = col + (255,)
+    outline(im)
+    return im, 4 + 4 * C, h - 4
+
+
+pivots = []
+models = dict((fid, f) for fid, _, _, f in fp.MODELS)
+SEAT_LIFT = {'basic_chair': 12, 'mushroom_stool': 15, 'beanbag': 7, 'shell_cushion': 7, 'wood_stool': 12}
+
+# ---- 바닥 가구 30 + 테이블 + 긴 테이블
+for fid, f in models.items():
+    im, px, py = render_td(f())
+    save_sprite(fid, im, px, py, pivots, flat=fid.endswith('rug'), seat_lift=SEAT_LIFT.get(fid, 0))
+im, px, py = render_td(fp.cafe_table()); save_sprite('table', im, px, py, pivots)
+im, px, py = render_td(wide_table(), 2); save_sprite('table_wide', im, px, py, pivots)
+# ---- 의자 4방향 (붙은 테이블을 바라봄): py = 앞(아래)을 봄 = 테이블 뒤 자리
+for facing in ('px', 'py', 'mx', 'my'):
+    im, px, py = render_td(dp.rotate_chair(models['basic_chair'](), facing))
+    save_sprite(f'basic_chair_{facing}', im, px, py, pivots, seat_lift=SEAT_LIFT['basic_chair'])
+# ---- 테이블 소품·스툴, 벽 장식
+for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
+    if kind == 'wall':
+        im, px, py = wall_art(f()); save_sprite(f'{fid}_W', im, px, py, pivots)
+    else:
+        im, px, py = render_td(f()); save_sprite(fid, im, px, py, pivots, seat_lift=SEAT_LIFT.get(fid, 0))
+
+# ---- 세트 아이콘 (가구 바·가게용)
+def compose(parts, cells_w):
+    canvas = Image.new('RGBA', (cells_w * CW + 120, 200), (0, 0, 0, 0)); ox, oy = 60, 150
+    for dx, dy, sid in sorted(parts, key=lambda t: (t[1], 0 if 'table' not in t[2] else 1)):
+        sp = Image.open(os.path.join(SPR, 'Furniture', f'{sid}.png')).convert('RGBA')
+        pv = next(p for p in pivots if p['id'] == sid)
+        canvas.alpha_composite(sp, (int(ox + dx * CW + CW / 2 - pv['x']), int(oy + dy * CD + CD / 2 - (sp.height - pv['y']))))
+    return canvas, ox + CW / 2, oy + CD / 2
+SETS = {'table_set2': [(0, -1, 'basic_chair_py'), (1, -1, 'basic_chair_py'), (0, 0, 'table_wide')],
+        'table_set4': [(0, -1, 'basic_chair_py'), (1, -1, 'basic_chair_py'), (-1, 0, 'basic_chair_px'), (2, 0, 'basic_chair_mx'), (0, 0, 'table_wide')]}
+for sid, parts in SETS.items():
+    im, px, py = compose(parts, 4); save_sprite(sid, im, px, py, pivots)
+
+# 예전 쿼터뷰 전용 그림 정리 (벽 장식 _L/_R)
+for fid, name, kind, *_ in dp.DECOR:
+    for side in ('_L', '_R'):
+        old = os.path.join(SPR, 'Furniture', f'{fid}{side}.png')
+        if os.path.exists(old): os.remove(old)
+
+# ---------------------------------------------------------------- 방 그림
+TILE_A, TILE_B, GROUT = hx('#F3E2C4'), hx('#EBD5B0'), hx('#D9BF94')
+STYLES = {
+    'basic':  dict(wall=hx('#F6E3C6'), wall_top=hx('#8A5A3B'), wains=hx('#C8925C'), wains_top=hx('#A8743F'), a=TILE_A, b=TILE_B, grout=GROUT, floor='tile'),
+    'forest': dict(wall=hx('#E3EBCF'), wall_top=hx('#6B4A2E'), wains=hx('#8A6440'), wains_top=hx('#6B4A2E'), a=hx('#C99A62'), b=hx('#BB8A55'), grout=hx('#9C6E3F'), floor='plank'),
+    'ocean':  dict(wall=hx('#DCEFF5'), wall_top=hx('#4E8FA8'), wains=hx('#F4F1EA'), wains_top=hx('#9CC9D9'), a=hx('#F2E3BF'), b=hx('#EAD5A8'), grout=hx('#D8C08F'), floor='tile'),
+    'retro':  dict(wall=hx('#F2D7C5'), wall_top=hx('#6B2E2A'), wains=hx('#8E3B36'), wains_top=hx('#6B2E2A'), a=hx('#EFE6D6'), b=hx('#4A4048'), grout=None, floor='checker'),
+}
+DECK, DECK2, MAT, MAT2, BASE = hx('#C99A62'), hx('#B8864F'), hx('#C25A4A'), hx('#E8C27A'), hx('#8A5A3B')
+BULB, BULB2, WIRE = hx('#FFD45E'), hx('#FF9F5A'), hx('#5A3A24')
+
+
+def floor_px(st, vx, vy):
+    """바닥 복셀 (vx, vy) 색 — export_room.py와 같은 무늬."""
+    cx, cy = vx // 8, vy // 8
+    if st['floor'] == 'plank':
+        if vx % 8 == 0 or (vy + (vx // 8) * 5) % 16 == 0: return st['grout']
+        return st['a'] if (vx // 4) % 2 == 0 else st['b']
+    if st['floor'] == 'checker':
+        return st['a'] if (cx + cy) % 2 == 0 else st['b']
+    return st['grout'] if (vx % 8 == 0 or vy % 8 == 0) else (st['a'] if (cx + cy) % 2 == 0 else st['b'])
+
+
+def build(W, D, style, porch=True):
+    st = STYLES[style]
+    iw, ih = W * CW + SIDE * 2, WALL_H + D * CD + (PORCH if porch else 0) + 6
+    im = Image.new('RGBA', (iw, ih), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    # 뒷벽: 벽지 + 위 몰딩 + 아래 징두리판 + 전구 줄
+    d.rectangle([0, 0, iw - 1, WALL_H - 1], fill=st['wall'])
+    d.rectangle([0, 0, iw - 1, 5], fill=st['wall_top'])
+    d.rectangle([0, WALL_H - 18, iw - 1, WALL_H - 1], fill=st['wains']); d.rectangle([0, WALL_H - 18, iw - 1, WALL_H - 16], fill=st['wains_top'])
+    for x in range(0, iw, 6):
+        d.rectangle([x, 9, x + 5, 10], fill=WIRE)
+        if (x // 6) % 5 == 2: d.rectangle([x + 1, 11, x + 4, 14], fill=BULB if (x // 30) % 2 else BULB2)
+    for x in range(SIDE + 3, iw - SIDE, 7): d.point((x, WALL_H - 17), fill=st['wains'])   # 징두리판 결
+    # 바닥
+    p = im.load()
+    for vy in range(D * 8):
+        for vx in range(W * 8):
+            col = floor_px(st, vx, vy) + (255,)
+            for i in range(C):
+                for j in range(TOP): p[SIDE + vx * C + i, WALL_H + vy * TOP + j] = col
+    # 옆벽(얇게) + 바닥 앞 가장자리
+    d.rectangle([0, 0, SIDE - 1, WALL_H + D * CD - 1], fill=st['wall_top']); d.rectangle([iw - SIDE, 0, iw - 1, WALL_H + D * CD - 1], fill=st['wall_top'])
+    y0 = WALL_H + D * CD
+    if porch:
+        # 앞 데크: 입구 발매트(가운데) + 왼쪽 사장님 카운터
+        d.rectangle([0, y0, iw - 1, y0 + PORCH - 1], fill=DECK)
+        for x in range(0, iw, 12): d.line([x, y0, x, y0 + PORCH - 1], fill=DECK2)
+        mx = SIDE + (W // 2) * CW
+        d.rectangle([mx + 6, y0 + 3, mx + CW - 7, y0 + PORCH - 4], fill=MAT, outline=MAT2, width=2)
+        d.rectangle([SIDE + 2, y0 - 6, SIDE + CW - 6, y0 + PORCH - 3], fill=hx('#A8743F'), outline=INK)   # 카운터
+        d.rectangle([SIDE + 2, y0 - 6, SIDE + CW - 6, y0 - 2], fill=hx('#DDB283'))
+    d.rectangle([0, ih - 6, iw - 1, ih - 1], fill=BASE)
+    return im, SIDE, ih - WALL_H        # 기준점 = 바닥 뒤-왼쪽 모서리 (Unity: 아래에서부터)
+
+
+rooms = []
+os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
+CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)
+for style in STYLES:
+    suffix = '' if style == 'basic' else f'_{style}'
+    for D in DEPTHS:
+        key = f'room_td_{CAFE_W}x{D}{suffix}'
+        im, px, py = build(CAFE_W, D, style)
+        im.save(os.path.join(SPR, 'Room', key + '.png'))
+        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': px, 'pivotY': py})
+    key = f'home_td{suffix}'
+    im, px, py = build(HOME[0], HOME[1], style, porch=False)
+    im.save(os.path.join(SPR, 'Room', key + '.png'))
+    rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': px, 'pivotY': py})
+# 예전 쿼터뷰 방 그림 정리
+for f in os.listdir(os.path.join(SPR, 'Room')):
+    if f.startswith(('room_bg_', 'home_bg_')): os.remove(os.path.join(SPR, 'Room', f))
+
+layout = {
+    '_note': 'export_topdown.py가 만든 파일 (3/4 탑다운). 단위 = 그림 픽셀 = Unity 월드 1. 칸 (x,y) 중심 = (x*cellW + cellW/2, -(y*cellD + cellD/2)), 바닥 뒤-왼쪽 모서리가 (0,0). 벽 칸 (x,-1)의 그림 기준점 = (x*cellW + cellW/2, 0)',
+    'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH,
+    'guestPivotX': 24, 'guestPivotY': 1,
+    'furniture': pivots, 'rooms': rooms,
+}
+json.dump(layout, open(os.path.join(ROOT, 'Assets/Resources/Data/sprite_layout.json'), 'w'), ensure_ascii=False, indent=2)
+print('sprites', len(pivots), 'rooms', len(rooms))

@@ -53,10 +53,10 @@ staff_max = sum(len(s['intervals']) for s in CFG['staff'])
 miles = [
     ('기구 업그레이드 시작', first(lambda r: r['stationAvgLevel'] > 1.0)),
     ('첫 친구', first(lambda r: r['friends'] >= 1)),
-    ('바닥 10×10', first(lambda r: r['floor'] >= 10)),
+    ('바닥 7×14', first(lambda r: r['floor'] >= 14)),
     ('손님 2무리 (16명)', first(lambda r: r['unlockedGuests'] >= 16)),
     ('첫 직원', first(lambda r: r['staffLevels'] >= 1)),
-    ('바닥 12×12', first(lambda r: r['floor'] >= 12)),
+    ('바닥 7×18', first(lambda r: r['floor'] >= 18)),
     ('첫 단짝', first(lambda r: r['besties'] >= 1)),
     ('손님 3무리 (24명)', first(lambda r: r['unlockedGuests'] >= 24)),
     ('친구 24명', first(lambda r: r['friends'] >= 24)),
@@ -109,14 +109,14 @@ for lv in range(1, len(s0['intervals']) + 1):
 sheet('직원', ['레벨', '일하는 간격(초)', '서빙 알바 비용', '주방 알바 비용'], r, [8, 16, 16, 16], note=CFG.get('_staffNote'))
 
 ex = CFG['expansion']; gs = CFG['guestStages']; af = CFG['affection']
-r = [('바닥', f"{n}×{n}", c) for n, c in zip(ex['sizes'], ex['costs'])]
+r = [('바닥', f"{w}×{d}", c) for w, d, c in zip(ex.get('widths') or ex['sizes'], ex.get('depths') or ex['sizes'], ex['costs'])]
 r += [('손님 무리', f'{i + 1}무리 (+8명)', f'소문(누적 하트) {h}') for i, h in enumerate(gs['heartsNeeded'])]
 r += [('호감도', ['처음 보는 손님', '친구', '단짝'][i], f'하트 {h} · 방문마다 재화 {t}') for i, (h, t) in enumerate(zip(af['levelHearts'], af['tokensPerVisit']))]
 r += [('인테리어', it['id'], f"{it['price']}코인 + 재화 {it['tokenCost']}") for it in CFG['interiors']]
 sheet('바닥·손님·호감도', ['종류', '단계', '조건·비용'], r, [14, 18, 40], note=gs.get('_note'))
 
 if tl:
-    hdr = ['분', '코인', '번 코인 누적', '분당 수입', '손님 누적', '좌석', '바닥', '분위기', '기구 평균 Lv', '직원 Lv 합', '온 손님', '친구', '단짝', '할 일 없음 %', '터치/분']
+    hdr = ['분', '코인', '번 코인 누적', '분당 수입', '손님 누적', '좌석', '바닥 깊이', '분위기', '기구 평균 Lv', '직원 Lv 합', '온 손님', '친구', '단짝', '할 일 없음 %', '터치/분']
     rows, prev = [], 0
     for t in tl:
         rows.append((t['minute'], t['coins'], t['earned'], t['earned'] - prev, t['guests'], t['seats'], t['floor'], t['atmosphere'],

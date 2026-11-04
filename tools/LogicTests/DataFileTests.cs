@@ -41,7 +41,10 @@ namespace TodayDangol.Tests
         public void 데이터_파일을_모두_읽을_수_있다()
         {
             var db = LoadDb();
-            Assert.AreEqual(8, new GameSession(db, 1).Layout.Width, "8×8에서 시작 (2026-11-04, 6×6은 좁아 보여 없앰)");
+            var first = new GameSession(db, 1).Layout;
+            Assert.AreEqual(7, first.Width, "탑다운: 가로 7칸 고정 (2026-11-04, 세로로 긴 카페)");
+            Assert.AreEqual(10, first.Height, "깊이 10칸에서 시작 → 14 → 18");
+            Assert.IsFalse(first.SideWalls, "탑다운은 뒷벽만");
             Assert.AreEqual(24, db.Guests.Count);
             Assert.AreEqual(31 + 16 + 3, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
@@ -118,8 +121,10 @@ namespace TodayDangol.Tests
             foreach (var it in db.Config.interiors)
             {
                 Assert.IsTrue(db.Texts.Has(it.nameKey), it.nameKey);
-                var keys = new List<string> { "home_bg_" + it.id };
-                foreach (int n in db.Config.expansion.sizes) keys.Add("room_bg_" + n + (it.id == "basic" ? "" : "_" + it.id));
+                string suffix = it.id == "basic" ? "" : "_" + it.id;
+                var keys = new List<string> { "home_td" + suffix };
+                for (int i = 0; i < db.Config.expansion.depths.Count; i++)
+                    keys.Add($"room_td_{db.Config.expansion.widths[i]}x{db.Config.expansion.depths[i]}" + suffix);
                 foreach (var k in keys)
                 {
                     Assert.IsTrue(File.Exists(Path.Combine(room, k + ".png")), k);
@@ -140,7 +145,7 @@ namespace TodayDangol.Tests
         }
 
         [Test]
-        public void 벽_장식은_양쪽_벽_그림이_있고_시작_벽_장식은_벽_칸에_걸린다()
+        public void 벽_장식은_뒷벽_그림이_있고_시작_벽_장식은_벽_칸에_걸린다()
         {
             var db = LoadDb();
             string furn = Path.Combine(DataDir, "../Sprites/Furniture");
@@ -150,11 +155,10 @@ namespace TodayDangol.Tests
             Assert.GreaterOrEqual(walls.Count, 6);
             Assert.GreaterOrEqual(tops.Count, 4);
             foreach (var f in walls)
-                foreach (var side in new[] { "_L", "_R" })
-                {
-                    Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + side + ".png")), f.id + side);
-                    StringAssert.Contains("\"" + f.id + side + "\"", layout);
-                }
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + "_W.png")), f.id + "_W");
+                StringAssert.Contains("\"" + f.id + "_W\"", layout);
+            }
             foreach (var f in tops) Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + ".png")), f.id);
             foreach (var f in walls.Concat(tops)) Assert.LessOrEqual(f.atmosphere, 3, $"{f.id}: 바닥 장식보다 작게");
             var s = new GameSession(db, 1);

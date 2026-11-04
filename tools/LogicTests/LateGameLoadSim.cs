@@ -26,17 +26,18 @@ namespace TodayDangol.Tests
         {
             var s = new GameSession(db, seed);
             s.DebugAddCoins(100_000_000);
-            while (s.Layout.Width < 10 && s.Expand()) { }   // 10×10 (시작 크기와 상관없이)
+            while (s.Layout.Width * s.Layout.Height < 98 && s.Expand()) { }   // 넓이 100 안팎 (탑다운 7×14, 예전 10×10)
             foreach (var t in s.Layout.Tables.ToList()) s.Recall(t);
             foreach (var kv in s.Layout.Furniture.ToList()) s.Recall(kv.Key);
             void Put(string id, int x, int y) { s.Buy(id); s.PlaceFromInventory(s.Inventory.LastIndexOf(id), new Cell(x, y)); }
-            foreach (int x in new[] { 1, 4, 7 })
-                foreach (int y in new[] { 1, 4, 7 })
-                {
-                    Put("table", x, y);
-                    foreach (var c in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) }) Put("basic_chair", c.Item1, c.Item2);
-                }
-            foreach (var c in new[] { (0, 9), (9, 0), (3, 9), (9, 3), (6, 9), (9, 6) }) Put("bookshelf", c.Item1, c.Item2);
+            var tables = new List<(int, int)> { (3, 12) };
+            foreach (int x in new[] { 1, 5 }) foreach (int y in new[] { 1, 4, 7, 10 }) tables.Add((x, y));
+            foreach (var (x, y) in tables)
+            {
+                Put("table", x, y);
+                foreach (var c in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) }) Put("basic_chair", c.Item1, c.Item2);
+            }
+            foreach (var c in new[] { (0, 13), (6, 13), (1, 13), (5, 13), (0, 12), (6, 12) }) Put("bookshelf", c.Item1, c.Item2);
             s.BuyStation("topping");
             foreach (var st in db.Stations) while (s.StationLevel(st.id) < stationLv && s.UpgradeStation(st.id)) { }
             foreach (var d in db.Config.staff)

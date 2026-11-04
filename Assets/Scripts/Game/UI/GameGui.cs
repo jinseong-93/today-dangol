@@ -246,7 +246,7 @@ namespace TodayDangol.Game
                 case EventType.MouseDrag:
                     if (!_roomPressed) break;
                     if (!_roomDragging && _room.CanPan && (e.mousePosition - _roomPressPos).magnitude > DragThreshold) _roomDragging = true;
-                    if (_roomDragging) _room.Pan(e.mousePosition.x - _roomLastPos.x);
+                    if (_roomDragging) _room.Pan(e.mousePosition.x - _roomLastPos.x, e.mousePosition.y - _roomLastPos.y);
                     _roomLastPos = e.mousePosition;
                     e.Use();
                     break;

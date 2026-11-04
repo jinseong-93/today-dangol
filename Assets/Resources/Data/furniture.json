@@ -29,13 +29,20 @@
       "chairs": [
         {
           "id": "basic_chair",
-          "dx": -1,
-          "dy": 0
+          "dx": 0,
+          "dy": -1
         },
         {
           "id": "basic_chair",
-          "dx": 0,
+          "dx": 1,
           "dy": -1
+        }
+      ],
+      "extraTables": [
+        {
+          "id": "",
+          "dx": 1,
+          "dy": 0
         }
       ],
       "unlockStage": 0
@@ -54,23 +61,30 @@
       "chairs": [
         {
           "id": "basic_chair",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "id": "basic_chair",
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "id": "basic_chair",
           "dx": -1,
           "dy": 0
         },
         {
           "id": "basic_chair",
-          "dx": 0,
-          "dy": -1
-        },
+          "dx": 2,
+          "dy": 0
+        }
+      ],
+      "extraTables": [
         {
-          "id": "wood_stool",
+          "id": "",
           "dx": 1,
           "dy": 0
-        },
-        {
-          "id": "wood_stool",
-          "dx": 0,
-          "dy": 1
         }
       ],
       "unlockStage": 0

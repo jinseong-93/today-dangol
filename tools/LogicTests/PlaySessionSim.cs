@@ -23,8 +23,11 @@ namespace TodayDangol.Tests
         private GameDatabase _db;
 
         private double _maxStationsAt = -1, _maxStaffAt = -1;
-        private int N => _s.Layout.Width;   // 바닥 크기 (v3-M4: 6 → 8 → 10)
-        private bool IsLanding(Cell c) => (c.X == N && c.Y >= N - 2 && c.Y <= N) || (c.Y == N && c.X >= N - 2 && c.X <= N);
+        private int W => _s.Layout.Width;    // 탑다운(2026-11-04): 가로 7 고정
+        private int H => _s.Layout.Height;   // 깊이 10 → 14 → 18
+        private Cell Entrance => new Cell(W / 2, H);
+        /// <summary>앞 데크 줄(화면과 같은 규칙: CafeRoomView.IsLanding).</summary>
+        private bool IsLanding(Cell c) => c.Y == H && c.X >= 0 && c.X < W;
         private bool Walk(Cell c)
         {
             if (IsLanding(c)) return true;
@@ -33,12 +36,12 @@ namespace TodayDangol.Tests
             return f == null || f.EndsWith("rug");
         }
         /// <summary>입구에서 모든 좌석에 걸어갈 수 있는지.</summary>
-        private bool PathsOk() => _s.SeatCells().All(seat => GridPath.Find(new Cell(N, N), seat, Walk) != null);
+        private bool PathsOk() => _s.SeatCells().All(seat => GridPath.Find(Entrance, seat, Walk) != null);
 
         private bool TryPlace(string id, Func<Cell, bool> good)
         {
             var cells = new List<Cell>();
-            for (int x = 0; x < N; x++) for (int y = 0; y < N; y++) { var c = new Cell(x, y); if (_s.Layout.IsEmpty(c) && good(c)) cells.Add(c); }
+            for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) { var c = new Cell(x, y); if (_s.Layout.IsEmpty(c) && good(c)) cells.Add(c); }
             foreach (var c in cells)
             {
                 int idx = _s.Inventory.IndexOf(id);
@@ -96,8 +99,8 @@ namespace TodayDangol.Tests
                 if (step % 600 == 0)
                 {
                     int m = step / 600;
-                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {N} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 단짝 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
-                    csv.Add(string.Join(",", m, _s.Coins, _s.Metrics.coinsEarned, _s.Metrics.guestsServed, _s.SeatCount, N, _s.Atmosphere,
+                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {W}×{H} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 단짝 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
+                    csv.Add(string.Join(",", m, _s.Coins, _s.Metrics.coinsEarned, _s.Metrics.guestsServed, _s.SeatCount, H, _s.Atmosphere,
                         _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                         _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
                         _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
@@ -111,7 +114,7 @@ namespace TodayDangol.Tests
             var mm = _s.Metrics;
             string Mm(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             TestContext.WriteLine($"[성장] 손님 2무리 {Mm(mm.guestStage1At)} · 3무리 {Mm(mm.guestStage2At)} · 기구 전부 Lv{_s.MaxStationLevel} {Mm(_maxStationsAt)} · 직원 전부 최고 {Mm(_maxStaffAt)} · 최고 단계 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))}/24");
-            TestContext.WriteLine($"[M4] 첫 확장 {mm.firstExpandAt / 60:0.0}분 · 바닥 {N}×{N} · 첫 직원 {(mm.firstStaffAt < 0 ? "-" : (mm.firstStaffAt / 60).ToString("0.0") + "분")} · 기구 Lv {string.Join("/", _db.Stations.Select(st => _s.StationLevel(st.id)))} · 직원 일 {mm.staffActions} · 남은 코인 {_s.Coins} · 오프라인 1시간 {_s.CalculateOffline(3600)}");
+            TestContext.WriteLine($"[M4] 첫 확장 {mm.firstExpandAt / 60:0.0}분 · 바닥 {W}×{H} · 첫 직원 {(mm.firstStaffAt < 0 ? "-" : (mm.firstStaffAt / 60).ToString("0.0") + "분")} · 기구 Lv {string.Join("/", _db.Stations.Select(st => _s.StationLevel(st.id)))} · 직원 일 {mm.staffActions} · 남은 코인 {_s.Coins} · 오프라인 1시간 {_s.CalculateOffline(3600)}");
             string Mn(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             int friends = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), besties = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3);
             TestContext.WriteLine($"[M3] 첫 친구 {Mn(mm.firstFriendAt)} · 첫 레시피 서빙 {Mn(mm.firstRecipeAt)} · 첫 상위 가구 {Mn(mm.firstPremiumAt)} · 친구 {friends}/24 · 단짝 {besties}/24 · 하트 {mm.heartsEarned} · 재화 번 것 {mm.tokensEarned} (남은 도토리 {_s.Tokens("forest")} 조개 {_s.Tokens("ocean")} 티켓 {_s.Tokens("retro")})");
@@ -135,16 +138,16 @@ namespace TodayDangol.Tests
             }
             // 2) 테이블: 사방이 빈 칸 (바닥 크기마다 넣을 수 있는 만큼)
             bool tableFits = false;
-            for (int x = 1; x < N - 1 && !tableFits; x++) for (int y = 1; y < N - 1 && !tableFits; y++)
+            for (int x = 1; x < W - 1 && !tableFits; x++) for (int y = 1; y < H - 1 && !tableFits; y++)
             { var c = new Cell(x, y); tableFits = _s.Layout.IsEmpty(c) && Neigh(c).All(_s.Layout.IsEmpty); }
             if (tableFits && _s.Coins >= 120)
             {
-                if (_s.Buy("table") && TryPlace("table", c => Neigh(c).All(_s.Layout.IsEmpty) && c.X > 0 && c.Y > 0 && c.X < N - 1 && c.Y < N - 1)) { buys.Add($"테이블({M()})"); return true; }
+                if (_s.Buy("table") && TryPlace("table", c => Neigh(c).All(_s.Layout.IsEmpty) && c.X > 0 && c.Y > 0 && c.X < W - 1 && c.Y < H - 1)) { buys.Add($"테이블({M()})"); return true; }
                 if (_s.Inventory.Contains("table")) { _s.Inventory.Remove("table"); _s.DebugAddCoins(120); }
             }
             // 3) 바닥 확장 (v3-M4): 테이블 놓을 데가 없으면 넓히기 — 모으는 동안은 장식을 안 삼
             bool saving = !tableFits && _s.NextExpandCost > 0;
-            if (saving && _s.Expand()) { buys.Add($"확장{N}×{N}({M()})"); return true; }
+            if (saving && _s.Expand()) { buys.Add($"확장{W}×{H}({M()})"); return true; }
             // 4) 토핑대 (v3-M3)
             if (_s.Layout.Tables.Count >= 3 && !_s.OwnsStation("topping") && _s.BuyStation("topping")) { buys.Add($"토핑대({M()})"); return true; }
             // 5) 직원 (v3-M4): 바닥을 다 넓힌 뒤, 또는 확장 비용의 절반을 넘게 모았을 때
@@ -161,7 +164,7 @@ namespace TodayDangol.Tests
             // 4) 상위 가구 (v3-M3): 재화가 모이면 바로. 벽 쪽 빈 칸이 없으면 기본 장식 하나를 빼고 그 자리에
             foreach (var p in _db.Furniture.Where(f => f.IsPremium && _s.CanAfford(f)))
             {
-                bool Wall(Cell c) => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == N - 1 || c.Y == N - 1);
+                bool Wall(Cell c) => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == W - 1 || c.Y == H - 1);
                 if (!_s.Buy(p.id)) continue;
                 if (!TryPlace(p.id, Wall))
                 {
@@ -179,7 +182,7 @@ namespace TodayDangol.Tests
                 var def = _db.GetFurniture(id);
                 if (_s.Coins >= def.price)
                 {
-                    if (_s.Buy(id) && TryPlace(id, c => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == N - 1 || c.Y == N - 1)))
+                    if (_s.Buy(id) && TryPlace(id, c => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == W - 1 || c.Y == H - 1)))
                     { buys.Add($"{id}({M()})"); decorIdx++; return true; }
                     if (_s.Inventory.Contains(id)) { _s.Inventory.Remove(id); _s.DebugAddCoins(def.price); decorIdx++; }
                 }

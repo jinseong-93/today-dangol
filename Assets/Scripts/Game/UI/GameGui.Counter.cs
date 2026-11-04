@@ -9,7 +9,6 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui
     {
-        private float _ownerHopUntil;   // 누를 때마다 사장님이 잠깐 폴짝
 
         private void DrawCounter(float W, float H, float y, bool modal)
         {
@@ -18,39 +17,25 @@ namespace TodayDangol.Game
             var inner = WoodPanel(area);
             int px = PixelSkin.Scale;
 
-            // ---- 왼쪽: 사장님 + 카운터 상판
-            float ownerW = inner.height * 0.8f;
+            // ---- 왼쪽: 고용한 직원 얼굴 세로 줄 (사장님은 2026-11-04 탑다운부터 카페 안을 걸어다님)
+            int hired = 0;
+            foreach (var d in S.Config.staff) if (S.StaffLevel(d.id) > 0) hired++;
+            float ownerW = hired > 0 ? inner.height * 0.34f : 0f;
             var ownerBox = new Rect(inner.x, inner.y, ownerW, inner.height);
-            float counterTopH = inner.height * 0.28f;
-            var owner = _sprites.Owner("owner_base");
-            if (owner != null)
-            {
-                float k = Mathf.Max(1f, Mathf.Floor((inner.height - counterTopH * 0.4f) / owner.height));
-                bool hop = Time.unscaledTime < _ownerHopUntil;
-                float ow = owner.width * k, oh = owner.height * k;
-                var r = new Rect(Mathf.Round(ownerBox.center.x - ow / 2f), Mathf.Round(inner.yMax - counterTopH * 0.6f - oh - (hop ? k * 2 : 0)), ow, oh);
-                GUI.BeginGroup(ownerBox);   // 패널 밖으로 삐져나오지 않게
-                GUI.DrawTexture(new Rect(r.x - ownerBox.x, r.y - ownerBox.y, r.width, r.height), owner);
-                GUI.EndGroup();
-            }
-            // 고용한 직원: 사장님 옆 위쪽에 작은 얼굴, 일할 때 폴짝 (v3-M4)
-            float sx = ownerBox.x + 2 * px;
+            float sy = ownerBox.y;
             foreach (var d in S.Config.staff)
             {
                 if (S.StaffLevel(d.id) <= 0) continue;
                 var tex = _sprites.Icon(d.icon);
                 if (tex == null) continue;
-                float sk = Mathf.Max(1f, Mathf.Floor(inner.height * 0.3f / tex.height));
+                float sk = Mathf.Max(1f, Mathf.Floor(Mathf.Min(ownerW, inner.height / 3f - px) / Mathf.Max(tex.width, tex.height)));
                 bool working = S.StaffLastActionAt.TryGetValue(d.id, out var at) && S.PlaySeconds - at < 0.25;
-                GUI.DrawTexture(new Rect(sx, inner.y + px - (working ? sk * 2 : 0), tex.width * sk, tex.height * sk), tex);
-                sx += tex.width * sk + px;
+                GUI.DrawTexture(new Rect(ownerBox.center.x - tex.width * sk / 2f, sy - (working ? sk * 2 : 0), tex.width * sk, tex.height * sk), tex);
+                sy += tex.height * sk + px;
             }
-            var top = new Rect(inner.x - 2 * px, inner.yMax - counterTopH, ownerW + 4 * px, counterTopH + 2 * px);
-            Fill(top, new Color(0.66f, 0.45f, 0.25f));
-            Fill(new Rect(top.x, top.y, top.width, 2 * px), new Color(0.90f, 0.75f, 0.56f));
-            Fill(new Rect(top.x, top.y + 2 * px, top.width, px), Ink);
 
-            var right = new Rect(ownerBox.xMax + 3 * px, inner.y, inner.xMax - ownerBox.xMax - 3 * px, inner.height);
+            float gap = ownerW > 0 ? 3 * px : 0;
+            var right = new Rect(ownerBox.xMax + gap, inner.y, inner.xMax - ownerBox.xMax - gap, inner.height);
             float railH = right.height * 0.42f;
             // 위 줄: 주문표 레일(왼쪽) + 완성품 선반(오른쪽)
             float shelfW = S.ShelfSlots > 0 ? right.width * 0.42f : 0f;
@@ -108,8 +93,7 @@ namespace TodayDangol.Game
                 }
                 if (!modal && GUI.Button(chip, GUIContent.none, GUIStyle.none))
                 {
-                    if (S.StartTicket(t)) _ownerHopUntil = Time.unscaledTime + 0.12f;
-                    else
+                    if (!S.StartTicket(t))
                     {
                         var st = S.Db.GetStation(t.Station);
                         _c.ShowToastText(string.Format(T("ui.station_busy"), st != null ? T(st.nameKey) : t.Station));
@@ -147,7 +131,7 @@ namespace TodayDangol.Game
             FitLabel(new Rect(text.x, text.yMax, text.width, box.height * 0.4f), $"{st.price:N0}", can ? _bold : _small);
             if (!modal && GUI.Button(box, GUIContent.none, GUIStyle.none))
             {
-                if (S.BuyStation(st.id)) { _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey))); _ownerHopUntil = Time.unscaledTime + 0.12f; }
+                if (S.BuyStation(st.id)) { _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey))); }
                 else _c.ShowToastText($"{T("ui.coins")} {st.price:N0}");
             }
         }
@@ -183,8 +167,7 @@ namespace TodayDangol.Game
                         icon.width * k, icon.height * k), icon);
                 }
                 else GUI.Label(slot, T(t.Menu.nameKey), _smallCenter);
-                if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none) && S.Serve(t))
-                    _ownerHopUntil = Time.unscaledTime + 0.12f;
+                if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none)) S.Serve(t);
             }
         }
 
@@ -242,7 +225,7 @@ namespace TodayDangol.Game
 
                 if (!modal && ready != null && GUI.Button(box, GUIContent.none, GUIStyle.none))
                 {
-                    if (S.Serve(ready)) _ownerHopUntil = Time.unscaledTime + 0.12f;
+                    S.Serve(ready);
                 }
             }
         }

@@ -112,6 +112,9 @@ namespace TodayDangol.Logic
     {
         public List<int> sizes = new List<int> { 6, 8, 10 };
         public List<int> costs = new List<int> { 0, 1500, 6000 };
+        /// <summary>탑다운(2026-11-04): 가로·깊이를 따로. 비어 있으면 sizes(정사각형)를 씀.</summary>
+        public List<int> widths = new List<int>();
+        public List<int> depths = new List<int>();
     }
 
     /// <summary>조리 기구 업그레이드 (v3-M4): 레벨 1에서 시작, costs[L-1] = L → L+1 비용.</summary>
@@ -253,6 +256,8 @@ namespace TodayDangol.Logic
         public ExpansionConfig expansion = new ExpansionConfig();
         public StationUpgradeConfig stationUpgrade = new StationUpgradeConfig();
         public List<StaffDef> staff = new List<StaffDef>();
+        /// <summary>왼쪽 벽에도 벽 장식을 걸 수 있는지 (쿼터뷰 = true, 탑다운 = 뒷벽만이라 false).</summary>
+        public bool sideWalls = true;
         /// <summary>'좋아하는 소품 근처' 판정 반경 (1 = 좌석 주변 3×3). v3-M3에서 사용.</summary>
         public int favoriteRadius = 1;
         public GuestConfig guest = new GuestConfig();
@@ -361,7 +366,9 @@ namespace TodayDangol.Logic
 
         /// <summary>테이블 세트 (kind=table): 테이블과 함께 놓이는 의자 (의자 가구 id, 테이블 기준 칸 차이). 비어 있으면 테이블만.</summary>
         public List<SetSeat> chairs = new List<SetSeat>();
-        public bool IsTableSet => IsTable && chairs != null && chairs.Count > 0;
+        /// <summary>세트가 더 차지하는 테이블 칸 (긴 테이블, 탑다운 2026-11-04). 테이블 기준 dx, dy.</summary>
+        public List<SetSeat> extraTables = new List<SetSeat>();
+        public bool IsTableSet => IsTable && ((chairs != null && chairs.Count > 0) || (extraTables != null && extraTables.Count > 0));
 
         public bool IsTable => kind == FurnitureKind.Table;
         public bool IsSeat => kind == FurnitureKind.Seat;
