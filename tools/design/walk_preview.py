@@ -7,7 +7,7 @@ from PIL import Image
 R = 'Assets/Resources/'
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: (p['x'], p['y']) for p in L['furniture']}
 flat = {p['id'] for p in L['furniture'] if p['flat']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png').convert('RGBA')
+bg = Image.open(R + 'Sprites/Room/room_bg_8.png').convert('RGBA')
 cw, ch, back = L['cellHalfW'], L['cellHalfH'], L['guestBackOffset']
 N = 8; ENT = (N, N); OUT = (N + 1, N + 1)
 center = lambda c: ((c[0] - c[1]) * cw, -(c[0] + c[1]) * ch)

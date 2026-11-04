@@ -307,7 +307,7 @@ namespace TodayDangol.Tests
             Assert.AreEqual(0, s.Tokens("forest"));
             Assert.AreEqual(coins - 50, s.Coins);
             Assert.AreEqual(10f, s.EatSeconds);
-            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("hearth"), new Cell(6, 6)));
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("hearth"), new Cell(5, 5)));
             Assert.AreEqual(8f, s.EatSeconds, "식사 2초 빨리");
             Assert.Greater(s.Metrics.firstPremiumAt, -1);
         }
@@ -362,6 +362,132 @@ namespace TodayDangol.Tests
             Assert.IsTrue(t.OwnsStation("topping"));
         }
 
+        // ------------------------------------------------------------------ 바닥 확장·기구 업그레이드·직원·오프라인 (v3-M4)
+
+        [Test]
+        public void 바닥은_6x6에서_시작해_넓히면_놓인_것은_그대로_앞쪽이_열린다()
+        {
+            var s = NewSession();
+            Assert.AreEqual(6, s.Layout.Width);
+            Assert.IsFalse(s.Layout.InBounds(new Cell(6, 6)));
+            Assert.AreEqual(1500, s.NextExpandCost);
+            Assert.IsFalse(s.Expand(), "코인 부족");
+            s.DebugAddCoins(1500);
+            Assert.IsTrue(s.Expand());
+            Assert.AreEqual(8, s.Layout.Width);
+            Assert.AreEqual(30, s.Coins);
+            Assert.IsTrue(s.Layout.IsTable(new Cell(2, 2)), "테이블 그대로");
+            Assert.AreEqual(2, s.SeatCount);
+            Assert.IsTrue(s.Layout.IsEmpty(new Cell(7, 7)));
+            s.DebugAddCoins(6000);
+            Assert.IsTrue(s.Expand());
+            Assert.AreEqual(10, s.Layout.Width);
+            Assert.AreEqual(-1, s.NextExpandCost);
+            Assert.IsFalse(s.Expand(), "가장 넓음");
+        }
+
+        [Test]
+        public void 기구를_올리면_빨라지고_비싸지고_3레벨부터_동시에_2개()
+        {
+            var s = NewSession();
+            Assert.AreEqual(1, s.StationLevel("coffee_machine"));
+            Assert.AreEqual(0, s.StationLevel("topping"), "아직 없음");
+            s.DebugAddCoins(10000);
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(2, s.StationLevel("coffee_machine"));
+            Assert.AreEqual(0.9f, s.StationCookMultiplier("coffee_machine"), 0.001f);
+            Assert.AreEqual(1.2f, s.PriceMultiplierFor(s.Db.Menus[0]), 0.001f);
+            Assert.AreEqual(1, s.StationSlots("coffee_machine"));
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(2, s.StationSlots("coffee_machine"));
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(5, s.StationLevel("coffee_machine"));
+            Assert.AreEqual(-1, s.StationUpgradeCost("coffee_machine"));
+            Assert.IsFalse(s.UpgradeStation("coffee_machine"));
+
+            // 레벨 5: 제조 4초 × 0.6 = 2.4초, 가격 10 × 1.8 = 18 (+ 빠른 서빙 20%)
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            var t = s.Tickets[0];
+            s.StartTicket(t);
+            Assert.AreEqual(2.4f, t.Duration, 0.01f);
+            Run(s, 2.5f);
+            long before = s.Coins;
+            Assert.IsTrue(s.Serve(t));
+            Assert.AreEqual(before + 22, s.Coins, "10 × 1.8 × 1.2 = 21.6 → 반올림 22");
+        }
+
+        [Test]
+        public void 서빙_알바는_선반_완성품을_서빙하고_할_일이_없으면_그릇을_치운다()
+        {
+            var s = NewSession();
+            Assert.IsFalse(s.Hire("cook"), "서빙 알바 먼저");
+            s.DebugAddCoins(1000);
+            Assert.IsTrue(s.Hire("server"));
+            Assert.IsFalse(s.Hire("server"), "이미 고용");
+            Assert.IsFalse(s.IsAutomated, "주방 알바 전에는 오프라인 수익 없음");
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            s.StartTicket(s.Tickets[0]);
+            Run(s, 4.2f);
+            Assert.AreEqual(VisitPhase.Eating, v.Phase, "직원이 서빙함");
+            Assert.Greater(s.Metrics.staffActions, 0);
+            Run(s, 10.1f);
+            Assert.IsTrue(s.HasDish(v.Seat) || s.Metrics.dishesCleared > 0);
+            Run(s, 3.1f);
+            Assert.AreEqual(1, s.Metrics.dishesCleared, "그릇도 치움");
+        }
+
+        [Test]
+        public void 주방_알바가_있으면_주문표를_대신_넣고_오프라인_수익이_생긴다()
+        {
+            var s = NewSession();
+            s.DebugAddCoins(1000);
+            s.Hire("server");
+            Assert.IsTrue(s.Hire("cook"));
+            Assert.IsTrue(s.IsAutomated);
+            Run(s, 120f);   // 아무것도 안 눌러도 손님을 받음
+            Assert.Greater(s.Metrics.guestsServed, 5);
+            Assert.Greater(s.CalculateOffline(3600), 0);
+        }
+
+        [Test]
+        public void 직원을_올리면_더_빨리_일한다()
+        {
+            var s = NewSession();
+            s.DebugAddCoins(1000);
+            s.Hire("server");
+            Assert.AreEqual(3f, s.StaffInterval("server"));
+            Assert.AreEqual(50, s.StaffUpgradeCost("server"));
+            Assert.IsTrue(s.UpgradeStaff("server"));
+            Assert.AreEqual(2f, s.StaffInterval("server"));
+            Assert.AreEqual(-1, s.StaffUpgradeCost("server"), "레벨 2가 마지막");
+        }
+
+        [Test]
+        public void 바닥_기구_직원도_저장되고_예전_8x8_저장은_8x8로_불러온다()
+        {
+            var s = NewSession();
+            s.DebugAddCoins(10000);
+            s.Expand();
+            s.UpgradeStation("coffee_machine");
+            s.Hire("server");
+            var t = NewSession();
+            t.Load(s.ToSaveData(0));
+            Assert.AreEqual(8, t.Layout.Width);
+            Assert.AreEqual(2, t.StationLevel("coffee_machine"));
+            Assert.AreEqual(1, t.StaffLevel("server"));
+
+            var old = s.ToSaveData(0);
+            old.floorLevel = 0;   // 예전 저장 (필드 없음)
+            old.placed.Add(new PlacedData { id = "plant", x = 7, y = 1 });
+            var u = NewSession();
+            u.Load(old);
+            Assert.AreEqual(8, u.Layout.Width, "놓인 가구가 다 들어가는 크기");
+            Assert.AreEqual("plant", u.Layout.FurnitureAt(new Cell(7, 1)));
+        }
+
         // ------------------------------------------------------------------ 가구
 
         [Test]
@@ -384,10 +510,10 @@ namespace TodayDangol.Tests
             var s = NewSession();
             s.DebugAddCoins(200);
             Assert.IsTrue(s.Buy("table"));
-            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("table"), new Cell(6, 6)));
-            Assert.IsTrue(s.Layout.IsTable(new Cell(6, 6)));
-            Assert.IsTrue(s.MoveItem(new Cell(6, 6), new Cell(6, 5)));
-            Assert.IsTrue(s.Recall(new Cell(6, 5)));
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("table"), new Cell(5, 5)));
+            Assert.IsTrue(s.Layout.IsTable(new Cell(5, 5)));
+            Assert.IsTrue(s.MoveItem(new Cell(5, 5), new Cell(5, 4)));
+            Assert.IsTrue(s.Recall(new Cell(5, 4)));
             Assert.Contains("table", s.Inventory);
             Assert.AreEqual("table", s.ItemAt(new Cell(2, 2)).id);
         }
@@ -446,7 +572,7 @@ namespace TodayDangol.Tests
                     if (forest)
                     {
                         s.DebugAddCoins(1000);
-                        for (int i = 0; i < 5; i++) { s.Buy("plant"); s.PlaceFromInventory(0, new Cell(5 + i % 3, 5 + i / 3)); }
+                        for (int i = 0; i < 5; i++) { s.Buy("plant"); s.PlaceFromInventory(0, new Cell(i, 5)); }
                     }
                     var v = s.DebugSpawnGuest();
                     if (v.Guest.theme == "forest") n++;

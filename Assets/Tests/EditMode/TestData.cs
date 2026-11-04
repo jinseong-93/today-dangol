@@ -42,6 +42,9 @@ namespace TodayDangol.Tests
         {
             var c = new GameConfig();
             c.start.coins = 30;
+            // 직원 (v3-M4): 서빙 3초마다 → 주방(서빙 먼저 고용)
+            c.staff.Add(new StaffDef { id = "server", job = StaffJob.Serve, hireCost = 100, intervals = new List<float> { 3f, 2f }, levelCosts = new List<int> { 50 } });
+            c.staff.Add(new StaffDef { id = "cook", job = StaffJob.Start, hireCost = 200, requires = "server", intervals = new List<float> { 3f } });
             c.start.tables.Add(new CellData { x = 2, y = 2 });
             c.start.furniture.Add(new PlacedData { id = "chair", x = 1, y = 2 });
             c.start.furniture.Add(new PlacedData { id = "chair", x = 3, y = 2 });

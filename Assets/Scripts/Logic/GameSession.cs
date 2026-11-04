@@ -24,6 +24,11 @@ namespace TodayDangol.Logic
         public double firstFriendAt = -1;
         public double firstPremiumAt = -1;
         public double firstRecipeAt = -1;
+        public double firstStaffAt = -1;
+        public double firstExpandAt = -1;
+        public int expansions;
+        public int stationUpgrades;
+        public int staffActions;
     }
 
     /// <summary>손님 한 명의 호감도 기록 (v3-M3).</summary>
@@ -58,6 +63,11 @@ namespace TodayDangol.Logic
         public List<AffectionData> affection = new List<AffectionData>();
         public List<CountData> tokens = new List<CountData>();
         public List<string> stations = new List<string>();
+        // v3-M4 (없으면: 바닥은 놓인 가구가 다 들어가는 가장 작은 크기, 기구 레벨 1, 직원 없음)
+        /// <summary>바닥 단계 + 1 (0 = 예전 저장이라 모름).</summary>
+        public int floorLevel;
+        public List<CountData> stationLevels = new List<CountData>();
+        public List<CountData> staffLevels = new List<CountData>();
     }
 
     // ===================================================================== 손님·주문 상태
@@ -100,6 +110,8 @@ namespace TodayDangol.Logic
         public MenuDef Menu;
         public TicketState State;
         public float Remaining;
+        /// <summary>지금 단계 제조에 걸리는 시간 (기구 레벨이 반영된 값, 진행 막대용).</summary>
+        public float Duration;
         /// <summary>완성품이 선반에 올라가 있음 (조리 기구 자리를 비움).</summary>
         public bool OnShelf;
         /// <summary>레시피 몇 번째 단계인지 (0 = 첫 기구). 마지막 단계가 끝나야 완성.</summary>
@@ -162,6 +174,14 @@ namespace TodayDangol.Logic
         private readonly Dictionary<string, AffectionData> _affection = new Dictionary<string, AffectionData>();
         private readonly Dictionary<string, int> _tokens = new Dictionary<string, int>();
         private readonly HashSet<string> _ownedStations = new HashSet<string>();
+        private readonly Dictionary<string, int> _stationLevels = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _staffLevels = new Dictionary<string, int>();
+        private readonly Dictionary<string, float> _staffTimers = new Dictionary<string, float>();
+        /// <summary>직원이 마지막으로 일한 시각 (PlaySeconds) — 화면에서 폴짝.</summary>
+        public readonly Dictionary<string, double> StaffLastActionAt = new Dictionary<string, double>();
+
+        /// <summary>바닥 단계 (0 = 시작 크기). 크기 = Config.expansion.sizes[FloorLevel].</summary>
+        public int FloorLevel { get; private set; }
 
         /// <summary>손님 호감도 단계가 올랐을 때 (손님, 새 단계 1~3).</summary>
         public event Action<GuestDef, int> OnAffectionLevelUp;
@@ -170,7 +190,15 @@ namespace TodayDangol.Logic
 
         /// <summary>v3-M4(직원·기구 업그레이드)에서 생김. 지금은 항상 1배·수동.</summary>
         public float PriceMultiplier => 1f;
-        public bool IsAutomated => false;
+        /// <summary>주문표를 대신 넣는 직원이 있으면 자동화 → 오프라인 수익 (기획: ②부터).</summary>
+        public bool IsAutomated
+        {
+            get
+            {
+                foreach (var st in Config.staff) if (st.job == StaffJob.Start && StaffLevel(st.id) > 0) return true;
+                return false;
+            }
+        }
 
         /// <summary>방금 일어난 일을 UI/로그로 알리기 위한 이벤트 (예: "first_serve").</summary>
         public event Action<string> OnMilestone;
@@ -191,7 +219,13 @@ namespace TodayDangol.Logic
         public void Load(SaveData save)
         {
             if (save != null && save.version < SaveVersion) save = null;   // v1·v2 저장은 규칙이 달라 새로 시작
-            Layout = new CafeLayout(Config.grid.width, Config.grid.height, Config.favoriteRadius);
+            FloorLevel = save == null ? 0 : save.floorLevel > 0 ? save.floorLevel - 1 : LevelFitting(save);
+            FloorLevel = Math.Max(0, Math.Min(FloorLevel, MaxFloorLevel));
+            Layout = new CafeLayout(FloorSize(FloorLevel), FloorSize(FloorLevel), Config.favoriteRadius);
+            _stationLevels.Clear();
+            _staffLevels.Clear();
+            _staffTimers.Clear();
+            StaffLastActionAt.Clear();
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -226,6 +260,8 @@ namespace TodayDangol.Logic
                         if (!string.IsNullOrEmpty(a.id)) _affection[a.id] = new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits };
                 if (save.tokens != null) foreach (var t in save.tokens) if (!string.IsNullOrEmpty(t.id)) _tokens[t.id] = t.n;
                 if (save.stations != null) foreach (var id in save.stations) if (Db.GetStation(id) != null) _ownedStations.Add(id);
+                if (save.stationLevels != null) foreach (var c in save.stationLevels) if (Db.GetStation(c.id) != null) _stationLevels[c.id] = Math.Max(1, c.n);
+                if (save.staffLevels != null) foreach (var c in save.staffLevels) if (StaffDefOf(c.id) != null && c.n > 0) _staffLevels[c.id] = c.n;
             }
         }
 
@@ -250,6 +286,9 @@ namespace TodayDangol.Logic
             foreach (var a in _affection.Values) s.affection.Add(new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits });
             foreach (var kv in _tokens) s.tokens.Add(new CountData { id = kv.Key, n = kv.Value });
             s.stations.AddRange(_ownedStations);
+            s.floorLevel = FloorLevel + 1;
+            foreach (var kv in _stationLevels) s.stationLevels.Add(new CountData { id = kv.Key, n = kv.Value });
+            foreach (var kv in _staffLevels) s.staffLevels.Add(new CountData { id = kv.Key, n = kv.Value });
             return s;
         }
 
@@ -272,6 +311,19 @@ namespace TodayDangol.Logic
         {
             foreach (var v in _visits) if (v.Seat == c) return true;
             return false;
+        }
+
+        /// <summary>기구에 안 넣은 주문표가 config.guest.maxWaitingOrders 이상 → 새 손님이 문 앞에서 돌아감(기다리지 않고 그냥 안 옴).</summary>
+        public bool IsCrowded
+        {
+            get
+            {
+                int max = Config.guest.maxWaitingOrders;
+                if (max <= 0) return false;
+                int n = 0;
+                foreach (var t in _tickets) if (t.State == TicketState.Waiting) n++;
+                return n >= max;
+            }
         }
 
         public bool HasDish(Cell c) => _dishes.Exists(d => d.Seat == c);
@@ -354,7 +406,7 @@ namespace TodayDangol.Logic
 
             // 손님 입장: 빈 좌석이 있으면 일정 간격으로
             var free = FreeSeats();
-            if (free.Count > 0)
+            if (free.Count > 0 && !IsCrowded)
             {
                 _spawnTimer += dt;
                 if (_spawnTimer >= CurrentArrivalInterval)
@@ -392,6 +444,7 @@ namespace TodayDangol.Logic
                 else { t.Step++; t.State = TicketState.Waiting; }   // 레시피 다음 단계: 주문표 레일로 돌아와 다음 기구를 기다림
             }
             MoveReadyToShelf();
+            TickStaff(dt);
 
             for (int i = _dishes.Count - 1; i >= 0; i--)
             {
@@ -471,7 +524,7 @@ namespace TodayDangol.Logic
         {
             int price = v.Menu != null ? v.Menu.price : 0;
             float extra = AtmosphereTip + (IsRush ? Config.rush.tipBonus : 0f);
-            int coins = Economy.CoinsForServing(price, PriceMultiplier, v.FastServe, Config.service.fastServeTipRate, extra);
+            int coins = Economy.CoinsForServing(price, PriceMultiplierFor(v.Menu), v.FastServe, Config.service.fastServeTipRate, extra);
             Coins += coins;
             Metrics.guestsServed++;
             Metrics.coinsEarned += coins;
@@ -633,7 +686,159 @@ namespace TodayDangol.Logic
         public bool StationHasRoom(string stationId)
         {
             var st = Db.GetStation(stationId);
-            return st != null && OwnsStation(stationId) && StationLoad(stationId) < Math.Max(1, st.slots);
+            return st != null && OwnsStation(stationId) && StationLoad(stationId) < StationSlots(stationId);
+        }
+
+        // ------------------------------------------------------------------ 바닥 확장·기구 업그레이드·직원 (v3-M4)
+
+        public int MaxFloorLevel => Math.Max(0, Config.expansion.sizes.Count - 1);
+
+        public int FloorSize(int level)
+        {
+            var sizes = Config.expansion.sizes;
+            if (sizes == null || sizes.Count == 0) return Config.grid.width;
+            return sizes[Math.Max(0, Math.Min(level, sizes.Count - 1))];
+        }
+
+        /// <summary>다음 바닥 크기로 넓히는 비용 (더 못 넓히면 -1).</summary>
+        public int NextExpandCost => FloorLevel >= MaxFloorLevel ? -1 : Config.expansion.costs[Math.Min(FloorLevel + 1, Config.expansion.costs.Count - 1)];
+
+        /// <summary>바닥을 한 단계 넓힌다 (앞쪽·입구 쪽으로). 놓인 것은 그대로.</summary>
+        public bool Expand()
+        {
+            int cost = NextExpandCost;
+            if (cost < 0 || Coins < cost) return false;
+            Coins -= cost;
+            FloorLevel++;
+            Layout.Grow(FloorSize(FloorLevel), FloorSize(FloorLevel));
+            Metrics.expansions++;
+            if (Metrics.firstExpandAt < 0) Metrics.firstExpandAt = PlaySeconds;
+            return true;
+        }
+
+        /// <summary>예전 저장(바닥 단계 없음): 놓인 테이블·가구가 모두 들어가는 가장 작은 단계.</summary>
+        private int LevelFitting(SaveData save)
+        {
+            int need = 0;
+            if (save.tables != null) foreach (var t in save.tables) need = Math.Max(need, Math.Max(t.x, t.y) + 1);
+            if (save.placed != null) foreach (var p in save.placed) need = Math.Max(need, Math.Max(p.x, p.y) + 1);
+            for (int i = 0; i <= MaxFloorLevel; i++) if (FloorSize(i) >= need) return i;
+            return MaxFloorLevel;
+        }
+
+        public int StationLevel(string stationId) =>
+            !OwnsStation(stationId) ? 0 : _stationLevels.TryGetValue(stationId, out var lv) ? lv : 1;
+
+        public int MaxStationLevel => Config.stationUpgrade.costs.Count + 1;
+
+        /// <summary>다음 레벨 비용 (최고 레벨이거나 없는 기구면 -1).</summary>
+        public int StationUpgradeCost(string stationId)
+        {
+            int lv = StationLevel(stationId);
+            return lv <= 0 || lv >= MaxStationLevel ? -1 : Config.stationUpgrade.costs[lv - 1];
+        }
+
+        public bool UpgradeStation(string stationId)
+        {
+            int cost = StationUpgradeCost(stationId);
+            if (cost < 0 || Coins < cost) return false;
+            Coins -= cost;
+            _stationLevels[stationId] = StationLevel(stationId) + 1;
+            Metrics.stationUpgrades++;
+            return true;
+        }
+
+        public int StationSlots(string stationId)
+        {
+            var st = Db.GetStation(stationId);
+            if (st == null) return 0;
+            int extra = Config.stationUpgrade.extraSlotLevel > 0 && StationLevel(stationId) >= Config.stationUpgrade.extraSlotLevel ? 1 : 0;
+            return Math.Max(1, st.slots) + extra;
+        }
+
+        /// <summary>제조 시간 배율 = 1 − 레벨당 감소 × (레벨 − 1), 최소 0.3.</summary>
+        public float StationCookMultiplier(string stationId) =>
+            Math.Max(0.3f, 1f - Config.stationUpgrade.cookSpeedPerLevel * Math.Max(0, StationLevel(stationId) - 1));
+
+        /// <summary>메뉴 가격 배율 = 1 + 레벨당 증가 × (첫 기구 레벨 − 1).</summary>
+        public float PriceMultiplierFor(MenuDef m) =>
+            m == null ? 1f : 1f + Config.stationUpgrade.priceBonusPerLevel * Math.Max(0, StationLevel(m.station) - 1);
+
+        public StaffDef StaffDefOf(string id) => Config.staff.Find(x => x.id == id);
+
+        /// <summary>0 = 고용 안 함.</summary>
+        public int StaffLevel(string id) => id != null && _staffLevels.TryGetValue(id, out var lv) ? lv : 0;
+
+        public bool CanHire(StaffDef d) =>
+            d != null && StaffLevel(d.id) == 0 && (string.IsNullOrEmpty(d.requires) || StaffLevel(d.requires) > 0) && Coins >= d.hireCost;
+
+        public bool Hire(string id)
+        {
+            var d = StaffDefOf(id);
+            if (!CanHire(d)) return false;
+            Coins -= d.hireCost;
+            _staffLevels[id] = 1;
+            _staffTimers[id] = 0;
+            if (Metrics.firstStaffAt < 0) Metrics.firstStaffAt = PlaySeconds;
+            return true;
+        }
+
+        /// <summary>다음 레벨 비용 (고용 전·최고 레벨이면 -1).</summary>
+        public int StaffUpgradeCost(string id)
+        {
+            var d = StaffDefOf(id);
+            int lv = StaffLevel(id);
+            return d == null || lv <= 0 || lv - 1 >= d.levelCosts.Count || lv >= d.intervals.Count ? -1 : d.levelCosts[lv - 1];
+        }
+
+        public bool UpgradeStaff(string id)
+        {
+            int cost = StaffUpgradeCost(id);
+            if (cost < 0 || Coins < cost) return false;
+            Coins -= cost;
+            _staffLevels[id] = StaffLevel(id) + 1;
+            return true;
+        }
+
+        public float StaffInterval(string id)
+        {
+            var d = StaffDefOf(id);
+            int lv = StaffLevel(id);
+            if (d == null || lv <= 0 || d.intervals.Count == 0) return float.PositiveInfinity;
+            return d.intervals[Math.Min(lv, d.intervals.Count) - 1];
+        }
+
+        /// <summary>직원: 간격마다 한 가지 일. 할 일이 없으면 준비된 채로 기다렸다가 일이 생기면 바로 함.</summary>
+        private void TickStaff(float dt)
+        {
+            foreach (var d in Config.staff)
+            {
+                if (StaffLevel(d.id) <= 0) continue;
+                float interval = StaffInterval(d.id);
+                float timer = (_staffTimers.TryGetValue(d.id, out var tm) ? tm : 0f) + dt;
+                if (timer >= interval)
+                {
+                    if (StaffWork(d)) { timer = 0f; Metrics.staffActions++; StaffLastActionAt[d.id] = PlaySeconds; }
+                    else timer = interval;
+                }
+                _staffTimers[d.id] = timer;
+            }
+        }
+
+        private bool StaffWork(StaffDef d)
+        {
+            if (d.job == StaffJob.Serve)
+            {
+                var ready = _tickets.Find(t => t.OnShelf) ?? _tickets.Find(t => t.State == TicketState.Ready);
+                if (ready != null) return Serve(ready);
+                return _dishes.Count > 0 && ClearDish(_dishes[0].Seat);
+            }
+            if (d.job == StaffJob.Start)
+            {
+                var t = _tickets.Find(x => x.State == TicketState.Waiting && StationHasRoom(x.Station));
+                return t != null && StartTicket(t);
+            }
+            return false;
         }
 
         public bool OwnsStation(string stationId) => stationId != null && _ownedStations.Contains(stationId);
@@ -663,7 +868,8 @@ namespace TodayDangol.Logic
             if (t == null || t.State != TicketState.Waiting || !_tickets.Contains(t)) return false;
             if (!StationHasRoom(t.Station)) return false;
             t.State = TicketState.Cooking;
-            t.Remaining = t.StepSeconds;
+            t.Duration = t.StepSeconds * StationCookMultiplier(t.Station);
+            t.Remaining = t.Duration;
             return true;
         }
 
@@ -783,7 +989,16 @@ namespace TodayDangol.Logic
             }
         }
 
-        public float ArrivalInterval => Economy.ArrivalInterval(Config.guest.arrivalIntervalSeconds, Atmosphere, Config.atmosphere);
+        /// <summary>도착 간격 = 분위기 곡선 × 좌석 배율 (좌석이 많을수록 자주), 하한 seatScaling.minIntervalSeconds.</summary>
+        public float ArrivalInterval
+        {
+            get
+            {
+                float a = Economy.ArrivalInterval(Config.guest.arrivalIntervalSeconds, Atmosphere, Config.atmosphere);
+                float f = Economy.SeatFactor(SeatCount, Config.seatScaling);
+                return f >= 1f ? a : Math.Max(Config.seatScaling.minIntervalSeconds, a * f);
+            }
+        }
         /// <summary>지금 실제 도착 간격 (러시 중이면 더 짧음).</summary>
         public float CurrentArrivalInterval => IsRush
             ? Math.Max(Config.rush.minIntervalSeconds, ArrivalInterval * Config.rush.arrivalMultiplier)

@@ -5,30 +5,119 @@ using UnityEngine;
 
 namespace TodayDangol.Game
 {
-    /// <summary>창: 상점(가구 목록), 디버그(배속·코인·초기화·지표), 지표 복사.</summary>
+    /// <summary>창: 가게(바닥·기구·직원·가구), 손님 수첩, 디버그(배속·코인·초기화·지표), 지표 복사.</summary>
     public partial class GameGui
     {
+        /// <summary>
+        /// 가게 창 (v3-M4): 바닥 넓히기 → 조리 기구(들이기·레벨) → 직원(고용·레벨) → 가구 목록. 코인을 쓰는 곳을 한 창에 모음.
+        /// </summary>
         private void DrawShop(float W, float H)
         {
             var body = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
-            float rowH = H * 0.075f;
+            float rowH = H * 0.075f, headH = H * 0.04f;
             var items = S.Db.Furniture;
-            var view = new Rect(0, 0, body.width - 20, rowH * items.Count);
+            int rows = 1 + S.Db.Stations.Count + S.Config.staff.Count + items.Count;
+            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 4);
             _scroll = GUI.BeginScrollView(body, _scroll, view);
-            for (int i = 0; i < items.Count; i++)
+            float y = 0;
+            float bw = W * 0.23f;
+            Rect Btn(Rect r) => new Rect(r.xMax - bw - W * 0.02f, r.y + r.height * 0.15f, bw, r.height * 0.7f);
+            void Head(string key) { GUI.Label(new Rect(4, y, view.width, headH), $"<b>{T(key)}</b>", _label); y += headH; }
+            Rect Row() { var r = new Rect(0, y, view.width, rowH - 4); y += rowH; return r; }
+            Rect TextL(Rect r, float x0) => new Rect(r.x + x0, r.y, r.width - x0 - bw - W * 0.04f, r.height * 0.5f);
+            Rect TextS(Rect r, float x0) => new Rect(r.x + x0, r.y + r.height * 0.5f, r.width - x0 - bw - W * 0.04f, r.height * 0.5f);
+            float ix = rowH * 0.9f;
+
+            // ---- 바닥
+            Head("ui.sec_floor");
             {
-                var f = items[i];
-                var r = new Rect(0, i * rowH, view.width, rowH - 4);
+                var r = Row();
+                PaperPanel(r, Gold);
+                int size = S.Layout.Width, cost = S.NextExpandCost;
+                DrawIconIn("hud_atmos", new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), size), _label);
+                else
+                {
+                    int next = S.FloorSize(S.FloorLevel + 1);
+                    GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), size, next), _label);
+                    GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
+                    if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
+                        _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width));
+                }
+            }
+
+            // ---- 조리 기구
+            Head("ui.sec_stations");
+            foreach (var st in S.Db.Stations)
+            {
+                var r = Row();
                 PaperPanel(r);
-                DrawSprite(_sprites.Furniture(f.id), new Rect(r.x + 6, r.y + 6, rowH * 0.26f - 6, r.height - 12));
+                DrawIconIn(st.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                int lv = S.StationLevel(st.id);
+                GUI.Label(TextL(r, ix), $"<b>{T(st.nameKey)}</b>", _label);
+                if (lv <= 0)
+                {
+                    GUI.Label(TextS(r, ix), $"{st.price:N0} {T("ui.coins")}", _small);
+                    if (Button(Btn(r), T("ui.buy_station"), Orange, S.Coins >= st.price) && S.BuyStation(st.id))
+                        _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey)));
+                    continue;
+                }
+                int faster = Mathf.RoundToInt((1f - S.StationCookMultiplier(st.id)) * 100);
+                int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
+                int cost = S.StationUpgradeCost(st.id);
+                GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id))
+                    + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
+                else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
+            }
+
+            // ---- 직원
+            Head("ui.sec_staff");
+            foreach (var d in S.Config.staff)
+            {
+                var r = Row();
+                PaperPanel(r);
+                DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                int lv = S.StaffLevel(d.id);
+                GUI.Label(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
+                if (lv <= 0)
+                {
+                    bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
+                    string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey))
+                        : $"{T("staff_desc." + d.job)}  ·  {d.hireCost:N0}";
+                    GUI.Label(TextS(r, ix), sub, _small);
+                    if (Button(Btn(r), T("ui.hire"), Orange, S.CanHire(d)) && S.Hire(d.id))
+                        _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
+                    continue;
+                }
+                int cost = S.StaffUpgradeCost(d.id);
+                GUI.Label(TextS(r, ix), T("staff_desc." + d.job) + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
+                else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
+            }
+
+            // ---- 가구
+            Head("ui.sec_furniture");
+            foreach (var f in items)
+            {
+                var r = Row();
+                PaperPanel(r);
+                DrawSprite(_sprites.Furniture(f.id), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
                 int owned = CountOwned(f.id);
-                GUI.Label(new Rect(r.x + rowH * 0.3f, r.y, r.width * 0.6f, r.height * 0.5f),
-                    $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
-                GUI.Label(new Rect(r.x + rowH * 0.3f, r.y + r.height * 0.5f, r.width * 0.6f, r.height * 0.5f), Describe(f), _small);
-                var br = new Rect(r.xMax - W * 0.25f, r.y + r.height * 0.15f, W * 0.23f, r.height * 0.7f);
-                if (Button(br, T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
+                GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
+                GUI.Label(TextS(r, ix), Describe(f), _small);
+                if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
             }
             GUI.EndScrollView();
+        }
+
+        /// <summary>아이콘 하나를 칸 안에 정수 배율로 가운데 그리기.</summary>
+        private void DrawIconIn(string icon, Rect box)
+        {
+            var tex = _sprites.Icon(icon);
+            if (tex == null) return;
+            float k = Mathf.Max(1f, Mathf.Floor(Mathf.Min(box.width / tex.width, box.height / tex.height)));
+            GUI.DrawTexture(new Rect(Mathf.Round(box.center.x - tex.width * k / 2f), Mathf.Round(box.center.y - tex.height * k / 2f), tex.width * k, tex.height * k), tex);
         }
 
         /// <summary>가격 글자: 기본 가구는 코인, 상위 가구는 '코인 + 재화 N 도토리'.</summary>
@@ -141,6 +230,9 @@ namespace TodayDangol.Game
                 foreach (var v in S.Visits) S.DebugAddHearts(v.Guest.id, 5);
             if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_tokens"), Brown))
                 foreach (var th in new[] { "forest", "ocean", "retro" }) S.DebugAddTokens(th, 10);
+            // 오프라인 수익 시험 (주방 알바가 있어야 0보다 큼) — 창을 닫고 오프라인 팝업을 띄움
+            if (Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.debug_offline"), Brown))
+            { _c.SimulateOffline(3600); _panel = Panel.None; }
             y += lh * 1.5f;
 
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))

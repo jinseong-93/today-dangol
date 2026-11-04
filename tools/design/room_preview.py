@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 R = 'Assets/Resources/'
 L = json.load(open(R + 'Data/sprite_layout.json'))
 piv = {p['id']: (p['x'], p['y']) for p in L['furniture']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png')
+bg = Image.open(R + 'Sprites/Room/room_bg_8.png')
 PAD = 60
 W, H = bg.width + PAD * 2, bg.height + PAD * 2
 # 월드(위 +) → 캔버스: 방 기준점을 캔버스 (PAD+pivotX, PAD+bg.h-pivotY)에

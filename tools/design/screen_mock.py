@@ -62,7 +62,7 @@ for i, t in enumerate(['상점', '도감', '업그레이드', '확장', '디버�
     button((pad + i * (bw + pad * 0.5), H * 0.068, bw, H * 0.04), t, (217, 128, 77) if i == 3 else (115, 84, 64), font=ImageFont.truetype(FBR, SMALL))
 # 방
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: (p['x'], p['y']) for p in L['furniture']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png')
+bg = Image.open(R + 'Sprites/Room/room_bg_8.png')
 BAR_TOP = H - (0.015 + 0.088 + 0.005 + 0.038) * H; COUNTER_TOP = BAR_TOP - (0.01 + 0.13) * H
 region = (W * 0.01, H * 0.11, W * 0.98, COUNTER_TOP - H * 0.11 - 0.005 * H)
 k = max(1, min(region[2] / bg.width, region[3] / bg.height))

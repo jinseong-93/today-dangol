@@ -4,6 +4,23 @@
   "cellHalfH": 12,
   "roomPivotX": 196.0,
   "roomPivotY": 216.0,
+  "rooms": [
+    {
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 168.0
+    },
+    {
+      "size": 8,
+      "pivotX": 196.0,
+      "pivotY": 216.0
+    },
+    {
+      "size": 10,
+      "pivotX": 244.0,
+      "pivotY": 264.0
+    }
+  ],
   "floorOffsetX": -0.5,
   "floorOffsetY": -1.28,
   "guestPivotX": 24,

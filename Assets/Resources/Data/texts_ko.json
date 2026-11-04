@@ -327,7 +327,7 @@
     },
     {
       "key": "ui.shop",
-      "value": "상점"
+      "value": "가게"
     },
     {
       "key": "ui.book",
@@ -335,11 +335,11 @@
     },
     {
       "key": "ui.upgrade",
-      "value": "업그레이드"
+      "value": "올리기"
     },
     {
       "key": "ui.expand",
-      "value": "확장"
+      "value": "넓히기"
     },
     {
       "key": "ui.debug",
@@ -395,7 +395,7 @@
     },
     {
       "key": "ui.max_level",
-      "value": "최고 레벨이에요"
+      "value": "최고 레벨"
     },
     {
       "key": "ui.next_level",
@@ -1420,6 +1420,78 @@
     {
       "key": "hint.hedgehog_c.theme.metaphor",
       "value": "등대가 보이는 바닷가 같았으면…"
+    },
+    {
+      "key": "staff.server",
+      "value": "서빙 알바"
+    },
+    {
+      "key": "staff.cook",
+      "value": "주방 알바"
+    },
+    {
+      "key": "ui.sec_floor",
+      "value": "바닥"
+    },
+    {
+      "key": "ui.sec_stations",
+      "value": "조리 기구"
+    },
+    {
+      "key": "ui.sec_staff",
+      "value": "직원"
+    },
+    {
+      "key": "ui.sec_furniture",
+      "value": "가구"
+    },
+    {
+      "key": "ui.expand_row",
+      "value": "{0}×{0} → {1}×{1}  ·  자리가 넓어져요"
+    },
+    {
+      "key": "ui.expand_max",
+      "value": "{0}×{0} · 가장 넓은 카페예요"
+    },
+    {
+      "key": "toast.expanded",
+      "value": "카페가 {0}×{0}으로 넓어졌어요!"
+    },
+    {
+      "key": "ui.station_row",
+      "value": "Lv {0} · 제조 {1}% 빨리 · 가격 +{2}% · 동시에 {3}개"
+    },
+    {
+      "key": "ui.buy_station",
+      "value": "들이기"
+    },
+    {
+      "key": "ui.hire",
+      "value": "고용"
+    },
+    {
+      "key": "ui.staff_row",
+      "value": "Lv {0} · {1}초마다"
+    },
+    {
+      "key": "ui.staff_requires",
+      "value": "{0}부터 고용해요"
+    },
+    {
+      "key": "staff_desc.serve",
+      "value": "완성품을 서빙하고 빈 그릇을 치워요"
+    },
+    {
+      "key": "staff_desc.start",
+      "value": "주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요"
+    },
+    {
+      "key": "toast.hired",
+      "value": "{0}을(를) 고용했어요!"
+    },
+    {
+      "key": "ui.debug_offline",
+      "value": "오프라인 1시간"
     }
   ]
 }

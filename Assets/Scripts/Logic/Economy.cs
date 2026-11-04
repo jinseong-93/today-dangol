@@ -19,6 +19,16 @@ namespace TodayDangol.Logic
             return cfg.minIntervalSeconds + span * cfg.intervalHalfPoints / (cfg.intervalHalfPoints + a);
         }
 
+        /// <summary>
+        /// 좌석이 많을수록 손님이 더 자주 옴 (v3-M4): 배율 = (기준 좌석 / 좌석 수)^지수, 기준보다 적으면 1.
+        /// 좌석을 늘려도 손님 수가 그대로였던 문제(30분 시뮬: 17석 중 6석만 참)를 고침.
+        /// </summary>
+        public static float SeatFactor(int seats, SeatScalingConfig cfg)
+        {
+            if (cfg == null || cfg.refSeats <= 0 || seats <= cfg.refSeats) return 1f;
+            return (float)Math.Pow(cfg.refSeats / (double)seats, cfg.exponent);
+        }
+
         /// <summary>분위기 팁 비율 = 최대 × 분위기 / (half + 분위기).</summary>
         public static float AtmosphereTip(int atmosphere, AtmosphereConfig cfg)
         {

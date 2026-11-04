@@ -37,7 +37,7 @@ namespace TodayDangol.Tests
         public void 데이터_파일을_모두_읽을_수_있다()
         {
             var db = LoadDb();
-            Assert.AreEqual(8, db.Config.grid.width);
+            Assert.AreEqual(6, new GameSession(db, 1).Layout.Width, "6×6에서 시작 (v3-M4)");
             Assert.AreEqual(24, db.Guests.Count);
             Assert.AreEqual(31, db.Furniture.Count);
             Assert.GreaterOrEqual(db.Menus.Count, 3);

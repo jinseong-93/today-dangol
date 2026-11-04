@@ -15,6 +15,15 @@ namespace TodayDangol.Game
         public float floorOffsetX, floorOffsetY;
         public float guestPivotX = 24, guestPivotY = 1, guestBackOffset = 10;
         public List<FurniturePivot> furniture = new List<FurniturePivot>();
+        /// <summary>바닥 크기별 방 그림 기준점 (v3-M4 바닥 확장). 그림 = Sprites/Room/room_bg_{size}.</summary>
+        public List<RoomPivot> rooms = new List<RoomPivot>();
+    }
+
+    [Serializable]
+    public class RoomPivot
+    {
+        public int size;
+        public float pivotX, pivotY;
     }
 
     [Serializable]
@@ -83,13 +92,27 @@ namespace TodayDangol.Game
             _root = new GameObject("CafeRoom");
             _root.transform.SetParent(transform, false);
             _bg = NewRenderer("Room");
-            var bgTex = Resources.Load<Texture2D>("Sprites/Room/room_bg");
-            if (bgTex != null) _bg.sprite = MakeSprite("room", bgTex, _layout.roomPivotX, _layout.roomPivotY);
             _bg.sortingOrder = -10000;
+            LoadRoomBackground();
             _diamond = MakeDiamond(_layout.cellHalfW, _layout.cellHalfH);
+        }
 
-            if (S.Layout.Width != 8 || S.Layout.Height != 8)
-                Debug.LogWarning("[오늘의 단골] 방 배경은 8×8 격자 기준이에요. config.json 격자 크기가 바뀌면 export_room.py도 바꿔야 해요.");
+        private int _bgSize = -1;
+
+        /// <summary>바닥 크기에 맞는 방 그림 (확장하면 바뀜 → 카메라가 자동으로 물러남).</summary>
+        private void LoadRoomBackground()
+        {
+            int size = S.Layout.Width;
+            if (size == _bgSize) return;
+            _bgSize = size;
+            var tex = Resources.Load<Texture2D>("Sprites/Room/room_bg_" + size);
+            var pv = _layout.rooms != null ? _layout.rooms.Find(r => r.size == size) : null;
+            if (tex == null || pv == null)
+            {
+                Debug.LogWarning($"[오늘의 단골] {size}×{size} 방 그림이 없어요. tools/design/export_room.py를 다시 돌려 주세요.");
+                return;
+            }
+            _bg.sprite = MakeSprite("room" + size, tex, pv.pivotX, pv.pivotY);
         }
 
         /// <summary>방을 그릴 화면 영역 (IMGUI 좌표: 왼쪽 위 기준). GameGui가 매 프레임 알려준다.</summary>
@@ -104,6 +127,7 @@ namespace TodayDangol.Game
             if (_root == null) return;
             _root.SetActive(Active);
             if (!Active || !_hasRegion) return;
+            LoadRoomBackground();
             EnsureCamera();
             PlaceCamera();
             _used = 0;

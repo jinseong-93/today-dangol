@@ -48,6 +48,7 @@ namespace TodayDangol.Tests
             var s = new GameSession(db, seed);
             // 중반 카페: 테이블 4개 + 의자 14개 + 장식으로 분위기 약 60
             s.DebugAddCoins(100000);
+            s.Expand();   // v3-M4: 6×6 시작 → 예전 비교와 같은 8×8로
             void Put(string id, int x, int y) { s.Buy(id); s.PlaceFromInventory(s.Inventory.IndexOf(id), new Cell(x, y)); }
             Put("table", 2, 1); Put("table", 6, 6);
             foreach (var c in new[] { (1, 1), (3, 1), (2, 2), (5, 6), (7, 6), (6, 5), (2, 3), (5, 4), (6, 2), (2, 5) }) Put("basic_chair", c.Item1, c.Item2);

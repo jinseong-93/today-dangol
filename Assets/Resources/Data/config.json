@@ -4,11 +4,78 @@
     "width": 8,
     "height": 8
   },
+  "expansion": {
+    "_note": "바닥 확장(v3-M4): 6×6에서 시작해 8×8, 10×10으로. 앞쪽(입구 쪽)으로 넓어지고 카메라가 물러남. 코인이 넘치던 문제(sim-report)의 큰 목표",
+    "sizes": [
+      6,
+      8,
+      10
+    ],
+    "costs": [
+      0,
+      1500,
+      6000
+    ]
+  },
+  "stationUpgrade": {
+    "_note": "조리 기구 레벨 1~5: 레벨마다 제조 10% 빨리·그 기구가 첫 단계인 메뉴 가격 +20%, 3레벨부터 동시에 2개",
+    "costs": [
+      150,
+      400,
+      1000,
+      2500
+    ],
+    "cookSpeedPerLevel": 0.1,
+    "priceBonusPerLevel": 0.2,
+    "extraSlotLevel": 3
+  },
+  "staff": [
+    {
+      "id": "server",
+      "nameKey": "staff.server",
+      "icon": "staff_server",
+      "job": "serve",
+      "hireCost": 800,
+      "requires": "",
+      "intervals": [
+        3.0,
+        2.4,
+        1.8,
+        1.3
+      ],
+      "levelCosts": [
+        600,
+        1500,
+        3500
+      ]
+    },
+    {
+      "id": "cook",
+      "nameKey": "staff.cook",
+      "icon": "staff_cook",
+      "job": "start",
+      "hireCost": 2000,
+      "requires": "server",
+      "intervals": [
+        3.0,
+        2.4,
+        1.8,
+        1.3
+      ],
+      "levelCosts": [
+        1200,
+        3000,
+        7000
+      ]
+    }
+  ],
+  "_staffNote": "직원(v3-M4): 서빙 알바(선반 완성품 서빙 + 할 일 없으면 빈 그릇) → 주방 알바(주문표를 기구에 넣기, 고용하면 오프라인 수익). 사람보다 느림(3초마다, 레벨업으로 1.3초까지)",
   "favoriteRadius": 1,
   "guest": {
     "arrivalIntervalSeconds": 4.0,
     "walkInSeconds": 2.5,
-    "eatSeconds": 10
+    "eatSeconds": 10,
+    "maxWaitingOrders": 6
   },
   "atmosphere": {
     "_note": "분위기 점수 = 놓인 가구·테이블의 atmosphere 합. 점점 덜 오르는 곡선: 도착 간격 = 하한 + (기본−하한)×half/(half+점수), 팁 = 최대×점수/(half+점수). 처음 직선식은 5분 만에 상한(PacingSim)이라 바꿈",
@@ -16,6 +83,12 @@
     "intervalHalfPoints": 60,
     "maxTip": 0.4,
     "tipHalfPoints": 100
+  },
+  "seatScaling": {
+    "_note": "좌석 4개 넘으면 도착 간격 × (4/좌석)^0.35 (하한 0.6초), 기구에 안 넣은 주문 6개면 새 손님 안 옴(guest.maxWaitingOrders). 지수 0.5는 후반 밀린 주문 평균 12라 줄임. 없을 땐 30분 시뮬에서 17석 중 6석만 차서 의자가 쓸모없었음 (v3-M4)",
+    "refSeats": 4,
+    "exponent": 0.35,
+    "minIntervalSeconds": 0.6
   },
   "themeWeightPerItem": 0.6,
   "_themeNote": "손님 등장 가중치 = 1 + (그 손님 테마 가구 수 × themeWeightPerItem)",
@@ -56,47 +129,47 @@
   },
   "start": {
     "coins": 30,
-    "_note": "시작 카페: 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)",
+    "_note": "시작 카페(6×6, v3-M4): 테이블 2개 + 의자 4개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y)",
     "tables": [
       {
-        "x": 2,
-        "y": 4
+        "x": 1,
+        "y": 3
       },
       {
-        "x": 5,
-        "y": 3
+        "x": 4,
+        "y": 2
       }
     ],
     "furniture": [
       {
         "id": "basic_chair",
         "x": 1,
-        "y": 4
-      },
-      {
-        "id": "basic_chair",
-        "x": 3,
-        "y": 4
-      },
-      {
-        "id": "basic_chair",
-        "x": 5,
         "y": 2
       },
       {
         "id": "basic_chair",
-        "x": 4,
+        "x": 2,
         "y": 3
+      },
+      {
+        "id": "basic_chair",
+        "x": 4,
+        "y": 1
+      },
+      {
+        "id": "basic_chair",
+        "x": 3,
+        "y": 2
       },
       {
         "id": "monstera",
         "x": 0,
-        "y": 1
+        "y": 0
       },
       {
         "id": "wildflower",
-        "x": 7,
-        "y": 6
+        "x": 5,
+        "y": 0
       }
     ]
   },

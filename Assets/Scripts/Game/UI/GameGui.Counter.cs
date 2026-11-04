@@ -33,6 +33,18 @@ namespace TodayDangol.Game
                 GUI.DrawTexture(new Rect(r.x - ownerBox.x, r.y - ownerBox.y, r.width, r.height), owner);
                 GUI.EndGroup();
             }
+            // 고용한 직원: 사장님 옆 위쪽에 작은 얼굴, 일할 때 폴짝 (v3-M4)
+            float sx = ownerBox.x + 2 * px;
+            foreach (var d in S.Config.staff)
+            {
+                if (S.StaffLevel(d.id) <= 0) continue;
+                var tex = _sprites.Icon(d.icon);
+                if (tex == null) continue;
+                float sk = Mathf.Max(1f, Mathf.Floor(inner.height * 0.3f / tex.height));
+                bool working = S.StaffLastActionAt.TryGetValue(d.id, out var at) && S.PlaySeconds - at < 0.25;
+                GUI.DrawTexture(new Rect(sx, inner.y + px - (working ? sk * 2 : 0), tex.width * sk, tex.height * sk), tex);
+                sx += tex.width * sk + px;
+            }
             var top = new Rect(inner.x - 2 * px, inner.yMax - counterTopH, ownerW + 4 * px, counterTopH + 2 * px);
             Fill(top, new Color(0.66f, 0.45f, 0.25f));
             Fill(new Rect(top.x, top.y, top.width, 2 * px), new Color(0.90f, 0.75f, 0.56f));
@@ -225,7 +237,7 @@ namespace TodayDangol.Game
                 // 진행 막대
                 var bar = new Rect(box.x + 2 * px, box.yMax - 4 * px, box.width - 4 * px, 2 * px);
                 Fill(bar, new Color(0.86f, 0.80f, 0.72f));
-                float p = ready != null ? 1f : cooking != null ? cooking.Progress01(cooking.StepSeconds) : 0f;
+                float p = ready != null ? 1f : cooking != null ? cooking.Progress01(cooking.Duration) : 0f;
                 Fill(new Rect(bar.x, bar.y, Mathf.Round(bar.width * p), bar.height), ready != null ? new Color(0.45f, 0.75f, 0.40f) : Orange);
 
                 if (!modal && ready != null && GUI.Button(box, GUIContent.none, GUIStyle.none))

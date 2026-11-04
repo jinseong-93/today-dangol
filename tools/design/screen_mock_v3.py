@@ -50,7 +50,7 @@ for i, (th, n) in enumerate([('theme_forest', 3), ('theme_ocean', 1), ('theme_re
 BAR_TOP = H - (0.015 + 0.088 + 0.005 + 0.038) * H; COUNTER_TOP = BAR_TOP - (0.01 + 0.17) * H
 region = (W * 0.01, H * 0.112, W * 0.98, COUNTER_TOP - H * 0.112 - 0.005 * H)
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: p for p in L['furniture']}
-bg = Image.open(R + 'Sprites/Room/room_bg.png'); k = max(1, min(region[2] / bg.width, region[3] / bg.height))
+bg = Image.open(R + 'Sprites/Room/room_bg_8.png'); k = max(1, min(region[2] / bg.width, region[3] / bg.height))
 OX = region[0] + region[2] / 2 - (bg.width / 2 - L['roomPivotX']) * k; OY = region[1] + region[3] / 2 + (bg.height / 2 - L['roomPivotY']) * k
 def put(spr, wx, wy, pvx, pvy):
     s = spr.resize((round(spr.width * k), round(spr.height * k)), Image.NEAREST); img.alpha_composite(s, (round(OX + (wx - pvx) * k), round(OY - (wy + (spr.height - pvy)) * k)))

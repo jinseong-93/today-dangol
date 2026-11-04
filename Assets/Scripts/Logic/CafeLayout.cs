@@ -28,8 +28,8 @@ namespace TodayDangol.Logic
     /// </summary>
     public class CafeLayout
     {
-        public int Width { get; }
-        public int Height { get; }
+        public int Width { get; private set; }
+        public int Height { get; private set; }
         public int ZoneRadius { get; }
 
         private readonly List<Cell> _tables = new List<Cell>();
@@ -43,6 +43,15 @@ namespace TodayDangol.Logic
             Width = width;
             Height = height;
             ZoneRadius = zoneRadius;
+        }
+
+        /// <summary>바닥 확장: 앞쪽(x·y가 큰 쪽, 입구 쪽)으로 넓힌다. 뒷벽 기준 좌표라 놓인 것은 그대로 (v3-M4).</summary>
+        public bool Grow(int width, int height)
+        {
+            if (width < Width || height < Height) return false;
+            Width = width;
+            Height = height;
+            return true;
         }
 
         public bool InBounds(Cell c) => c.X >= 0 && c.Y >= 0 && c.X < Width && c.Y < Height;

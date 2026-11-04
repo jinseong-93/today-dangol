@@ -36,6 +36,8 @@ namespace TodayDangol.Logic
         /// <summary>입장해서 자리에 앉아 주문하기까지(초). 화면의 걸어가는 연출과 맞춘다.</summary>
         public float walkInSeconds = 2.5f;
         public float eatSeconds = 10f;
+        /// <summary>아직 기구에 안 넣은 주문표가 이만큼 쌓이면 새 손님이 안 들어옴 (붐비는 가게, 0 = 제한 없음, v3-M4).</summary>
+        public int maxWaitingOrders = 6;
     }
 
     [Serializable]
@@ -100,6 +102,60 @@ namespace TodayDangol.Logic
         public int heartFavorite = 1;
     }
 
+    /// <summary>바닥 확장 (v3-M4): sizes[i] × sizes[i] 바닥, costs[i] = 그 크기로 넓히는 코인 (0번은 시작 크기라 0).</summary>
+    [Serializable]
+    public class ExpansionConfig
+    {
+        public List<int> sizes = new List<int> { 6, 8, 10 };
+        public List<int> costs = new List<int> { 0, 1500, 6000 };
+    }
+
+    /// <summary>조리 기구 업그레이드 (v3-M4): 레벨 1에서 시작, costs[L-1] = L → L+1 비용.</summary>
+    [Serializable]
+    public class StationUpgradeConfig
+    {
+        public List<int> costs = new List<int> { 150, 400, 1000, 2500 };
+        /// <summary>레벨당 제조 시간 감소 비율 (0.1 = 레벨마다 10%씩 빨라짐).</summary>
+        public float cookSpeedPerLevel = 0.1f;
+        /// <summary>레벨당 메뉴 가격 증가 (그 메뉴의 첫 기구 레벨 기준). 0.2 = 레벨마다 +20%.</summary>
+        public float priceBonusPerLevel = 0.2f;
+        /// <summary>이 레벨부터 동시에 하나 더 만듦.</summary>
+        public int extraSlotLevel = 3;
+    }
+
+    /// <summary>직원 (v3-M4): 고용하면 interval초마다 한 가지 일을 대신 함. 레벨이 오르면 빨라짐.</summary>
+    [Serializable]
+    public class StaffDef
+    {
+        public string id;
+        public string nameKey;
+        public string icon;
+        /// <summary>serve(선반 완성품 서빙 + 할 일 없으면 빈 그릇) / start(주문표를 기구에 넣기).</summary>
+        public string job;
+        public int hireCost;
+        /// <summary>이 직원을 쓰려면 먼저 고용해야 하는 직원 id (없으면 빈 문자열).</summary>
+        public string requires;
+        /// <summary>레벨별 일하는 간격(초). intervals[L-1].</summary>
+        public List<float> intervals = new List<float> { 2.5f };
+        /// <summary>costs[L-1] = L → L+1 비용.</summary>
+        public List<int> levelCosts = new List<int>();
+    }
+
+    public static class StaffJob
+    {
+        public const string Serve = "serve";
+        public const string Start = "start";
+    }
+
+    /// <summary>좌석 수에 따른 도착 간격 배율 (v3-M4). 간격 = 분위기 간격 × (refSeats/좌석)^exponent, 하한 minIntervalSeconds.</summary>
+    [Serializable]
+    public class SeatScalingConfig
+    {
+        public int refSeats = 4;
+        public float exponent = 0.35f;
+        public float minIntervalSeconds = 0.6f;
+    }
+
     [Serializable]
     public class StartConfig
     {
@@ -125,12 +181,17 @@ namespace TodayDangol.Logic
     [Serializable]
     public class GameConfig
     {
+        /// <summary>바닥 크기 기본값 (expansion이 비어 있을 때만 씀).</summary>
         public GridConfig grid = new GridConfig();
+        public ExpansionConfig expansion = new ExpansionConfig();
+        public StationUpgradeConfig stationUpgrade = new StationUpgradeConfig();
+        public List<StaffDef> staff = new List<StaffDef>();
         /// <summary>'좋아하는 소품 근처' 판정 반경 (1 = 좌석 주변 3×3). v3-M3에서 사용.</summary>
         public int favoriteRadius = 1;
         public GuestConfig guest = new GuestConfig();
         public ServiceConfig service = new ServiceConfig();
         public AtmosphereConfig atmosphere = new AtmosphereConfig();
+        public SeatScalingConfig seatScaling = new SeatScalingConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
         /// <summary>가구 효과의 한계 (상위 가구를 많이 놓아도 이 아래/위로는 안 감).</summary>
