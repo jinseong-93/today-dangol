@@ -59,15 +59,35 @@ POT, LEAF, LEAF2 = hx("#C2604A"), hx("#5E8F4F"), hx("#7FAE6E")
 BULB, BULB2, WIRE = hx("#FFD45E"), hx("#FF9F5A"), hx("#5A3A24")
 WALL_H, WAINS_H = 38, 7
 
-def build_room(N):
-    """바닥 N×N 방 한 장 (v3-M4 바닥 확장: 6·8·10). 8×8은 예전 room_bg.png와 같은 그림."""
+# 인테리어(v3-M5): 벽지·징두리판·바닥 무늬 한 벌. basic = 원래 그림
+STYLES = {
+    'basic':  dict(wall=WALL, wall_top=WALL_TOP, wains=WAINS, wains_top=WAINS_TOP, a=TILE_A, b=TILE_B, grout=GROUT, floor='tile'),
+    'forest': dict(wall=hx("#E3EBCF"), wall_top=hx("#6B4A2E"), wains=hx("#8A6440"), wains_top=hx("#6B4A2E"),
+                   a=hx("#C99A62"), b=hx("#BB8A55"), grout=hx("#9C6E3F"), floor='plank'),
+    'ocean':  dict(wall=hx("#DCEFF5"), wall_top=hx("#4E8FA8"), wains=hx("#F4F1EA"), wains_top=hx("#9CC9D9"),
+                   a=hx("#F2E3BF"), b=hx("#EAD5A8"), grout=hx("#D8C08F"), floor='tile'),
+    'retro':  dict(wall=hx("#F2D7C5"), wall_top=hx("#6B2E2A"), wains=hx("#8E3B36"), wains_top=hx("#6B2E2A"),
+                   a=hx("#EFE6D6"), b=hx("#4A4048"), grout=None, floor='checker'),
+}
+
+def floor_color(st, x, y):
+    cx, cy = x // 8, y // 8
+    if st['floor'] == 'plank':   # 나무 마루: 칸마다 긴 판자, 판자 끝은 엇갈림
+        if x % 8 == 0 or (y + (x // 8) * 5) % 16 == 0: return st['grout']
+        return st['a'] if (x // 4) % 2 == 0 else st['b']
+    if st['floor'] == 'checker':  # 체크 무늬(줄눈 없음)
+        return st['a'] if (cx + cy) % 2 == 0 else st['b']
+    return st['grout'] if (x % 8 == 0 or y % 8 == 0) else (st['a'] if (cx + cy) % 2 == 0 else st['b'])
+
+def build_room(N, style='basic', deck=True):
+    """바닥 N×N 방 한 장 (v3-M4 바닥 확장: 6·8·10, v3-M5 인테리어·집). basic 8×8은 예전 room_bg.png와 같은 그림."""
+    st = STYLES[style]
+    WALL, WALL_TOP, WAINS, WAINS_TOP = st['wall'], st['wall_top'], st['wains'], st['wains_top']
     room = fp.V()
     S = N * 8
     for x in range(S):
         for y in range(S):
-            cx, cy = x // 8, y // 8
-            c = GROUT if (x % 8 == 0 or y % 8 == 0) else (TILE_A if (cx + cy) % 2 == 0 else TILE_B)
-            room[(x, y, -1)] = c
+            room[(x, y, -1)] = floor_color(st, x, y)
             if x == S - 1 or y == S - 1:            # 앞쪽 가장자리는 나무 받침
                 room[(x, y, -2)] = BASE; room[(x, y, -3)] = BASE
     for i in range(-1, S):
@@ -133,17 +153,17 @@ def build_room(N):
         room[(0, i, WALL_H - 2)] = WIRE if i % 5 else (BULB if (i // 5) % 2 else BULB2)
         room[(i, 0, WALL_H - 2)] = WIRE if i % 5 else (BULB2 if (i // 5) % 2 else BULB)
 
-    # 입구 데크: 앞 모서리 바깥 칸 5개 (가구를 놓을 수 있는 바닥이 아님)
-    LANDING = [(N, N - 2), (N, N - 1), (N, N), (N - 1, N), (N - 2, N)]
+    # 입구 데크: 앞 모서리 바깥 칸 5개 (가구를 놓을 수 있는 바닥이 아님). 집은 데크 없음
+    LANDING = [(N, N - 2), (N, N - 1), (N, N), (N - 1, N), (N - 2, N)] if deck else []
     for cx, cy in LANDING:
         for x in range(cx * 8, cx * 8 + 8):
             for y in range(cy * 8, cy * 8 + 8):
                 room[(x, y, -1)] = DECK2 if (x + y) % 4 == 0 else DECK
                 room[(x, y, -2)] = BASE; room[(x, y, -3)] = BASE
-    for x in range(N * 8 + 1, N * 8 + 7):           # 발매트 (입구 칸 = 대기 손님 자리)
+    for x in range(N * 8 + 1, N * 8 + 7) if deck else []:   # 발매트 (입구 칸 = 대기 손님 자리)
         for y in range(N * 8 + 1, N * 8 + 7):
             room[(x, y, -1)] = MAT2 if x in (N * 8 + 1, N * 8 + 6) or y in (N * 8 + 1, N * 8 + 6) else MAT
-    for cx, cy in ((N, N - 2), (N - 2, N)):          # 양쪽 화분
+    for cx, cy in ((N, N - 2), (N - 2, N)) if deck else ():   # 양쪽 화분
         bx, by = cx * 8 + 2, cy * 8 + 2
         room.box(bx, by, 0, bx + 3, by + 3, 3, POT)
         room.blob(bx + 1.5, by + 1.5, 6, 3.2, 3.2, 3.2, LEAF, LEAF2)
@@ -156,11 +176,18 @@ def build_room(N):
 
 os.makedirs(os.path.join(SPR_DIR, "Room"), exist_ok=True)
 rooms = []
-for n in (6, 8, 10):
-    im, pv = build_room(n)
-    im.save(os.path.join(SPR_DIR, f"Room/room_bg_{n}.png"))
-    rooms.append({"size": n, "pivotX": pv[0], "pivotY": pv[1]})
-    if n == 8: room_im, room_pivot = im, pv
+for style in STYLES:
+    for n in (6, 8, 10):
+        key = f"room_bg_{n}" + ("" if style == 'basic' else f"_{style}")
+        im, pv = build_room(n, style)
+        im.save(os.path.join(SPR_DIR, f"Room/{key}.png"))
+        rooms.append({"key": key, "size": n, "pivotX": pv[0], "pivotY": pv[1]})
+        if n == 8 and style == 'basic': room_im, room_pivot = im, pv
+    # 사장님 집 (6×6, 입구 데크 없음)
+    key = f"home_bg_{style}"
+    im, pv = build_room(6, style, deck=False)
+    im.save(os.path.join(SPR_DIR, f"Room/{key}.png"))
+    rooms.append({"key": key, "size": 6, "pivotX": pv[0], "pivotY": pv[1]})
 old = os.path.join(SPR_DIR, "Room/room_bg.png")   # 예전 이름(8×8) — 크기별 파일로 바뀜
 if os.path.exists(old): os.remove(old)
 if os.path.exists(old + ".meta"): os.remove(old + ".meta")

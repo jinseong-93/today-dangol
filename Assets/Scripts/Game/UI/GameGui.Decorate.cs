@@ -1,0 +1,196 @@
+using System;
+using System.IO;
+using TodayDangol.Logic;
+using UnityEngine;
+
+namespace TodayDangol.Game
+{
+    /// <summary>
+    /// 하우징 (기획 v3-M5, docs/game-design-v3.md 11장): 꾸미기 모드(격자·뒤집기·되돌리기·사진), 카페 ↔ 사장님 집,
+    /// 집에 놀러 온 단짝 사진, 벽지·바닥(인테리어)과 테마 세트 창. 장사는 꾸미는 동안·집을 보는 동안에도 계속 돌아간다.
+    /// </summary>
+    public partial class GameGui
+    {
+        private bool _decorate;          // 꾸미기 모드
+        private bool _photoMode;         // UI를 숨기고 방만 (사진)
+        private int _photoFrames;        // 숨긴 뒤 몇 프레임 지나 찍음
+        private string _photoPath;
+
+        private bool IsHome => S.EditSpace == CafeSpace.Home;
+
+        /// <summary>방 영역 위쪽: 오른쪽 '집/카페' 버튼, 꾸미기 중이면 왼쪽부터 도구 줄. 방 칸 누르기보다 먼저 그려야 버튼이 눌림.</summary>
+        private void DrawRoomButtons(Rect region, bool modal)
+        {
+            float bh = Screen.height * 0.036f, bw = Screen.width * 0.15f, pad = 6f;
+            float top = region.y + pad + (S.IsRush || S.IsRushSoon ? bh + 12 : 0);   // 러시 띠 아래로
+
+            // 카페 ↔ 집 (첫 확장 뒤 열림)
+            var sp = new Rect(region.xMax - bw - pad, top, bw, bh);
+            if (Button(sp, IsHome ? T("ui.go_cafe") : T("ui.go_home"), IsHome ? Brown : WoodLight, !modal))
+            {
+                if (!S.SetEditSpace(IsHome ? CafeSpace.Cafe : CafeSpace.Home)) _c.ShowToast("ui.home_locked");
+                ClearSelection();
+                _balloonVisit = null;
+            }
+
+            if (!_decorate) return;
+            // 꾸미기 도구 줄: 뒤집기 · 되돌리기 · 사진 · 벽지·바닥 · 완료
+            float x = region.x + pad, w = (sp.x - pad - x - 4 * 4) / 5f;
+            Rect Next() { var r = new Rect(x, top, w, bh); x += w + 4; return r; }
+            var selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
+            if (Button(Next(), T("ui.flip"), Brown, !modal && selDef != null && !selDef.IsTable)) S.Flip(_selectedCell.Value);
+            if (Button(Next(), T("ui.undo"), Brown, !modal && S.UndoCount > 0))
+            {
+                ClearSelection();
+                if (!S.Undo()) _c.ShowToast("ui.undo_blocked");
+            }
+            if (Button(Next(), T("ui.photo"), Brown, !modal)) { _photoMode = true; _photoFrames = 0; _photoPath = null; ClearSelection(); }
+            if (Button(Next(), T("ui.interior"), Brown, !modal)) { _panel = Panel.Interior; _scroll = Vector2.zero; }
+            if (Button(Next(), T("ui.decorate_done"), Orange, !modal)) { _decorate = false; ClearSelection(); }
+        }
+
+        /// <summary>꾸미기 모드: 빈 칸 모두를 옅게 (배치 격자).</summary>
+        private void AddDecorateGrid()
+        {
+            if (!_decorate) return;
+            var L = S.EditLayout;
+            for (int x = 0; x < L.Width; x++)
+                for (int y = 0; y < L.Height; y++)
+                {
+                    var c = new Cell(x, y);
+                    if (L.IsEmpty(c) && !_room.HighlightCells.Contains(c)) _room.HighlightCells.Add(c);
+                }
+        }
+
+        /// <summary>집 화면 위 표시: 놀러 온 단짝 말풍선(카메라·하트) → 누르면 사진 + 한마디.</summary>
+        private void DrawHomeOverlay(Rect region, bool modal, int k)
+        {
+            Rect visitorHit = default;
+            bool hasVisitor = _room.TryGetVisitorHeadGui(out var head);
+            if (hasVisitor)
+            {
+                var v = S.Visitor;
+                visitorHit = DrawIconBubble(head, v.Photographed ? "react_heart" : "react_smile", k, "♥");
+                if (!v.Photographed) DrawHeartMark(visitorHit, k);
+                string line = v.Photographed ? GuestTalk(v.Guest.id) : string.Format(T("ui.visitor"), T(v.Guest.nameKey));
+                if (!string.IsNullOrEmpty(line)) DrawTextBalloon(new Vector2(head.x, visitorHit.y - 6), line, region);
+            }
+            DrawFloaters();
+            DrawRushBanner(region);
+            DrawRoomButtons(region, modal);
+
+            var e = Event.current;
+            if (modal || e.type != EventType.MouseDown) return;
+            if (hasVisitor && visitorHit.Contains(e.mousePosition))
+            {
+                var g = S.Visitor.Guest;
+                bool fresh = S.TakePhoto();
+                if (S.Visitor.Photographed) _c.ShowToastText(string.Format(T(fresh ? "toast.photo_new" : "toast.photo_again"), T(g.nameKey)));
+                e.Use();
+                return;
+            }
+            if (region.Contains(e.mousePosition) && _room.TryGuiToCell(e.mousePosition, out var cell))
+            {
+                OnRoomCellClicked(cell);
+                e.Use();
+            }
+        }
+
+        /// <summary>글자 풍선 (꼬리가 tip 아래). 손님 풍선과 같은 모양.</summary>
+        private void DrawTextBalloon(Vector2 tip, string line, Rect region)
+        {
+            var content = new GUIContent(line);
+            float w = Mathf.Min(region.width * 0.8f, _smallCenter.CalcSize(content).x + 24);
+            float h = _smallCenter.CalcHeight(content, w - 24) + 16;
+            var r = new Rect(tip.x - w / 2f, tip.y - h - 8, w, h);
+            r.x = Mathf.Clamp(r.x, region.x, region.xMax - r.width);
+            r.y = Mathf.Max(region.y, r.y);
+            Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), Ink);
+            Fill(r, Color.white);
+            Fill(new Rect(Mathf.Clamp(tip.x, r.x + 6, r.xMax - 14) - 4, r.yMax, 8, 8), Ink);
+            GUI.Label(r, line, _smallCenter);
+        }
+
+        // ================================================================== 사진 모드
+
+        /// <summary>UI를 모두 숨기고 방을 화면 가득 → 두 프레임 뒤 저장 (persistentDataPath/photos). 누르면 돌아감.</summary>
+        private void DrawPhotoMode(float W, float H)
+        {
+            var e = Event.current;
+            if (e.type == EventType.Repaint)
+            {
+                _room.SetRegion(new Rect(0, H * 0.04f, W, H * 0.92f));
+                _photoFrames++;
+                if (_photoFrames == 3 && _photoPath == null)
+                {
+                    try
+                    {
+                        string dir = Path.Combine(Application.persistentDataPath, "photos");
+                        Directory.CreateDirectory(dir);
+                        _photoPath = Path.Combine(dir, $"cafe_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+                        ScreenCapture.CaptureScreenshot(_photoPath);
+                        Debug.Log($"[오늘의 단골] 사진: {_photoPath}");
+                    }
+                    catch (Exception ex) { Debug.LogWarning("[오늘의 단골] 사진 저장 실패: " + ex.Message); _photoPath = ""; }
+                }
+            }
+            // 찍은 뒤에만 작은 안내 (찍히는 순간엔 아무것도 없음)
+            if (_photoFrames > 6)
+                GUI.Label(new Rect(0, H - H * 0.05f, W, H * 0.04f), T("ui.photo_tip"), _smallCenter);
+            if (e.type == EventType.MouseDown && _photoFrames > 6)
+            {
+                _photoMode = false;
+                if (!string.IsNullOrEmpty(_photoPath)) _c.ShowToastText(string.Format(T("ui.photo_saved"), Path.GetFileName(_photoPath)));
+                e.Use();
+            }
+        }
+
+        // ================================================================== 벽지·바닥 + 세트 창
+
+        private void DrawInterior(float W, float H)
+        {
+            string where = IsHome ? T("ui.go_home") : T("ui.go_cafe");
+            var body = PanelFrame(W, H, $"{T("ui.interior_title")} · {where}   ({T("ui.coins")} {S.Coins:N0})");
+            float rowH = H * 0.075f, headH = H * 0.04f;
+            var list = S.Config.interiors;
+            var view = new Rect(0, 0, body.width - 20, rowH * (list.Count + S.Config.sets.Count) + headH * 2);
+            _scroll = GUI.BeginScrollView(body, _scroll, view);
+            float y = 0, bw = W * 0.23f;
+            Rect Btn(Rect r) => new Rect(r.xMax - bw - W * 0.02f, r.y + r.height * 0.15f, bw, r.height * 0.7f);
+
+            GUI.Label(new Rect(4, y, view.width, headH), $"<b>{T("ui.sec_interior")}</b>", _label); y += headH;
+            foreach (var it in list)
+            {
+                var r = new Rect(0, y, view.width, rowH - 4); y += rowH;
+                bool using_ = S.CurrentInterior == it.id, owned = S.OwnsInterior(it.id);
+                PaperPanel(r, using_ ? Gold : (Color?)null);
+                if (!string.IsNullOrEmpty(it.theme)) DrawIconIn("theme_" + it.theme, new Rect(r.x + 8, r.y + 6, rowH * 0.8f, r.height - 12));
+                float tx = rowH * 0.9f;
+                GUI.Label(new Rect(tx, r.y, r.width - tx - bw - 20, r.height * 0.5f), $"<b>{T(it.nameKey)}</b>", _label);
+                string sub = (it.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), it.atmosphere) : "")
+                    + (owned ? "" : "  ·  " + (it.tokenCost > 0 ? string.Format(T("ui.premium_cost"), it.price.ToString("N0"), it.tokenCost, T("token." + it.theme)) : it.price.ToString("N0")));
+                GUI.Label(new Rect(tx, r.y + r.height * 0.5f, r.width - tx - bw - 20, r.height * 0.5f), sub, _small);
+                if (using_) GUI.Label(Btn(r), T("ui.applied"), _smallCenter);
+                else if (owned) { if (Button(Btn(r), T("ui.apply"), Orange)) S.ApplyInterior(it.id); }
+                else if (Button(Btn(r), T("ui.buy"), new Color(0.92f, 0.74f, 0.32f), S.CanBuyInterior(it)) && S.BuyInterior(it.id)) S.ApplyInterior(it.id);
+            }
+
+            // 세트 (도감): 지금 보는 공간 기준 진행도 + 완성 기록
+            GUI.Label(new Rect(4, y, view.width, headH), $"<b>{T("ui.sets_title")}</b>", _label); y += headH;
+            foreach (var set in S.Config.sets)
+            {
+                var r = new Rect(0, y, view.width, rowH - 4); y += rowH;
+                bool done = S.IsSetDone(set.id);
+                PaperPanel(r, done ? Gold : (Color?)null);
+                DrawIconIn("theme_" + set.theme, new Rect(r.x + 8, r.y + 6, rowH * 0.8f, r.height - 12));
+                float tx = rowH * 0.9f;
+                GUI.Label(new Rect(tx, r.y, r.width - tx - 8, r.height * 0.5f), $"<b>{T(set.nameKey)}</b>" + (done ? "  ★" : ""), _label);
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var id in set.items) names.Add(T(S.Db.GetFurniture(id)?.nameKey ?? id));
+                GUI.Label(new Rect(tx, r.y + r.height * 0.5f, r.width - tx - 8, r.height * 0.5f),
+                    string.Format(T("ui.set_row"), S.SetProgress(set, S.EditLayout), set.items.Count, string.Join(", ", names)), _small);
+            }
+            GUI.EndScrollView();
+        }
+    }
+}

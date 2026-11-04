@@ -171,7 +171,7 @@ namespace TodayDangol.Game
                 GUI.Label(new Rect(bar.x, bar.yMax, bar.width, r.height * 0.3f), AffectionLine(g.id), _smallCenter);
                 string likes = lv >= 2 ? string.Format(T("ui.notebook_likes"), T("tag." + g.favorite)) : T("ui.notebook_likes_unknown");
                 GUI.Label(new Rect(tx, r.y + r.height * 0.5f, tw * 0.62f, r.height * 0.5f),
-                    $"{likes} · {string.Format(T("ui.notebook_visits"), S.VisitCount(g.id))}", _small);
+                    $"{likes} · {string.Format(T("ui.notebook_visits"), S.VisitCount(g.id))}" + (S.HasPhoto(g.id) ? $" · {T("ui.notebook_photo")}" : ""), _small);
                 var tok = _sprites.Icon("token_" + g.theme);
                 if (tok != null) GUI.DrawTexture(new Rect(r.xMax - r.height * 0.45f - 6, r.y + r.height * 0.55f - 2, r.height * 0.4f, r.height * 0.4f), tok);
             }
@@ -199,7 +199,8 @@ namespace TodayDangol.Game
         {
             int n = CountInInventory(id);
             foreach (var kv in S.Layout.Furniture) if (kv.Value == id) n++;
-            if (id == S.TableId) n += S.Layout.Tables.Count;
+            foreach (var kv in S.Home.Furniture) if (kv.Value == id) n++;
+            if (id == S.TableId) n += S.Layout.Tables.Count + S.Home.Tables.Count;
             return n;
         }
 
@@ -233,6 +234,11 @@ namespace TodayDangol.Game
             // 오프라인 수익 시험 (주방 알바가 있어야 0보다 큼) — 창을 닫고 오프라인 팝업을 띄움
             if (Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.debug_offline"), Brown))
             { _c.SimulateOffline(3600); _panel = Panel.None; }
+            y += lh * 1.2f;
+
+            // 하우징 시험 (v3-M5): 집에서 단짝 방문 바로 (단짝이 없으면 아무 일 없음 → 하트 버튼으로 먼저)
+            if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_visit"), Brown))
+            { S.SetEditSpace(CafeSpace.Home); S.DebugHomeVisit(); _panel = Panel.None; }
             y += lh * 1.5f;
 
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))

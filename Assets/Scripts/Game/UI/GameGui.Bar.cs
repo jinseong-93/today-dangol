@@ -54,7 +54,10 @@ namespace TodayDangol.Game
             else
             {
                 // 처음엔 사용법, 무언가 산 뒤로는 지금 분위기 효과(손님 간격·팁)
-                string idle = S.Metrics.itemsBought == 0 ? T("ui.bar_tip")
+                string idle = IsHome ? $"<b>{string.Format(T("ui.cozy_chip"), S.Coziness)}</b>  " +
+                                       string.Format(T("ui.cozy_effect"), S.OfflineBonusHours.ToString("0.0")) + "  ·  " + T("ui.home_tip")
+                    : _decorate ? T("ui.decorate_tip")
+                    : S.Metrics.itemsBought == 0 ? T("ui.bar_tip")
                     : $"<b>{string.Format(T("ui.atmosphere_chip"), S.Atmosphere)}</b>  " +
                       string.Format(T("ui.atmos_effect"), S.ArrivalInterval.ToString("0.0"), Mathf.RoundToInt(S.AtmosphereTip * 100));
                 GUI.Label(new Rect(info.x + 10, info.y, info.width - 20, info.height), idle, _small);

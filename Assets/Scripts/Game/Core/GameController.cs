@@ -47,6 +47,7 @@ namespace TodayDangol.Game
             Session = new GameSession(db, Environment.TickCount);
             Session.OnMilestone += HandleMilestone;
             Session.OnAffectionLevelUp += HandleLevelUp;
+            Session.OnSetCompleted += HandleSetCompleted;
 
             var save = SaveSystem.Load();
             if (save != null)
@@ -148,6 +149,14 @@ namespace TodayDangol.Game
         /// <summary>마지막으로 호감도가 오른 손님 (GameGui가 한마디 풍선을 자동으로 띄우는 데 씀).</summary>
         public string LastLevelUpGuest { get; private set; }
         public float LastLevelUpAt { get; private set; } = -100f;
+
+        /// <summary>테마 세트를 처음 완성 (v3-M5): 어디서 완성했는지에 따라 효과 안내.</summary>
+        private void HandleSetCompleted(SetDef set, CafeSpace where)
+        {
+            var t = Session.Db.Texts;
+            ShowToastText(string.Format(t.Get("toast.set_done"), t.Get(set.nameKey), t.Get(where == CafeSpace.Home ? "set.bonus_home" : "set.bonus_cafe")));
+            Save();
+        }
 
         private void HandleMilestone(string id)
         {

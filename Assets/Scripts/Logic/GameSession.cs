@@ -29,6 +29,10 @@ namespace TodayDangol.Logic
         public int expansions;
         public int stationUpgrades;
         public int staffActions;
+        public int undos;
+        public int flips;
+        public int photosTaken;
+        public int homeVisits;
     }
 
     /// <summary>손님 한 명의 호감도 기록 (v3-M3).</summary>
@@ -68,6 +72,28 @@ namespace TodayDangol.Logic
         public int floorLevel;
         public List<CountData> stationLevels = new List<CountData>();
         public List<CountData> staffLevels = new List<CountData>();
+        // v3-M5 하우징
+        public List<PlacedData> homePlaced = new List<PlacedData>();
+        public List<CellData> homeTables = new List<CellData>();
+        public List<string> interiors = new List<string>();
+        public string cafeInterior;
+        public string homeInterior;
+        /// <summary>단짝 사진을 찍은 손님 id.</summary>
+        public List<string> photos = new List<string>();
+        /// <summary>한 번이라도 완성한 세트 id (도감).</summary>
+        public List<string> setsDone = new List<string>();
+    }
+
+    /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
+    public enum CafeSpace { Cafe, Home }
+
+    /// <summary>사장님 집에 놀러 온 단짝 (v3-M5). 누르면 사진.</summary>
+    public class HomeVisitor
+    {
+        public GuestDef Guest;
+        public Cell Cell;
+        public float Remaining;
+        public bool Photographed;
     }
 
     // ===================================================================== 손님·주문 상태
@@ -180,6 +206,24 @@ namespace TodayDangol.Logic
         /// <summary>직원이 마지막으로 일한 시각 (PlaySeconds) — 화면에서 폴짝.</summary>
         public readonly Dictionary<string, double> StaffLastActionAt = new Dictionary<string, double>();
 
+        // ---- v3-M5 하우징
+        /// <summary>사장님 집 바닥 (규칙 없음).</summary>
+        public CafeLayout Home { get; private set; }
+        /// <summary>지금 꾸미는(보는) 공간. 카페 장사는 집을 볼 때도 계속 돌아감.</summary>
+        public CafeSpace EditSpace { get; private set; } = CafeSpace.Cafe;
+        public CafeLayout EditLayout => EditSpace == CafeSpace.Home ? Home : Layout;
+        private readonly Dictionary<CafeSpace, List<(CafeLayout layout, List<string> inv)>> _undo = new Dictionary<CafeSpace, List<(CafeLayout, List<string>)>>();
+        private const int UndoMax = 30;
+        private readonly HashSet<string> _interiors = new HashSet<string>();
+        public string CafeInterior { get; private set; }
+        public string HomeInterior { get; private set; }
+        private readonly HashSet<string> _photos = new HashSet<string>();
+        private readonly HashSet<string> _setsDone = new HashSet<string>();
+        public HomeVisitor Visitor { get; private set; }
+        private float _visitTimer;
+        /// <summary>세트를 처음 완성했을 때 (세트, 공간).</summary>
+        public event Action<SetDef, CafeSpace> OnSetCompleted;
+
         /// <summary>바닥 단계 (0 = 시작 크기). 크기 = Config.expansion.sizes[FloorLevel].</summary>
         public int FloorLevel { get; private set; }
 
@@ -226,6 +270,16 @@ namespace TodayDangol.Logic
             _staffLevels.Clear();
             _staffTimers.Clear();
             StaffLastActionAt.Clear();
+            Home = new CafeLayout(Math.Max(1, Config.home.size), Math.Max(1, Config.home.size), Config.favoriteRadius);
+            EditSpace = CafeSpace.Cafe;
+            _undo.Clear();
+            _interiors.Clear();
+            _photos.Clear();
+            _setsDone.Clear();
+            Visitor = null;
+            _visitTimer = 0;
+            foreach (var it in Config.interiors) if (it.price <= 0 && it.tokenCost <= 0) _interiors.Add(it.id);
+            CafeInterior = HomeInterior = Config.interiors.Count > 0 ? Config.interiors[0].id : null;
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -245,7 +299,7 @@ namespace TodayDangol.Logic
                 Metrics = new PlayMetrics();
                 Inventory = new List<string>();
                 foreach (var t in Config.start.tables) Layout.AddTable(new Cell(t.x, t.y));
-                foreach (var f in Config.start.furniture) PlaceLoaded(f.id, new Cell(f.x, f.y));
+                foreach (var f in Config.start.furniture) PlaceLoaded(Layout, f);
             }
             else
             {
@@ -254,7 +308,14 @@ namespace TodayDangol.Logic
                 Metrics = save.metrics ?? new PlayMetrics();
                 Inventory = save.inventory ?? new List<string>();
                 if (save.tables != null) foreach (var t in save.tables) Layout.AddTable(new Cell(t.x, t.y));
-                if (save.placed != null) foreach (var p in save.placed) PlaceLoaded(p.id, new Cell(p.x, p.y));
+                if (save.placed != null) foreach (var p in save.placed) PlaceLoaded(Layout, p);
+                if (save.homeTables != null) foreach (var t in save.homeTables) Home.AddTable(new Cell(t.x, t.y));
+                if (save.homePlaced != null) foreach (var p in save.homePlaced) PlaceLoaded(Home, p);
+                if (save.interiors != null) foreach (var id in save.interiors) if (InteriorDefOf(id) != null) _interiors.Add(id);
+                if (OwnsInterior(save.cafeInterior)) CafeInterior = save.cafeInterior;
+                if (OwnsInterior(save.homeInterior)) HomeInterior = save.homeInterior;
+                if (save.photos != null) foreach (var id in save.photos) _photos.Add(id);
+                if (save.setsDone != null) foreach (var id in save.setsDone) _setsDone.Add(id);
                 if (save.affection != null)
                     foreach (var a in save.affection)
                         if (!string.IsNullOrEmpty(a.id)) _affection[a.id] = new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits };
@@ -265,10 +326,12 @@ namespace TodayDangol.Logic
             }
         }
 
-        private void PlaceLoaded(string id, Cell c)
+        private void PlaceLoaded(CafeLayout layout, PlacedData p)
         {
-            if (Db.GetFurniture(id) == null) return;
-            if (!Layout.Place(id, c)) Inventory.Add(id);
+            if (Db.GetFurniture(p.id) == null) return;
+            var c = new Cell(p.x, p.y);
+            if (!layout.Place(p.id, c)) { Inventory.Add(p.id); return; }
+            if (p.flip) layout.Flip(c);
         }
 
         public SaveData ToSaveData(long nowUnix)
@@ -281,7 +344,14 @@ namespace TodayDangol.Logic
                 playSeconds = PlaySeconds,
                 metrics = Metrics
             };
-            foreach (var kv in Layout.Furniture) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y });
+            foreach (var kv in Layout.Furniture) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Layout.IsFlipped(kv.Key) });
+            foreach (var kv in Home.Furniture) s.homePlaced.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Home.IsFlipped(kv.Key) });
+            foreach (var t in Home.Tables) s.homeTables.Add(new CellData { x = t.X, y = t.Y });
+            s.interiors.AddRange(_interiors);
+            s.cafeInterior = CafeInterior;
+            s.homeInterior = HomeInterior;
+            s.photos.AddRange(_photos);
+            s.setsDone.AddRange(_setsDone);
             foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });
             foreach (var a in _affection.Values) s.affection.Add(new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits });
             foreach (var kv in _tokens) s.tokens.Add(new CountData { id = kv.Key, n = kv.Value });
@@ -445,6 +515,7 @@ namespace TodayDangol.Logic
             }
             MoveReadyToShelf();
             TickStaff(dt);
+            TickHome(dt);
 
             for (int i = _dishes.Count - 1; i >= 0; i--)
             {
@@ -491,7 +562,12 @@ namespace TodayDangol.Logic
             return candidates[candidates.Count - 1];
         }
 
-        public double GuestWeight(GuestDef g) => 1.0 + ThemeCount(g.theme) * Config.themeWeightPerItem;
+        public double GuestWeight(GuestDef g)
+        {
+            double w = 1.0 + ThemeCount(g.theme) * Config.themeWeightPerItem;
+            foreach (var set in Config.sets) if (set.theme == g.theme && IsSetComplete(set, Layout)) w += set.guestWeightBonus;   // 카페에서 완성한 세트 (v3-M5)
+            return w;
+        }
 
         /// <summary>디버그·테스트용: 지금 바로 손님 한 명 입장 (빈 좌석이 있을 때).</summary>
         public Visit DebugSpawnGuest()
@@ -919,17 +995,21 @@ namespace TodayDangol.Logic
         {
             if (inventoryIndex < 0 || inventoryIndex >= Inventory.Count) return false;
             var def = Db.GetFurniture(Inventory[inventoryIndex]);
-            if (def == null || !Layout.IsEmpty(cell)) return false;
-            if (def.IsTable) Layout.AddTable(cell);
-            else if (!Layout.Place(def.id, cell)) return false;
+            var L = EditLayout;
+            if (def == null || !L.IsEmpty(cell)) return false;
+            PushUndo();
+            if (def.IsTable) L.AddTable(cell);
+            else if (!L.Place(def.id, cell)) { DropUndo(); return false; }
             Inventory.RemoveAt(inventoryIndex);
             Metrics.furniturePlaced++;
+            CheckSets();
             return true;
         }
 
         /// <summary>손님이 앉아 있는 좌석, 또는 손님이 앉은 좌석을 살리고 있는 테이블은 옮기거나 치울 수 없다.</summary>
         public bool IsLocked(Cell c)
         {
+            if (EditSpace == CafeSpace.Home) return Visitor != null && Visitor.Cell == c;   // 집: 단짝이 앉은 자리만
             if (IsSeatTaken(c) || HasDish(c)) return true;
             if (!Layout.IsTable(c)) return false;
             foreach (var v in _visits)
@@ -939,25 +1019,30 @@ namespace TodayDangol.Logic
 
         public bool MoveItem(Cell from, Cell to)
         {
-            if (IsLocked(from) || !Layout.IsEmpty(to)) return false;
-            bool ok = Layout.IsTable(from) ? Layout.MoveTable(from, to) : Layout.Move(from, to);
+            var L = EditLayout;
+            if (IsLocked(from) || !L.IsEmpty(to)) return false;
+            PushUndo();
+            bool ok = L.IsTable(from) ? L.MoveTable(from, to) : L.Move(from, to);
             if (ok) Metrics.furnitureMoves++;
+            else DropUndo();
             return ok;
         }
 
         /// <summary>놓인 가구·테이블을 보관함으로.</summary>
         public bool Recall(Cell cell)
         {
+            var L = EditLayout;
             if (IsLocked(cell)) return false;
-            if (Layout.IsTable(cell))
+            if (L.IsTable(cell))
             {
-                Layout.RemoveTable(cell);
+                PushUndo();
+                L.RemoveTable(cell);
                 Inventory.Add(TableId);
                 return true;
             }
-            var id = Layout.Remove(cell);
-            if (id == null) return false;
-            Inventory.Add(id);
+            if (L.FurnitureAt(cell) == null) return false;
+            PushUndo();
+            Inventory.Add(L.Remove(cell));
             return true;
         }
 
@@ -973,7 +1058,196 @@ namespace TodayDangol.Logic
 
         /// <summary>칸에 있는 것의 가구 정의 (테이블 포함). 없으면 null.</summary>
         public FurnitureDef ItemAt(Cell c) =>
-            Layout.IsTable(c) ? Db.GetFurniture(TableId) : Db.GetFurniture(Layout.FurnitureAt(c));
+            EditLayout.IsTable(c) ? Db.GetFurniture(TableId) : Db.GetFurniture(EditLayout.FurnitureAt(c));
+
+        // ------------------------------------------------------------------ 꾸미기 모드 (v3-M5): 뒤집기·되돌리기
+
+        public bool Flip(Cell c)
+        {
+            if (EditLayout.FurnitureAt(c) == null) return false;
+            PushUndo();
+            EditLayout.Flip(c);
+            Metrics.flips++;
+            return true;
+        }
+
+        private void PushUndo()
+        {
+            if (!_undo.TryGetValue(EditSpace, out var stack)) _undo[EditSpace] = stack = new List<(CafeLayout, List<string>)>();
+            stack.Add((EditLayout.Clone(), new List<string>(Inventory)));
+            if (stack.Count > UndoMax) stack.RemoveAt(0);
+        }
+
+        private void DropUndo()
+        {
+            if (_undo.TryGetValue(EditSpace, out var stack) && stack.Count > 0) stack.RemoveAt(stack.Count - 1);
+        }
+
+        public int UndoCount => _undo.TryGetValue(EditSpace, out var stack) ? stack.Count : 0;
+
+        /// <summary>
+        /// 놓기·옮기기·보관·뒤집기를 하나 되돌린다 (구매는 되돌리지 않음). 카페에서 손님이 앉은 좌석이 사라지면 안 되돌림.
+        /// </summary>
+        public bool Undo()
+        {
+            if (!_undo.TryGetValue(EditSpace, out var stack) || stack.Count == 0) return false;
+            var (layout, inv) = stack[stack.Count - 1];
+            var now = EditLayout.Clone();
+            var nowInv = new List<string>(Inventory);
+            EditLayout.CopyFrom(layout);
+            Inventory.Clear(); Inventory.AddRange(inv);
+            if (EditSpace == CafeSpace.Cafe)
+            {
+                var seats = SeatCells();
+                bool ok = _visits.TrueForAll(v => seats.Contains(v.Seat)) && _dishes.TrueForAll(d => seats.Contains(d.Seat));
+                if (!ok)
+                {
+                    EditLayout.CopyFrom(now);
+                    Inventory.Clear(); Inventory.AddRange(nowInv);
+                    return false;
+                }
+            }
+            stack.RemoveAt(stack.Count - 1);
+            Metrics.undos++;
+            return true;
+        }
+
+        // ------------------------------------------------------------------ 사장님 집 (v3-M5)
+
+        public bool IsHomeUnlocked => FloorLevel >= Config.home.unlockFloorLevel;
+
+        /// <summary>카페 ↔ 집. 집은 첫 확장 뒤 열림.</summary>
+        public bool SetEditSpace(CafeSpace space)
+        {
+            if (space == CafeSpace.Home && !IsHomeUnlocked) return false;
+            EditSpace = space;
+            if (space == CafeSpace.Cafe) { Visitor = null; _visitTimer = 0; }
+            return true;
+        }
+
+        /// <summary>아늑함 = 집 가구·테이블 분위기 합 + 집 인테리어 + 집에서 완성한 세트 보너스.</summary>
+        public int Coziness
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var kv in Home.Furniture) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
+                sum += Home.Tables.Count * (Db.GetFurniture(TableId)?.atmosphere ?? 0);
+                sum += InteriorDefOf(HomeInterior)?.atmosphere ?? 0;
+                foreach (var set in Config.sets) if (IsSetComplete(set, Home)) sum += set.cozyBonus;
+                return sum;
+            }
+        }
+
+        /// <summary>아늑함으로 늘어나는 오프라인 상한 (시간). "사장님이 푹 쉬어서 가게를 오래 맡길 수 있다".</summary>
+        public float OfflineBonusHours =>
+            Config.home.cozyPerBonusHour <= 0 ? 0f : Math.Min(Config.home.maxBonusHours, Coziness / (float)Config.home.cozyPerBonusHour);
+
+        public bool HasPhoto(string guestId) => guestId != null && _photos.Contains(guestId);
+        public int PhotoCount => _photos.Count;
+
+        /// <summary>집을 보고 있을 때만: 간격마다 단짝 한 명이 놀러 와 잠시 머묾.</summary>
+        private void TickHome(float dt)
+        {
+            if (EditSpace != CafeSpace.Home) return;
+            if (Visitor != null)
+            {
+                Visitor.Remaining -= dt;
+                if (Visitor.Remaining <= 0) Visitor = null;
+                return;
+            }
+            _visitTimer += dt;
+            if (_visitTimer < Config.home.visitIntervalSeconds) return;
+            _visitTimer = 0;
+            var besties = Db.Guests.FindAll(g => AffectionLevel(g.id) >= MaxAffectionLevel && !IsPresent(g.id));
+            if (besties.Count == 0) return;
+            // 사진 아직 없는 단짝 먼저
+            var fresh = besties.FindAll(g => !HasPhoto(g.id));
+            var pool = fresh.Count > 0 ? fresh : besties;
+            var guest = pool[_rng.Next(pool.Count)];
+            var spots = new List<Cell>();
+            foreach (var kv in Home.Furniture) if (Db.GetFurniture(kv.Value)?.IsSeat == true) spots.Add(kv.Key);
+            if (spots.Count == 0)
+                for (int x = 0; x < Home.Width; x++) for (int y = 0; y < Home.Height; y++) { var c = new Cell(x, y); if (Home.IsEmpty(c)) spots.Add(c); }
+            if (spots.Count == 0) return;
+            Visitor = new HomeVisitor { Guest = guest, Cell = spots[_rng.Next(spots.Count)], Remaining = Config.home.visitSeconds };
+            Metrics.homeVisits++;
+        }
+
+        /// <summary>놀러 온 단짝을 누르면 사진 (처음이면 수첩에 기록). 새로 찍었으면 true.</summary>
+        public bool TakePhoto()
+        {
+            if (Visitor == null || Visitor.Photographed) return false;
+            Visitor.Photographed = true;
+            Metrics.photosTaken++;
+            return _photos.Add(Visitor.Guest.id);
+        }
+
+        /// <summary>디버그·테스트용: 단짝 방문 바로.</summary>
+        public void DebugHomeVisit() { if (EditSpace == CafeSpace.Home) { Visitor = null; _visitTimer = Config.home.visitIntervalSeconds; TickHome(0.01f); } }
+
+        // ------------------------------------------------------------------ 인테리어 (v3-M5)
+
+        public InteriorDef InteriorDefOf(string id) => id == null ? null : Config.interiors.Find(x => x.id == id);
+        public bool OwnsInterior(string id) => id != null && _interiors.Contains(id);
+
+        public bool CanBuyInterior(InteriorDef d) =>
+            d != null && !OwnsInterior(d.id) && Coins >= d.price && (d.tokenCost <= 0 || Tokens(d.theme) >= d.tokenCost);
+
+        public bool BuyInterior(string id)
+        {
+            var d = InteriorDefOf(id);
+            if (!CanBuyInterior(d)) return false;
+            Coins -= d.price;
+            if (d.tokenCost > 0) _tokens[d.theme] = Tokens(d.theme) - d.tokenCost;
+            _interiors.Add(id);
+            return true;
+        }
+
+        /// <summary>지금 보는 공간(카페 또는 집)의 벽지·바닥을 바꾼다.</summary>
+        public bool ApplyInterior(string id)
+        {
+            if (!OwnsInterior(id)) return false;
+            if (EditSpace == CafeSpace.Home) HomeInterior = id; else CafeInterior = id;
+            return true;
+        }
+
+        public string CurrentInterior => EditSpace == CafeSpace.Home ? HomeInterior : CafeInterior;
+
+        // ------------------------------------------------------------------ 테마 세트 (v3-M5)
+
+        public bool IsSetComplete(SetDef set, CafeLayout layout)
+        {
+            if (set == null || set.items.Count == 0) return false;
+            foreach (var id in set.items)
+            {
+                bool found = false;
+                foreach (var kv in layout.Furniture) if (kv.Value == id) { found = true; break; }
+                if (!found) return false;
+            }
+            return true;
+        }
+
+        /// <summary>세트에서 그 공간에 이미 놓인 가구 수.</summary>
+        public int SetProgress(SetDef set, CafeLayout layout)
+        {
+            int n = 0;
+            foreach (var id in set.items)
+                foreach (var kv in layout.Furniture) if (kv.Value == id) { n++; break; }
+            return n;
+        }
+
+        public bool IsSetDone(string id) => _setsDone.Contains(id);
+
+        private void CheckSets()
+        {
+            foreach (var set in Config.sets)
+            {
+                if (_setsDone.Contains(set.id)) continue;
+                if (IsSetComplete(set, Layout)) { _setsDone.Add(set.id); OnSetCompleted?.Invoke(set, CafeSpace.Cafe); }
+                else if (IsSetComplete(set, Home)) { _setsDone.Add(set.id); OnSetCompleted?.Invoke(set, CafeSpace.Home); }
+            }
+        }
 
         // ------------------------------------------------------------------ 분위기·테마 (v3-M2)
 
@@ -985,6 +1259,7 @@ namespace TodayDangol.Logic
                 int sum = 0;
                 foreach (var kv in Layout.Furniture) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
                 sum += Layout.Tables.Count * (Db.GetFurniture(TableId)?.atmosphere ?? 0);
+                sum += InteriorDefOf(CafeInterior)?.atmosphere ?? 0;   // 벽지·바닥 (v3-M5)
                 return sum;
             }
         }
@@ -1011,6 +1286,8 @@ namespace TodayDangol.Logic
             if (string.IsNullOrEmpty(theme)) return 0;
             int n = 0;
             foreach (var kv in Layout.Furniture) if (Db.GetFurniture(kv.Value)?.theme == theme) n++;
+            var it = InteriorDefOf(CafeInterior);
+            if (it != null && it.theme == theme) n += it.bonusThemeItems;   // 테마 인테리어 (v3-M5)
             return n;
         }
 
@@ -1021,7 +1298,9 @@ namespace TodayDangol.Logic
 
         public int CalculateOffline(double elapsedSeconds)
         {
-            PendingOfflineCoins = OfflineIncome.Calculate(elapsedSeconds, IsAutomated, OnlineCoinsPerMinute, Config.offline);
+            // 집의 아늑함만큼 오프라인 상한이 늘어남 (v3-M5)
+            var cfg = new OfflineConfig { efficiency = Config.offline.efficiency, capHours = Config.offline.capHours + OfflineBonusHours, requiresAutomation = Config.offline.requiresAutomation };
+            PendingOfflineCoins = OfflineIncome.Calculate(elapsedSeconds, IsAutomated, OnlineCoinsPerMinute, cfg);
             return PendingOfflineCoins;
         }
 

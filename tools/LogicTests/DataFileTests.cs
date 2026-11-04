@@ -14,6 +14,9 @@ namespace TodayDangol.Tests
     {
         private static readonly JsonSerializerOptions Opt = new JsonSerializerOptions { IncludeFields = true };
 
+        private static string DataDir => Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory,
+                "../../../../../Assets/Resources/Data"));
+
         private static T Read<T>(string name)
         {
             string dir = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory,
@@ -101,6 +104,38 @@ namespace TodayDangol.Tests
             foreach (var g in db.Guests) { Need($"hint.{g.id}.prop.direct"); Need($"hint.{g.id}.theme.metaphor"); Need("tag." + g.favorite); }
             foreach (var k in new[] { "toast.level_2", "toast.level_3", "ui.notebook", "ui.station_locked", "ui.premium_cost" }) Need(k);
             Assert.IsEmpty(missing, string.Join(", ", missing));
+        }
+
+        [Test]
+        public void 인테리어마다_카페_크기별_그림과_집_그림이_있고_세트_가구는_모두_있다()
+        {
+            var db = LoadDb();
+            string room = Path.Combine(DataDir, "../Sprites/Room");
+            string layout = File.ReadAllText(Path.Combine(DataDir, "sprite_layout.json"));
+            Assert.GreaterOrEqual(db.Config.interiors.Count, 2);
+            Assert.AreEqual(0, db.Config.interiors[0].price, "첫 인테리어는 공짜(기본)");
+            foreach (var it in db.Config.interiors)
+            {
+                Assert.IsTrue(db.Texts.Has(it.nameKey), it.nameKey);
+                var keys = new List<string> { "home_bg_" + it.id };
+                foreach (int n in db.Config.expansion.sizes) keys.Add("room_bg_" + n + (it.id == "basic" ? "" : "_" + it.id));
+                foreach (var k in keys)
+                {
+                    Assert.IsTrue(File.Exists(Path.Combine(room, k + ".png")), k);
+                    StringAssert.Contains("\"" + k + "\"", layout, "sprite_layout.rooms에 " + k);
+                }
+            }
+            foreach (var set in db.Config.sets)
+            {
+                Assert.IsTrue(db.Texts.Has(set.nameKey), set.nameKey);
+                Assert.GreaterOrEqual(set.items.Count, 3);
+                foreach (var id in set.items)
+                {
+                    var f = db.GetFurniture(id);
+                    Assert.IsNotNull(f, $"{set.id}: {id}");
+                    Assert.AreEqual(set.theme, f.theme, $"{set.id}: {id}는 같은 테마");
+                }
+            }
         }
 
         [Test]

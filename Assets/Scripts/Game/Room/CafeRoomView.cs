@@ -22,6 +22,8 @@ namespace TodayDangol.Game
     [Serializable]
     public class RoomPivot
     {
+        /// <summary>그림 이름 (room_bg_8, room_bg_8_forest, home_bg_basic …).</summary>
+        public string key;
         public int size;
         public float pivotX, pivotY;
     }
@@ -97,22 +99,29 @@ namespace TodayDangol.Game
             _diamond = MakeDiamond(_layout.cellHalfW, _layout.cellHalfH);
         }
 
-        private int _bgSize = -1;
+        private string _bgKey;
 
-        /// <summary>바닥 크기에 맞는 방 그림 (확장하면 바뀜 → 카메라가 자동으로 물러남).</summary>
+        /// <summary>지금 보는 공간의 방 그림: 카페 = 바닥 크기 + 인테리어, 집 = 집 인테리어 (v3-M4·M5). 바뀌면 카메라가 알아서 맞춤.</summary>
+        private string RoomKey()
+        {
+            if (S.EditSpace == CafeSpace.Home) return "home_bg_" + (S.HomeInterior ?? "basic");
+            string it = S.CafeInterior;
+            return "room_bg_" + S.Layout.Width + (string.IsNullOrEmpty(it) || it == "basic" ? "" : "_" + it);
+        }
+
         private void LoadRoomBackground()
         {
-            int size = S.Layout.Width;
-            if (size == _bgSize) return;
-            _bgSize = size;
-            var tex = Resources.Load<Texture2D>("Sprites/Room/room_bg_" + size);
-            var pv = _layout.rooms != null ? _layout.rooms.Find(r => r.size == size) : null;
+            string key = RoomKey();
+            if (key == _bgKey) return;
+            _bgKey = key;
+            var tex = Resources.Load<Texture2D>("Sprites/Room/" + key);
+            var pv = _layout.rooms != null ? _layout.rooms.Find(r => r.key == key) : null;
             if (tex == null || pv == null)
             {
-                Debug.LogWarning($"[오늘의 단골] {size}×{size} 방 그림이 없어요. tools/design/export_room.py를 다시 돌려 주세요.");
+                Debug.LogWarning($"[오늘의 단골] 방 그림 {key}이(가) 없어요. tools/design/export_room.py를 다시 돌려 주세요.");
                 return;
             }
-            _bg.sprite = MakeSprite("room" + size, tex, pv.pivotX, pv.pivotY);
+            _bg.sprite = MakeSprite(key, tex, pv.pivotX, pv.pivotY);
         }
 
         /// <summary>방을 그릴 화면 영역 (IMGUI 좌표: 왼쪽 위 기준). GameGui가 매 프레임 알려준다.</summary>
@@ -184,7 +193,7 @@ namespace TodayDangol.Game
             float u = (w.x - _layout.floorOffsetX) / _layout.cellHalfW;    // = x - y
             float v = -(w.y - _layout.floorOffsetY) / _layout.cellHalfH;   // = x + y
             cell = new Cell(Mathf.RoundToInt((u + v) / 2f), Mathf.RoundToInt((v - u) / 2f));
-            return S.Layout.InBounds(cell);
+            return S.EditLayout.InBounds(cell);
         }
 
         /// <summary>칸 → IMGUI 사각형 (칸 바닥 마름모를 감싸는 크기).</summary>
@@ -220,18 +229,21 @@ namespace TodayDangol.Game
             _guestBodies.Clear();
             foreach (var a in _actors) _guestBodies.Add((GuestBody(a.Pos), ActorDepth(a)));
 
-            foreach (var kv in S.Layout.Furniture)
+            bool home = S.EditSpace == CafeSpace.Home;
+            if (home) _guestBodies.Clear();   // 집에는 카페 손님이 안 보임
+            var L = S.EditLayout;
+            foreach (var kv in L.Furniture)
             {
                 var sp = FurnitureSprite(kv.Value, out bool flat);
                 if (sp == null) continue;
                 int depth = kv.Key.X + kv.Key.Y;
                 var pos = CellCenter(kv.Key);
                 var tint = !flat && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
-                Put(sp, pos, flat ? -7000 + depth : depth * 10, tint);
+                Put(sp, pos, flat ? -7000 + depth : depth * 10, tint, null, L.IsFlipped(kv.Key));
             }
 
             var tableSprite = FurnitureSprite(S.TableId, out _);
-            foreach (var t in S.Layout.Tables)
+            foreach (var t in L.Tables)
             {
                 if (tableSprite == null) break;
                 int depth = t.X + t.Y;
@@ -240,7 +252,35 @@ namespace TodayDangol.Game
                 Put(tableSprite, pos, depth * 10 + 2, tint);
             }
 
+            if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
+        }
+
+        /// <summary>집에 놀러 온 단짝: 그 칸(의자면 앉은 높이)에 서서 까딱 (v3-M5).</summary>
+        private void DrawHomeVisitor()
+        {
+            var v = S.Visitor;
+            if (v == null) return;
+            var g = GuestSprite(v.Guest.id);
+            if (g == null) return;
+            float fade = Mathf.Clamp01(v.Remaining / 0.6f);
+            Put(g, SitPosHome(v.Cell) + new Vector2(0f, Bob(v.Cell.X * 7 + v.Cell.Y, 1.2f)), (v.Cell.X + v.Cell.Y) * 10 + 5, new Color(1f, 1f, 1f, fade));
+        }
+
+        private Vector2 SitPosHome(Cell c)
+        {
+            var id = S.Home.FurnitureAt(c);
+            float lift = id != null && _pivots.TryGetValue(id, out var pv) ? pv.seatLift : 0f;
+            return CellCenter(c) + new Vector2(0f, lift);
+        }
+
+        /// <summary>집에 놀러 온 단짝의 머리 위 (IMGUI). 없으면 false.</summary>
+        public bool TryGetVisitorHeadGui(out Vector2 gui)
+        {
+            gui = default;
+            if (S.Visitor == null || S.EditSpace != CafeSpace.Home) return false;
+            gui = WorldToGui(SitPosHome(S.Visitor.Cell) + new Vector2(0f, 46f));
+            return true;
         }
 
         /// <summary>48px 손님 그림에서 머리·몸통 부분 (가장자리 빈 곳 제외).</summary>
@@ -387,7 +427,7 @@ namespace TodayDangol.Game
 
         private int ActorDepth(Actor a)
         {
-            if (!a.Leaving && a.Path.Count <= 1) return a.Seat.X + a.Seat.Y;   // 의자에 앉는 중·앉음
+            if (!a.Leaving && a.Path.Count <= 1) return a.Seat.X + a.Seat.Y;   // (집을 볼 땐 안 그림)   // 의자에 앉는 중·앉음
             return Mathf.FloorToInt(-a.Pos.y / _layout.cellHalfH + 0.5f);
         }
 
@@ -442,7 +482,7 @@ namespace TodayDangol.Game
 
         // ---------------------------------------------------------------- 스프라이트
 
-        private void Put(Sprite sprite, Vector2 pos, int order, Color tint, Vector2? scale = null)
+        private void Put(Sprite sprite, Vector2 pos, int order, Color tint, Vector2? scale = null, bool flipX = false)
         {
             SpriteRenderer r;
             if (_used < _pool.Count) r = _pool[_used];
@@ -450,6 +490,7 @@ namespace TodayDangol.Game
             _used++;
             r.gameObject.SetActive(true);
             r.sprite = sprite;
+            r.flipX = flipX;   // 기준점(칸 중심)을 축으로 좌우 뒤집기 (v3-M5)
             r.color = tint;
             r.sortingOrder = order;
             r.transform.localPosition = new Vector3(pos.x, pos.y, 0f);

@@ -34,6 +34,7 @@ namespace TodayDangol.Logic
 
         private readonly List<Cell> _tables = new List<Cell>();
         private readonly Dictionary<Cell, string> _furniture = new Dictionary<Cell, string>();
+        private readonly HashSet<Cell> _flipped = new HashSet<Cell>();
 
         public IReadOnlyList<Cell> Tables => _tables;
         public IReadOnlyDictionary<Cell, string> Furniture => _furniture;
@@ -54,6 +55,34 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        // ---- 꾸미기 (v3-M5): 좌우 뒤집기·되돌리기용 복사
+
+        /// <summary>가구 좌우 뒤집기 (그림만, 규칙과 무관).</summary>
+        public bool Flip(Cell c)
+        {
+            if (!_furniture.ContainsKey(c)) return false;
+            if (!_flipped.Remove(c)) _flipped.Add(c);
+            return true;
+        }
+
+        public bool IsFlipped(Cell c) => _flipped.Contains(c);
+
+        public CafeLayout Clone()
+        {
+            var l = new CafeLayout(Width, Height, ZoneRadius);
+            l.CopyFrom(this);
+            return l;
+        }
+
+        /// <summary>다른 배치의 테이블·가구·뒤집기를 그대로 가져온다 (크기도).</summary>
+        public void CopyFrom(CafeLayout o)
+        {
+            Width = o.Width; Height = o.Height;
+            _tables.Clear(); _tables.AddRange(o._tables);
+            _furniture.Clear(); foreach (var kv in o._furniture) _furniture[kv.Key] = kv.Value;
+            _flipped.Clear(); foreach (var c in o._flipped) _flipped.Add(c);
+        }
+
         public bool InBounds(Cell c) => c.X >= 0 && c.Y >= 0 && c.X < Width && c.Y < Height;
         public bool IsTable(Cell c) => _tables.Contains(c);
 
@@ -70,7 +99,7 @@ namespace TodayDangol.Logic
         {
             if (!InBounds(c) || IsTable(c)) return null;
             string displaced = FurnitureAt(c);
-            if (displaced != null) _furniture.Remove(c);
+            if (displaced != null) { _furniture.Remove(c); _flipped.Remove(c); }
             _tables.Add(c);
             return displaced;
         }
@@ -105,7 +134,7 @@ namespace TodayDangol.Logic
         public string Remove(Cell c)
         {
             string id = FurnitureAt(c);
-            if (id != null) _furniture.Remove(c);
+            if (id != null) { _furniture.Remove(c); _flipped.Remove(c); }
             return id;
         }
 
@@ -115,6 +144,7 @@ namespace TodayDangol.Logic
             if (id == null || !IsEmpty(to)) return false;
             _furniture.Remove(from);
             _furniture[to] = id;
+            if (_flipped.Remove(from)) _flipped.Add(to);   // 뒤집은 채로 옮김
             return true;
         }
 

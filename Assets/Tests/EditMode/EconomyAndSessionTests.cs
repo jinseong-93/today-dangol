@@ -488,6 +488,170 @@ namespace TodayDangol.Tests
             Assert.AreEqual("plant", u.Layout.FurnitureAt(new Cell(7, 1)));
         }
 
+        // ------------------------------------------------------------------ 하우징 (v3-M5)
+
+        private static GameSession RichSession()
+        {
+            var s = NewSession();
+            s.DebugAddCoins(100000);
+            return s;
+        }
+
+        [Test]
+        public void 가구를_뒤집고_옮겨도_뒤집힌_채이고_저장된다()
+        {
+            var s = RichSession();
+            s.Buy("plant");
+            s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 0));
+            Assert.IsTrue(s.Flip(new Cell(0, 0)));
+            Assert.IsTrue(s.Layout.IsFlipped(new Cell(0, 0)));
+            Assert.IsTrue(s.MoveItem(new Cell(0, 0), new Cell(0, 5)));
+            Assert.IsTrue(s.Layout.IsFlipped(new Cell(0, 5)));
+            Assert.IsFalse(s.Layout.IsFlipped(new Cell(0, 0)));
+            Assert.IsFalse(s.Flip(new Cell(4, 4)), "빈 칸");
+            var t = NewSession();
+            t.Load(s.ToSaveData(0));
+            Assert.IsTrue(t.Layout.IsFlipped(new Cell(0, 5)));
+        }
+
+        [Test]
+        public void 되돌리기는_놓기_옮기기_보관_뒤집기를_차례로_되돌리고_구매는_그대로()
+        {
+            var s = RichSession();
+            s.Buy("plant");
+            long coins = s.Coins;
+            s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 0));
+            s.MoveItem(new Cell(0, 0), new Cell(5, 5));
+            s.Flip(new Cell(5, 5));
+            s.Recall(new Cell(5, 5));
+            Assert.AreEqual(4, s.UndoCount);
+            Assert.IsTrue(s.Undo());   // 보관 되돌림
+            Assert.AreEqual("plant", s.Layout.FurnitureAt(new Cell(5, 5)));
+            Assert.IsFalse(s.Inventory.Contains("plant"));
+            Assert.IsTrue(s.Undo());   // 뒤집기
+            Assert.IsFalse(s.Layout.IsFlipped(new Cell(5, 5)));
+            Assert.IsTrue(s.Undo());   // 옮기기
+            Assert.AreEqual("plant", s.Layout.FurnitureAt(new Cell(0, 0)));
+            Assert.IsTrue(s.Undo());   // 놓기
+            Assert.IsTrue(s.Inventory.Contains("plant"));
+            Assert.IsFalse(s.Undo(), "더 없음");
+            Assert.AreEqual(coins, s.Coins, "산 것은 되돌리지 않음");
+        }
+
+        [Test]
+        public void 손님이_앉은_좌석이_사라지는_되돌리기는_막는다()
+        {
+            var s = RichSession();
+            s.Buy("chair");
+            s.PlaceFromInventory(s.Inventory.IndexOf("chair"), new Cell(2, 1));   // 테이블 (2,2) 위쪽 → 세 번째 좌석
+            // 원래 두 좌석을 막아 새 좌석에만 앉게
+            s.DebugSpawnGuest(); s.DebugSpawnGuest(); s.DebugSpawnGuest();
+            Assert.AreEqual(3, s.Visits.Count);
+            Assert.IsFalse(s.Undo(), "손님이 그 의자에 앉아 있음");
+            Assert.AreEqual("chair", s.Layout.FurnitureAt(new Cell(2, 1)));
+            Assert.AreEqual(1, s.UndoCount, "되돌리기 기록은 남음");
+        }
+
+        [Test]
+        public void 사장님_집은_첫_확장_뒤_열리고_집_가구는_카페_분위기와_따로다()
+        {
+            var s = RichSession();
+            Assert.IsFalse(s.SetEditSpace(CafeSpace.Home), "6×6에서는 잠김");
+            s.Expand();
+            Assert.IsTrue(s.SetEditSpace(CafeSpace.Home));
+            Assert.AreSame(s.Home, s.EditLayout);
+            int atmos = s.Atmosphere;
+            s.Buy("plant");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(1, 1)));
+            Assert.AreEqual("plant", s.Home.FurnitureAt(new Cell(1, 1)));
+            Assert.IsNull(s.Layout.FurnitureAt(new Cell(1, 1)));
+            Assert.AreEqual(atmos, s.Atmosphere, "카페 분위기는 그대로");
+            Assert.AreEqual(6, s.Coziness);
+            Assert.AreEqual(0.1f, s.OfflineBonusHours, 0.001f, "아늑함 60마다 +1시간");
+            Assert.IsTrue(s.SetEditSpace(CafeSpace.Cafe));
+            Assert.AreSame(s.Layout, s.EditLayout);
+        }
+
+        [Test]
+        public void 집이_아늑하면_오프라인_상한이_늘어난다()
+        {
+            var s = RichSession();
+            s.Hire("server"); s.Hire("cook");
+            Run(s, 120f);
+            s.Expand();
+            int before = s.CalculateOffline(10 * 3600);
+            s.SetEditSpace(CafeSpace.Home);
+            for (int i = 0; i < 10; i++) { s.Buy("plant"); s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(i % 6, i / 6)); }
+            Assert.AreEqual(1f, s.OfflineBonusHours, 0.001f, "60점 → +1시간(최대)");
+            int after = s.CalculateOffline(10 * 3600);
+            Assert.Greater(after, before);
+            Assert.AreEqual(before * 5 / 4, after, before / 50 + 1, "4시간 → 5시간");
+        }
+
+        [Test]
+        public void 집을_보고_있으면_단짝이_놀러_오고_누르면_사진이_남는다()
+        {
+            var s = RichSession();
+            s.Expand();
+            s.SetEditSpace(CafeSpace.Home);
+            Run(s, 45f);
+            Assert.IsNull(s.Visitor, "단짝이 없으면 아무도 안 옴");
+            // 카페에 앉아 있는 손님은 집에 못 옴 → 셋 다 단짝으로 (테스트 손님 3명, 좌석 2개라 한 명은 늘 비어 있음)
+            foreach (var g in s.Db.Guests) s.DebugAddHearts(g.id, s.Config.affection.levelHearts[2]);
+            Run(s, s.Config.home.visitIntervalSeconds + 1f);
+            Assert.IsNotNull(s.Visitor);
+            string id = s.Visitor.Guest.id;
+            CollectionAssert.DoesNotContain(s.Visits.Select(v => v.Guest.id).ToList(), id, "카페에 있는 손님은 아님");
+            Assert.IsTrue(s.TakePhoto());
+            Assert.IsFalse(s.TakePhoto(), "한 번 방문에 한 장");
+            Assert.IsTrue(s.HasPhoto(id));
+            var t = NewSession();
+            t.Load(s.ToSaveData(0));
+            Assert.IsTrue(t.HasPhoto(id));
+            s.SetEditSpace(CafeSpace.Cafe);
+            Assert.IsNull(s.Visitor, "카페로 돌아가면 돌아감");
+        }
+
+        [Test]
+        public void 인테리어는_재화로_사고_카페에_바르면_분위기와_테마가_오른다()
+        {
+            var s = RichSession();
+            Assert.AreEqual("basic", s.CafeInterior);
+            Assert.IsFalse(s.BuyInterior("woods"), "도토리 부족");
+            s.DebugAddTokens("forest", 2);
+            int atmos = s.Atmosphere, forest = s.ThemeCount("forest");
+            Assert.IsTrue(s.BuyInterior("woods"));
+            Assert.AreEqual(0, s.Tokens("forest"));
+            Assert.IsTrue(s.ApplyInterior("woods"));
+            Assert.AreEqual("woods", s.CafeInterior);
+            Assert.AreEqual(atmos + 5, s.Atmosphere);
+            Assert.AreEqual(forest + 2, s.ThemeCount("forest"));
+            var t = NewSession();
+            t.Load(s.ToSaveData(0));
+            Assert.AreEqual("woods", t.CafeInterior);
+        }
+
+        [Test]
+        public void 세트를_카페에_모두_놓으면_완성되고_그_테마_손님이_더_자주_온다()
+        {
+            var s = RichSession();
+            var done = new List<string>();
+            s.OnSetCompleted += (set, where) => done.Add(set.id + ":" + where);
+            var cat = s.Db.GetGuest("cat_a");   // 숲
+            s.Buy("plant");
+            s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 0));
+            double w1 = s.GuestWeight(cat);
+            s.DebugAddTokens("forest", 3);
+            s.Buy("hearth");
+            s.PlaceFromInventory(s.Inventory.IndexOf("hearth"), new Cell(0, 5));
+            CollectionAssert.AreEqual(new[] { "forest_mini:Cafe" }, done);
+            Assert.IsTrue(s.IsSetDone("forest_mini"));
+            Assert.AreEqual(w1 + s.Config.themeWeightPerItem + 1.5, s.GuestWeight(cat), 0.001);
+            s.Recall(new Cell(0, 0));
+            Assert.IsTrue(s.IsSetDone("forest_mini"), "도감 기록은 남음");
+            Assert.AreEqual(w1, s.GuestWeight(cat), 0.001, "효과는 다 놓여 있을 때만");
+        }
+
         // ------------------------------------------------------------------ 가구
 
         [Test]

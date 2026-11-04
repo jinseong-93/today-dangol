@@ -44,6 +44,10 @@ namespace TodayDangol.Tests
             c.start.coins = 30;
             // 직원 (v3-M4): 서빙 3초마다 → 주방(서빙 먼저 고용)
             c.staff.Add(new StaffDef { id = "server", job = StaffJob.Serve, hireCost = 100, intervals = new List<float> { 3f, 2f }, levelCosts = new List<int> { 50 } });
+            // 하우징 (v3-M5): 인테리어 2종 + 세트 1개(식물 + 벽난로) + 집(첫 확장 뒤)
+            c.interiors.Add(new InteriorDef { id = "basic" });
+            c.interiors.Add(new InteriorDef { id = "woods", theme = "forest", price = 100, tokenCost = 2, atmosphere = 5, bonusThemeItems = 2 });
+            c.sets.Add(new SetDef { id = "forest_mini", theme = "forest", items = new List<string> { "plant", "hearth" }, guestWeightBonus = 1.5f, cozyBonus = 30 });
             c.staff.Add(new StaffDef { id = "cook", job = StaffJob.Start, hireCost = 200, requires = "server", intervals = new List<float> { 3f } });
             c.start.tables.Add(new CellData { x = 2, y = 2 });
             c.start.furniture.Add(new PlacedData { id = "chair", x = 1, y = 2 });

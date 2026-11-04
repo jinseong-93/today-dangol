@@ -6,19 +6,100 @@
   "roomPivotY": 216.0,
   "rooms": [
     {
+      "key": "room_bg_6",
       "size": 6,
       "pivotX": 148.0,
       "pivotY": 168.0
     },
     {
+      "key": "room_bg_8",
       "size": 8,
       "pivotX": 196.0,
       "pivotY": 216.0
     },
     {
+      "key": "room_bg_10",
       "size": 10,
       "pivotX": 244.0,
       "pivotY": 264.0
+    },
+    {
+      "key": "home_bg_basic",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 144.0
+    },
+    {
+      "key": "room_bg_6_forest",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 168.0
+    },
+    {
+      "key": "room_bg_8_forest",
+      "size": 8,
+      "pivotX": 196.0,
+      "pivotY": 216.0
+    },
+    {
+      "key": "room_bg_10_forest",
+      "size": 10,
+      "pivotX": 244.0,
+      "pivotY": 264.0
+    },
+    {
+      "key": "home_bg_forest",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 144.0
+    },
+    {
+      "key": "room_bg_6_ocean",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 168.0
+    },
+    {
+      "key": "room_bg_8_ocean",
+      "size": 8,
+      "pivotX": 196.0,
+      "pivotY": 216.0
+    },
+    {
+      "key": "room_bg_10_ocean",
+      "size": 10,
+      "pivotX": 244.0,
+      "pivotY": 264.0
+    },
+    {
+      "key": "home_bg_ocean",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 144.0
+    },
+    {
+      "key": "room_bg_6_retro",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 168.0
+    },
+    {
+      "key": "room_bg_8_retro",
+      "size": 8,
+      "pivotX": 196.0,
+      "pivotY": 216.0
+    },
+    {
+      "key": "room_bg_10_retro",
+      "size": 10,
+      "pivotX": 244.0,
+      "pivotY": 264.0
+    },
+    {
+      "key": "home_bg_retro",
+      "size": 6,
+      "pivotX": 148.0,
+      "pivotY": 144.0
     }
   ],
   "floorOffsetX": -0.5,

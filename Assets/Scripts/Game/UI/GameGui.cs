@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug, Notebook }
+        private enum Panel { None, Shop, Debug, Notebook, Interior }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -57,6 +57,7 @@ namespace TodayDangol.Game
             if (_c == null || S == null) return;
             EnsureStyles();
             float W = Screen.width, H = Screen.height;
+            if (_photoMode) { DrawPhotoMode(W, H); return; }
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
 
             DrawHud(W, H, modal);
@@ -69,6 +70,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Shop) DrawShop(W, H);
             else if (_panel == Panel.Debug) DrawDebug(W, H);
             else if (_panel == Panel.Notebook) DrawNotebook(W, H);
+            else if (_panel == Panel.Interior) DrawInterior(W, H);
         }
 
         // ================================================================== 상단
@@ -80,14 +82,19 @@ namespace TodayDangol.Game
             float x = pad;
             x = DrawStatChip(new Rect(x, chipY, W * 0.33f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
             x = DrawStatChip(new Rect(x, chipY, W * 0.27f, chipH), "react_smile", string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount)) + gap;
-            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_atmos", string.Format(T("ui.atmosphere_chip"), S.Atmosphere));
+            // 집을 볼 땐 분위기 대신 아늑함 (v3-M5)
+            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_atmos",
+                IsHome ? string.Format(T("ui.cozy_chip"), S.Coziness) : string.Format(T("ui.atmosphere_chip"), S.Atmosphere));
 
             // 버튼 3개 + 테마 재화 (도토리·조개·레트로 티켓: 친구가 된 손님이 줌, 상위 가구에 씀)
-            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.15f;
+            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.135f;
             if (Button(new Rect(pad, by, bw, bh), T("ui.shop"), Brown, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
             if (Button(new Rect(pad + bw + gap, by, bw, bh), T("ui.notebook"), Brown, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
-            if (Button(new Rect(pad + (bw + gap) * 2, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
-            var strip = new Rect(pad + (bw + gap) * 3, by, W - pad - (pad + (bw + gap) * 3), bh);
+            // 꾸미기 모드 켜고 끄기 (v3-M5): 켜져 있으면 금색
+            if (Button(new Rect(pad + (bw + gap) * 2, by, bw, bh), _decorate ? T("ui.decorate_done") : T("ui.decorate"), _decorate ? Orange : Brown, !modal))
+            { _decorate = !_decorate; ClearSelection(); }
+            if (Button(new Rect(pad + (bw + gap) * 3, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
+            var strip = new Rect(pad + (bw + gap) * 4, by, W - pad - (pad + (bw + gap) * 4), bh);
             PaperPanel(strip);
             string[] themes = { "forest", "ocean", "retro" };
             float cw = strip.width / themes.Length;
@@ -117,6 +124,8 @@ namespace TodayDangol.Game
             if (e.type == EventType.Repaint) _room.SetRegion(region);
             _room.SelectedCell = _selectedCell;
             UpdateHighlights();
+            AddDecorateGrid();
+            if (IsHome) { DrawHomeOverlay(region, modal, BubbleScale()); return; }
             if (_balloonVisit != null && (Time.unscaledTime > _balloonUntil || !IsVisiting(_balloonVisit))) _balloonVisit = null;
             // 호감도가 막 오른 손님은 한마디 풍선을 5초 자동으로
             if (_c.LastLevelUpGuest != null && Time.unscaledTime - _c.LastLevelUpAt < 0.5f)
@@ -195,6 +204,7 @@ namespace TodayDangol.Game
 
             DrawFloaters();
             DrawRushBanner(region);
+            DrawRoomButtons(region, modal);
 
             // ---- 누르기 (말풍선 → 칸)
             if (modal || e.type != EventType.MouseDown) return;
@@ -362,7 +372,7 @@ namespace TodayDangol.Game
             {
                 var from = _selectedCell.Value;
                 if (cell == from) { _selectedCell = null; return; }
-                if (S.Layout.IsEmpty(cell))
+                if (S.EditLayout.IsEmpty(cell))
                 {
                     if (!S.MoveItem(from, cell)) _c.ShowToast("ui.in_use");
                     _selectedCell = null;
@@ -374,7 +384,7 @@ namespace TodayDangol.Game
 
         private void SelectOrInspect(Cell cell)
         {
-            foreach (var v in S.Visits)
+            if (!IsHome && !_decorate) foreach (var v in S.Visits)   // 꾸미기 중·집에서는 가구 고르기만
             {
                 if (v.Seat != cell) continue;
                 ToggleBalloon(v);
@@ -392,6 +402,7 @@ namespace TodayDangol.Game
             var def = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
             if (def == null && _barFocusId != null) def = S.Db.GetFurniture(_barFocusId);
             if (def == null || !def.IsSeat) return;
+            if (IsHome) return;   // 집엔 좌석 규칙이 없음
             foreach (var t in S.Layout.Tables)
             {
                 foreach (var c in new[] { new Cell(t.X + 1, t.Y), new Cell(t.X - 1, t.Y), new Cell(t.X, t.Y + 1), new Cell(t.X, t.Y - 1) })

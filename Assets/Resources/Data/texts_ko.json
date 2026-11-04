@@ -1492,6 +1492,154 @@
     {
       "key": "ui.debug_offline",
       "value": "오프라인 1시간"
+    },
+    {
+      "key": "interior.basic",
+      "value": "크림 타일"
+    },
+    {
+      "key": "interior.forest",
+      "value": "숲속 오두막"
+    },
+    {
+      "key": "interior.ocean",
+      "value": "바닷가 별장"
+    },
+    {
+      "key": "interior.retro",
+      "value": "레트로 다방"
+    },
+    {
+      "key": "set.forest_cabin",
+      "value": "숲속 오두막 세트"
+    },
+    {
+      "key": "set.ocean_villa",
+      "value": "바닷가 별장 세트"
+    },
+    {
+      "key": "set.retro_dabang",
+      "value": "레트로 다방 세트"
+    },
+    {
+      "key": "ui.decorate",
+      "value": "꾸미기"
+    },
+    {
+      "key": "ui.decorate_done",
+      "value": "완료"
+    },
+    {
+      "key": "ui.flip",
+      "value": "뒤집기"
+    },
+    {
+      "key": "ui.undo",
+      "value": "되돌리기"
+    },
+    {
+      "key": "ui.photo",
+      "value": "사진"
+    },
+    {
+      "key": "ui.interior",
+      "value": "벽지·바닥"
+    },
+    {
+      "key": "ui.decorate_tip",
+      "value": "가구를 눌러 고르고 뒤집거나 옮겨요 · 장사는 계속돼요"
+    },
+    {
+      "key": "ui.undo_blocked",
+      "value": "손님이 앉은 자리라 되돌릴 수 없어요"
+    },
+    {
+      "key": "ui.photo_saved",
+      "value": "사진을 저장했어요: {0}"
+    },
+    {
+      "key": "ui.photo_tip",
+      "value": "화면을 누르면 돌아가요"
+    },
+    {
+      "key": "ui.go_home",
+      "value": "집"
+    },
+    {
+      "key": "ui.go_cafe",
+      "value": "카페"
+    },
+    {
+      "key": "ui.home_locked",
+      "value": "카페를 한 번 넓히면 사장님 집이 열려요"
+    },
+    {
+      "key": "ui.cozy_chip",
+      "value": "아늑함 {0}"
+    },
+    {
+      "key": "ui.cozy_effect",
+      "value": "오프라인 상한 +{0}시간"
+    },
+    {
+      "key": "ui.home_tip",
+      "value": "사장님 집 · 규칙 없이 꾸며요 · 단짝이 놀러 와요"
+    },
+    {
+      "key": "ui.visitor",
+      "value": "{0}이(가) 놀러 왔어요! 눌러서 사진"
+    },
+    {
+      "key": "toast.photo_new",
+      "value": "{0}와(과) 사진을 찍었어요! 수첩에 남았어요"
+    },
+    {
+      "key": "toast.photo_again",
+      "value": "{0}와(과) 또 한 장!"
+    },
+    {
+      "key": "toast.set_done",
+      "value": "{0} 완성! {1}"
+    },
+    {
+      "key": "set.bonus_cafe",
+      "value": "그 테마 손님이 더 자주 와요"
+    },
+    {
+      "key": "set.bonus_home",
+      "value": "집이 더 아늑해져요"
+    },
+    {
+      "key": "ui.interior_title",
+      "value": "벽지·바닥"
+    },
+    {
+      "key": "ui.apply",
+      "value": "바꾸기"
+    },
+    {
+      "key": "ui.applied",
+      "value": "쓰는 중"
+    },
+    {
+      "key": "ui.sets_title",
+      "value": "세트"
+    },
+    {
+      "key": "ui.set_row",
+      "value": "{0}/{1} · {2}"
+    },
+    {
+      "key": "ui.notebook_photo",
+      "value": "사진 있음"
+    },
+    {
+      "key": "ui.sec_interior",
+      "value": "벽지·바닥"
+    },
+    {
+      "key": "ui.debug_visit",
+      "value": "단짝 방문"
     }
   ]
 }

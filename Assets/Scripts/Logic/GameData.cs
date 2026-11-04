@@ -19,6 +19,8 @@ namespace TodayDangol.Logic
         public string id;
         public int x;
         public int y;
+        /// <summary>좌우 뒤집기 (v3-M5 꾸미기).</summary>
+        public bool flip;
     }
 
     [Serializable]
@@ -156,6 +158,49 @@ namespace TodayDangol.Logic
         public float minIntervalSeconds = 0.6f;
     }
 
+    /// <summary>
+    /// 인테리어(벽지 + 바닥) 세트 (v3-M5). 그림은 export_room.py가 크기별로 만듦: 카페 room_bg_{크기}[_{id}], 집 home_bg_{id}.
+    /// 테마가 있으면 그 테마 가구 bonusThemeItems개만큼 손님 가중치에 더함, atmosphere는 분위기 점수에 더함.
+    /// </summary>
+    [Serializable]
+    public class InteriorDef
+    {
+        public string id;
+        public string nameKey;
+        public string theme;
+        public int price;
+        public int tokenCost;
+        public int atmosphere;
+        public int bonusThemeItems;
+    }
+
+    /// <summary>테마 세트 (v3-M5): 같은 공간(카페 또는 집)에 items를 모두 놓으면 완성. 카페 = 그 테마 손님 가중치 +, 집 = 아늑함 +.</summary>
+    [Serializable]
+    public class SetDef
+    {
+        public string id;
+        public string nameKey;
+        public string theme;
+        public List<string> items = new List<string>();
+        public float guestWeightBonus = 1.5f;
+        public int cozyBonus = 30;
+    }
+
+    /// <summary>사장님 집 (v3-M5): 규칙 없는 꾸미기 공간. 아늑함 = 집 가구 분위기 합 → 오프라인 상한 +, 단짝이 놀러 옴.</summary>
+    [Serializable]
+    public class HomeConfig
+    {
+        public int size = 6;
+        /// <summary>이 바닥 단계(0 = 6×6)부터 집이 열림. 1 = 첫 확장 뒤.</summary>
+        public int unlockFloorLevel = 1;
+        /// <summary>아늑함 이만큼마다 오프라인 상한 +1시간 (최대 maxBonusHours).</summary>
+        public int cozyPerBonusHour = 60;
+        public float maxBonusHours = 1f;
+        /// <summary>단짝 방문: 집을 보고 있을 때 이 간격마다 단짝 한 명이 놀러 와 visitSeconds 동안 머묾.</summary>
+        public float visitIntervalSeconds = 40f;
+        public float visitSeconds = 25f;
+    }
+
     [Serializable]
     public class StartConfig
     {
@@ -192,6 +237,9 @@ namespace TodayDangol.Logic
         public ServiceConfig service = new ServiceConfig();
         public AtmosphereConfig atmosphere = new AtmosphereConfig();
         public SeatScalingConfig seatScaling = new SeatScalingConfig();
+        public List<InteriorDef> interiors = new List<InteriorDef>();
+        public List<SetDef> sets = new List<SetDef>();
+        public HomeConfig home = new HomeConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
         /// <summary>가구 효과의 한계 (상위 가구를 많이 놓아도 이 아래/위로는 안 감).</summary>
