@@ -281,7 +281,7 @@ namespace TodayDangol.Tests
             var db = LoadDb();
             var s = new GameSession(db, 1);
             s.DebugAddCoins(1_000_000);
-            foreach (var th in new[] { "forest", "ocean", "retro" }) s.DebugAddTokens(th, 1000);
+            foreach (var th in new[] { "forest", "ocean", "retro" }) s.DebugAddTokens(th, 10000);   // Lv5까지 다듬기에 충분히
             s.UpgradeGarden();
             s.Buy("camp_tent");
             Assert.IsTrue(s.PlaceGarden(s.Inventory.IndexOf("camp_tent"), 0));
