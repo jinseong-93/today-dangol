@@ -89,6 +89,7 @@ if __name__ == '__main__':
     pairs = []
     for f in sorted(glob.glob('docs/design/drafts/guests*/guest_*_sit.png')):
         gid = os.path.basename(f)[len('guest_'):-len('_sit.png')]
+        if os.path.exists(f'docs/design/drafts/guests_views/guest_{gid}_back.png'): continue   # Gemini로 받은 뒷모습이 있으면 그대로 (import_gem_views.py)
         front = Image.open(f).convert('RGBA')
         back = ss.shade(back_of(front))
         back.save(os.path.join(OUT, gid + '_back.png'))

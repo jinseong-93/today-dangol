@@ -765,6 +765,8 @@ namespace TodayDangol.Game
             public bool FacingRight;
             /// <summary>화면 안쪽(위)으로 걷는 중 → 뒷모습 (2026-11-05).</summary>
             public bool FacingAway;
+            /// <summary>지금 길 조각이 옆(가로)으로 더 긴지 → 옆모습.</summary>
+            public bool Sideways;
         }
 
         private class Actor : Walker
@@ -938,6 +940,7 @@ namespace TodayDangol.Game
                 float m = d.magnitude;
                 if (Mathf.Abs(d.x) > 0.5f) w.FacingRight = d.x > 0f;
                 if (Mathf.Abs(d.y) > 0.5f) w.FacingAway = d.y > 0f;   // 옆으로만 걸을 땐 앞뒤를 그대로
+                if (m > 0.5f) w.Sideways = Mathf.Abs(d.x) > Mathf.Abs(d.y) * 1.2f;
                 if (m <= dist) { w.Pos = w.Path[0]; w.Path.RemoveAt(0); dist -= m; w.Traveled += m; }
                 else { w.Pos += d / m * dist; w.Traveled += dist; dist = 0f; }
             }
@@ -983,8 +986,9 @@ namespace TodayDangol.Game
         private void DrawActor(Actor a)
         {
             bool moving = a.Path.Count > 0;
-            // 멀어질 때(위로 걸을 때)는 뒷모습 (tools/design/back_sprites.py, 임시 자동 생성), 없으면 앞모습
-            var g = (moving && a.FacingAway ? GuestSprite(a.GuestId + "_back") : null) ?? GuestSprite(a.GuestId);
+            // 옆으로 걸으면 옆모습(왼쪽을 봄 → 오른쪽이면 뒤집기), 위로 걸으면 뒷모습, 그 밖엔 앞모습. 그림이 없으면 앞모습 (2026-11-05)
+            Sprite side = moving && a.Sideways ? GuestSprite(a.GuestId + "_side") : null;
+            var g = side ?? (moving && a.FacingAway ? GuestSprite(a.GuestId + "_back") : null) ?? GuestSprite(a.GuestId);
             if (g == null || a.Alpha <= 0f) return;
             float phase = (a.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
