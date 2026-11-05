@@ -35,9 +35,16 @@ namespace TodayDangol.Game
             var plotDef = _selectedPlot >= 0 ? S.Db.GetFurniture(S.GardenAt(_selectedPlot)) : null;
             if (plotDef != null)   // 정원 빈터에 놓인 정원 가구 (C안): 회수 / 다른 빈터를 누르면 옮김
             {
-                ScrollLabel(text, $"<b>{T(plotDef.nameKey)}</b>  {Describe(plotDef)}");
-                if (Button(b1, T("ui.recall"), Wood, !modal)) { S.RecallGarden(_selectedPlot); _selectedPlot = -1; }
-                if (Button(b2, T("ui.cancel"), Gray, !modal)) _selectedPlot = -1;
+                int pl = _selectedPlot, lv = S.PlotLevel(pl), upC = S.PlotUpgradeCoins(pl);
+                string themeKey = string.IsNullOrEmpty(plotDef.theme) ? "" : T("theme." + plotDef.theme);
+                string lvLine = upC < 0 ? string.Format(T("ui.plot_max"), lv)
+                    : string.Format(T("ui.plot_level"), lv) + " · " + string.Format(T("ui.plot_cost"), upC.ToString("N0"), S.PlotUpgradeTokens(pl), T("token." + S.PlotTokenTheme(pl)));
+                if (!string.IsNullOrEmpty(plotDef.theme))
+                    lvLine += " · " + string.Format(T("ui.plot_gift"), themeKey, Mathf.RoundToInt(S.GardenGiftChance(plotDef.theme) * 100));
+                ScrollLabel(text, $"<b>{T(plotDef.nameKey)}</b>  {Describe(plotDef)}\n{lvLine}");
+                if (upC >= 0 && Button(b1, T("ui.plot_up"), Orange, !modal && S.CanUpgradePlot(pl)) && S.UpgradePlot(pl))
+                    _c.ShowToastText(string.Format(T("toast.plot_up"), S.PlotLevel(pl)));
+                if (Button(b2, T("ui.recall"), Wood, !modal)) { S.RecallGarden(pl); _selectedPlot = -1; }
             }
             else if (selDef != null)
             {

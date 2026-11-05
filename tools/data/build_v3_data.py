@@ -184,7 +184,10 @@ cfg = {
              'size': 7, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25,
              'startWalls': [{'id': 'small_window', 'x': 2, 'y': -1}, {'id': 'wall_clock', 'x': 5, 'y': -1}]},
     'garden': {'_note': '정원 가꾸기(C안, 2026-11-05): 단계마다 정원 빈터가 열림 → 정원 가구를 놓으면 카페 분위기·테마 수에 더해짐. 비용은 바닥 확장(4,000/15,000) 사이사이의 중간 목표',
-               'plotsPerLevel': [2, 4, 6], 'costs': [600, 2500, 8000]},
+               'plotsPerLevel': [2, 4, 6], 'costs': [600, 2500, 8000],
+               '_plotNote': '빈터 다듬기(2026-11-05, 시뮬: 후반 코인 41만·재화가 남아돎 → 쓸 곳). Lv2~5 = 코인 + 놓인 정원 가구 테마의 재화(테마 없으면 가장 많은 재화). 처음엔 재화 3종 각각이었으나 시뮬에서 세 가지를 동시에 모으기 어려워 막힘 → 한 테마로. 레벨은 빈터에 붙음. 레벨마다 정원 가구 분위기 +50%·테마 수 +1, 정원 선물 확률(같은 테마 손님이 떠날 때 하트 +1) 레벨당 5%(최대 50%)',
+               'plotLevelCoins': [500, 1500, 4000, 10000], 'plotLevelTokens': [50, 150, 400, 900],
+               'atmosPerLevel': 0.5, 'giftChancePerLevel': 0.05, 'giftChanceMax': 0.5, 'giftHearts': 1},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -249,6 +252,8 @@ for k, v in {
     'ui.garden_max': '빈터 {0}곳 · 다 가꿨어요', 'ui.garden_open': '가꾸기', 'toast.garden': '정원 빈터가 {0}곳이 됐어요! 정원 가구를 놓아 보세요',
     'ui.garden_kind': '정원 가구 · 정원 빈터를 눌러 놓아요', 'ui.garden_need': '정원 가구는 정원 빈터에만 놓아요 (가게에서 정원 가꾸기)',
     'ui.garden_locked': '아직 잠긴 빈터예요 · 가게에서 정원을 가꿔요', 'ui.garden_empty': '빈 터 · 정원 가구를 골라 눌러요',
+    'ui.plot_level': '빈터 Lv{0}', 'ui.plot_up': '다듬기', 'ui.plot_cost': '{0} 코인 + {2} {1}', 'ui.plot_max': '빈터 Lv{0} · 다 다듬었어요',
+    'ui.plot_gift': '{0} 손님 정원 선물 {1}%', 'toast.plot_up': '빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요',
     'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)

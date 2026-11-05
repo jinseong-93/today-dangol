@@ -70,7 +70,7 @@ namespace TodayDangol.Tests
             int decorIdx = 0;
 
             double nextShop = 20;
-            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium" };
+            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium,plotLevels,gardenGifts,tokens" };
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -104,7 +104,7 @@ namespace TodayDangol.Tests
                         _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                         _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
                         _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
-                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium)));
+                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium), Enumerable.Range(0, GameSession.MaxPlots).Sum(i => _s.PlotLevel(i)), _s.Metrics.gardenGifts, _s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")));
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }
@@ -185,8 +185,14 @@ namespace TodayDangol.Tests
                     }
                 }
             }
+            // 9) 빈터 다듬기 (2026-11-05): 가구가 놓인 빈터 중 레벨이 가장 낮은 곳부터
+            bool noPlots = Environment.GetEnvironmentVariable("SIM_NO_PLOTS") == "1";   // 비교용: 빈터 다듬기 끄기
+            var plotUp = noPlots ? -1 : Enumerable.Range(0, _s.OpenPlots).Where(i => _s.GardenAt(i) != null && _s.CanUpgradePlot(i)).OrderBy(i => _s.PlotLevel(i)).DefaultIfEmpty(-1).First();
+            if (plotUp >= 0 && _s.UpgradePlot(plotUp)) { buys.Add($"빈터{plotUp}Lv{_s.PlotLevel(plotUp)}({M()})"); return true; }
             // 4) 상위 가구 (v3-M3): 재화가 모이면 바로. 벽 쪽 빈 칸이 없으면 기본 장식 하나를 빼고 그 자리에
-            foreach (var p in _db.Furniture.Where(f => f.IsPremium && !f.IsGarden && _s.CanAfford(f)))
+            // (2026-11-05) 같은 상위 가구를 수백 번 사던 봇 버릇을 막음 — 사람은 종류마다 한두 개 (재화가 거기 다 빠져 다른 목표를 못 봄)
+            int Owned(string id) => _s.Layout.AllItems().Count(kv => kv.Value == id) + _s.Inventory.Count(x => x == id);
+            foreach (var p in _db.Furniture.Where(f => f.IsPremium && !f.IsGarden && Owned(f.id) < 2 && _s.CanAfford(f)))
             {
                 bool Wall(Cell c) => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == W - 1 || c.Y == H - 1);
                 if (!_s.Buy(p.id)) continue;

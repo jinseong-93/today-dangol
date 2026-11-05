@@ -274,5 +274,40 @@ namespace TodayDangol.Tests
             }
             Assert.GreaterOrEqual(n, 12, "카페 방 그림 12장(크기 3 × 인테리어 4)");
         }
+
+        [Test]
+        public void 빈터를_다듬으면_코인과_가구_테마_재화가_들고_분위기_테마_정원_선물이_커진다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            s.DebugAddCoins(1_000_000);
+            foreach (var th in new[] { "forest", "ocean", "retro" }) s.DebugAddTokens(th, 1000);
+            s.UpgradeGarden();
+            s.Buy("camp_tent");
+            Assert.IsTrue(s.PlaceGarden(s.Inventory.IndexOf("camp_tent"), 0));
+            int atm1 = s.Atmosphere, forest1 = s.ThemeCount("forest");
+            float gift1 = s.GardenGiftChance("forest");
+            Assert.AreEqual(0f, s.GardenGiftChance("ocean"), "다른 테마 손님은 선물 없음");
+            long coins = s.Coins; int tok = s.Tokens("forest"), ocean = s.Tokens("ocean");
+            Assert.AreEqual("forest", s.PlotTokenTheme(0), "숲 가구 → 도토리");
+            Assert.IsTrue(s.UpgradePlot(0));
+            Assert.AreEqual(2, s.PlotLevel(0));
+            Assert.AreEqual(coins - db.Config.garden.plotLevelCoins[0], s.Coins);
+            Assert.AreEqual(tok - db.Config.garden.plotLevelTokens[0], s.Tokens("forest"));
+            Assert.AreEqual(ocean, s.Tokens("ocean"), "다른 재화는 그대로");
+            Assert.Greater(s.Atmosphere, atm1);
+            Assert.AreEqual(forest1 + 1, s.ThemeCount("forest"));
+            Assert.Greater(s.GardenGiftChance("forest"), gift1);
+            // 가구를 바꿔도 빈터 레벨은 그대로, 저장도 됨
+            s.RecallGarden(0);
+            s.Buy("shell_fountain"); s.PlaceGarden(s.Inventory.IndexOf("shell_fountain"), 0);
+            Assert.AreEqual(2, s.PlotLevel(0));
+            var t = new GameSession(db, 2); t.Load(s.ToSaveData(0));
+            Assert.AreEqual(2, t.PlotLevel(0));
+            while (t.UpgradePlot(0)) { }
+            Assert.AreEqual(t.MaxPlotLevel, t.PlotLevel(0));
+            Assert.LessOrEqual(t.GardenGiftChance("ocean"), db.Config.garden.giftChanceMax);
+            Assert.IsFalse(t.UpgradePlot(3), "안 열린 빈터");
+        }
 }
 }

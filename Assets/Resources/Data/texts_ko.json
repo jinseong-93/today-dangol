@@ -1840,6 +1840,34 @@
     {
       "key": "ui.garden_empty",
       "value": "빈 터 · 정원 가구를 골라 눌러요"
+    },
+    {
+      "key": "ui.plot_level",
+      "value": "빈터 Lv{0}"
+    },
+    {
+      "key": "ui.plot_up",
+      "value": "다듬기"
+    },
+    {
+      "key": "ui.plot_cost",
+      "value": "{0} 코인 + {2} {1}"
+    },
+    {
+      "key": "ui.plot_max",
+      "value": "빈터 Lv{0} · 다 다듬었어요"
+    },
+    {
+      "key": "ui.plot_gift",
+      "value": "{0} 손님 정원 선물 {1}%"
+    },
+    {
+      "key": "toast.plot_up",
+      "value": "빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요"
+    },
+    {
+      "key": "toast.garden_gift",
+      "value": "{0}이(가) 정원에서 쉬다 갔어요 ♥+1"
     }
   ]
 }

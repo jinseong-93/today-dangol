@@ -256,6 +256,17 @@ namespace TodayDangol.Logic
         public List<int> plotsPerLevel = new List<int>();
         /// <summary>단계별 비용 (1단계로 가는 비용부터). 예: [600, 2500, 8000].</summary>
         public List<int> costs = new List<int>();
+        // 빈터 다듬기 (2026-11-05, 시뮬: 후반 코인·재화가 남아돎 → 쓸 곳). 레벨은 빈터에 붙음(가구를 바꿔도 그대로).
+        /// <summary>Lv2,3,4,5로 올리는 코인 비용.</summary>
+        public List<int> plotLevelCoins = new List<int>();
+        /// <summary>Lv2,3,4,5로 올릴 때 드는 재화 수 (놓인 정원 가구의 테마, 테마 없으면 가장 많은 재화).</summary>
+        public List<int> plotLevelTokens = new List<int>();
+        /// <summary>레벨마다 놓인 정원 가구 분위기 배율 + (예: 0.5 → Lv5 = 3배).</summary>
+        public float atmosPerLevel = 0.5f;
+        /// <summary>정원 선물: 손님 테마와 같은 정원 가구 레벨 합 × 이 값 = 다 먹고 떠날 때 정원에서 쉬며 하트 +1 확률 (테마 없는 가구는 모든 손님에게).</summary>
+        public float giftChancePerLevel = 0.05f;
+        public float giftChanceMax = 0.5f;
+        public int giftHearts = 1;
     }
 
     [Serializable]

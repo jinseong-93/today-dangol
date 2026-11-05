@@ -12,6 +12,7 @@ namespace TodayDangol.Logic
         public double firstServeAt = -1;
         public double firstPurchaseAt = -1;
         public int guestsServed;
+        public int gardenGifts;
         public int fastServes;
         public long coinsEarned;
         public int itemsBought;
@@ -97,6 +98,8 @@ namespace TodayDangol.Logic
         public int gardenLevel;
         /// <summary>빈터 순서대로 놓인 정원 가구 id ("" = 빈터).</summary>
         public List<string> garden = new List<string>();
+        /// <summary>빈터 레벨 (0 또는 없음 = Lv1).</summary>
+        public List<int> gardenPlotLevels = new List<int>();
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -134,6 +137,8 @@ namespace TodayDangol.Logic
         public bool FastServe;
         /// <summary>앉은 좌석 주변(3×3)에 좋아하는 소품 태그 가구가 있음 → 하트 +1, 머리 위 ♥.</summary>
         public bool FavoriteNearby;
+        /// <summary>떠날 때 정원 선물(하트 +1)을 받았음 → 화면에서 정원 벤치에 쉬었다 감 (2026-11-05).</summary>
+        public bool GardenGift;
     }
 
     public enum TicketState
@@ -309,7 +314,7 @@ namespace TodayDangol.Logic
             foreach (var it in Config.interiors) if (it.price <= 0 && it.tokenCost <= 0) _interiors.Add(it.id);
             CafeInterior = HomeInterior = Config.interiors.Count > 0 ? Config.interiors[0].id : null;
             GardenLevel = 0;
-            for (int i = 0; i < _garden.Length; i++) _garden[i] = null;
+            for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; }
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -356,6 +361,9 @@ namespace TodayDangol.Logic
                         var g = Db.GetFurniture(save.garden[i]);
                         if (g != null && g.IsGarden) { if (i < OpenPlots) _garden[i] = g.id; else Inventory.Add(g.id); }
                     }
+                if (save.gardenPlotLevels != null)
+                    for (int i = 0; i < save.gardenPlotLevels.Count && i < _plotLevels.Length; i++)
+                        _plotLevels[i] = Math.Max(1, Math.Min(MaxPlotLevel, save.gardenPlotLevels[i]));
                 LoadDecor(Layout, save.walls, save.tabletops);
                 LoadDecor(Home, save.homeWalls, save.homeTabletops);
                 if (!save.wallsInit) PlaceStartWalls();   // 벽 장식이 그림에서 가구로 바뀌기 전 저장
@@ -457,6 +465,7 @@ namespace TodayDangol.Logic
             foreach (var kv in _staffLevels) s.staffLevels.Add(new CountData { id = kv.Key, n = kv.Value });
             s.gardenLevel = GardenLevel;
             foreach (var g in _garden) s.garden.Add(g ?? "");
+            foreach (var l in _plotLevels) s.gardenPlotLevels.Add(l);
             return s;
         }
 
@@ -835,7 +844,10 @@ namespace TodayDangol.Logic
         public void DebugAddTokens(string theme, int n) { if (!string.IsNullOrEmpty(theme)) _tokens[theme] = Math.Max(0, Tokens(theme) + n); }
 
         /// <summary>디버그용: 지금 카페에 있는 손님 모두에게 하트.</summary>
-        public void DebugAddHearts(string guestId, int n)
+        public void DebugAddHearts(string guestId, int n) => AddHearts(guestId, n);
+
+        /// <summary>하트 더하기 (호감도 단계·소문 갱신 포함).</summary>
+        private void AddHearts(string guestId, int n)
         {
             int stageBefore = GuestStage;
             var a = AffectionOf(guestId);
@@ -870,6 +882,14 @@ namespace TodayDangol.Logic
         private void FinishVisit(Visit v)
         {
             _visits.Remove(v);
+            // 정원 선물 (2026-11-05): 정원에 그 손님 테마 가구가 있으면 가끔 쉬었다 가며 하트 +1. 확률 0이면 난수도 안 씀(예전 결과 그대로)
+            float gift = v.Guest != null ? GardenGiftChance(v.Guest.theme) : 0f;
+            if (gift > 0f && _rng.NextDouble() < gift)
+            {
+                v.GardenGift = true;
+                Metrics.gardenGifts++;
+                AddHearts(v.Guest.id, Config.garden.giftHearts);
+            }
             if (Config.service.dishAutoClearSeconds > 0 && SeatCells().Contains(v.Seat))
                 _dishes.Add(new Dish { Seat = v.Seat, Remaining = Config.service.dishAutoClearSeconds });
         }
@@ -1507,6 +1527,60 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        // ---- 빈터 다듬기 (2026-11-05): 코인 + 놓인 가구 테마의 재화 → 그 빈터의 정원 가구 분위기·테마·선물 확률이 커짐 (가구가 있어야 다듬음)
+        private readonly int[] _plotLevels = { 1, 1, 1, 1, 1, 1 };
+        public int MaxPlotLevel => 1 + Math.Min(Config.garden.plotLevelCoins.Count, Config.garden.plotLevelTokens.Count);
+        public int PlotLevel(int plot) => plot >= 0 && plot < MaxPlots ? _plotLevels[plot] : 1;
+        /// <summary>그 빈터를 다음 레벨로: 코인 (-1 = 최고 레벨).</summary>
+        public int PlotUpgradeCoins(int plot) => !IsPlotOpen(plot) || PlotLevel(plot) >= MaxPlotLevel ? -1 : Config.garden.plotLevelCoins[PlotLevel(plot) - 1];
+        /// <summary>그 빈터를 다음 레벨로: 재화 (PlotTokenTheme의 테마).</summary>
+        public int PlotUpgradeTokens(int plot) => !IsPlotOpen(plot) || PlotLevel(plot) >= MaxPlotLevel ? -1 : Config.garden.plotLevelTokens[PlotLevel(plot) - 1];
+        private static readonly string[] Themes = { "forest", "ocean", "retro" };
+
+        /// <summary>그 빈터를 다듬을 때 쓰는 재화: 놓인 정원 가구의 테마 (테마가 없으면 지금 가장 많은 재화). 빈 빈터면 null.</summary>
+        public string PlotTokenTheme(int plot)
+        {
+            var id = GardenAt(plot);
+            if (id == null) return null;
+            var t = Db.GetFurniture(id)?.theme;
+            if (!string.IsNullOrEmpty(t)) return t;
+            string best = Themes[0];
+            foreach (var th in Themes) if (Tokens(th) > Tokens(best)) best = th;
+            return best;
+        }
+
+        public bool CanUpgradePlot(int plot)
+        {
+            int c = PlotUpgradeCoins(plot), t = PlotUpgradeTokens(plot);
+            var th = PlotTokenTheme(plot);
+            return c >= 0 && th != null && Coins >= c && Tokens(th) >= t;
+        }
+
+        public bool UpgradePlot(int plot)
+        {
+            if (!CanUpgradePlot(plot)) return false;
+            var th = PlotTokenTheme(plot);
+            _tokens[th] = Tokens(th) - PlotUpgradeTokens(plot);
+            Coins -= PlotUpgradeCoins(plot);
+            _plotLevels[plot]++;
+            return true;
+        }
+
+        private float PlotMultiplier(int plot) => 1f + Config.garden.atmosPerLevel * (PlotLevel(plot) - 1);
+
+        /// <summary>그 테마 손님이 떠날 때 정원 선물(하트)을 받을 확률 = 같은 테마(또는 테마 없는) 정원 가구가 놓인 빈터 레벨 합 × giftChancePerLevel.</summary>
+        public float GardenGiftChance(string theme)
+        {
+            int lv = 0;
+            for (int i = 0; i < MaxPlots; i++)
+            {
+                if (_garden[i] == null) continue;
+                var t = Db.GetFurniture(_garden[i])?.theme;
+                if (string.IsNullOrEmpty(t) || t == theme) lv += _plotLevels[i];
+            }
+            return Math.Min(Config.garden.giftChanceMax, lv * Config.garden.giftChancePerLevel);
+        }
+
         public bool MoveGarden(int from, int to)
         {
             if (GardenAt(from) == null || !IsPlotOpen(to) || _garden[to] != null) return false;
@@ -1526,7 +1600,8 @@ namespace TodayDangol.Logic
                 foreach (var kv in Layout.AllItems()) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
                 foreach (var t in Layout.Tables) if (!Layout.IsSetExtraTable(t)) sum += Db.GetFurniture(Layout.TableIdAt(t) ?? TableId)?.atmosphere ?? 0;
                 sum += InteriorDefOf(CafeInterior)?.atmosphere ?? 0;   // 벽지·바닥 (v3-M5)
-                foreach (var g in _garden) if (g != null) sum += Db.GetFurniture(g)?.atmosphere ?? 0;   // 정원 (C안)
+                for (int i = 0; i < MaxPlots; i++)   // 정원 (C안) — 빈터 레벨만큼 커짐
+                    if (_garden[i] != null) sum += (int)Math.Round((Db.GetFurniture(_garden[i])?.atmosphere ?? 0) * PlotMultiplier(i));
                 return sum;
             }
         }
@@ -1553,7 +1628,8 @@ namespace TodayDangol.Logic
             if (string.IsNullOrEmpty(theme)) return 0;
             int n = 0;
             foreach (var kv in Layout.AllItems()) if (Db.GetFurniture(kv.Value)?.theme == theme) n++;
-            foreach (var g in _garden) if (g != null && Db.GetFurniture(g)?.theme == theme) n++;   // 정원 (C안)
+            for (int i = 0; i < MaxPlots; i++)   // 정원 (C안): 빈터 레벨만큼 센다 (Lv3 = 가구 3개 몫)
+                if (_garden[i] != null && Db.GetFurniture(_garden[i])?.theme == theme) n += _plotLevels[i];
             var it = InteriorDefOf(CafeInterior);
             if (it != null && it.theme == theme) n += it.bonusThemeItems;   // 테마 인테리어 (v3-M5)
             return n;

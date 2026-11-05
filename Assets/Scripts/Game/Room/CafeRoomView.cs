@@ -853,7 +853,7 @@ namespace TodayDangol.Game
                 a.Path.Clear();
                 AddPath(a, from, EntranceCell, MatPos);
                 var cr = CafeRoom;
-                if (cr != null && cr.hasLife && _benchUser == null && UnityEngine.Random.value < BenchChance)
+                if (cr != null && cr.hasLife && _benchUser == null && (a.Visit.GardenGift || UnityEngine.Random.value < BenchChance))   // 정원 선물 받은 손님은 꼭 쉬었다 감
                 {
                     // 정원 생기: 다 먹은 손님이 가끔 벤치에 잠깐 앉았다 감 (연출만)
                     _benchUser = a; a.Rest = 1; a.RestIndex = WalkIndexNear(cr.bench.y);
