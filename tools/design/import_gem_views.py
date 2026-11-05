@@ -41,6 +41,9 @@ TOUCH = {
                              ('recolor', (46, 58, 98), (13, 4, 31, 9), lambda c: sum(c[:3]) < 200)],
     ('hedgehog_c', 'side'): [('recolor', (236, 238, 244), (8, 1, 24, 6), lambda c: max(c[:3]) - min(c[:3]) < 20 and sum(c[:3]) > 300),
                              ('recolor', (46, 58, 98), (8, 4, 23, 8), lambda c: sum(c[:3]) < 200)],
+    ('squirrel_b', 'side'): [('recolor', (244, 236, 220), (11, 11, 16, 17), lambda c: True),        # 동그란 안경: 흰 알 + 진한 테 (줄이며 테·알이 털에 묻힘)
+                             ('fill', (92, 62, 40), [(x, y) for x in range(10, 18) for y in (10, 18)] + [(x, y) for y in range(11, 18) for x in (10, 17)] + [(x, 14) for x in range(4, 10)]),
+                             ('fill', (52, 34, 26), [(12, 13), (13, 13), (12, 14), (13, 14), (12, 15), (13, 15)])],
     ('dog_b', 'side'): [('recolor', BLUE, (17, 16, 31, 25), lowsat), ('recolor', CREAM, (1, 12, 12, 24), lowsat)],
 }
 
