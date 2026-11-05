@@ -246,6 +246,66 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 마을은_가장_넓힌_뒤에_순서대로_지어지고_분위기에_더해지며_저장된다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            s.DebugAddCoins(5_000_000);
+            var first = db.Config.village.projects[0];
+            Assert.AreEqual(first, s.NextVillage);
+            Assert.IsFalse(s.BuildVillage(), "가장 넓히기 전엔 못 지음");
+            while (s.Expand()) { }
+            Assert.IsTrue(s.VillageUnlocked);
+            int atmos = s.Atmosphere; long coins = s.Coins;
+            Assert.IsTrue(s.BuildVillage());
+            Assert.AreEqual(1, s.VillageLevel);
+            Assert.AreEqual(coins - first.cost, s.Coins);
+            Assert.AreEqual(atmos + first.atmosphere, s.Atmosphere);
+            Assert.AreEqual(db.Config.village.projects[1], s.NextVillage, "정해진 순서");
+            var t = new GameSession(db, 2);
+            t.Load(s.ToSaveData(0));
+            Assert.AreEqual(1, t.VillageLevel);
+            Assert.AreEqual(s.Atmosphere, t.Atmosphere);
+            while (t.BuildVillage()) { }
+            Assert.AreEqual(t.VillageCount, t.VillageLevel);
+            Assert.IsNull(t.NextVillage);
+            Assert.IsFalse(t.BuildVillage(), "다 지으면 끝");
+            var poor = new GameSession(db, 3);
+            poor.DebugAddCoins(100000); while (poor.Expand()) { }
+            poor.DebugAddCoins(-(int)poor.Coins + first.cost - 1);
+            Assert.IsFalse(poor.BuildVillage(), "코인이 모자라면 못 지음");
+        }
+
+        [Test]
+        public void 마을_건물은_그림_이름_자리가_있고_비용이_점점_오른다()
+        {
+            var db = LoadDb();
+            string furn = Path.Combine(DataDir, "../Sprites/Furniture");
+            string layout = File.ReadAllText(Path.Combine(DataDir, "sprite_layout.json"));
+            var ps = db.Config.village.projects;
+            Assert.AreEqual(10, ps.Count);
+            for (int i = 0; i < ps.Count; i++)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(furn, "v_" + ps[i].id + ".png")), ps[i].id);
+                StringAssert.Contains("\"v_" + ps[i].id + "\"", layout);
+                Assert.IsTrue(db.Texts.Has(ps[i].nameKey), ps[i].nameKey);
+                if (i > 0) Assert.Greater(ps[i].cost, ps[i - 1].cost, "뒤로 갈수록 비쌈");
+            }
+            Assert.GreaterOrEqual(ps[0].cost, 10000, "후반 목표: 일반 가구(최대 1,200)보다 훨씬 비쌈");
+            // 카페 방마다 공사터 10곳
+            int n = 0, from = 0;
+            while ((from = layout.IndexOf("\"village\": [", from)) >= 0)
+            {
+                int end = layout.IndexOf("]", from);
+                int count = 0, k = from;
+                while ((k = layout.IndexOf("\"x\"", k + 1)) >= 0 && k < end) count++;
+                if (count > 0) { Assert.AreEqual(ps.Count, count); n++; }
+                from = end;
+            }
+            Assert.GreaterOrEqual(n, 12, "카페 방 그림 12장");
+        }
+
+        [Test]
         public void 정원_가구는_그림이_있고_카페_방마다_빈터_자리가_6곳이다()
         {
             var db = LoadDb();

@@ -1952,6 +1952,70 @@
     {
       "key": "ui.counter_open",
       "value": "▲ 카운터"
+    },
+    {
+      "key": "village.notice_board",
+      "value": "마을 게시판"
+    },
+    {
+      "key": "village.well",
+      "value": "우물"
+    },
+    {
+      "key": "village.bakery",
+      "value": "빵집"
+    },
+    {
+      "key": "village.flower_shop",
+      "value": "꽃집"
+    },
+    {
+      "key": "village.market",
+      "value": "시장 노점"
+    },
+    {
+      "key": "village.fountain",
+      "value": "분수 광장"
+    },
+    {
+      "key": "village.windmill",
+      "value": "풍차"
+    },
+    {
+      "key": "village.library",
+      "value": "작은 도서관"
+    },
+    {
+      "key": "village.clock_tower",
+      "value": "시계탑"
+    },
+    {
+      "key": "village.station",
+      "value": "기차역"
+    },
+    {
+      "key": "ui.sec_village",
+      "value": "마을"
+    },
+    {
+      "key": "ui.village_row",
+      "value": "다음: {0}  ·  분위기 +{1}  ·  {2}/{3}"
+    },
+    {
+      "key": "ui.village_max",
+      "value": "마을을 다 가꿨어요 · {0}/{0}"
+    },
+    {
+      "key": "ui.village_build",
+      "value": "짓기"
+    },
+    {
+      "key": "ui.village_locked",
+      "value": "카페를 가장 넓게 넓히면 정원 아래 마을을 가꿀 수 있어요"
+    },
+    {
+      "key": "toast.village",
+      "value": "마을에 {0}이(가) 생겼어요! 정원 아래로 내려가 보세요"
     }
   ]
 }

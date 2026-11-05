@@ -104,6 +104,8 @@ namespace TodayDangol.Logic
         /// <summary>텃밭: 빈터마다 남은 자라는 시간 (-1 = 안 심음, 0 = 다 자람), 모은 재료.</summary>
         public List<float> cropLeft = new List<float>();
         public List<CountData> ingredients = new List<CountData>();
+        /// <summary>마을 가꾸기: 지은 건물 수 (순서대로). 없으면 0.</summary>
+        public int villageLevel;
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -324,6 +326,7 @@ namespace TodayDangol.Logic
             GardenLevel = 0;
             for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; _cropLeft[i] = -1f; }
             _ingredients.Clear();
+            VillageLevel = 0;
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -377,6 +380,7 @@ namespace TodayDangol.Logic
                     for (int i = 0; i < save.cropLeft.Count && i < _cropLeft.Length; i++)
                         if (Db.GetFurniture(_garden[i])?.IsCrop == true) _cropLeft[i] = save.cropLeft[i];
                 if (save.ingredients != null) foreach (var c in save.ingredients) if (!string.IsNullOrEmpty(c.id) && c.n > 0) _ingredients[c.id] = c.n;
+                VillageLevel = Math.Max(0, Math.Min(save.villageLevel, Config.village.projects.Count));
                 LoadDecor(Layout, save.walls, save.tabletops);
                 LoadDecor(Home, save.homeWalls, save.homeTabletops);
                 if (!save.wallsInit) PlaceStartWalls();   // 벽 장식이 그림에서 가구로 바뀌기 전 저장
@@ -481,6 +485,7 @@ namespace TodayDangol.Logic
             foreach (var l in _plotLevels) s.gardenPlotLevels.Add(l);
             foreach (var c in _cropLeft) s.cropLeft.Add(c);
             foreach (var kv in _ingredients) s.ingredients.Add(new CountData { id = kv.Key, n = kv.Value });
+            s.villageLevel = VillageLevel;
             return s;
         }
 
@@ -1522,6 +1527,27 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        // ------------------------------------------------------------------ 마을 가꾸기 (2026-11-05, 후반 코인 쓸 곳)
+        // 정원 아래 마을의 공사터에 건물을 정해진 순서로 하나씩 지음. 코인만 들고, 효과는 분위기 조금 + 보이는 마을.
+
+        /// <summary>지은 건물 수 (0 ~ projects 수).</summary>
+        public int VillageLevel { get; private set; }
+        public int VillageCount => Config.village.projects.Count;
+        /// <summary>다음에 지을 건물 (null = 다 지음).</summary>
+        public VillageProjectDef NextVillage => VillageLevel < Config.village.projects.Count ? Config.village.projects[VillageLevel] : null;
+        /// <summary>가게 창에 마을 줄을 보여 줄지 (바닥 확장 단계 기준).</summary>
+        public bool VillageUnlocked => FloorLevel >= Config.village.unlockFloorLevel;
+        public bool IsVillageBuilt(int index) => index >= 0 && index < VillageLevel;
+
+        public bool BuildVillage()
+        {
+            var next = NextVillage;
+            if (next == null || !VillageUnlocked || Coins < next.cost) return false;
+            Coins -= next.cost;
+            VillageLevel++;
+            return true;
+        }
+
         public string GardenAt(int plot) => plot >= 0 && plot < MaxPlots ? _garden[plot] : null;
         public bool IsPlotOpen(int plot) => plot >= 0 && plot < OpenPlots;
         public IEnumerable<string> GardenItems { get { foreach (var g in _garden) if (g != null) yield return g; } }
@@ -1689,6 +1715,7 @@ namespace TodayDangol.Logic
                 sum += InteriorDefOf(CafeInterior)?.atmosphere ?? 0;   // 벽지·바닥 (v3-M5)
                 for (int i = 0; i < MaxPlots; i++)   // 정원 (C안) — 빈터 레벨만큼 커짐
                     if (_garden[i] != null) sum += (int)Math.Round((Db.GetFurniture(_garden[i])?.atmosphere ?? 0) * PlotMultiplier(i));
+                for (int i = 0; i < VillageLevel && i < Config.village.projects.Count; i++) sum += Config.village.projects[i].atmosphere;   // 마을
                 return sum;
             }
         }

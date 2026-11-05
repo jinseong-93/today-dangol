@@ -248,6 +248,25 @@ namespace TodayDangol.Logic
         public float offlineMultiplier = 2f;
     }
 
+    /// <summary>마을 가꾸기 (2026-11-05, 사용자 "후반 코인 쓸 곳"): 정원 아래 마을의 공사터에 건물을 차례로 지음. 코인만, 분위기 조금.</summary>
+    [Serializable]
+    public class VillageConfig
+    {
+        /// <summary>짓는 순서대로. 그림 = Sprites/Furniture/v_{id}, 자리 = sprite_layout.rooms[].village[순서].</summary>
+        public List<VillageProjectDef> projects = new List<VillageProjectDef>();
+        /// <summary>가게 창에 '마을' 줄이 보이기 시작하는 바닥 확장 단계(0 = 처음부터). 너무 일찍 보이면 코인이 엉뚱하게 빠짐.</summary>
+        public int unlockFloorLevel = 2;
+    }
+
+    [Serializable]
+    public class VillageProjectDef
+    {
+        public string id;
+        public string nameKey;
+        public int cost;
+        public int atmosphere;
+    }
+
     /// <summary>정원 가꾸기 (C안, 2026-11-05): 단계마다 빈터가 열리고 정원 가구를 놓음 → 분위기·테마에 더해짐.</summary>
     [Serializable]
     public class GardenConfig
@@ -306,6 +325,7 @@ namespace TodayDangol.Logic
         public List<SetDef> sets = new List<SetDef>();
         public HomeConfig home = new HomeConfig();
         public GardenConfig garden = new GardenConfig();
+        public VillageConfig village = new VillageConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
         public GuestStageConfig guestStages = new GuestStageConfig();

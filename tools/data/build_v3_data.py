@@ -208,6 +208,11 @@ cfg = {
                    {'id': 'tea_leaf', 'nameKey': 'ing.tea_leaf', 'icon': 'ing_tea_leaf', 'menus': ['tea', 'fruit_tea']},
                    {'id': 'coffee_bean', 'nameKey': 'ing.coffee_bean', 'icon': 'ing_coffee_bean', 'menus': ['coffee', 'latte']},
                    {'id': 'flour', 'nameKey': 'ing.flour', 'icon': 'ing_flour', 'menus': ['cookie', 'strawberry_cake']}]},
+    'village': {'_note': '마을 가꾸기(2026-11-05, 사용자 "후반 코인 쓸 곳" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)',
+                'unlockFloorLevel': 2,
+                'projects': [{'id': i, 'nameKey': 'village.' + i, 'cost': c, 'atmosphere': a} for i, c, a in (
+                    ('notice_board', 15000, 3), ('well', 25000, 4), ('bakery', 40000, 5), ('flower_shop', 60000, 6), ('market', 85000, 7),
+                    ('fountain', 115000, 8), ('windmill', 150000, 9), ('library', 200000, 10), ('clock_tower', 260000, 11), ('station', 350000, 12))]},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -280,6 +285,10 @@ for k, v in {
     'ui.crop_kind': '재배 밭 · 정원 빈터에 놓고 씨앗을 심어 수확해요', 'ui.crop_empty': '빈 밭 · 씨앗 {0}', 'ui.crop_growing': '자라는 중 · {0}',
     'ui.crop_ripe': '다 자랐어요! 눌러서 수확', 'ui.plant': '심기', 'ui.harvest': '수확', 'toast.harvest': '{0} +{1}! 들어가는 메뉴를 서빙하면 더 비싸게 팔려요',
     'toast.need_seed': '씨앗 값이 모자라요 ({0})', 'ui.crop_stock': '보관 {0} {1}개 · {2}에 들어가요', 'ui.debug_grow': '텃밭 다 자라기', 'toast.plot_up': '빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요',
+    'village.notice_board': '마을 게시판', 'village.well': '우물', 'village.bakery': '빵집', 'village.flower_shop': '꽃집', 'village.market': '시장 노점',
+    'village.fountain': '분수 광장', 'village.windmill': '풍차', 'village.library': '작은 도서관', 'village.clock_tower': '시계탑', 'village.station': '기차역',
+    'ui.sec_village': '마을', 'ui.village_row': '다음: {0}  ·  분위기 +{1}  ·  {2}/{3}', 'ui.village_max': '마을을 다 가꿨어요 · {0}/{0}', 'ui.village_build': '짓기',
+    'ui.village_locked': '카페를 가장 넓게 넓히면 정원 아래 마을을 가꿀 수 있어요', 'toast.village': '마을에 {0}이(가) 생겼어요! 정원 아래로 내려가 보세요',
     'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)

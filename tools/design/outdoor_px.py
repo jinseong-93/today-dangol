@@ -783,7 +783,7 @@ def garden_sprite(gid, seed=3):
     return cv.im, cx, by
 
 
-def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, winding=False):
+def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, winding=False, village=False):
     """방 그림(뒷벽 + 바닥 + 앞 데크)을 바깥 장면으로 감싼다.
     mat_x = 방 그림 안 입구 발매트 가운데 x, porch_bottom = 방 그림 안 앞 데크 아래 y (None이면 집: 테라스·정원 없음).
     반환 (장면, 방을 놓은 위치 ox, oy, 앞 데크 아래 → 장면 아래 길이)."""
@@ -792,6 +792,11 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     garden = porch_bottom is not None
     ox, oy = MARGIN, TOPBAND
     tail = (TERRACE + (GARDEN_WIND if winding else GARDEN)) if garden else 44
+    VB = 0
+    if garden and winding and village:   # 마을 띠 (2026-11-05, 후반 코인 쓸 곳): 정원 아래로 이어짐
+        import village_px as vp
+        VB = vp.VILLAGE
+    tail += VB
     W = room.width + MARGIN * 2
     H = oy + room.height + tail
     cv = Canvas(W, H)
@@ -820,13 +825,14 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     if garden and winding:
         # 정원(2026-11-05): 굽은 흙길 + 가로지르는 개울 + 나무다리 + 정원 빈터 6곳(C안 — 가게에서 '정원 가꾸기'로 열고 정원 가구를 놓음)
         P = path_top
-        span = H - P
+        GE = H - VB                 # 정원 끝 (마을 띠가 없으면 장면 끝)
+        span = GE - P
         cx_of = lambda y: mx + 34 * math.sin(2 * math.pi * max(0, y - P) / span) * min(1, max(0, y - P) / 30)
         sy = P + 150
         y_of = lambda x: sy + 7 * math.sin(x / 37.0) + 3 * math.sin(x / 13.0)
         bx = cx_of(sy)
         plots = [(64, P + 92), (W - 64, P + 92), (78, P + 226), (W - 78, P + 226), (100, P + 282), (W - 110, P + 282)]
-        objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 14, P + 186, 0.9, rnd, True),
+        objs += [Tree(26, GE - 26, 1.15, rnd, True), Tree(W - 34, GE - 18, 1.2, rnd, True), Tree(W - 14, P + 186, 0.9, rnd, True),
                  Tree(16, P + 176, 0.85, rnd, True)]
         objs += [Bush(mx - 52, P + 22, 8, rnd), Bush(mx + 58, P + 26, 9, rnd), Bush(150, P + 196, 8, rnd),
                  Bush(16, P + 46, 9, rnd), Bush(W - 16, P + 50, 8, rnd), Bush(W - 150, P + 196, 7, rnd)]
@@ -840,7 +846,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
                   (P + 240, lambda: mushrooms(cv, 24, P + 244))]
         stream(cv, y_of, -4, W + 4, 9, rnd)
         dirt_path(cv, cx_of, P - 8, int(sy - 13), 20, rnd)
-        dirt_path(cv, cx_of, int(sy + 13), H, 20, rnd)
+        dirt_path(cv, cx_of, int(sy + 13), GE, 20, rnd)
         bridge(cv, bx, y_of(bx), 20, 13)
         for (px_, py_) in plots: empty_lot(cv, px_, py_, rnd)
         pond_info = (60, y_of(60), 40, 5)          # 반짝임은 개울 왼쪽 물 위
@@ -848,7 +854,20 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         life = {'bench': (W - 104, P + 111), 'bed': (168, P + 47),
                 'stream': [(x, y_of(x)) for x in range(-4, W + 5, 8)], 'bridgeX': bx, 'plots': plots}
         # 손님이 걷는 길: 장면 아래 끝 → 굽은 길 → 계단 (장면 좌표, 아래부터)
-        walk = [(cx_of(y), y) for y in range(H + 6, P - 9, -12)] + [(mx, P - 8)]
+        walk = [(cx_of(y), y) for y in range(GE + 6 if not VB else GE, P - 9, -12)] + [(mx, P - 8)]
+        if VB:
+            # 마을 띠: 돌길 + 공사터 10곳 + 사이사이 나무 (건물은 게임이 지은 것만 위에 그림)
+            vrnd = random.Random(seed + 101)
+            vp.street(cv, mx, GE - 4, H, vrnd)
+            lots = vp.lot_positions(W, mx, GE)
+            for (lx, ly) in lots: vp.empty_lot(cv, lx, ly, vrnd)
+            objs += [Tree(mx - 160, H - 4, 1.05, rnd, True), Tree(mx + 160, H + 2, 1.1, rnd, True), Tree(10, GE + 120, 0.9, rnd, True),
+                     Tree(W - 10, GE + 128, 0.9, rnd, True), Tree(8, GE + 214, 0.85, rnd, True), Tree(W - 8, GE + 30, 0.85, rnd, True)]
+            objs += [Bush(mx - 40, GE + 120, 7, rnd), Bush(mx + 42, GE + 206, 7, rnd), Bush(mx - 42, GE + 36, 6, rnd), Bush(mx + 40, GE + 40, 6, rnd)]
+            extras += [(GE + 126, lambda: lamp(cv, mx - 34, GE + 126)), (GE + 212, lambda: lamp(cv, mx + 34, GE + 212))]
+            walk = [(mx, y) for y in range(H + 6, GE, -12)] + walk
+            life['village'] = lots
+            life['villageTop'] = GE
     elif garden:
         # 정원: 연못·덤불·나무 (길 근처 비움)
         pond_c = (ox + 30, path_top + 112)

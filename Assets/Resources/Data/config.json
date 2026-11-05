@@ -425,6 +425,72 @@
       }
     ]
   },
+  "village": {
+    "_note": "마을 가꾸기(2026-11-05, 사용자 \"후반 코인 쓸 곳\" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)",
+    "unlockFloorLevel": 2,
+    "projects": [
+      {
+        "id": "notice_board",
+        "nameKey": "village.notice_board",
+        "cost": 15000,
+        "atmosphere": 3
+      },
+      {
+        "id": "well",
+        "nameKey": "village.well",
+        "cost": 25000,
+        "atmosphere": 4
+      },
+      {
+        "id": "bakery",
+        "nameKey": "village.bakery",
+        "cost": 40000,
+        "atmosphere": 5
+      },
+      {
+        "id": "flower_shop",
+        "nameKey": "village.flower_shop",
+        "cost": 60000,
+        "atmosphere": 6
+      },
+      {
+        "id": "market",
+        "nameKey": "village.market",
+        "cost": 85000,
+        "atmosphere": 7
+      },
+      {
+        "id": "fountain",
+        "nameKey": "village.fountain",
+        "cost": 115000,
+        "atmosphere": 8
+      },
+      {
+        "id": "windmill",
+        "nameKey": "village.windmill",
+        "cost": 150000,
+        "atmosphere": 9
+      },
+      {
+        "id": "library",
+        "nameKey": "village.library",
+        "cost": 200000,
+        "atmosphere": 10
+      },
+      {
+        "id": "clock_tower",
+        "nameKey": "village.clock_tower",
+        "cost": 260000,
+        "atmosphere": 11
+      },
+      {
+        "id": "station",
+        "nameKey": "village.station",
+        "cost": 350000,
+        "atmosphere": 12
+      }
+    ]
+  },
   "offline": {
     "efficiency": 0.1,
     "capHours": 4,

@@ -76,6 +76,9 @@ namespace TodayDangol.Game
         public float bridgeX;
         /// <summary>정원 빈터 (C안, 2026-11-05): 빈터 가운데 아래 (월드). GameSession 빈터 순서와 같음.</summary>
         public List<Vector2> plots = new List<Vector2>();
+        /// <summary>마을 가꾸기 (2026-11-05): 공사터 가운데 아래 (월드, 짓는 순서), 마을 띠 위쪽 y (이보다 아래 = 마을 길).</summary>
+        public List<Vector2> village = new List<Vector2>();
+        public float villageTop;
     }
 
     [Serializable]
@@ -395,7 +398,7 @@ namespace TodayDangol.Game
             DrawLights(L);
             DrawAmbient(home);
 
-            if (!home) DrawGardenItems();
+            if (!home) { DrawGardenItems(); DrawVillage(); }
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
             DrawOwner();
@@ -657,6 +660,20 @@ namespace TodayDangol.Game
             }
         }
 
+        /// <summary>마을 가꾸기: 지은 건물만 공사터 위에 (마당이 공사터를 덮음). 카페 장면에서만.</summary>
+        private void DrawVillage()
+        {
+            if (S.EditSpace != CafeSpace.Cafe) return;
+            var cr = CafeRoom;
+            if (cr == null || cr.village == null) return;
+            var projects = S.Config.village.projects;
+            for (int i = 0; i < S.VillageLevel && i < cr.village.Count && i < projects.Count; i++)
+            {
+                var sp = FurnitureSprite("v_" + projects[i].id, out _);
+                if (sp != null) Put(sp, cr.village[i], Mathf.FloorToInt(-cr.village[i].y / CD) * 10, Color.white);
+            }
+        }
+
         private Sprite IconSprite(string name)
         {
             if (_sprites.TryGetValue("i:" + name, out var s)) return s;
@@ -908,7 +925,10 @@ namespace TodayDangol.Game
                 var a = _actors[k];
                 // 바깥(테라스·정원 길)에서는 두 배로 빨리 — 주문까지 걸리는 시간이 너무 늘지 않게
                 bool outside = a.Pos.y < -(S.Layout.Height * CD + _layout.porch);
-                Step(a, WalkSpeed * (outside ? 2f : 1f) * dt);
+                // 마을 길(정원 아래, 2026-11-05)은 더 빨리 — 길이 길어져도 주문까지 시간이 거의 그대로
+                var crv = CafeRoom;
+                bool inVillage = crv != null && crv.villageTop < 0f && a.Pos.y < crv.villageTop;
+                Step(a, WalkSpeed * (inVillage ? 4f : outside ? 2f : 1f) * dt);
                 if (a.Leaving && a.Rest == 1 && a.Path.Count == 0) { a.Rest = 2; a.RestTimer = BenchSeconds; }
                 else if (a.Leaving && a.Rest == 2 && (a.RestTimer -= dt) <= 0f)
                 {
