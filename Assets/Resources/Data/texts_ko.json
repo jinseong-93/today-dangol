@@ -1940,6 +1940,18 @@
     {
       "key": "ui.debug_grow",
       "value": "텃밭 다 자라기"
+    },
+    {
+      "key": "ui.decorate_hint",
+      "value": "오른쪽 위 [꾸미기]에서 가구를 사고 놓아요 · 테이블 옆 의자가 좌석이에요"
+    },
+    {
+      "key": "ui.counter_folded",
+      "value": "주문 {0} · 완성 {1}"
+    },
+    {
+      "key": "ui.counter_open",
+      "value": "▲ 카운터"
     }
   ]
 }

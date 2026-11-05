@@ -15,20 +15,31 @@ namespace TodayDangol.Game
         private int _barPage;
         private float _tallestFurnitureForBar = -1f;
 
-        private void DrawFurnitureBar(float W, float H, float y, bool modal)
+        /// <summary>고른 게 있거나(가구·빈터·바 칸) 꾸미기·집·처음 시작이면 정보 카드를 띄움 (2026-11-05: 늘 있던 정보 줄 → 필요할 때만 카드).</summary>
+        private bool HasInfoCard => _selectedCell.HasValue || _selectedPlot >= 0 || _barFocusId != null || _decorate || IsHome || S.Metrics.itemsBought == 0;
+
+        private void DrawFurnitureBar(float W, float H, Rect card, float barY, bool showBar, bool modal)
         {
             float pad = W * 0.03f;
+            if (!showBar && _barFocusId != null) { _barFocusId = null; _selectedInventory = -1; }   // 꾸미기를 나가면 바 고른 것 풀기
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기
             if (_barFocusId != null && _selectedInventory < 0 && !_selectedCell.HasValue && _selectedPlot < 0)
                 _selectedInventory = S.Inventory.IndexOf(_barFocusId);
 
-            // ---- 정보 줄
-            var info = new Rect(pad, y, W - pad * 2, H * InfoH);
+            // ---- 정보 카드 (방 위에 겹쳐 뜸)
+            if (HasInfoCard) DrawInfoCard(W, H, card, modal);
+            if (!showBar) return;
+            float y = barY;
+            DrawBarRow(W, H, y, pad, modal);
+        }
+
+        private void DrawInfoCard(float W, float H, Rect info, bool modal)
+        {
             PaperPanel(info);
-            float bw = W * 0.2f;
-            var b2 = new Rect(info.xMax - bw - 4, info.y + 4, bw, info.height - 8);
-            var b1 = new Rect(b2.x - bw - 6, b2.y, bw, b2.height);
+            float bw = W * 0.2f, bh = Mathf.Min(info.height - 10, H * 0.036f);
+            var b2 = new Rect(info.xMax - bw - 6, info.center.y - bh / 2f, bw, bh);
+            var b1 = new Rect(b2.x - bw - 6, b2.y, bw, bh);
             var text = new Rect(info.x + 10, info.y, b1.x - info.x - 14, info.height);
 
             FurnitureDef selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
@@ -90,15 +101,17 @@ namespace TodayDangol.Game
                 // 처음엔 사용법, 무언가 산 뒤로는 지금 분위기 효과(손님 간격·팁)
                 string idle = IsHome ? $"<b>{string.Format(T("ui.cozy_chip"), S.Coziness)}</b>  " +
                                        string.Format(T("ui.cozy_effect"), S.OfflineBonusHours.ToString("0.0")) + "  ·  " + T("ui.home_tip")
-                    : _decorate ? T("ui.decorate_tip")
-                    : S.Metrics.itemsBought == 0 ? T("ui.bar_tip")
+                    : _decorate ? (S.Metrics.itemsBought == 0 ? T("ui.bar_tip") : T("ui.decorate_tip"))
+                    : S.Metrics.itemsBought == 0 ? T("ui.decorate_hint")
                     : $"<b>{string.Format(T("ui.atmosphere_chip"), S.Atmosphere)}</b>  " +
                       string.Format(T("ui.atmos_effect"), S.ArrivalInterval.ToString("0.0"), Mathf.RoundToInt(S.AtmosphereTip * 100));
                 ScrollLabel(new Rect(info.x + 10, info.y, info.width - 20, info.height), idle);
             }
-            y += info.height + H * GapH;
+        }
 
-            // ---- 칸 줄 (화살표로 넘김)
+        private void DrawBarRow(float W, float H, float y, float pad, bool modal)
+        {
+            // ---- 칸 줄 (화살표로 넘김) — 꾸미기·집에서만 (2026-11-05)
             var items = S.Db.Furniture;
             float barH = H * BarH;
             var bar = new Rect(pad, y, W - pad * 2, barH);

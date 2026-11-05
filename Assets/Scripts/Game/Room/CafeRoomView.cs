@@ -215,6 +215,24 @@ namespace TodayDangol.Game
             _pan = new Vector2(Mathf.Clamp(_pan.x, -l.x, l.x), Mathf.Clamp(_pan.y, -l.y, l.y));
         }
 
+        private bool _viewingGarden;
+        /// <summary>화면 가운데가 앞 데크보다 아래(정원)인지 — 카운터를 접는 데 씀. 경계에서 깜빡이지 않게 60px 여유 (2026-11-05).</summary>
+        public bool ViewingGarden
+        {
+            get
+            {
+                if (_cam == null || S == null || S.EditSpace != CafeSpace.Cafe) return false;
+                float edge = -(S.Layout.Height * CD + _layout.porch);
+                float cy = _cam.transform.position.y;
+                if (_viewingGarden && cy > edge + 30f) _viewingGarden = false;
+                else if (!_viewingGarden && cy < edge - 30f) _viewingGarden = true;
+                return _viewingGarden;
+            }
+        }
+
+        /// <summary>카페(뒷벽) 쪽으로 돌아가기 — 접힌 카운터의 [▲ 카운터].</summary>
+        public void ScrollToCafe() { _panToTop = true; }
+
         /// <summary>끌어서 볼 곳이 있는지 (방이 화면보다 큼).</summary>
         public bool CanPan { get { var l = PanLimit; return l.x > 0.5f || l.y > 0.5f; } }
 

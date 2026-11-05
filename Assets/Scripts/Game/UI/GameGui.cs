@@ -41,8 +41,13 @@ namespace TodayDangol.Game
         // 화면 높이 비율. 아래부터 가구 바 → 정보 줄 → 카운터를 쌓고, 상단 바 아래 남는 세로는 전부 카페에
         // 2026-11-04 "카페가 좁아 보임": 가구 바 0.088→0.075, 정보 줄 0.038→0.034, 카운터 0.17→0.14 (방 영역 약 +5%)
         private const float TopH = 0.112f, BottomPadH = 0.015f, BarH = 0.075f, InfoH = 0.034f, GapH = 0.005f, CounterH = 0.14f;
-        private static float BarStackTop(float H) => H - (BottomPadH + BarH + GapH + InfoH) * H;
-        private static float CounterTop(float H) => BarStackTop(H) - (GapH * 2 + CounterH) * H;
+        // UI 시안 v4 결정(2026-11-05, 사용자 "셋 다 추천대로"): ① 가구 바는 꾸미기·집에서만 ② 정보 줄 → 고른 게 있을 때만 뜨는 카드(방 위에 겹침)
+        // ③ 정원을 볼 때 카운터 접힘(한 줄)
+        private const float CardH = 0.064f, CounterFoldedH = 0.045f;
+        private bool ShowBar => _decorate || IsHome;
+        private bool CounterFolded => !ShowBar && _room != null && _room.ViewingGarden;
+        private float BarTop(float H) => H - BottomPadH * H - (ShowBar ? (BarH + GapH) * H : 0f);
+        private float CounterTop(float H) => BarTop(H) - (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H;
 
         private void Awake()
         {
@@ -62,9 +67,11 @@ namespace TodayDangol.Game
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
 
             DrawHud(W, H, modal);
-            DrawRoomOverlay(new Rect(W * 0.01f, H * TopH, W * 0.98f, CounterTop(H) - H * TopH - H * GapH), modal);
-            DrawCounter(W, H, CounterTop(H), modal);
-            DrawFurnitureBar(W, H, BarStackTop(H), modal);
+            float counterTop = CounterTop(H);
+            DrawRoomOverlay(new Rect(W * 0.01f, H * TopH, W * 0.98f, counterTop - H * TopH - H * GapH), modal);
+            DrawCounter(W, H, counterTop, modal, CounterFolded);
+            var card = new Rect(W * 0.03f, counterTop - (GapH + CardH) * H, W * 0.94f, CardH * H);
+            DrawFurnitureBar(W, H, card, BarTop(H), ShowBar, modal);
             DrawToast(W, H);
 
             if (_c.ShowOfflinePopup) DrawOfflinePopup(W, H);

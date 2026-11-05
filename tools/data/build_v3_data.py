@@ -274,6 +274,8 @@ for k, v in {
     'ui.garden_locked': '아직 잠긴 빈터예요 · 가게에서 정원을 가꿔요', 'ui.garden_empty': '빈 터 · 정원 가구를 골라 눌러요',
     'ui.plot_level': '빈터 Lv{0}', 'ui.plot_up': '다듬기', 'ui.plot_cost': '{0} 코인 + {2} {1}', 'ui.plot_max': '빈터 Lv{0} · 다 다듬었어요',
     'ui.plot_gift': '{0} 손님 정원 선물 {1}%',
+    'ui.decorate_hint': '오른쪽 위 [꾸미기]에서 가구를 사고 놓아요 · 테이블 옆 의자가 좌석이에요',
+    'ui.counter_folded': '주문 {0} · 완성 {1}', 'ui.counter_open': '▲ 카운터',
     'ing.strawberry': '딸기', 'ing.tea_leaf': '찻잎', 'ing.coffee_bean': '커피콩', 'ing.flour': '밀가루',
     'ui.crop_kind': '재배 밭 · 정원 빈터에 놓고 씨앗을 심어 수확해요', 'ui.crop_empty': '빈 밭 · 씨앗 {0}', 'ui.crop_growing': '자라는 중 · {0}',
     'ui.crop_ripe': '다 자랐어요! 눌러서 수확', 'ui.plant': '심기', 'ui.harvest': '수확', 'toast.harvest': '{0} +{1}! 들어가는 메뉴를 서빙하면 더 비싸게 팔려요',

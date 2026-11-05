@@ -10,9 +10,23 @@ namespace TodayDangol.Game
     public partial class GameGui
     {
 
-        private void DrawCounter(float W, float H, float y, bool modal)
+        /// <summary>정원을 볼 때 접힌 카운터 (2026-11-05): 기다리는 주문·완성 수만 + [▲ 카운터] = 카페 쪽으로 돌아감.</summary>
+        private void DrawCounterFolded(Rect area, bool modal)
+        {
+            var inner = WoodPanel(area);
+            int waiting = 0, ready = 0;
+            foreach (var t in S.Tickets) { if (t.State == TicketState.Waiting) waiting++; else if (t.State == TicketState.Ready) ready++; }
+            float bw = inner.width * 0.3f;
+            var btn = new Rect(inner.xMax - bw, inner.y + 2, bw, inner.height - 4);
+            GUI.Label(new Rect(inner.x + 8, inner.y, btn.x - inner.x - 12, inner.height),
+                string.Format(T("ui.counter_folded"), waiting, ready), _bold);
+            if (Button(btn, T("ui.counter_open"), WoodLight, !modal)) _room.ScrollToCafe();
+        }
+
+        private void DrawCounter(float W, float H, float y, bool modal, bool folded = false)
         {
             float pad = W * 0.03f;
+            if (folded) { DrawCounterFolded(new Rect(pad, y, W - pad * 2, H * CounterFoldedH), modal); return; }
             var area = new Rect(pad, y, W - pad * 2, H * CounterH);
             var inner = WoodPanel(area);
             int px = PixelSkin.Scale;
