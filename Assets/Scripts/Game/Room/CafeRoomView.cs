@@ -725,6 +725,8 @@ namespace TodayDangol.Game
             public readonly List<Vector2> Path = new List<Vector2>();
             public float Traveled;
             public bool FacingRight;
+            /// <summary>화면 안쪽(위)으로 걷는 중 → 뒷모습 (2026-11-05).</summary>
+            public bool FacingAway;
         }
 
         private class Actor : Walker
@@ -897,6 +899,7 @@ namespace TodayDangol.Game
                 var d = w.Path[0] - w.Pos;
                 float m = d.magnitude;
                 if (Mathf.Abs(d.x) > 0.5f) w.FacingRight = d.x > 0f;
+                if (Mathf.Abs(d.y) > 0.5f) w.FacingAway = d.y > 0f;   // 옆으로만 걸을 땐 앞뒤를 그대로
                 if (m <= dist) { w.Pos = w.Path[0]; w.Path.RemoveAt(0); dist -= m; w.Traveled += m; }
                 else { w.Pos += d / m * dist; w.Traveled += dist; dist = 0f; }
             }
@@ -941,9 +944,10 @@ namespace TodayDangol.Game
 
         private void DrawActor(Actor a)
         {
-            var g = GuestSprite(a.GuestId);
-            if (g == null || a.Alpha <= 0f) return;
             bool moving = a.Path.Count > 0;
+            // 멀어질 때(위로 걸을 때)는 뒷모습 (tools/design/back_sprites.py, 임시 자동 생성), 없으면 앞모습
+            var g = (moving && a.FacingAway ? GuestSprite(a.GuestId + "_back") : null) ?? GuestSprite(a.GuestId);
+            if (g == null || a.Alpha <= 0f) return;
             float phase = (a.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
             var scale = moving && phase < 0.12f ? new Vector2(1.08f, 0.9f) : Vector2.one;
@@ -951,7 +955,7 @@ namespace TodayDangol.Game
             var tint = Color.white;
             tint.a = a.Alpha;
             if (!IsSettled(a) && a.Rest != 2) DrawGroundShadow(a.Pos, lift, ActorDepth(a) * 10 + 4, a.Alpha);   // 걷는 동안만 (앉으면 의자 그림자)
-            Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale);
+            Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale, moving && a.FacingRight);   // 오른쪽으로 걸을 땐 뒤집기
         }
 
         private static float Bob(int seed, float speed) =>

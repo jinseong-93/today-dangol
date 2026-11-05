@@ -30,7 +30,7 @@ if room.get('treeAtlas') and len(sys.argv) <= 2:
         x, y = w2i(t['wx'], t['wy'] + t['h']); im.alpha_composite(piece, (int(x), int(y)))
 if room.get('walk') and len(sys.argv) <= 2:
     for k, g in ((5, 'hedgehog_a'), (14, 'bear_b')):
-        p = room['walk'][k]; put('Guests/' + g, p['x'], p['y'], 24, 1)
+        p = room['walk'][k]; put('Guests/' + g + '_back', p['x'], p['y'], 24, 1)   # 들어오는 길 = 뒷모습
 # 빛 (CafeRoomView.DrawLights와 같은 규칙): 흰 그림 × 색·세기, 가구보다 먼저
 LD = {l['id']: l for l in L.get('lights', [])}
 def put_light(name, wx, wy, pvx, pvy, color, alpha, sx=1.0, sy=1.0):
