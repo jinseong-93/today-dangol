@@ -257,21 +257,42 @@ def chair(fid):
     return Image.open(os.path.join(SPR, 'Furniture', fid + '.png')).convert('RGBA'), pv['x'], pv['y']
 CHAIRS = {'l': chair('basic_chair_px'), 'r': chair('basic_chair_mx')}
 garden_px = 0
+
+
+def motion_info(info, atlas, ox, oy):
+    """움직임 데이터 (2026-11-05): 흔들리는 나무 잎 아틀라스 + 연못. 좌표는 월드(바닥 뒤-왼쪽 = 0,0, 위 +)."""
+    trees = sorted(info['trees'], key=lambda t: t[3])
+    aw = sum(t[0].width + 1 for t in trees) or 1; ah = max([t[0].height for t in trees] + [1])
+    sheet = Image.new('RGBA', (aw, ah), (0, 0, 0, 0)); x = 0; out = []
+    px0, py0 = ox + SIDE, oy + WALL_H            # 장면에서 월드 (0,0)의 위치 (위에서부터)
+    for im, X0, Y0, by in trees:
+        sheet.paste(im, (x, 0))
+        out.append({'x': x, 'y': ah - im.height, 'w': im.width, 'h': im.height,
+                    'wx': X0 - px0, 'wy': py0 - (Y0 + im.height), 'baseY': py0 - by})
+        x += im.width + 1
+    sheet.save(os.path.join(SPR, 'Room', atlas + '.png'))
+    pond = info['pond']
+    return {'treeAtlas': atlas, 'trees': out,
+            'pond': [pond[0] - px0, py0 - pond[1], pond[2], pond[3]] if pond else []}
+
+
 for style in STYLES:
     suffix = '' if style == 'basic' else f'_{style}'
     for D in DEPTHS:
         key = f'room_td_{CAFE_W}x{D}{suffix}'
         room, _, _ = build(CAFE_W, D, style)
         # 바깥(숲·지붕·테라스·정원)으로 감싸기 — 2026-11-04 야외 방향
-        im, ox, oy, garden_px = op.wrap(room, WALL_H, mat_x=SIDE + (CAFE_W // 2) * CW + CW // 2,
-                                        porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS)
+        im, ox, oy, garden_px, info = op.wrap(room, WALL_H, mat_x=SIDE + (CAFE_W // 2) * CW + CW // 2,
+                                              porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS)
         im.save(os.path.join(SPR, 'Room', key + '.png'))
-        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H)})
+        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H),
+                      **motion_info(info, f'trees_td_{CAFE_W}x{D}', ox, oy)})   # 나무는 인테리어와 무관 → 크기마다 한 장
     key = f'home_td{suffix}'
     room, _, _ = build(HOME[0], HOME[1], style, porch=False)
-    im, ox, oy, _ = op.wrap(room, WALL_H, seed=11)
+    im, ox, oy, _, info = op.wrap(room, WALL_H, seed=11)
     im.save(os.path.join(SPR, 'Room', key + '.png'))
-    rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H)})
+    rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H),
+                  **motion_info(info, 'trees_home', ox, oy)})
 # 예전 쿼터뷰 방 그림 정리
 for f in os.listdir(os.path.join(SPR, 'Room')):
     if f.startswith(('room_bg_', 'home_bg_')): os.remove(os.path.join(SPR, 'Room', f))
@@ -315,6 +336,19 @@ def light_sun():
 
 light_pool().save(os.path.join(SPR, 'Fx', 'light_pool.png'))
 sun, spx, spy = light_sun(); sun.save(os.path.join(SPR, 'Fx', 'light_sun.png'))
+# 움직임 그림 (2026-11-05): 나비 두 장(날개 펼침·접음, 흰색 → Unity에서 색), 물 반짝임, 전구 반짝임
+def fx(name, rows, colors):
+    h, w = len(rows), len(rows[0]); im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in colors: p[x, y] = colors[ch]
+    im.save(os.path.join(SPR, 'Fx', name + '.png'))
+BF = {'w': (255, 255, 255, 255), 'o': (150, 150, 150, 255), 'b': (59, 42, 32, 255)}
+fx('butterfly_0', ['ww.b.ww', 'wwwbwww', 'owwbwwo', '.ow.wo.', '..o.o..'], BF)
+fx('butterfly_1', ['.......', '..wbw..', '..wbw..', '..obo..', '.......'], BF)
+fx('glint', ['..w..', '.www.', 'wwwww', '.www.', '..w..'], {'w': (255, 255, 255, 255)})
+fx('bulb_glow', ['.ww.', 'wwww', 'wwww', '.ww.'], {'w': (255, 255, 255, 255)})
+BULBS = [x + 2.5 - SIDE for x in range(0, CAFE_W * CW + SIDE * 2, 6) if (x // 6) % 5 == 2]   # build()의 전구 자리 (월드 x)
 # 빛을 내는 가구: kind = sun(창문 햇살) / pool(둘레 빛), 색, 크기, 깜빡임(0~1), 위치 보정(벽 장식은 바닥 쪽으로)
 LIGHTS = [
     dict(id='small_window_W', kind='sun', color='#FFD86A', alpha=0.85, scale=1.0, flicker=0, dy=0),
@@ -335,6 +369,7 @@ layout = {
     'guestPivotX': 24, 'guestPivotY': 1,
     'furniture': pivots, 'rooms': rooms,
     'sunPivotX': spx, 'sunPivotY': spy, 'lights': LIGHTS,
+    'bulbs': BULBS, 'bulbY': WALL_H - 12.5,
 }
 json.dump(layout, open(os.path.join(ROOT, 'Assets/Resources/Data/sprite_layout.json'), 'w'), ensure_ascii=False, indent=2)
 print('sprites', len(pivots), 'rooms', len(rooms))

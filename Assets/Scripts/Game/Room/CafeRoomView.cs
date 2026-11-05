@@ -25,6 +25,17 @@ namespace TodayDangol.Game
         public float sunPivotX = 30, sunPivotY = 70;
         /// <summary>빛을 내는 가구 (2026-11-05 빛 효과).</summary>
         public List<LightDef> lights = new List<LightDef>();
+        /// <summary>뒷벽 전구 자리(월드 x)와 높이 — 반짝임 (2026-11-05 움직임).</summary>
+        public List<float> bulbs = new List<float>();
+        public float bulbY = 99.5f;
+    }
+
+    /// <summary>바람에 흔들리는 나무 잎 한 장: 아틀라스 칸(x,y,w,h, 아래 기준) + 월드 위치(왼쪽 아래) + 나무 밑동 y(그리기 순서).</summary>
+    [Serializable]
+    public class TreePiece
+    {
+        public int x, y, w, h;
+        public float wx, wy, baseY;
     }
 
     [Serializable]
@@ -50,6 +61,10 @@ namespace TodayDangol.Game
         public int width, depth;
         /// <summary>바닥 뒤-왼쪽 모서리 = 월드 (0,0)이 되는 그림 위치 (왼쪽 아래 기준 픽셀).</summary>
         public float pivotX, pivotY;
+        /// <summary>움직임(2026-11-05): 흔들리는 나무 잎 아틀라스(Sprites/Room/…)와 조각들, 연못 [x, y, rx, ry](월드, 없으면 빈 칸).</summary>
+        public string treeAtlas;
+        public List<TreePiece> trees = new List<TreePiece>();
+        public List<float> pond = new List<float>();
     }
 
     [Serializable]
@@ -343,6 +358,7 @@ namespace TodayDangol.Game
             }
 
             DrawLights(L);
+            DrawAmbient(home);
 
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
@@ -413,6 +429,112 @@ namespace TodayDangol.Game
                     Put(pool, WallAnchor(kv.Key) + new Vector2(0f, 46f), WallGlowOrder, c, new Vector2(d.scale * 0.8f, d.scale * 1.4f));   // 벽에 번지는 빛
                 }
             }
+        }
+
+        // ---------------------------------------------------------------- 움직임 (2026-11-05): 나무 흔들림·나비·물 반짝임·전구 반짝임 — 연출만
+
+        private RoomPivot _ambientRoom;
+        private string _ambientKey;
+        private readonly Dictionary<string, Sprite[]> _treeSprites = new Dictionary<string, Sprite[]>();
+        private static readonly Color[] ButterflyColors =
+            { new Color(1f, 0.70f, 0.80f), new Color(1f, 0.86f, 0.40f), new Color(0.75f, 0.85f, 1f) };
+        private static readonly Color BulbColor = new Color(1f, 0.92f, 0.62f);
+
+        private RoomPivot AmbientRoom()
+        {
+            if (_ambientKey != _bgKey)
+            {
+                _ambientKey = _bgKey;
+                _ambientRoom = _layout.rooms != null ? _layout.rooms.Find(r => r.key == _bgKey) : null;
+            }
+            return _ambientRoom;
+        }
+
+        private Sprite[] TreeSprites(RoomPivot room)
+        {
+            if (room == null || string.IsNullOrEmpty(room.treeAtlas) || room.trees == null) return null;
+            if (_treeSprites.TryGetValue(room.treeAtlas, out var arr)) return arr;
+            var tex = Resources.Load<Texture2D>("Sprites/Room/" + room.treeAtlas);
+            arr = null;
+            if (tex != null)
+            {
+                tex.filterMode = FilterMode.Point;
+                arr = new Sprite[room.trees.Count];
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    var t = room.trees[i];
+                    arr[i] = Sprite.Create(tex, new Rect(t.x, t.y, t.w, t.h), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+                }
+            }
+            _treeSprites[room.treeAtlas] = arr;
+            return arr;
+        }
+
+        private void DrawAmbient(bool home)
+        {
+            float t = Time.time;
+            var room = AmbientRoom();
+            // 나무: 잎만 1px씩 흔들림. 바람이 화면을 가로질러 지나가듯 위치마다 늦게 (물결)
+            var trees = TreeSprites(room);
+            if (trees != null)
+                for (int i = 0; i < trees.Length; i++)
+                {
+                    var p = room.trees[i];
+                    float wave = Mathf.Sin(t * 1.15f - p.wx * 0.025f + p.wy * 0.01f) + 0.35f * Mathf.Sin(t * 2.7f + i);
+                    int dx = wave > 0.55f ? 1 : 0;
+                    int order = Mathf.Clamp(-9000 + Mathf.RoundToInt(-p.baseY / 4f), -9500, -7200);   // 바닥 그림 위, 방 안 모든 것 아래
+                    Put(trees[i], new Vector2(p.wx + dx, p.wy), order, Color.white);
+                }
+
+            // 뒷벽 전구: 하나씩 다른 박자로 밝아졌다 어두워짐
+            var bulb = FxSprite("bulb_glow", 0.5f, 0.5f, true);
+            if (bulb != null && _layout.bulbs != null)
+                foreach (float bx in _layout.bulbs)
+                {
+                    var c = BulbColor;
+                    float k = 0.5f + 0.5f * Mathf.Sin(t * 1.7f + bx * 0.37f);
+                    c.a = k > 0.5f ? 0.85f : 0.35f;   // 도트답게 두 단계
+                    Put(bulb, new Vector2(bx, _layout.bulbY), -6050, c);
+                }
+
+            if (home || room == null) return;
+
+            // 연못 반짝임: 짧게 나타났다 사라지는 별 3개
+            var glint = FxSprite("glint", 0.5f, 0.5f, true);
+            if (glint != null && room.pond != null && room.pond.Count >= 4)
+                for (int i = 0; i < 3; i++)
+                {
+                    float cyc = (t + i * 0.63f) / 1.7f;
+                    int n = Mathf.FloorToInt(cyc);
+                    float ph = cyc - n;
+                    if (ph < 0.15f || ph > 0.55f) continue;
+                    float a = Hash(n * 3 + i) * Mathf.PI * 2f, r = Mathf.Sqrt(Hash(n * 7 + i * 13)) * 0.7f;
+                    var pos = new Vector2(Mathf.Round(room.pond[0] + Mathf.Cos(a) * r * room.pond[2]), Mathf.Round(room.pond[1] + Mathf.Sin(a) * r * room.pond[3]));
+                    Put(glint, pos, -7300, new Color(1f, 1f, 1f, ph < 0.25f || ph > 0.45f ? 0.5f : 0.95f));
+                }
+
+            // 나비 3마리: 정원 위를 8자로 팔랑팔랑 (날개 두 장 번갈아)
+            var b0 = FxSprite("butterfly_0", 0.5f, 0f, true);
+            var b1 = FxSprite("butterfly_1", 0.5f, 0f, true);
+            if (b0 == null || b1 == null || _layout.garden <= 0) return;
+            float top = -(S.Layout.Height * CD + _layout.porch + 120f), bottom = -(S.Layout.Height * CD + _layout.porch + _layout.garden - 30f);
+            float left = -20f, right = S.Layout.Width * CW + 20f;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 Fly(float tt) => new Vector2(
+                    Mathf.Lerp(left, right, (i + 0.5f) / 3f) + Mathf.Sin(tt * 0.37f * (1f + i * 0.21f) + i) * 46f + Mathf.Sin(tt * 1.3f + i) * 8f,
+                    Mathf.Lerp(top, bottom, 0.25f + 0.25f * i) + Mathf.Sin(tt * 0.29f + i * 2f) * 22f + Mathf.Sin(tt * 2.1f + i) * 4f);
+                var pos = Fly(t);
+                bool right_ = Fly(t + 0.05f).x > pos.x;
+                bool open = Mathf.FloorToInt(t * 9f + i * 3) % 2 == 0;
+                Put(open ? b0 : b1, new Vector2(Mathf.Round(pos.x), Mathf.Round(pos.y)), 20000 + i, ButterflyColors[i], null, !right_);
+            }
+        }
+
+        private static float Hash(int n)
+        {
+            n = (n << 13) ^ n;
+            return ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 2147483648f;
         }
 
         private Sprite FxSprite(string id, float px, float py, bool normalized)

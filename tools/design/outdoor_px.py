@@ -147,9 +147,22 @@ def tree_blobs(cx, top, R, rnd):
     return bl
 
 
+class OffsetCanvas:
+    """나무 잎처럼 따로 떼어 움직일 그림: canopy()가 쓰는 set/get만 있는 작은 투명 그림 (장면 좌표 그대로 받음)."""
+    def __init__(self, x0, y0, x1, y1):
+        self.x0, self.y0 = x0, y0
+        self.im = Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0)); self.p = self.im.load()
+
+    def set(self, x, y, c):
+        X, Y = x - self.x0, y - self.y0
+        if 0 <= X < self.im.width and 0 <= Y < self.im.height: self.p[X, Y] = c + (255,) if len(c) == 3 else c
+
+
 class Tree:
-    def __init__(self, cx, by, size, rnd):
-        self.cx, self.by, self.size = cx, by, size
+    sway_out = None   # wrap()이 리스트를 넣으면, sway 나무의 잎은 장면에 굽지 않고 여기로 (Unity에서 바람에 흔들림)
+
+    def __init__(self, cx, by, size, rnd, sway=False):
+        self.cx, self.by, self.size, self.sway = cx, by, size, sway
         self.R = int(19 * size); self.trunk = int(13 * size)
         self.blobs = tree_blobs(cx, by - self.trunk - int(self.R * 0.7), self.R, rnd)
         self.rnd = rnd
@@ -167,7 +180,13 @@ class Tree:
             cv.set(cx - tw // 2 - 1, y, INK); cv.set(cx - tw // 2 + tw, y, INK)
         for i in (-tw // 2 - 2, tw // 2 + 1):   # 뿌리
             cv.set(cx + i, by, TRUNK[0]); cv.set(cx + i, by - 1, INK)
-        canopy(cv, self.blobs, rnd=self.rnd)
+        if self.sway and Tree.sway_out is not None:
+            x0 = int(min(b[0] - b[2] for b in self.blobs)) - 2; x1 = int(max(b[0] + b[2] for b in self.blobs)) + 3
+            y0 = int(min(b[1] - b[2] for b in self.blobs)) - 2; y1 = int(max(b[1] + b[2] for b in self.blobs)) + 3
+            oc = OffsetCanvas(x0, y0, x1, y1); canopy(oc, self.blobs, rnd=self.rnd)
+            Tree.sway_out.append((oc.im, x0, y0, self.by))
+        else:
+            canopy(cv, self.blobs, rnd=self.rnd)
 
 
 class Bush:
@@ -390,6 +409,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
     mat_x = 방 그림 안 입구 발매트 가운데 x, porch_bottom = 방 그림 안 앞 데크 아래 y (None이면 집: 테라스·정원 없음).
     반환 (장면, 방을 놓은 위치 ox, oy, 앞 데크 아래 → 장면 아래 길이)."""
     rnd = random.Random(seed)
+    Tree.sway_out = []
     garden = porch_bottom is not None
     ox, oy = MARGIN, TOPBAND
     tail = (TERRACE + GARDEN) if garden else 44
@@ -410,16 +430,17 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
     # 양옆
     side_end = terr_y + (40 if garden else 20)
     for i, y in enumerate(range(oy + 60, side_end, 58)):
-        objs.append(Tree(9 + rnd.randrange(-3, 5), y + rnd.randrange(-6, 6), 0.8 + rnd.random() * 0.2, rnd))
-        objs.append(Tree(W - 9 + rnd.randrange(-5, 3), y + 29 + rnd.randrange(-6, 6), 0.8 + rnd.random() * 0.2, rnd))
+        objs.append(Tree(9 + rnd.randrange(-3, 5), y + rnd.randrange(-6, 6), 0.8 + rnd.random() * 0.2, rnd, sway=True))
+        objs.append(Tree(W - 9 + rnd.randrange(-5, 3), y + 29 + rnd.randrange(-6, 6), 0.8 + rnd.random() * 0.2, rnd, sway=True))
         objs.append(Bush(37, y + 32, 6, rnd)); objs.append(Bush(W - 37, y + 4, 6, rnd))
 
     extras = []
+    pond_info = None
     if garden:
         # 정원: 연못·덤불·나무 (길 근처 비움)
         pond_c = (ox + 30, path_top + 112)
-        objs += [Tree(26, H - 26, 1.15, rnd), Tree(W - 34, H - 18, 1.2, rnd), Tree(W - 62, path_top + 132, 0.95, rnd),
-                 Tree(112, H + 6, 1.0, rnd), Tree(W - 134, H + 10, 1.0, rnd)]
+        objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 62, path_top + 132, 0.95, rnd, True),
+                 Tree(112, H + 6, 1.0, rnd, True), Tree(W - 134, H + 10, 1.0, rnd, True)]
         objs += [Bush(mx - 48, path_top + 22, 8, rnd), Bush(mx + 56, path_top + 26, 9, rnd), Bush(160, path_top + 176, 8, rnd),
                  Bush(W - 96, path_top + 70, 10, rnd), Bush(16, path_top + 52, 9, rnd), Bush(mx - 70, path_top + 200, 7, rnd)]
         extras = [(path_top + 10, lambda: mailbox(cv, mx - 40, path_top + 10)),
@@ -430,6 +451,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
                   (path_top + 44, lambda: mushrooms(cv, W - 30, path_top + 44)),
                   (path_top + 192, lambda: mushrooms(cv, 60, path_top + 192))]
         pond(cv, pond_c[0], pond_c[1], 38, 18, rnd)
+        pond_info = (pond_c[0], pond_c[1], 38, 18)
         # 돌길: 줄마다 크기·위치가 다른 돌 (가운데 = 손님이 걷는 줄)
         y = path_top - 6
         while y < H:
@@ -463,4 +485,6 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
         terrace(cv, ox - 30, ox + room.width + 29, terr_y, TERRACE, mx, rnd, chairs)
     items = [(o.by, o.draw) for o in front] + [(by, (lambda f: lambda c: f())(f)) for by, f in extras]
     for _, f in sorted(items, key=lambda t: t[0]): f(cv)
-    return cv.im, ox, oy, (H - (oy + porch_bottom)) if garden else 0
+    info = {'trees': Tree.sway_out, 'pond': pond_info}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
+    Tree.sway_out = None
+    return cv.im, ox, oy, (H - (oy + porch_bottom)) if garden else 0, info
