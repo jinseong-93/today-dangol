@@ -1,12 +1,12 @@
 """탑다운 방 미리보기 — CafeRoomView와 같은 좌표 규칙으로 sprite_layout.json·그림을 합성해 확인.
-사용: python3 tools/design/topdown_preview.py <out.png>"""
+사용: python3 tools/design/topdown_preview.py <out.png> [바탕 그림.png (기본: 게임 방 그림)]"""
 import json, sys
 from PIL import Image
 R = 'Assets/Resources/'
 L = json.load(open(R + 'Data/sprite_layout.json')); piv = {p['id']: p for p in L['furniture']}
 CW, CD = L['cellW'], L['cellD']
 room = next(r for r in L['rooms'] if r['key'] == 'room_td_7x10')
-bg = Image.open(R + 'Sprites/Room/room_td_7x10.png').convert('RGBA'); im = bg.copy(); H = bg.height
+bg = Image.open(sys.argv[2] if len(sys.argv) > 2 else R + 'Sprites/Room/room_td_7x10.png').convert('RGBA'); im = bg.copy(); H = bg.height
 def w2i(wx, wy): return room['pivotX'] + wx, H - room['pivotY'] - wy      # 월드 → 그림 좌표
 def put(path, wx, wy, pvx, pvy):
     sp = Image.open(R + 'Sprites/' + path + '.png').convert('RGBA'); x, y = w2i(wx, wy)

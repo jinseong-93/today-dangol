@@ -29,6 +29,34 @@ RAIL = [hx('#8A5A3B'), hx('#D8C3A0'), hx('#F4E6CC'), hx('#FFF6E4')]
 ROOF = [hx('#7A3A2C'), hx('#B25540'), hx('#C8664A'), hx('#E08A6A')]
 FLOWERS = [hx('#F4A3B4'), hx('#FFD45E'), hx('#FFFFFF'), hx('#E07A5F'), hx('#B9A3F0'), hx('#FF9F5A')]
 INK = hx('#3B2A22')
+SHADOW_TO = (38, 58, 62)
+DIRT = [hx('#C9B48A'), hx('#D6C39B'), hx('#E2D2AE'), hx('#B79F74')]   # 흙길: 어둡게·기본·밝게·가장자리
+
+# 색 묶음 (2026-11-05): bright = 처음 야외 그림, muted = 차분한 톤(세이지 풀·회갈색 나무·낮은 채도 꽃) — set_theme()으로 바꿈
+THEMES = {
+    'bright': None,
+    'muted': dict(
+        GRASS=[hx('#A3AB76'), hx('#AFB681'), hx('#BBC08C'), hx('#C7CA99')],
+        TUFT_D=hx('#8A9163'), TUFT_L=hx('#D6D7AE'),
+        DIRT=[hx('#D3C29B'), hx('#E1D2AF'), hx('#ECE1C4'), hx('#C2AE85')],
+        LEAF=[hx('#4A6343'), hx('#5B774E'), hx('#728F5E'), hx('#90A974'), hx('#B5C592')], LEAF_O=hx('#36472F'),
+        TRUNK=[hx('#5A4433'), hx('#765A44'), hx('#927459')],
+        STONE=[hx('#9E9481'), hx('#B8AE99'), hx('#CFC6B2'), hx('#E2DBC9')], STONE_O=hx('#837A68'),
+        WATER=[hx('#5F8C99'), hx('#77A2AE'), hx('#93BBC2'), hx('#C3DCDB')],
+        ROCK=[hx('#77736A'), hx('#97918A'), hx('#B5B0A4'), hx('#D0CCC0')],
+        ROOF=[hx('#6B3F35'), hx('#93594B'), hx('#A86C5A'), hx('#C48C78')],
+        FLOWERS=[hx('#E3AFB2'), hx('#E6CB8C'), hx('#F2ECDF'), hx('#D38F7D'), hx('#B5A6CF'), hx('#E2A983')],
+        SHADOW_TO=(58, 60, 44)),
+}
+_BRIGHT = None
+
+
+def set_theme(name):
+    """모듈 색 묶음 바꾸기. 'bright'로 되돌릴 수 있음."""
+    global _BRIGHT
+    g = globals()
+    if _BRIGHT is None: _BRIGHT = {k: g[k] for k in THEMES['muted']}
+    g.update(_BRIGHT if name == 'bright' else THEMES[name])
 LIGHT = (-0.55, -0.65, 0.52)
 _ln = math.sqrt(sum(v * v for v in LIGHT)); LIGHT = tuple(v / _ln for v in LIGHT)
 
@@ -50,7 +78,7 @@ class Canvas:
     def darken(self, x, y, t=0.28):
         """그림자: 지금 색을 차갑게 어둡게 (무늬는 그대로)."""
         if 0 <= x < self.w and 0 <= y < self.h:
-            c = self.p[x, y][:3]; self.p[x, y] = mix(c, (38, 58, 62), t) + (255,)
+            c = self.p[x, y][:3]; self.p[x, y] = mix(c, SHADOW_TO, t) + (255,)
 
     def shadow_ellipse(self, cx, cy, rx, ry, t=0.28):
         for y in range(int(cy - ry), int(cy + ry) + 1):
@@ -104,8 +132,9 @@ def grass(cv, rnd):
 
 # ---------------------------------------------------------------- 둥근 잎 덩어리 (나무·덤불)
 
-def canopy(cv, blobs, palette=LEAF, outline=LEAF_O, rnd=None):
+def canopy(cv, blobs, palette=None, outline=None, rnd=None):
     """blobs = [(cx, cy, r, z)] — 공 모양 높이로 명암, 덩어리 사이 안쪽 선."""
+    palette = palette or LEAF; outline = outline or LEAF_O
     x0 = int(min(b[0] - b[2] for b in blobs)) - 1; x1 = int(max(b[0] + b[2] for b in blobs)) + 2
     y0 = int(min(b[1] - b[2] for b in blobs)) - 1; y1 = int(max(b[1] + b[2] for b in blobs)) + 2
     owner = {}
@@ -207,8 +236,9 @@ class Bush:
 
 # ---------------------------------------------------------------- 돌·물
 
-def stone(cv, x0, y0, w, h, pal=STONE, outline=STONE_O):
+def stone(cv, x0, y0, w, h, pal=None, outline=None):
     """둥근 모서리 돌: 위 밝게, 오른쪽 아래 어둡게, 아래로 짧은 그림자."""
+    pal = pal or STONE; outline = outline or STONE_O
     cv.shadow_rect(x0 + 1, y0 + h, x0 + w + 1, y0 + h + 2, 0.32)
     for y in range(h):
         for x in range(w):
@@ -404,7 +434,65 @@ def terrace(cv, x0, x1, y0, h, mat_x, rnd, chairs):
 
 # ---------------------------------------------------------------- 한 장으로 감싸기
 
-def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
+def dirt_path(cv, cx_of, y0, y1, half, rnd):
+    """굽은 흙길: 가운데선 cx_of(y), 폭 2*half. 가장자리는 풀과 디더링으로 섞이고 군데군데 디딤돌."""
+    for y in range(y0, y1):
+        c = cx_of(y)
+        for x in range(int(c - half - 3), int(c + half + 4)):
+            u = abs(x - c) / half
+            if u > 1.12: continue
+            if u > 0.9 and bayer(x, y) < (u - 0.9) * 4.5: continue      # 풀과 섞이는 가장자리
+            k = 1 if bayer(x // 2, y // 2) > 0.3 else 2
+            if u > 0.82: k = 3 if x > c else 0                          # 오른쪽 가장자리 = 그림자 쪽
+            cv.set(x, y, DIRT[k])
+    for _ in range((y1 - y0) // 7):                                     # 흙 알갱이
+        y = rnd.randrange(y0, y1); x = int(cx_of(y) + rnd.uniform(-half * 0.7, half * 0.7))
+        cv.set(x, y, DIRT[0]); cv.set(x + 1, y, DIRT[2])
+    y = y0 + 4                                                          # 디딤돌 (가운데, 엇갈려)
+    while y < y1 - 4:
+        c = cx_of(y) + (5 if (y // 13) % 2 else -5)
+        stone(cv, int(c - 6), y, 12 + rnd.randrange(-1, 2), 8)
+        y += 13 + rnd.randrange(0, 3)
+
+
+def stream(cv, y_of, x0, x1, half, rnd):
+    """정원을 가로지르는 개울: 가운데선 y_of(x), 폭 2*half. 위 둑은 흙, 물은 가운데가 깊고, 물결 줄."""
+    for x in range(x0, x1):
+        c = y_of(x)
+        for y in range(int(c - half - 3), int(c + half + 3)):
+            v = (y - c) / half
+            if v < -1.25 or v > 1.2: continue
+            if v < -1.0: cv.set(x, y, DIRT[3] if v < -1.12 else DIRT[0]); continue    # 뒤 둑 (흙이 보임)
+            if v > 1.0: cv.darken(x, y, 0.25); continue                              # 앞 둑 그림자
+            depth = 1 - abs(v)
+            k = 3 - shade_index(min(1, depth * 1.4), x, y, 4)
+            if v < -0.75: k = 3                                                      # 뒤쪽 물가 반사
+            cv.set(x, y, WATER[max(0, min(3, k))])
+    for i in range(int((x1 - x0) / 9)):                                              # 흐르는 물결
+        x = x0 + rnd.randrange(0, x1 - x0); y = y_of(x) + rnd.uniform(-half * 0.5, half * 0.5)
+        for k in range(rnd.randrange(3, 7)): cv.set(int(x + k), int(y_of(x + k) - y_of(x) + y), WATER[3])
+    for _ in range(int((x1 - x0) / 22)):                                             # 갈대
+        x = rnd.randrange(x0, x1); y = int(y_of(x) - half - 1)
+        for k in range(rnd.randrange(5, 9)): cv.set(x, y - k, LEAF[2] if k < 4 else LEAF[3])
+        cv.set(x, y - 9, TRUNK[1]); cv.set(x, y - 8, TRUNK[1])
+
+
+def bridge(cv, cx, cy, half_w, span):
+    """개울 위 나무다리: 세로 판자 + 양옆 난간."""
+    x0, x1, y0, y1 = int(cx - half_w), int(cx + half_w), int(cy - span), int(cy + span)
+    cv.shadow_rect(x0 + 3, y0 + 2, x1 + 4, y1 + 3, 0.3)
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            col = DECK[0] if (x - x0) % 6 == 0 else (DECK[2] if ((x - x0) // 6) % 2 == 0 else DECK[1])
+            if y == y0: col = DECK[3]
+            cv.set(x, y, col)
+    cv.d.line([(x0, y1 + 1), (x1, y1 + 1)], fill=hx('#8A5A3B')); cv.d.line([(x0, y1 + 2), (x1, y1 + 2)], fill=INK)
+    for rx in (x0 - 2, x1 + 1):
+        cv.d.rectangle([rx, y0 - 8, rx + 2, y1], fill=RAIL[2], outline=RAIL[0])
+        for py in (y0 - 8, y1 - 8): cv.d.rectangle([rx - 1, py - 2, rx + 3, py + 8], fill=TRUNK[2], outline=INK)
+
+
+def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, winding=False):
     """방 그림(뒷벽 + 바닥 + 앞 데크)을 바깥 장면으로 감싼다.
     mat_x = 방 그림 안 입구 발매트 가운데 x, porch_bottom = 방 그림 안 앞 데크 아래 y (None이면 집: 테라스·정원 없음).
     반환 (장면, 방을 놓은 위치 ox, oy, 앞 데크 아래 → 장면 아래 길이)."""
@@ -436,7 +524,30 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None):
 
     extras = []
     pond_info = None
-    if garden:
+    if garden and winding:
+        # 정원 B안(2026-11-05 차분한 톤 미리보기): 굽은 흙길 + 가로지르는 개울 + 나무다리
+        span = H - path_top
+        cx_of = lambda y: mx + 34 * math.sin(2 * math.pi * max(0, y - path_top) / span) * min(1, max(0, y - path_top) / 30)
+        sy = path_top + 138
+        y_of = lambda x: sy + 7 * math.sin(x / 37.0) + 3 * math.sin(x / 13.0)
+        bx = cx_of(sy)
+        objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 50, path_top + 100, 0.95, rnd, True),
+                 Tree(112, H + 6, 1.0, rnd, True), Tree(W - 134, H + 10, 1.0, rnd, True), Tree(40, path_top + 92, 0.9, rnd, True)]
+        objs += [Bush(mx - 52, path_top + 22, 8, rnd), Bush(mx + 58, path_top + 26, 9, rnd), Bush(150, path_top + 196, 8, rnd),
+                 Bush(W - 100, path_top + 64, 10, rnd), Bush(16, path_top + 46, 9, rnd), Bush(W - 70, path_top + 190, 8, rnd)]
+        extras = [(path_top + 10, lambda: mailbox(cv, mx - 42, path_top + 10)),
+                  (path_top + 62, lambda: sign(cv, int(cx_of(path_top + 62) + 40), path_top + 62)),
+                  (path_top + 100, lambda: lamp(cv, int(cx_of(path_top + 100) - 32), path_top + 100)),
+                  (path_top + 186, lambda: lamp(cv, int(cx_of(path_top + 186) + 30), path_top + 186)),
+                  (path_top + 110, lambda: bench(cv, W - 104, path_top + 118)),
+                  (path_top + 44, lambda: mushrooms(cv, W - 30, path_top + 44)),
+                  (path_top + 200, lambda: mushrooms(cv, 60, path_top + 206))]
+        stream(cv, y_of, -4, W + 4, 9, rnd)
+        dirt_path(cv, cx_of, path_top - 8, int(sy - 13), 20, rnd)
+        dirt_path(cv, cx_of, int(sy + 13), H, 20, rnd)
+        bridge(cv, bx, y_of(bx), 20, 13)
+        pond_info = (60, y_of(60), 40, 5)          # 반짝임은 개울 왼쪽 물 위
+    elif garden:
         # 정원: 연못·덤불·나무 (길 근처 비움)
         pond_c = (ox + 30, path_top + 112)
         objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 62, path_top + 132, 0.95, rnd, True),
