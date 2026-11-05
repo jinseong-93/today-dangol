@@ -249,6 +249,7 @@ def build(W, D, style, porch=True):
     return im, SIDE, ih - WALL_H        # 기준점 = 바닥 뒤-왼쪽 모서리 (Unity: 아래에서부터)
 
 
+op.set_theme('muted')   # 2026-11-05 사용자 결정: 차분한 톤 + 굽은 흙길·개울 (참고: 세로 아늑한 마을 광고)
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
 CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)
@@ -272,8 +273,10 @@ def motion_info(info, atlas, ox, oy):
         x += im.width + 1
     sheet.save(os.path.join(SPR, 'Room', atlas + '.png'))
     pond = info['pond']
+    walk = info.get('walk') or []
     return {'treeAtlas': atlas, 'trees': out,
-            'pond': [pond[0] - px0, py0 - pond[1], pond[2], pond[3]] if pond else []}
+            'pond': [pond[0] - px0, py0 - pond[1], pond[2], pond[3]] if pond else [],
+            'walk': [{'x': round(x - px0, 1), 'y': round(py0 - y, 1)} for x, y in walk]}   # 정원 길 (아래 끝 → 계단), 월드
 
 
 for style in STYLES:
@@ -283,7 +286,7 @@ for style in STYLES:
         room, _, _ = build(CAFE_W, D, style)
         # 바깥(숲·지붕·테라스·정원)으로 감싸기 — 2026-11-04 야외 방향
         im, ox, oy, garden_px, info = op.wrap(room, WALL_H, mat_x=SIDE + (CAFE_W // 2) * CW + CW // 2,
-                                              porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS)
+                                              porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS, winding=True)
         im.save(os.path.join(SPR, 'Room', key + '.png'))
         rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H),
                       **motion_info(info, f'trees_td_{CAFE_W}x{D}', ox, oy)})   # 나무는 인테리어와 무관 → 크기마다 한 장

@@ -22,6 +22,15 @@ for fid, x, y in [('monstera', 0, 0), ('bookshelf', 6, 0), ('wildflower', 6, 5),
     furn(fid, x, y, -700 if piv[fid]['flat'] else 0)
 guests = [((1, 2), 'rabbit_a'), ((2, 2), 'cat_a'), ((4, 2), 'dog_a'), ((0, 7), 'owl_c'), ((1, 6), 'penguin_a')]
 for (x, y), g in guests: items.append((y * 10 + 5, 'g', g, x, y))
+# 흔들리는 나무 잎 (게임에선 따로 그림) + 정원 길을 걷는 손님 둘
+if room.get('treeAtlas') and len(sys.argv) <= 2:
+    at = Image.open(R + 'Sprites/Room/' + room['treeAtlas'] + '.png').convert('RGBA')
+    for t in room['trees']:
+        piece = at.crop((t['x'], at.height - t['y'] - t['h'], t['x'] + t['w'], at.height - t['y']))
+        x, y = w2i(t['wx'], t['wy'] + t['h']); im.alpha_composite(piece, (int(x), int(y)))
+if room.get('walk') and len(sys.argv) <= 2:
+    for k, g in ((5, 'hedgehog_a'), (14, 'bear_b')):
+        p = room['walk'][k]; put('Guests/' + g, p['x'], p['y'], 24, 1)
 # 빛 (CafeRoomView.DrawLights와 같은 규칙): 흰 그림 × 색·세기, 가구보다 먼저
 LD = {l['id']: l for l in L.get('lights', [])}
 def put_light(name, wx, wy, pvx, pvy, color, alpha, sx=1.0, sy=1.0):

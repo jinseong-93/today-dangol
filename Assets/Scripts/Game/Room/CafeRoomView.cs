@@ -65,6 +65,8 @@ namespace TodayDangol.Game
         public string treeAtlas;
         public List<TreePiece> trees = new List<TreePiece>();
         public List<float> pond = new List<float>();
+        /// <summary>정원 길(2026-11-05 굽은 흙길): 장면 아래 끝 → 계단, 월드 좌표. 손님이 이 점들을 따라 걸음.</summary>
+        public List<Vector2> walk = new List<Vector2>();
     }
 
     [Serializable]
@@ -627,8 +629,33 @@ namespace TodayDangol.Game
         /// <summary>입구 발매트: 앞 데크 가운데 칸 (y = 깊이).</summary>
         private Cell EntranceCell => new Cell(S.Layout.Width / 2, S.Layout.Height);
         private Vector2 MatPos => CellCenter(EntranceCell);
+        private List<Vector2> _walk;
+        private int _walkW = -1, _walkH = -1;
+
+        /// <summary>카페 정원 길 (아래 끝 → 계단). 인테리어와 무관하게 바닥 크기마다 같음. 없으면 빈 목록.</summary>
+        private List<Vector2> GardenWalk()
+        {
+            if (_walkW != S.Layout.Width || _walkH != S.Layout.Height)
+            {
+                _walkW = S.Layout.Width; _walkH = S.Layout.Height;
+                string key = $"room_td_{_walkW}x{_walkH}";
+                var r = _layout.rooms != null ? _layout.rooms.Find(x => x.key == key) : null;
+                _walk = r != null && r.walk != null ? r.walk : new List<Vector2>();
+            }
+            return _walk;
+        }
+
+        /// <summary>정원 길 아래 끝 → 발매트 (들어올 때). 나갈 때는 거꾸로.</summary>
+        private void AddGardenWalk(Walker a, bool leaving)
+        {
+            var w = GardenWalk();
+            if (!leaving) { for (int i = 1; i < w.Count; i++) a.Path.Add(w[i]); a.Path.Add(MatPos); }
+            else { for (int i = w.Count - 1; i >= 0; i--) a.Path.Add(w[i]); a.Path.Add(OutsidePos); }
+        }
+
         /// <summary>손님이 나타나고 사라지는 곳: 정원 길 아래 끝 (그림 밖으로 살짝).</summary>
-        private Vector2 OutsidePos => _layout.garden > 0
+        private Vector2 OutsidePos => GardenWalk().Count > 0 ? GardenWalk()[0] + new Vector2(0f, -10f)
+            : _layout.garden > 0
             ? new Vector2(MatPos.x, -(S.Layout.Height * CD + _layout.porch + _layout.garden + 8))
             : CellCenter(new Cell(EntranceCell.X, EntranceCell.Y + 1));
         private const float FadeDistance = 36f;
@@ -659,7 +686,7 @@ namespace TodayDangol.Game
             {
                 if (FindActor(v) != null) continue;
                 var a = new Actor { Visit = v, GuestId = v.Guest.id, Pos = OutsidePos, Alpha = 0f, Seat = v.Seat, HasGoal = true };
-                a.Path.Add(MatPos);
+                AddGardenWalk(a, false);
                 AddPath(a, EntranceCell, a.Seat, SitPos(a.Seat));
                 _actors.Add(a);
             }
@@ -671,7 +698,7 @@ namespace TodayDangol.Game
                 var from = IsAt(a, SitPos(a.Seat)) ? a.Seat : CellOf(a.Pos);
                 a.Path.Clear();
                 AddPath(a, from, EntranceCell, MatPos);
-                a.Path.Add(OutsidePos);
+                AddGardenWalk(a, true);
             }
 
             for (int k = _actors.Count - 1; k >= 0; k--)

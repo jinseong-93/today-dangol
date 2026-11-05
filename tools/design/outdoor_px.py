@@ -30,14 +30,15 @@ ROOF = [hx('#7A3A2C'), hx('#B25540'), hx('#C8664A'), hx('#E08A6A')]
 FLOWERS = [hx('#F4A3B4'), hx('#FFD45E'), hx('#FFFFFF'), hx('#E07A5F'), hx('#B9A3F0'), hx('#FF9F5A')]
 INK = hx('#3B2A22')
 SHADOW_TO = (38, 58, 62)
+FLOWER_EVERY = 9000   # 풀밭 넓이 몇 픽셀마다 꽃 한 무리
 DIRT = [hx('#C9B48A'), hx('#D6C39B'), hx('#E2D2AE'), hx('#B79F74')]   # 흙길: 어둡게·기본·밝게·가장자리
 
 # 색 묶음 (2026-11-05): bright = 처음 야외 그림, muted = 차분한 톤(세이지 풀·회갈색 나무·낮은 채도 꽃) — set_theme()으로 바꿈
 THEMES = {
     'bright': None,
     'muted': dict(
-        GRASS=[hx('#A3AB76'), hx('#AFB681'), hx('#BBC08C'), hx('#C7CA99')],
-        TUFT_D=hx('#8A9163'), TUFT_L=hx('#D6D7AE'),
+        GRASS=[hx('#A9B279'), hx('#B5BD84'), hx('#C1C690'), hx('#CCD09D')],
+        TUFT_D=hx('#8E9766'), TUFT_L=hx('#DBDDB2'), FLOWER_EVERY=3200,
         DIRT=[hx('#D3C29B'), hx('#E1D2AF'), hx('#ECE1C4'), hx('#C2AE85')],
         LEAF=[hx('#4A6343'), hx('#5B774E'), hx('#728F5E'), hx('#90A974'), hx('#B5C592')], LEAF_O=hx('#36472F'),
         TRUNK=[hx('#5A4433'), hx('#765A44'), hx('#927459')],
@@ -122,7 +123,7 @@ def grass(cv, rnd):
         cv.set(x, y, TUFT_D); cv.set(x - 1, y - 1, TUFT_D); cv.set(x + 1, y - 1, TUFT_D)
         cv.set(x - 1, y - 2, TUFT_L); cv.set(x + 1, y - 2, TUFT_L)
     # 꽃: 몇 송이씩 무리로
-    for _ in range(cv.w * cv.h // 9000):
+    for _ in range(cv.w * cv.h // FLOWER_EVERY):
         cx, cy = rnd.randrange(cv.w), rnd.randrange(cv.h); c = rnd.choice(FLOWERS)
         for _ in range(rnd.randrange(3, 7)):
             x, y = cx + rnd.randrange(-9, 10), cy + rnd.randrange(-5, 6)
@@ -434,6 +435,26 @@ def terrace(cv, x0, x1, y0, h, mat_x, rnd, chairs):
 
 # ---------------------------------------------------------------- 한 장으로 감싸기
 
+def flower_bed(cv, x0, y0, w, h, rnd):
+    """화단: 나무 테두리 + 잎 무더기 + 촘촘한 꽃 (차분한 바탕 위 포인트 색)."""
+    cv.shadow_rect(x0 + 2, y0 + h, x0 + w + 3, y0 + h + 3, 0.3)
+    cv.d.rectangle([x0, y0 + h - 6, x0 + w, y0 + h], fill=TRUNK[1], outline=INK)       # 앞 테두리 (낮은 나무판)
+    cv.d.line([(x0 + 1, y0 + h - 5), (x0 + w - 1, y0 + h - 5)], fill=TRUNK[2])
+    blobs = [(x0 + 5 + i * 8, y0 + h - 8 + (i % 2), 6.5, 0) for i in range(max(1, (w - 4) // 8))]
+    canopy(cv, blobs, rnd=rnd)                                                          # 잎 무더기
+    cols = [FLOWERS[i] for i in (0, 1, 3, 4, 5)]
+    k = 0
+    for x in range(x0 + 4, x0 + w - 3, 5):
+        for y in (y0 + h - 14, y0 + h - 9):
+            fx, fy = x + (2 if (y // 5) % 2 else 0) + rnd.randrange(-1, 2), y + rnd.randrange(-1, 2)
+            c = cols[k % len(cols)]; k += 1
+            for a, b in ((0, 0), (1, 0), (0, 1), (1, 1), (0, -1), (-1, 0), (2, 0), (1, -1)):
+                cv.set(fx + a, fy + b, c)
+            cv.set(fx, fy - 1, mix(c, (255, 255, 255), .45))                            # 빛 받는 쪽
+            cv.set(fx + 1, fy + 1, mix(c, INK, .25))
+            cv.set(fx, fy, hx('#F2D27A'))
+
+
 def dirt_path(cv, cx_of, y0, y1, half, rnd):
     """굽은 흙길: 가운데선 cx_of(y), 폭 2*half. 가장자리는 풀과 디더링으로 섞이고 군데군데 디딤돌."""
     for y in range(y0, y1):
@@ -524,6 +545,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
 
     extras = []
     pond_info = None
+    walk = None
     if garden and winding:
         # 정원 B안(2026-11-05 차분한 톤 미리보기): 굽은 흙길 + 가로지르는 개울 + 나무다리
         span = H - path_top
@@ -538,7 +560,9 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         extras = [(path_top + 10, lambda: mailbox(cv, mx - 42, path_top + 10)),
                   (path_top + 62, lambda: sign(cv, int(cx_of(path_top + 62) + 40), path_top + 62)),
                   (path_top + 100, lambda: lamp(cv, int(cx_of(path_top + 100) - 32), path_top + 100)),
-                  (path_top + 186, lambda: lamp(cv, int(cx_of(path_top + 186) + 30), path_top + 186)),
+                  (path_top + 212, lambda: lamp(cv, int(cx_of(path_top + 212) + 30), path_top + 212)),
+                  (path_top + 44, lambda: flower_bed(cv, 92, path_top + 30, 56, 18, rnd)),
+                  (path_top + 182, lambda: flower_bed(cv, W - 160, path_top + 166, 58, 18, rnd)),
                   (path_top + 110, lambda: bench(cv, W - 104, path_top + 118)),
                   (path_top + 44, lambda: mushrooms(cv, W - 30, path_top + 44)),
                   (path_top + 200, lambda: mushrooms(cv, 60, path_top + 206))]
@@ -547,6 +571,8 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         dirt_path(cv, cx_of, int(sy + 13), H, 20, rnd)
         bridge(cv, bx, y_of(bx), 20, 13)
         pond_info = (60, y_of(60), 40, 5)          # 반짝임은 개울 왼쪽 물 위
+        # 손님이 걷는 길: 장면 아래 끝 → 굽은 길 → 계단 (장면 좌표, 아래부터)
+        walk = [(cx_of(y), y) for y in range(H + 6, path_top - 9, -12)] + [(mx, path_top - 8)]
     elif garden:
         # 정원: 연못·덤불·나무 (길 근처 비움)
         pond_c = (ox + 30, path_top + 112)
@@ -596,6 +622,6 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         terrace(cv, ox - 30, ox + room.width + 29, terr_y, TERRACE, mx, rnd, chairs)
     items = [(o.by, o.draw) for o in front] + [(by, (lambda f: lambda c: f())(f)) for by, f in extras]
     for _, f in sorted(items, key=lambda t: t[0]): f(cv)
-    info = {'trees': Tree.sway_out, 'pond': pond_info}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
+    info = {'trees': Tree.sway_out, 'pond': pond_info, 'walk': walk}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
     Tree.sway_out = None
     return cv.im, ox, oy, (H - (oy + porch_bottom)) if garden else 0, info
