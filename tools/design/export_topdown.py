@@ -9,7 +9,7 @@
 - Resources/Data/sprite_layout.json : 기준점·방 크기
 사용: python3 tools/design/export_topdown.py <저장소 루트>
 """
-import os, sys, json
+import os, sys, json, math
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_px as fp
@@ -206,6 +206,17 @@ def build(W, D, style, porch=True):
         d.rectangle([x, 9, x + 5, 10], fill=WIRE)
         if (x // 6) % 5 == 2: d.rectangle([x + 1, 11, x + 4, 14], fill=BULB if (x // 30) % 2 else BULB2)
     for x in range(SIDE + 3, iw - SIDE, 7): d.point((x, WALL_H - 17), fill=st['wains'])   # 징두리판 결
+    # 전구 불빛: 전구 둘레 벽을 따뜻하게 (디더링 원, 2026-11-05 빛 효과)
+    pw = im.load()
+    for bx in range(0, iw, 6):
+        if (bx // 6) % 5 != 2: continue
+        cx, cy = bx + 2.5, 12.5
+        for yy in range(4, 30):
+            for xx in range(int(cx - 14), int(cx + 15)):
+                if not (0 <= xx < iw): continue
+                e = math.hypot((xx - cx) / 14, (yy - cy) / 11)
+                if e < 1 and op.bayer(xx, yy) > e and pw[xx, yy][:3] != BULB and pw[xx, yy][:3] != BULB2 and pw[xx, yy][:3] != WIRE:
+                    pw[xx, yy] = op.mix(pw[xx, yy][:3], (255, 214, 120), 0.45) + (255,)
     # 바닥
     p = im.load()
     for vy in range(D * 8):
@@ -265,11 +276,65 @@ for style in STYLES:
 for f in os.listdir(os.path.join(SPR, 'Room')):
     if f.startswith(('room_bg_', 'home_bg_')): os.remove(os.path.join(SPR, 'Room', f))
 
+# ---------------------------------------------------------------- 빛 (2026-11-05): 흰 그림 + Unity에서 색·세기
+# 픽셀 아트답게 알파는 3단(디더링) — 부드러운 번짐 대신 점점이 옅어짐.
+os.makedirs(os.path.join(SPR, 'Fx'), exist_ok=True)
+def dither_px(t, x, y):
+    """밝기 t(0..1) → 알파 (0 / 0.45 / 0.75 / 1 중 하나, 베이어로 섞음)."""
+    lv = t * 3 + (op.bayer(x, y) - 0.5)
+    return (0, 115, 190, 255)[max(0, min(3, int(round(lv))))]
+
+def light_pool(w=72, h=36):
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
+    for y in range(h):
+        for x in range(w):
+            e = math.hypot((x + .5 - w / 2) / (w / 2), (y + .5 - h / 2) / (h / 2))
+            if e < 1: p[x, y] = (255, 255, 255, dither_px((1 - e) ** 1.3, x, y))
+    return im
+
+def light_sun():
+    """창문 햇살: 벽(창문 아래) → 바닥 오른쪽 아래로 비스듬한 빛줄기 + 바닥 빛 웅덩이. 기준점 = 창문 벽 칸 아래 가운데."""
+    w, h, px0, floor = 96, 120, 30, 50          # floor = 그림 위에서 바닥선(월드 y=0)까지
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
+    for y in range(h):
+        for x in range(w):
+            wy = floor - y                       # 월드 y (위 +)
+            if wy > 0:                           # 공중 빛줄기: 창문(약 +34)에서 바닥으로, 옅게
+                if wy > 34: continue
+                k = (34 - wy) / 34               # 0 창문 → 1 바닥
+                c = px0 + k * 14; half = 14 + k * 4
+                u = abs(x - c) / half
+                if u < 1 and (x + y) % 3 == 0: p[x, y] = (255, 255, 255, dither_px(0.38 * (1 - u), x, y))
+            else:                                # 바닥 빛: 기울어진 사각형, 멀수록 옅게
+                k = -wy / 64
+                if k > 1: continue
+                c = px0 + 14 + k * 26; half = 18 + k * 6
+                u = abs(x - c) / half
+                if u < 1: p[x, y] = (255, 255, 255, dither_px((1 - k) ** 0.8 * min(1, (1 - u) * 2.2), x, y))
+    return im, px0, h - floor
+
+light_pool().save(os.path.join(SPR, 'Fx', 'light_pool.png'))
+sun, spx, spy = light_sun(); sun.save(os.path.join(SPR, 'Fx', 'light_sun.png'))
+# 빛을 내는 가구: kind = sun(창문 햇살) / pool(둘레 빛), 색, 크기, 깜빡임(0~1), 위치 보정(벽 장식은 바닥 쪽으로)
+LIGHTS = [
+    dict(id='small_window_W', kind='sun', color='#FFD86A', alpha=0.85, scale=1.0, flicker=0, dy=0),
+    dict(id='porthole_W', kind='sun', color='#9FE4FF', alpha=0.75, scale=0.8, flicker=0, dy=0),
+    dict(id='skylight', kind='pool', color='#FFE48A', alpha=0.75, scale=1.3, flicker=0, dy=0),
+    dict(id='wall_lamp_W', kind='pool', color='#FFC85A', alpha=0.75, scale=1.0, flicker=0.05, dy=-10),
+    dict(id='shell_lamp', kind='pool', color='#FFC85A', alpha=0.75, scale=1.1, flicker=0.05, dy=-4),
+    dict(id='candle_shelf', kind='pool', color='#FFA040', alpha=0.70, scale=1.0, flicker=0.25, dy=-6),
+    dict(id='candle', kind='pool', color='#FFA040', alpha=0.65, scale=0.8, flicker=0.3, dy=-4),
+    dict(id='fireplace', kind='pool', color='#FF8A3A', alpha=0.80, scale=1.5, flicker=0.3, dy=-16),
+    dict(id='neon_sign', kind='pool', color='#FF5AB8', alpha=0.65, scale=1.2, flicker=0.08, dy=-6),
+    dict(id='seaweed_tank', kind='pool', color='#5AD8F0', alpha=0.60, scale=1.0, flicker=0.1, dy=-6),
+]
+
 layout = {
     '_note': 'export_topdown.py가 만든 파일 (3/4 탑다운). 단위 = 그림 픽셀 = Unity 월드 1. 칸 (x,y) 중심 = (x*cellW + cellW/2, -(y*cellD + cellD/2)), 바닥 뒤-왼쪽 모서리가 (0,0). 벽 칸 (x,-1)의 그림 기준점 = (x*cellW + cellW/2, 0)',
     'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH, 'garden': garden_px,
     'guestPivotX': 24, 'guestPivotY': 1,
     'furniture': pivots, 'rooms': rooms,
+    'sunPivotX': spx, 'sunPivotY': spy, 'lights': LIGHTS,
 }
 json.dump(layout, open(os.path.join(ROOT, 'Assets/Resources/Data/sprite_layout.json'), 'w'), ensure_ascii=False, indent=2)
 print('sprites', len(pivots), 'rooms', len(rooms))

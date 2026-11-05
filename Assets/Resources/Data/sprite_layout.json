@@ -508,5 +508,99 @@
       "pivotX": 54,
       "pivotY": 218
     }
+  ],
+  "sunPivotX": 30,
+  "sunPivotY": 70,
+  "lights": [
+    {
+      "id": "small_window_W",
+      "kind": "sun",
+      "color": "#FFD86A",
+      "alpha": 0.85,
+      "scale": 1.0,
+      "flicker": 0,
+      "dy": 0
+    },
+    {
+      "id": "porthole_W",
+      "kind": "sun",
+      "color": "#9FE4FF",
+      "alpha": 0.75,
+      "scale": 0.8,
+      "flicker": 0,
+      "dy": 0
+    },
+    {
+      "id": "skylight",
+      "kind": "pool",
+      "color": "#FFE48A",
+      "alpha": 0.75,
+      "scale": 1.3,
+      "flicker": 0,
+      "dy": 0
+    },
+    {
+      "id": "wall_lamp_W",
+      "kind": "pool",
+      "color": "#FFC85A",
+      "alpha": 0.75,
+      "scale": 1.0,
+      "flicker": 0.05,
+      "dy": -10
+    },
+    {
+      "id": "shell_lamp",
+      "kind": "pool",
+      "color": "#FFC85A",
+      "alpha": 0.75,
+      "scale": 1.1,
+      "flicker": 0.05,
+      "dy": -4
+    },
+    {
+      "id": "candle_shelf",
+      "kind": "pool",
+      "color": "#FFA040",
+      "alpha": 0.7,
+      "scale": 1.0,
+      "flicker": 0.25,
+      "dy": -6
+    },
+    {
+      "id": "candle",
+      "kind": "pool",
+      "color": "#FFA040",
+      "alpha": 0.65,
+      "scale": 0.8,
+      "flicker": 0.3,
+      "dy": -4
+    },
+    {
+      "id": "fireplace",
+      "kind": "pool",
+      "color": "#FF8A3A",
+      "alpha": 0.8,
+      "scale": 1.5,
+      "flicker": 0.3,
+      "dy": -16
+    },
+    {
+      "id": "neon_sign",
+      "kind": "pool",
+      "color": "#FF5AB8",
+      "alpha": 0.65,
+      "scale": 1.2,
+      "flicker": 0.08,
+      "dy": -6
+    },
+    {
+      "id": "seaweed_tank",
+      "kind": "pool",
+      "color": "#5AD8F0",
+      "alpha": 0.6,
+      "scale": 1.0,
+      "flicker": 0.1,
+      "dy": -6
+    }
   ]
 }

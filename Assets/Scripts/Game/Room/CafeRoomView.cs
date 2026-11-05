@@ -21,6 +21,25 @@ namespace TodayDangol.Game
         public float guestPivotX = 24, guestPivotY = 1;
         public List<FurniturePivot> furniture = new List<FurniturePivot>();
         public List<RoomPivot> rooms = new List<RoomPivot>();
+        /// <summary>창문 햇살 그림(Sprites/Fx/light_sun)의 기준점 = 창문 벽 칸 아래 가운데.</summary>
+        public float sunPivotX = 30, sunPivotY = 70;
+        /// <summary>빛을 내는 가구 (2026-11-05 빛 효과).</summary>
+        public List<LightDef> lights = new List<LightDef>();
+    }
+
+    [Serializable]
+    public class LightDef
+    {
+        /// <summary>가구 id (벽 장식은 id_W).</summary>
+        public string id;
+        /// <summary>sun = 창문 햇살(벽 → 바닥 빛줄기), pool = 둘레 빛 웅덩이.</summary>
+        public string kind;
+        public string color = "#FFFFFF";
+        public float alpha = 0.4f, scale = 1f;
+        /// <summary>깜빡임 세기 0~1 (촛불·벽난로).</summary>
+        public float flicker;
+        /// <summary>위치 보정(월드 y). 벽 장식은 음수 = 바닥 쪽.</summary>
+        public float dy;
     }
 
     [Serializable]
@@ -323,9 +342,86 @@ namespace TodayDangol.Game
                 if (sp != null) Put(sp, WallAnchor(kv.Key), -6000 + kv.Key.X, Color.white);
             }
 
+            DrawLights(L);
+
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
             DrawOwner();
+        }
+
+        // ---------------------------------------------------------------- 빛 (2026-11-05): 창문 햇살·조명 둘레 빛
+
+        private Dictionary<string, LightDef> _lights;
+        private readonly Dictionary<string, Color> _lightColors = new Dictionary<string, Color>();
+        private const int LightOrder = -6700;   // 러그 위, 가구·칸 표시 아래
+        private const int WallGlowOrder = -6100; // 벽지 위, 벽 장식 아래
+
+        private LightDef LightOf(string id)
+        {
+            if (_lights == null)
+            {
+                _lights = new Dictionary<string, LightDef>();
+                if (_layout.lights != null) foreach (var l in _layout.lights) _lights[l.id] = l;
+            }
+            return id != null && _lights.TryGetValue(id, out var d) ? d : null;
+        }
+
+        private Color LightColor(LightDef d, int seed)
+        {
+            if (!_lightColors.TryGetValue(d.color, out var c))
+            {
+                if (!ColorUtility.TryParseHtmlString(d.color, out c)) c = Color.white;
+                _lightColors[d.color] = c;
+            }
+            float t = Time.time;
+            // 깜빡임: 두 사인파를 곱해 불규칙하게 (촛불·벽난로)
+            float n = 0.5f + 0.5f * Mathf.Sin(t * 7.3f + seed) * Mathf.Sin(t * 3.1f + seed * 1.7f);
+            c.a = d.alpha * (1f - d.flicker * n);
+            return c;
+        }
+
+        private void DrawLights(CafeLayout L)
+        {
+            var pool = FxSprite("light_pool", 0.5f, 0.5f, true);
+            var sun = FxSprite("light_sun", _layout.sunPivotX, _layout.sunPivotY, false);
+            if (pool == null) return;
+            foreach (var kv in L.Furniture)
+            {
+                var d = LightOf(kv.Value);
+                if (d == null) continue;
+                var sc = new Vector2(d.scale, d.scale);
+                Put(pool, CellCenter(kv.Key) + new Vector2(0f, d.dy), LightOrder, LightColor(d, kv.Key.X * 13 + kv.Key.Y), sc);
+            }
+            foreach (var t in L.Tables)
+            {
+                var d = LightOf(L.TabletopAt(t));
+                if (d == null) continue;
+                Put(pool, CellCenter(t) + new Vector2(0f, d.dy), LightOrder, LightColor(d, t.X * 7 + t.Y), new Vector2(d.scale, d.scale));
+            }
+            foreach (var kv in L.Walls)
+            {
+                var d = LightOf(kv.Value + "_W");
+                if (d == null) continue;
+                var c = LightColor(d, kv.Key.X * 5);
+                if (d.kind == "sun")
+                {
+                    if (sun != null) Put(sun, WallAnchor(kv.Key), LightOrder + kv.Key.X, c, new Vector2(d.scale, 1f));
+                }
+                else
+                {
+                    Put(pool, WallAnchor(kv.Key) + new Vector2(0f, d.dy), LightOrder, c, new Vector2(d.scale, d.scale));
+                    Put(pool, WallAnchor(kv.Key) + new Vector2(0f, 46f), WallGlowOrder, c, new Vector2(d.scale * 0.8f, d.scale * 1.4f));   // 벽에 번지는 빛
+                }
+            }
+        }
+
+        private Sprite FxSprite(string id, float px, float py, bool normalized)
+        {
+            if (_sprites.TryGetValue("fx:" + id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Fx/" + id);
+            s = tex == null ? null : normalized ? MakeSprite("fx:" + id, tex, tex.width * px, tex.height * py) : MakeSprite("fx:" + id, tex, px, py);
+            _sprites["fx:" + id] = s;
+            return s;
         }
 
         /// <summary>집에 놀러 온 단짝: 그 칸(의자면 앉은 높이)에 서서 까딱.</summary>
