@@ -31,8 +31,12 @@ TOUCH = {
     ('bear_a', 'back'): [('recolor', (218, 157, 82), (11, 7, 35, 21), lambda c: True)],    # Gemini가 뒷모습에 흐릿한 얼굴 → 털색으로
     ('bear_c', 'back'): [('recolor', (234, 192, 143), (11, 11, 36, 22), lambda c: True)],   # 뒷모습에 얼굴 전체 → 털색으로
     ('penguin_c', 'back'): [('recolor', (246, 242, 234), (11, 12, 36, 24), lambda c: sum(c[:3]) < 600)],   # Gemini가 뒷모습에 얼굴을 그림 → 눈·부리·볼 지움
+    ('owl_a', 'back'): [('recolor', (154, 103, 54), (13, 8, 35, 22), lambda c: True)],   # 뒷모습에 흐릿한 눈·부리 → 털색으로
     ('dog_b', 'side'): [('recolor', BLUE, (17, 16, 31, 25), lowsat), ('recolor', CREAM, (1, 12, 12, 24), lowsat)],
 }
+
+# Gemini가 옆모습을 오른쪽을 보게 그린 종류 → 좌우 뒤집어 왼쪽을 보게 (게임은 왼쪽이 기준, 오른쪽은 화면에서 뒤집음)
+SIDE_FLIP = {'owl_a', 'owl_b', 'owl_c'}
 
 
 def apply_touch(p, w, h, items):
@@ -93,6 +97,7 @@ if __name__ == '__main__':
     subprocess.run([sys.executable, 'tools/design/sheet_to_px.py', sheet, tmp, ','.join(ids)], check=True)
     for gid in ids:
         im = clean(Image.open(os.path.join(tmp, f'guest_{gid}_sit.png')).convert('RGBA'))
+        if view == 'side' and gid in SIDE_FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)
         im = touch(im, gid, view)
         im.save(os.path.join(DRAFTS, f'guest_{gid}_{view}.png'))
         ss.shade(im).save(os.path.join(GAME, f'{gid}_{view}.png'))
