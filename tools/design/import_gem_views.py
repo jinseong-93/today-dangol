@@ -17,9 +17,30 @@ GAME = 'Assets/Resources/Sprites/Guests'
 WARM_WHITE = (247, 242, 232, 255)
 
 # 손보정: (id, 방향) → [(색, [(x, y), ...])] — 48px 그림 좌표. 비교 시트를 보고 채움
+RED, RED_D, DOT = (206, 66, 62), (160, 46, 46), (250, 240, 236)
+BLUE, BLUE_D, SHADE_BLK, CREAM = (124, 172, 214), (92, 136, 182), (52, 46, 56), (236, 222, 196)
+lowsat = lambda c: max(c[:3]) - min(c[:3]) < 34 and sum(c[:3]) > 330          # 회색으로 바랜 색(배경과 섞인 소품)
+greenpale = lambda c: c[1] > c[0] + 4 and sum(c[:3]) > 450                      # 연한 민트(배경과 섞인 밝은 털)
 TOUCH = {
-    ('cat_a', 'back'): [((96, 158, 92), [(x, 28) for x in range(12, 30)]), ((70, 124, 70), [(x, 29) for x in range(12, 30)])],   # 초록 목걸이 (목 = 27줄)
+    ('cat_a', 'back'): [('fill', (96, 158, 92), [(x, 28) for x in range(12, 30)]), ('fill', (70, 124, 70), [(x, 29) for x in range(12, 30)])],   # 초록 목걸이 (목 = 27줄)
+    ('dog_a', 'back'): [('fill', RED, [(x, 25) for x in range(13, 33)]), ('fill', RED_D, [(x, 26) for x in range(13, 33)]),                     # 빨간 스카프 + 매듭
+                        ('fill', DOT, [(x, 25) for x in range(15, 33, 4)]), ('fill', RED, [(x, y) for x in range(20, 25) for y in (23, 24)])],
+    ('dog_b', 'back'): [('fill', SHADE_BLK, [(x, y) for x in range(13, 35) for y in (1, 2)]),                                                  # 선글라스 + 파란 머리띠·귀마개
+                        ('recolor', BLUE, (12, 3, 36, 6), lowsat), ('recolor', BLUE, (5, 17, 13, 23), lowsat), ('recolor', BLUE, (34, 17, 43, 23), lowsat)],
+    ('dog_b', 'side'): [('recolor', BLUE, (17, 16, 31, 25), lowsat), ('recolor', CREAM, (1, 12, 12, 24), lowsat)],
 }
+
+
+def apply_touch(p, w, h, items):
+    for it in items:
+        if it[0] == 'fill':
+            for x, y in it[2]:
+                if 0 <= x < w and 0 <= y < h and p[x, y][3] > 0: p[x, y] = it[1] + (255,)
+        else:
+            _, col, (x0, y0, x1, y1), cond = it
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    if 0 <= x < w and 0 <= y < h and p[x, y][3] > 0 and cond(p[x, y]): p[x, y] = col + (255,)
 
 
 def greenish(c):
@@ -29,7 +50,7 @@ def greenish(c):
 
 def clean(im):
     p = im.load(); w, h = im.size
-    for _ in range(2):
+    for _ in range(5):
         fix = []
         for y in range(h):
             for x in range(w):
@@ -51,10 +72,7 @@ def clean(im):
 
 
 def touch(im, gid, view):
-    p = im.load()
-    for col, pts in TOUCH.get((gid, view), []):
-        for x, y in pts:
-            if p[x, y][3] > 0: p[x, y] = col + (255,)
+    apply_touch(im.load(), im.width, im.height, TOUCH.get((gid, view), []))
     return im
 
 
