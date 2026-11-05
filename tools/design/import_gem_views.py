@@ -28,6 +28,8 @@ TOUCH = {
     ('dog_b', 'back'): [('fill', SHADE_BLK, [(x, y) for x in range(13, 35) for y in (1, 2)]),                                                  # 선글라스 + 파란 머리띠·귀마개
                         ('recolor', BLUE, (12, 3, 36, 6), lowsat), ('recolor', BLUE, (5, 17, 13, 23), lowsat), ('recolor', BLUE, (34, 17, 43, 23), lowsat)],
     ('penguin_a', 'back'): [('fill', (214, 74, 64), [(x, y) for x in (8, 9, 23, 24, 38, 39) for y in range(34, 40)])],   # 튜브 빨간 줄
+    ('bear_a', 'back'): [('recolor', (218, 157, 82), (11, 7, 35, 21), lambda c: True)],    # Gemini가 뒷모습에 흐릿한 얼굴 → 털색으로
+    ('bear_c', 'back'): [('recolor', (234, 192, 143), (11, 11, 36, 22), lambda c: True)],   # 뒷모습에 얼굴 전체 → 털색으로
     ('penguin_c', 'back'): [('recolor', (246, 242, 234), (11, 12, 36, 24), lambda c: sum(c[:3]) < 600)],   # Gemini가 뒷모습에 얼굴을 그림 → 눈·부리·볼 지움
     ('dog_b', 'side'): [('recolor', BLUE, (17, 16, 31, 25), lowsat), ('recolor', CREAM, (1, 12, 12, 24), lowsat)],
 }
