@@ -10,6 +10,8 @@ from PIL import Image
 src, OUT, ids = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
 MINAREA = int(sys.argv[4]) if len(sys.argv) > 4 else 4000
 COLORS = int(sys.argv[5]) if len(sys.argv) > 5 else 14   # 작은 소품 색(꽃·체크무늬)이 묻히면 올린다
+FIT = int(os.environ.get("PX_FIT", "46"))        # 긴 변 픽셀 수 (사장님 서 있는 그림은 더 크게)
+CW, CH = (int(v) for v in os.environ.get("PX_CANVAS", "48x48").split("x"))
 os.makedirs(OUT, exist_ok=True)
 INK = (59, 42, 32)
 mix = lambda a, b, t: tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
@@ -72,7 +74,7 @@ for gid, (x0, y0, x1, y1, _) in zip(ids, ordered):
         fgm[y][x] = False
         q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
     q = crop.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT); pal = q.getpalette(); qp = q.load()
-    scale = max(cw, ch) / 46.0
+    scale = max(cw, ch) / float(FIT)
     tw, th = max(1, round(cw / scale)), max(1, round(ch / scale))
     grid = [[None] * tw for _ in range(th)]
     for j in range(th):
@@ -96,7 +98,7 @@ for gid, (x0, y0, x1, y1, _) in zip(ids, ordered):
                     m = Counter(n for n in nb if n is not None).most_common(1)
                     if m and m[0][1] >= 3: grid[j][i] = m[0][0]
     solid = lambda i, j: 0 <= i < tw and 0 <= j < th and grid[j][i] is not None
-    out = Image.new("RGBA", (48, 48), (0, 0, 0, 0)); op = out.load(); ox, oy = (48 - tw) // 2, 48 - th - 1
+    out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0)); op = out.load(); ox, oy = (CW - tw) // 2, CH - th - 1
     for j in range(th):
         for i in range(tw):
             c = grid[j][i]

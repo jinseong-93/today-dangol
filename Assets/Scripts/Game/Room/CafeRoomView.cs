@@ -1094,9 +1094,12 @@ namespace TodayDangol.Game
 
         private void DrawOwner()
         {
-            var sp = OwnerSprite();
-            if (sp == null) return;
             bool moving = _owner.Path.Count > 0;
+            // 걸을 때: 옆 → 걷는 옆모습(왼쪽을 봄), 위로 → 뒷모습, 아래로 → 앞모습 (Gemini, 2026-11-05). 서 있을 땐 앉은 옆모습 그대로
+            string view = !moving ? null : _owner.Sideways ? "owner_side" : _owner.FacingAway ? "owner_back" : "owner_front";
+            var sp = (view != null ? OwnerSprite(view) : null) ?? OwnerSprite("owner_base");
+            if (sp == null) return;
+            bool flip = moving && _owner.FacingRight && (view == null || view == "owner_side");
             float phase = (_owner.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : Bob(3, 0.8f);
             int depth = Mathf.FloorToInt(-_owner.Pos.y / CD);
@@ -1107,7 +1110,7 @@ namespace TodayDangol.Game
                 var drop = FxSprite(Mathf.FloorToInt(Time.time * 4f) % 2 == 0 ? "drops_0" : "drops_1", 0.5f, 0f, true);
                 if (drop != null) Put(drop, _owner.Pos + new Vector2(-20f, 2f), depth * 10 + 7, Color.white);
             }
-            Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, moving && _owner.FacingRight);
+            Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, flip);
         }
 
         /// <summary>사장님 머리 위 (IMGUI) — GameGui가 배달 중인 메뉴를 띄울 때 씀.</summary>
@@ -1189,12 +1192,12 @@ namespace TodayDangol.Game
             return s;
         }
 
-        private Sprite OwnerSprite()
+        private Sprite OwnerSprite(string id)
         {
-            if (_sprites.TryGetValue("owner", out var s)) return s;
-            var tex = Resources.Load<Texture2D>("Sprites/Owner/owner_base");
-            s = tex == null ? null : MakeSprite("owner", tex, tex.width / 2f, 1f);
-            _sprites["owner"] = s;
+            if (_sprites.TryGetValue("o:" + id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Owner/" + id);
+            s = tex == null ? null : MakeSprite("o:" + id, tex, tex.width / 2f, 1f);
+            _sprites["o:" + id] = s;
             return s;
         }
 
