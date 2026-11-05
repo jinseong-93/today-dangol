@@ -36,28 +36,61 @@ def outline(im):
     return im
 
 
-def render_td(vox, cells_x=1):
-    """복셀 → 탑다운 그림. 반환 (그림, 기준점 x, 기준점 y(위에서부터)) — 기준점 = 첫 칸 바닥 가운데."""
+SHADOW_IN = (90, 60, 40, 52)       # 실내 그림자: 바닥 색을 따뜻하게 어둡게 (방 안 벽 밑 그림자와 같은 색)
+LIGHT2 = lambda c: mix(c, (255, 255, 255), 0.45)
+DARK1 = lambda c: mix(c, INK, 0.24)
+
+
+def render_td(vox, cells_x=1, shadow=True):
+    """복셀 → 탑다운 그림. 반환 (그림, 기준점 x, 기준점 y(위에서부터)) — 기준점 = 첫 칸 바닥 가운데.
+    도트 규칙(2026-11-05, 야외와 같게): 빛은 왼쪽 위 — 윗면 뒤·왼쪽 가장자리 밝게(테두리 빛), 오른쪽 면 어둡게,
+    바닥 가까운 앞면은 디더링으로 어둡게, 바닥에 오른쪽 아래로 그림자(키 높이에 비례)."""
     zmax = max([z for (_, _, z) in vox] + [0])
-    w = cells_x * CW + 8
-    h = 8 * TOP + (zmax + 2) * FRONT + 8
-    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = im.load()
-    oy = h - 4 - FRONT                      # y=7 줄, z=0 복셀 앞면 윗선
+    PADR, PADB = 12, 5
+    w = cells_x * CW + 8 + PADR
+    h = 8 * TOP + (zmax + 2) * FRONT + 8 + PADB
+    obj = Image.new('RGBA', (w, h), (0, 0, 0, 0)); p = obj.load()
+    oy = h - 4 - PADB - FRONT               # y=7 줄, z=0 복셀 앞면 윗선
     for (x, y, z) in sorted(vox, key=lambda v: (v[1], v[2])):
         col = vox[(x, y, z)]
         sx = 4 + x * C; sy = oy - (7 - y) * TOP - z * FRONT
+        open_l, open_r, open_b = (x - 1, y, z) not in vox, (x + 1, y, z) not in vox, (x, y - 1, z) not in vox
         if (x, y, z + 1) not in vox:
             for i in range(C):
                 for j in range(TOP):
                     X, Y = sx + i, sy - TOP + j
-                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = tone(col, 1) + (255,)
+                    c = tone(col, 1)
+                    if j == 0 and open_b: c = LIGHT2(col)
+                    elif i == 0 and open_l and op.bayer(X, Y) > 0.35: c = LIGHT2(col)
+                    elif i == C - 1 and open_r: c = col
+                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = c + (255,)
         if (x, y + 1, z) not in vox:
             for i in range(C):
                 for j in range(FRONT):
                     X, Y = sx + i, sy + j
-                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = (tone(col, -1) if j == FRONT - 1 else col) + (255,)
-    outline(im)
-    # 칸 바닥: 앞 가장자리 = oy + FRONT, 뒤 가장자리 = 앞 - 24 → 가운데 = 앞 - 12
+                    c = col
+                    if j == FRONT - 1: c = DARK1(col)
+                    elif z == 0 and op.bayer(X, Y) > 0.5: c = DARK1(col)        # 바닥 가까이 어둡게
+                    if i == C - 1 and open_r: c = DARK1(col)
+                    elif i == 0 and open_l and j == 0: c = tone(col, 1)
+                    if 0 <= X < w and 0 <= Y < h: p[X, Y] = c + (255,)
+    outline(obj)
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    if shadow and zmax > 0:
+        cols, pts = {}, set()
+        for (x, y, z) in vox: cols[(x, y)] = max(cols.get((x, y), 0), z + 1)
+        for (x, y), zh in cols.items():
+            off = min(6, round(zh * FRONT * 0.22)); offy = 1 + off // 3
+            floor_y = oy - (7 - y) * TOP + FRONT - TOP
+            for i in range(-1, C + 1):
+                for j in range(TOP):
+                    pts.add((4 + x * C + i + off, floor_y + j + offy))
+        sp = im.load()
+        for (X, Y) in pts:
+            edge = any((X + a, Y + b) not in pts for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge and op.bayer(X, Y) < 0.5: continue          # 가장자리는 디더링으로 부드럽게
+            if 0 <= X < w and 0 <= Y < h: sp[X, Y] = SHADOW_IN
+    im.alpha_composite(obj)
     return im, 4 + 4 * C, oy + FRONT - 4 * TOP
 
 
@@ -91,7 +124,11 @@ def wall_art(w2):
                 X, Y = 4 + u * C + i, h - 4 - (z - Z0 + 1) * ZP + j
                 if 0 <= X < w and 0 <= Y < h: p[X, Y] = col + (255,)
     outline(im)
-    return im, 4 + 4 * C, h - 4
+    # 벽에 드리운 그림자 (오른쪽 아래로 2·3px)
+    sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); a = im.split()[3]
+    sh.paste(Image.new('RGBA', im.size, SHADOW_IN), (2, 3), a)
+    sh.alpha_composite(im)
+    return sh, 4 + 4 * C, h - 4
 
 
 pivots = []
@@ -100,7 +137,7 @@ SEAT_LIFT = {'basic_chair': 12, 'mushroom_stool': 15, 'beanbag': 7, 'shell_cushi
 
 # ---- 바닥 가구 30 + 테이블 + 긴 테이블
 for fid, f in models.items():
-    im, px, py = render_td(f())
+    im, px, py = render_td(f(), shadow=not fid.endswith('rug'))
     save_sprite(fid, im, px, py, pivots, flat=fid.endswith('rug'), seat_lift=SEAT_LIFT.get(fid, 0))
 im, px, py = render_td(fp.cafe_table()); save_sprite('table', im, px, py, pivots)
 im, px, py = render_td(wide_table(), 2); save_sprite('table_wide', im, px, py, pivots)

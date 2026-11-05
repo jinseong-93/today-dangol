@@ -66,7 +66,7 @@ namespace TodayDangol.Game
 
         private GameObject _root;
         private SpriteRenderer _bg;
-        private Sprite _cellMark, _wallMark;
+        private Sprite _cellMark, _wallMark, _groundShadow;
         private Material _material;
         private Camera _cam;
         private Rect _guiRegion;
@@ -104,6 +104,7 @@ namespace TodayDangol.Game
             _bg.sortingOrder = -10000;
             LoadRoomBackground();
             _cellMark = MakeRect((int)CW, (int)CD, new Vector2(0.5f, 0.5f));
+            _groundShadow = MakeEllipse(22, 7);
             _wallMark = MakeRect((int)CW - 4, _layout.wallH - 26, new Vector2(0.5f, 0f));
         }
 
@@ -535,6 +536,7 @@ namespace TodayDangol.Game
             if (!moving && IsSettled(a) && a.Visit.Phase == VisitPhase.Eating) lift = Bob(a.Visit.Id, 1.6f);
             var tint = Color.white;
             tint.a = a.Alpha;
+            if (!IsSettled(a)) DrawGroundShadow(a.Pos, lift, ActorDepth(a) * 10 + 4, a.Alpha);   // 걷는 동안만 (앉으면 의자 그림자)
             Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale);
         }
 
@@ -604,6 +606,7 @@ namespace TodayDangol.Game
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : Bob(3, 0.8f);
             int depth = Mathf.FloorToInt(-_owner.Pos.y / CD);
             // 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집기
+            DrawGroundShadow(_owner.Pos, lift, depth * 10 + 5, 1f);
             Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, moving && _owner.FacingRight);
         }
 
@@ -703,6 +706,35 @@ namespace TodayDangol.Game
             s.name = key;
             _sprites[key] = s;
             return s;
+        }
+
+        private static readonly Color ShadowIndoor = new Color(90f / 255f, 60f / 255f, 40f / 255f, 52f / 255f);
+        private static readonly Color ShadowOutdoor = new Color(38f / 255f, 58f / 255f, 62f / 255f, 0.28f);
+
+        /// <summary>발밑 그림자 (2026-11-05 도트 규칙: 바닥 색을 어둡게 — 실내는 따뜻하게, 바깥은 차갑게). 폴짝 뛰면 작아짐.</summary>
+        private void DrawGroundShadow(Vector2 feet, float lift, int order, float alpha)
+        {
+            bool outside = feet.y < -(S.Layout.Height * CD + _layout.porch);
+            var c = outside ? ShadowOutdoor : ShadowIndoor;
+            c.a *= alpha;
+            float k = 1f - Mathf.Clamp01(lift / 12f) * 0.3f;
+            Put(_groundShadow, feet + new Vector2(2f, 0f), order, c, new Vector2(k, k));
+        }
+
+        /// <summary>흰 타원 (발밑 그림자). 색은 SpriteRenderer.color로.</summary>
+        private static Sprite MakeEllipse(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (x + 0.5f) / w * 2f - 1f, v = (y + 0.5f) / h * 2f - 1f;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(u * u + v * v <= 1f ? 255 : 0));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
         }
 
         /// <summary>테두리가 진한 흰 사각형 (칸·벽 칸 표시). 색은 SpriteRenderer.color로.</summary>
