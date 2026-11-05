@@ -59,6 +59,11 @@ def clean(im):
                       if (a or b) and 0 <= x + a < w and 0 <= y + b < h and p[x + a, y + b][3] > 0 and not greenish(p[x + a, y + b])]
                 if nb: fix.append((x, y, Counter(nb).most_common(1)[0][0]))
         for x, y, c in fix: p[x, y] = c + (255,)
+    # 밝은 가장자리에 외곽선: 줄이면서 얇은 선이 흰 털에 묻힌 곳 (바깥과 맞닿은 아주 밝은 점 → 같은 계열 진한 색)
+    edge = [(x, y) for y in range(h) for x in range(w) if p[x, y][3] > 0 and sum(p[x, y][:3]) > 600
+            and any(not (0 <= x + a < w and 0 <= y + b < h) or p[x + a, y + b][3] == 0 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for x, y in edge:
+        c = p[x, y][:3]; p[x, y] = tuple(int(c[i] + ((150, 128, 116)[i] - c[i]) * 0.75) for i in range(3)) + (255,)
     # 안쪽 구멍 메우기
     outside, st = set(), [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
     while st:
