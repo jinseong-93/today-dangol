@@ -326,8 +326,186 @@ paste(im, icon('hud_coin'), W - 98, by_ + 8)
 text(d, (W - 54, by_ + 9), '220 사기', FB, PAPER_L, 'ma')
 im.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(OUT, 'UI시안_꾸미기.png'))
 
+
+import json
+TXT = {e['key']: e['value'] for e in json.load(open(R + 'Data/texts_ko.json'))['entries']}
+LAYOUT = json.load(open(R + 'Data/sprite_layout.json'))
+decorate = im
+
+
+def dim(im, a=110):
+    ov = Image.new('RGBA', im.size, (30, 22, 18, a)); im.alpha_composite(ov)
+
+
+def sheet_frame(im, top, title, sub=None):
+    """아래에서 올라오는 시트: 손잡이 + 제목 + 닫기."""
+    panel(im, (4, top, W - 4, H - 4), r=12)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([W // 2 - 18, top + 5, W // 2 + 18, top + 8], radius=2, fill=PAPER_D)
+    text(d, (16, top + 14), title, FB, INK)
+    if sub: text(d, (16 + d.textlength(title, font=FB) + 10, top + 14), sub, F, LINE)
+    panel(im, (W - 34, top + 10, W - 12, top + 30), fill=PAPER_L, r=10, shadow=False)
+    text(d, (W - 23, top + 13), '×', FB, INK, 'ma')
+    return top + 36
+
+
+def tabs(im, x, y, names, on):
+    d = ImageDraw.Draw(im)
+    for i, t in enumerate(names):
+        w_ = int(d.textlength(t, font=FB)) + 18
+        sel = i == on
+        panel(im, (x, y, x + w_, y + 20), fill=CORAL if sel else PAPER_L, line=CORAL_D if sel else LINE, r=8, shadow=False,
+              hi=hx('#F4B8A4') if sel else PAPER_L)
+        text(d, (x + w_ / 2, y + 4), t, FB, PAPER_L if sel else INK, 'ma')
+        x += w_ + 5
+    return y + 26
+
+
+def button(im, box, label, kind='coral', enabled=True, ic=None):
+    fill, line, hi, fg = {'coral': (CORAL, CORAL_D, hx('#F4B8A4'), PAPER_L), 'mint': (MINT, MINT_D, hx('#C6E7D5'), INK),
+                          'paper': (PAPER_L, LINE, PAPER_L, INK)}[kind]
+    if not enabled: fill, line, hi, fg = PAPER_D, LINE, PAPER_D, LINE
+    panel(im, box, fill=fill, line=line, r=7, shadow=False, hi=hi)
+    d = ImageDraw.Draw(im)
+    cx = (box[0] + box[2]) / 2; tw = d.textlength(label, font=FB) + (16 if ic else 0)
+    if ic is not None: paste(im, ic, cx - tw / 2, (box[1] + box[3]) / 2 - ic.height / 2)
+    text(d, (cx - tw / 2 + (16 if ic else 0), (box[1] + box[3]) / 2 - 7), label, FB, fg)
+
+
+def level_pips(d, x, y, lv, mx, w=6):
+    for k in range(mx):
+        d.rectangle([x + k * (w + 2), y, x + k * (w + 2) + w - 1, y + 5], fill=GOLD if k < lv else PAPER_D, outline=LINE)
+
+
+def hearts_bar(d, x, y, w, frac, col=CORAL):
+    d.rounded_rectangle([x, y, x + w, y + 5], radius=2, fill=PAPER_D, outline=LINE)
+    if frac > 0: d.rounded_rectangle([x, y, x + max(4, int(w * frac)), y + 5], radius=2, fill=col)
+
+
+# ================================================================== 3) 가게 (아래 시트, 탭: 바닥·정원·조리 기구·직원)
+im = scene(28); hud(im); dim(im)
+y = sheet_frame(im, 150, '가게', '코인 12,480')
+y = tabs(im, 14, y, ('바닥', '정원', '조리 기구', '직원'), 2)
+d = ImageDraw.Draw(im)
+rows = [('station_coffee', '커피머신', 3, '제조 14% 빨리 · 가격 +30% · 동시에 2개', '1,200', True),
+        ('station_teapot', '티포트', 2, '제조 7% 빨리 · 가격 +15%', '600', True),
+        ('station_oven', '오븐', 2, '제조 7% 빨리 · 가격 +15%', '600', True),
+        ('station_topping', '토핑대', 0, '라떼·과일차·딸기 케이크를 만들 수 있어요', '300', False)]
+for ic, name, lv, desc, cost, owned in rows:
+    panel(im, (12, y, W - 12, y + 62), fill=PAPER_L, r=6, shadow=False)
+    d = ImageDraw.Draw(im)
+    d.ellipse([20, y + 9, 64, y + 53], fill=PAPER, outline=LINE)
+    sp = icon(ic); paste(im, sp, 42 - sp.width // 2, 31 + y - sp.height // 2)
+    text(d, (74, y + 8), name, FB, INK)
+    if owned:
+        text(d, (74 + d.textlength(name, font=FB) + 8, y + 8), f'Lv{lv}', FB, MINT_D)
+        level_pips(d, 74, y + 26, lv, 10)
+    text(d, (74, y + 38), desc, F, LINE)
+    button(im, (W - 104, y + 16, W - 20, y + 46), cost if owned else cost, 'coral' if owned else 'mint', True, icon('hud_coin'))
+    d = ImageDraw.Draw(im)
+    text(d, (W - 62, y + 48), '올리기' if owned else '들이기', F, LINE, 'ma')
+    y += 68
+im.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(OUT, 'UI시안_가게.png'))
+shop = im
+
+# ================================================================== 4) 손님 수첩 (거의 전체 화면 종이 책)
+im = scene(28); hud(im); dim(im, 140)
+y = sheet_frame(im, 62, '손님 수첩', '24명 중 16명 만남')
+d = ImageDraw.Draw(im)
+text(d, (16, y), '소문', FB, INK); hearts_bar(d, 50, y + 5, 200, 0.62); text(d, (258, y), '372/600 · 다음 무리 8명', F, LINE)
+y += 20
+y = tabs(im, 14, y, ('전체', '숲', '바다', '레트로'), 0)
+gl = [('cat_a', 3, 1.0), ('dog_a', 2, 0.55), ('rabbit_a', 2, 0.3), ('penguin_a', 1, 0.7), ('owl_c', 1, 0.2), ('bear_a', 3, 1.0),
+      ('hedgehog_a', 2, 0.8), ('squirrel_a', 1, 0.4), ('cat_c', 0, 0), ('owl_a', 0, 0), ('bear_b', 0, 0), ('rabbit_b', 0, 0)]
+cw_, ch_ = 102, 104
+for k, (gid, lvl, frac) in enumerate(gl):
+    col, row = k % 4, k // 4
+    x, yy = 12 + col * (cw_ + 4), y + row * (ch_ + 4)
+    sel = gid == 'dog_a'
+    panel(im, (x, yy, x + cw_, yy + ch_), fill=hx('#FFF3C9') if sel else PAPER_L, line=CORAL_D if sel else LINE, r=6, shadow=False)
+    sp = Image.open(R + f'Sprites/Guests/{gid}.png').convert('RGBA')
+    d = ImageDraw.Draw(im)
+    if lvl == 0:   # 아직 안 온 손님: 실루엣
+        a = sp.split()[3]; sil = Image.new('RGBA', sp.size, (120, 100, 85, 255)); sil.putalpha(a); sp = sil
+        paste(im, sp, x + cw_ // 2 - 24, yy + 6)
+        text(d, (x + cw_ // 2, yy + 58), '???', FB, LINE, 'ma')
+        text(d, (x + cw_ // 2, yy + 76), '소문 600', F, LINE, 'ma')
+        continue
+    paste(im, sp, x + cw_ // 2 - 24, yy + 4)
+    name = TXT.get('guest.' + gid, gid)
+    text(d, (x + cw_ // 2, yy + 54), name, F, INK, 'ma')
+    badge = ('처음', PAPER_D) if lvl == 1 else ('친구', MINT) if lvl == 2 else ('단짝', CORAL)
+    d.rounded_rectangle([x + 4, yy + 4, x + 32, yy + 16], radius=5, fill=badge[1], outline=LINE)
+    text(d, (x + 18, yy + 5), badge[0], F, INK if lvl < 3 else PAPER_L, 'ma')
+    hearts_bar(d, x + 10, yy + 74, cw_ - 20, frac)
+    text(d, (x + cw_ // 2, yy + 84), '♥ 단짝' if lvl == 3 else f'♥ {int(frac * 100)}%', F, LINE, 'ma')
+# 고른 손님 상세 (아래 카드)
+y2 = H - 132
+panel(im, (12, y2, W - 12, H - 12), fill=PAPER_L, line=CORAL_D, r=8, shadow=False)
+d = ImageDraw.Draw(im)
+paste(im, guests['dog_a'], 22, y2 + 14, 2)
+text(d, (124, y2 + 12), TXT.get('guest.dog_a', '강아지'), FB, INK)
+d.rounded_rectangle([124 + d.textlength(TXT.get('guest.dog_a', ''), font=FB) + 8, y2 + 13, 124 + d.textlength(TXT.get('guest.dog_a', ''), font=FB) + 38, y2 + 25], radius=5, fill=MINT, outline=LINE)
+text(d, (124 + d.textlength(TXT.get('guest.dog_a', ''), font=FB) + 23, y2 + 14), '친구', F, INK, 'ma')
+hearts_bar(d, 124, y2 + 34, 180, 0.55); text(d, (312, y2 + 30), '♥ 98/180', F, LINE)
+text(d, (124, y2 + 48), '좋아하는 것: 책 · 숲 테마', F, INK)
+text(d, (124, y2 + 64), '방문 34번 · 도토리를 줘요', F, LINE)
+text(d, (124, y2 + 82), '"창가 자리 책장 옆이 제일 좋아"', F, LINE)
+button(im, (W - 104, y2 + 86, W - 22, y2 + 110), '사진 없음', 'paper', False)
+im.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(OUT, 'UI시안_수첩.png'))
+book = im
+
+# ================================================================== 5) 정원·텃밭 (아래로 끌어 정원을 봄, 카운터는 접힘)
+top = scene_full.height - H
+im = scene(top)
+room = next(r for r in LAYOUT['rooms'] if r['key'] == 'room_td_7x10')
+piv = {p['id']: p for p in LAYOUT['furniture']}
+def w2s(wx, wy):   # 월드 → 이 화면
+    return room['pivotX'] + wx, scene_full.height - room['pivotY'] - wy - top
+plots = room['plots']
+placed = [('strawberry_patch', 'strawberry'), ('coffee_tree_s1', None), ('tea_field_s2', None), ('wheat_field', 'flour'), ('crop_soil', None), ('camp_tent', None)]
+for k, (sid, ing) in enumerate(placed):
+    p = plots[k]; sp = Image.open(R + f'Sprites/Furniture/{sid}.png').convert('RGBA'); pv = piv[sid]
+    x, y_ = w2s(p['x'], p['y'])
+    im.alpha_composite(sp, (int(x - pv['x']), int(y_ - (sp.height - pv['y']))))
+    if ing:
+        ic = icon('ing_' + ing); paste(im, ic, x - 8, y_ - 30 - 20)
+d = ImageDraw.Draw(im)
+# 고른 빈터 노란 테두리 + 떠오르는 '+2 딸기'
+p = plots[0]; x, y_ = w2s(p['x'], p['y'])
+d.rounded_rectangle([x - 30, y_ - 32, x + 30, y_ + 2], radius=4, outline=GOLD, width=2)
+hud(im); side_buttons(im)
+# 접힌 카운터 (정원을 볼 때): 주문·완성 수만, 누르면 펼침
+cb = (6, H - 50, W - 6, H - 8)
+wood_counter(im, cb)
+d = ImageDraw.Draw(im)
+for k, (ic, n) in enumerate((('menu_latte', '주문 3'), ('menu_cookie', '완성 1'))):
+    paste(im, icon(ic), 18 + k * 120, H - 38); text(d, (38 + k * 120, H - 36), n, FB, PAPER_L)
+button(im, (W - 108, H - 44, W - 16, H - 18), '▲ 카운터', 'paper')
+# 빈터 정보 카드 (정보 줄 대신 얇은 카드 — 정원이 가려지지 않게)
+cy = H - 150
+panel(im, (12, cy, W - 12, H - 56), r=8)
+d = ImageDraw.Draw(im)
+sp = Image.open(R + 'Sprites/Furniture/strawberry_patch.png').convert('RGBA')
+paste(im, sp.resize((sp.width * 3 // 4, sp.height * 3 // 4), Image.NEAREST), 16, cy + 8)
+text(d, (64, cy + 6), '딸기밭', FB, INK)
+text(d, (64 + d.textlength('딸기밭', font=FB) + 6, cy + 6), '다 자랐어요!', FB, CORAL_D)
+text(d, (W - 116, cy + 6), '빈터 Lv2', F, LINE); level_pips(d, W - 64, cy + 10, 2, 5, 7)
+paste(im, icon('ing_strawberry'), 62, cy + 22); text(d, (80, cy + 24), '보관 5 · 딸기 케이크·과일차 +50% · 숲 손님 선물 10%', F, LINE)
+button(im, (20, cy + 46, 148, cy + 84), '수확 +3', 'coral', True, icon('ing_strawberry'))
+button(im, (156, cy + 46, 304, cy + 84), '다듬기 1,500', 'mint', True, icon('hud_coin'))
+button(im, (312, cy + 46, W - 20, cy + 84), '회수', 'paper')
+toast(im, x + 40, y_ - 74, '딸기 +3!', tail_x=x)
+im.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(OUT, 'UI시안_정원.png'))
+garden_scr = im
+
+# 한눈에 (5장)
+allp = Image.new('RGB', (W * 5 + 16 * 4, H), (40, 36, 34))
+for k, scr in enumerate((play, decorate, shop, book, garden_scr)): allp.paste(scr.convert('RGB'), (k * (W + 16), 0))
+allp.save(os.path.join(OUT, 'UI시안_v4_전체.png'))
+
 # 나란히
 pair = Image.new('RGB', (W * 2 + 16, H), (40, 36, 34))
-pair.paste(play.convert('RGB'), (0, 0)); pair.paste(im.convert('RGB'), (W + 16, 0))
+pair.paste(play.convert('RGB'), (0, 0)); pair.paste(decorate.convert('RGB'), (W + 16, 0))
 pair.save(os.path.join(OUT, 'UI시안_v4.png'))
 print('saved')
