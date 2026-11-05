@@ -248,6 +248,16 @@ namespace TodayDangol.Logic
         public float offlineMultiplier = 2f;
     }
 
+    /// <summary>정원 가꾸기 (C안, 2026-11-05): 단계마다 빈터가 열리고 정원 가구를 놓음 → 분위기·테마에 더해짐.</summary>
+    [Serializable]
+    public class GardenConfig
+    {
+        /// <summary>단계별 열린 빈터 수 (1단계부터). 예: [2, 4, 6].</summary>
+        public List<int> plotsPerLevel = new List<int>();
+        /// <summary>단계별 비용 (1단계로 가는 비용부터). 예: [600, 2500, 8000].</summary>
+        public List<int> costs = new List<int>();
+    }
+
     [Serializable]
     public class GameConfig
     {
@@ -267,6 +277,7 @@ namespace TodayDangol.Logic
         public List<InteriorDef> interiors = new List<InteriorDef>();
         public List<SetDef> sets = new List<SetDef>();
         public HomeConfig home = new HomeConfig();
+        public GardenConfig garden = new GardenConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
         public GuestStageConfig guestStages = new GuestStageConfig();
@@ -339,6 +350,8 @@ namespace TodayDangol.Logic
         public const string Wall = "wall";
         /// <summary>테이블 위 작은 소품 (테이블 하나에 하나, v3-M5).</summary>
         public const string Tabletop = "tabletop";
+        /// <summary>정원 빈터에 놓는 바깥 가구 (C안, 2026-11-05). 바닥·벽에는 못 놓음.</summary>
+        public const string Garden = "garden";
     }
 
     [Serializable]
@@ -373,6 +386,7 @@ namespace TodayDangol.Logic
         public bool IsTable => kind == FurnitureKind.Table;
         public bool IsSeat => kind == FurnitureKind.Seat;
         public bool IsWall => kind == FurnitureKind.Wall;
+        public bool IsGarden => kind == FurnitureKind.Garden;
         public bool IsTabletop => kind == FurnitureKind.Tabletop;
         /// <summary>바닥 칸에 놓는 것 (테이블·좌석·장식).</summary>
         public bool IsFloor => !IsWall && !IsTabletop;

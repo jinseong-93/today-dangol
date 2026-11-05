@@ -1748,6 +1748,98 @@
     {
       "key": "ui.tableset_kind",
       "value": "테이블 세트 · 손님 {0}명 · 테이블 뒤에 앉아요"
+    },
+    {
+      "key": "furn.flower_patch",
+      "value": "꽃밭"
+    },
+    {
+      "key": "furn.veggie_patch",
+      "value": "텃밭"
+    },
+    {
+      "key": "furn.camp_tent",
+      "value": "캠핑 텐트"
+    },
+    {
+      "key": "furn.swing_tree",
+      "value": "그네 나무"
+    },
+    {
+      "key": "furn.birdbath",
+      "value": "새 물그릇"
+    },
+    {
+      "key": "furn.shell_fountain",
+      "value": "조개 분수"
+    },
+    {
+      "key": "furn.surf_rack",
+      "value": "서핑보드 거치대"
+    },
+    {
+      "key": "furn.beach_chairs",
+      "value": "비치 의자"
+    },
+    {
+      "key": "furn.lighthouse",
+      "value": "작은 등대"
+    },
+    {
+      "key": "furn.fruit_stall",
+      "value": "과일 노점"
+    },
+    {
+      "key": "furn.vintage_bike",
+      "value": "빈티지 자전거"
+    },
+    {
+      "key": "furn.campfire",
+      "value": "모닥불"
+    },
+    {
+      "key": "furn.food_truck",
+      "value": "레트로 푸드트럭"
+    },
+    {
+      "key": "ui.sec_garden",
+      "value": "정원"
+    },
+    {
+      "key": "ui.garden_row",
+      "value": "빈터 {0}곳 → {1}곳  ·  정원 가구를 놓아요"
+    },
+    {
+      "key": "ui.garden_none",
+      "value": "빈터 0곳 → {0}곳  ·  정원을 가꿔요"
+    },
+    {
+      "key": "ui.garden_max",
+      "value": "빈터 {0}곳 · 다 가꿨어요"
+    },
+    {
+      "key": "ui.garden_open",
+      "value": "가꾸기"
+    },
+    {
+      "key": "toast.garden",
+      "value": "정원 빈터가 {0}곳이 됐어요! 정원 가구를 놓아 보세요"
+    },
+    {
+      "key": "ui.garden_kind",
+      "value": "정원 가구 · 정원 빈터를 눌러 놓아요"
+    },
+    {
+      "key": "ui.garden_need",
+      "value": "정원 가구는 정원 빈터에만 놓아요 (가게에서 정원 가꾸기)"
+    },
+    {
+      "key": "ui.garden_locked",
+      "value": "아직 잠긴 빈터예요 · 가게에서 정원을 가꿔요"
+    },
+    {
+      "key": "ui.garden_empty",
+      "value": "빈 터 · 정원 가구를 골라 눌러요"
     }
   ]
 }

@@ -70,7 +70,7 @@ namespace TodayDangol.Tests
             int decorIdx = 0;
 
             double nextShop = 20;
-            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin" };
+            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium" };
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -99,12 +99,12 @@ namespace TodayDangol.Tests
                 if (step % 600 == 0)
                 {
                     int m = step / 600;
-                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {W}×{H} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 단짝 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")}");
+                    log.Add($"{m,2}분 | 코인 {_s.Coins,5} | 손님 누적 {_s.Metrics.guestsServed,4} | 좌석 {_s.SeatCount,2} | 분위기 {_s.Atmosphere,3} (간격 {_s.ArrivalInterval:0.0}초, 팁 {_s.AtmosphereTip:P0}) | 숲 {_s.ThemeCount("forest")} | 터치/분 {tapsThisMin,3} | 할 일 없는 시간 {idleTicksThisMin * dt / 60:P0} | 평균 대기 주문 {waitingSum / (double)waitingTicks:0.0} | 바닥 {W}×{H} | 직원 {_db.Config.staff.Count(d => _s.StaffLevel(d.id) > 0)} | 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))} | 친구 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2)} | 단짝 {_db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3)} | 재화 {_s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")} | 정원 {_s.GardenItems.Count()}/{_s.OpenPlots}");
                     csv.Add(string.Join(",", m, _s.Coins, _s.Metrics.coinsEarned, _s.Metrics.guestsServed, _s.SeatCount, H, _s.Atmosphere,
                         _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                         _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
                         _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
-                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin));
+                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium)));
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }
@@ -161,8 +161,32 @@ namespace TodayDangol.Tests
                 foreach (var d in _db.Config.staff)
                     if (_s.StaffUpgradeCost(d.id) > 0 && _s.UpgradeStaff(d.id)) { buys.Add($"직원 {d.id} Lv{_s.StaffLevel(d.id)}({M()})"); return true; }
             if (saving) return false;
+            // 8) 정원 (C안, 2026-11-05): 가꾸기 단계를 올리고, 빈 빈터에 정원 가구 (재화 가구가 되면 그것부터, 아니면 분위기/가격이 좋은 순)
+            if (_s.NextGardenCost > 0 && _s.Coins >= _s.NextGardenCost && _s.UpgradeGarden()) { buys.Add($"정원{_s.OpenPlots}({M()})"); return true; }
+            int freePlot = Enumerable.Range(0, _s.OpenPlots).Where(i => _s.GardenAt(i) == null).DefaultIfEmpty(-1).First();
+            if (freePlot >= 0)
+            {
+                var g = _db.Furniture.Where(f => f.IsGarden && _s.CanAfford(f) && !_s.GardenItems.Contains(f.id))
+                    .OrderByDescending(f => f.IsPremium).ThenByDescending(f => f.atmosphere / (float)Math.Max(1, f.price)).FirstOrDefault();
+                if (g != null && _s.Buy(g.id) && _s.PlaceGarden(_s.Inventory.IndexOf(g.id), freePlot)) { buys.Add($"🌿{g.id}({M()})"); return true; }
+            }
+            else if (_s.OpenPlots > 0)   // 빈터가 다 찼으면: 재화 정원 가구가 되면 가장 약한 것과 바꿈
+            {
+                var prem = _db.Furniture.FirstOrDefault(f => f.IsGarden && f.IsPremium && _s.CanAfford(f) && !_s.GardenItems.Contains(f.id));
+                if (prem != null)
+                {
+                    int weak = Enumerable.Range(0, _s.OpenPlots).OrderBy(i => _db.GetFurniture(_s.GardenAt(i)).atmosphere).First();
+                    if (_db.GetFurniture(_s.GardenAt(weak)).atmosphere < prem.atmosphere && _s.Buy(prem.id))
+                    {
+                        _s.RecallGarden(weak);
+                        _s.PlaceGarden(_s.Inventory.IndexOf(prem.id), weak);
+                        buys.Add($"🌿★{prem.id}({M()})");
+                        return true;
+                    }
+                }
+            }
             // 4) 상위 가구 (v3-M3): 재화가 모이면 바로. 벽 쪽 빈 칸이 없으면 기본 장식 하나를 빼고 그 자리에
-            foreach (var p in _db.Furniture.Where(f => f.IsPremium && _s.CanAfford(f)))
+            foreach (var p in _db.Furniture.Where(f => f.IsPremium && !f.IsGarden && _s.CanAfford(f)))
             {
                 bool Wall(Cell c) => !_s.Layout.HasAdjacentTable(c) && (c.X == 0 || c.Y == 0 || c.X == W - 1 || c.Y == H - 1);
                 if (!_s.Buy(p.id)) continue;

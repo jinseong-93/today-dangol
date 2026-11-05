@@ -46,7 +46,7 @@ namespace TodayDangol.Tests
             Assert.AreEqual(10, first.Height, "깊이 10칸에서 시작 → 14 → 18");
             Assert.IsFalse(first.SideWalls, "탑다운은 뒷벽만");
             Assert.AreEqual(24, db.Guests.Count);
-            Assert.AreEqual(31 + 16 + 3, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴");
+            Assert.AreEqual(31 + 16 + 3 + 13, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안)");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
             Assert.AreEqual(4, db.Stations.Count);
             Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");
@@ -75,7 +75,7 @@ namespace TodayDangol.Tests
         public void 상위_가구는_테마가_있고_세_테마_모두_있다()
         {
             var db = LoadDb();
-            var premium = db.Furniture.FindAll(f => f.IsPremium);
+            var premium = db.Furniture.FindAll(f => f.IsPremium && !f.IsGarden);   // 정원 재화 가구(C안)는 효과 없이 분위기만
             Assert.GreaterOrEqual(premium.Count, 3);
             foreach (var f in premium) Assert.IsFalse(string.IsNullOrEmpty(f.theme), f.id);
             foreach (var th in new[] { "forest", "ocean", "retro" }) Assert.IsTrue(premium.Exists(f => f.theme == th), th);
@@ -214,5 +214,65 @@ namespace TodayDangol.Tests
             foreach (var f in db.Furniture) if (f.IsSeat && f.price < cheapestSeat) cheapestSeat = f.price;
             Assert.LessOrEqual(cheapestSeat, db.Config.start.coins + 30, "첫 손님 몇 명이면 의자를 살 수 있어야");
         }
-    }
+    
+        [Test]
+        public void 정원_가꾸기로_빈터가_열리고_정원_가구가_분위기와_테마에_더해지며_저장된다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            s.DebugAddCoins(100000);
+            Assert.AreEqual(0, s.OpenPlots, "처음엔 빈터 없음");
+            Assert.IsTrue(s.Buy("flower_patch"));
+            int idx = s.Inventory.IndexOf("flower_patch");
+            Assert.IsFalse(s.PlaceGarden(idx, 0), "잠긴 빈터엔 못 놓음");
+            Assert.IsFalse(s.PlaceFromInventory(idx, new Cell(3, 6)), "정원 가구는 바닥에 못 놓음");
+            Assert.IsTrue(s.UpgradeGarden());
+            Assert.AreEqual(db.Config.garden.plotsPerLevel[0], s.OpenPlots);
+            int atmos = s.Atmosphere, forest = s.ThemeCount("forest");
+            Assert.IsFalse(s.PlaceGarden(idx, s.OpenPlots), "아직 안 열린 빈터");
+            Assert.IsTrue(s.PlaceGarden(idx, 1));
+            Assert.AreEqual(atmos + db.GetFurniture("flower_patch").atmosphere, s.Atmosphere);
+            Assert.AreEqual(forest + 1, s.ThemeCount("forest"));
+            Assert.IsTrue(s.MoveGarden(1, 0));
+            var t = new GameSession(db, 2);
+            t.Load(s.ToSaveData(0));
+            Assert.AreEqual(1, t.GardenLevel);
+            Assert.AreEqual("flower_patch", t.GardenAt(0));
+            Assert.AreEqual(s.Atmosphere, t.Atmosphere);
+            Assert.IsTrue(t.RecallGarden(0));
+            Assert.Contains("flower_patch", t.Inventory);
+            while (t.UpgradeGarden()) { }
+            Assert.AreEqual(GameSession.MaxPlots, t.OpenPlots, "다 가꾸면 빈터 6곳");
+        }
+
+        [Test]
+        public void 정원_가구는_그림이_있고_카페_방마다_빈터_자리가_6곳이다()
+        {
+            var db = LoadDb();
+            string furn = Path.Combine(DataDir, "../Sprites/Furniture");
+            string layout = File.ReadAllText(Path.Combine(DataDir, "sprite_layout.json"));
+            var garden = db.Furniture.FindAll(f => f.IsGarden);
+            Assert.GreaterOrEqual(garden.Count, 9);
+            foreach (var f in garden)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + ".png")), f.id);
+                StringAssert.Contains("\"" + f.id + "\"", layout);
+                Assert.IsTrue(db.Texts.Has(f.nameKey), f.nameKey);
+            }
+            foreach (var th in new[] { "forest", "ocean", "retro" })
+                Assert.GreaterOrEqual(garden.FindAll(f => f.theme == th).Count, 3, th + " 정원 가구");
+            Assert.LessOrEqual(db.Config.garden.plotsPerLevel[db.Config.garden.plotsPerLevel.Count - 1], GameSession.MaxPlots);
+            // 카페 방마다 빈터 6곳 (sprite_layout.rooms[].plots)
+            int n = 0, from = 0;
+            while ((from = layout.IndexOf("\"plots\": [", from)) >= 0)
+            {
+                int end = layout.IndexOf("]", from);
+                int count = 0, k = from;
+                while ((k = layout.IndexOf("\"x\"", k + 1)) >= 0 && k < end) count++;
+                if (count > 0) { Assert.AreEqual(GameSession.MaxPlots, count); n++; }
+                from = end;
+            }
+            Assert.GreaterOrEqual(n, 12, "카페 방 그림 12장(크기 3 × 인테리어 4)");
+        }
+}
 }

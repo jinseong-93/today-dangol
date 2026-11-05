@@ -93,6 +93,10 @@ namespace TodayDangol.Logic
         public List<PlacedData> homeWalls = new List<PlacedData>();
         public List<PlacedData> homeTabletops = new List<PlacedData>();
         public bool wallsInit;
+        // 정원 (C안, 2026-11-05). 없으면 정원 0단계(빈터 없음)
+        public int gardenLevel;
+        /// <summary>빈터 순서대로 놓인 정원 가구 id ("" = 빈터).</summary>
+        public List<string> garden = new List<string>();
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -304,6 +308,8 @@ namespace TodayDangol.Logic
             _visitTimer = 0;
             foreach (var it in Config.interiors) if (it.price <= 0 && it.tokenCost <= 0) _interiors.Add(it.id);
             CafeInterior = HomeInterior = Config.interiors.Count > 0 ? Config.interiors[0].id : null;
+            GardenLevel = 0;
+            for (int i = 0; i < _garden.Length; i++) _garden[i] = null;
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -343,6 +349,13 @@ namespace TodayDangol.Logic
                 if (OwnsInterior(save.cafeInterior)) CafeInterior = save.cafeInterior;
                 if (OwnsInterior(save.homeInterior)) HomeInterior = save.homeInterior;
                 if (save.photos != null) foreach (var id in save.photos) _photos.Add(id);
+                GardenLevel = Math.Max(0, Math.Min(save.gardenLevel, MaxGardenLevel));
+                if (save.garden != null)
+                    for (int i = 0; i < save.garden.Count && i < _garden.Length; i++)
+                    {
+                        var g = Db.GetFurniture(save.garden[i]);
+                        if (g != null && g.IsGarden) { if (i < OpenPlots) _garden[i] = g.id; else Inventory.Add(g.id); }
+                    }
                 LoadDecor(Layout, save.walls, save.tabletops);
                 LoadDecor(Home, save.homeWalls, save.homeTabletops);
                 if (!save.wallsInit) PlaceStartWalls();   // 벽 장식이 그림에서 가구로 바뀌기 전 저장
@@ -442,6 +455,8 @@ namespace TodayDangol.Logic
             s.floorLevel = FloorLevel + 1;
             foreach (var kv in _stationLevels) s.stationLevels.Add(new CountData { id = kv.Key, n = kv.Value });
             foreach (var kv in _staffLevels) s.staffLevels.Add(new CountData { id = kv.Key, n = kv.Value });
+            s.gardenLevel = GardenLevel;
+            foreach (var g in _garden) s.garden.Add(g ?? "");
             return s;
         }
 
@@ -1151,7 +1166,7 @@ namespace TodayDangol.Logic
             if (inventoryIndex < 0 || inventoryIndex >= Inventory.Count) return false;
             var def = Db.GetFurniture(Inventory[inventoryIndex]);
             var L = EditLayout;
-            if (def == null) return false;
+            if (def == null || def.IsGarden) return false;   // 정원 가구는 PlaceGarden으로 빈터에만
             // 벽 장식은 빈 벽 칸, 테이블 소품은 소품이 없는 테이블, 나머지는 빈 바닥 (v3-M5)
             bool ok = def.IsWall ? L.IsWallSlot(cell) && L.WallAt(cell) == null
                 : def.IsTabletop ? L.IsTable(cell) && L.TabletopAt(cell) == null
@@ -1442,6 +1457,64 @@ namespace TodayDangol.Logic
             }
         }
 
+        // ------------------------------------------------------------------ 정원 (C안, 2026-11-05)
+        // 정원 가꾸기 단계마다 빈터가 열림(config.garden). 빈터에 정원 가구(kind=garden)를 놓으면 카페 분위기·테마 수에 더해짐.
+        // 좌석·좋아하는 것과는 무관(손님은 실내에 앉음). 되돌리기 없음(빈터 하나씩이라 회수로 충분).
+
+        public const int MaxPlots = 6;
+        private readonly string[] _garden = new string[MaxPlots];
+        public int GardenLevel { get; private set; }
+        public int MaxGardenLevel => Math.Min(Config.garden.plotsPerLevel.Count, Config.garden.costs.Count);
+        /// <summary>지금 열린 빈터 수.</summary>
+        public int OpenPlots => GardenLevel <= 0 || Config.garden.plotsPerLevel.Count == 0 ? 0
+            : Math.Min(MaxPlots, Config.garden.plotsPerLevel[Math.Min(GardenLevel, Config.garden.plotsPerLevel.Count) - 1]);
+        /// <summary>다음 단계 비용 (-1 = 다 가꿈).</summary>
+        public int NextGardenCost => GardenLevel >= MaxGardenLevel ? -1 : Config.garden.costs[GardenLevel];
+        /// <summary>다음 단계에서 열리는 빈터 수 (-1 = 다 가꿈).</summary>
+        public int NextGardenPlots => GardenLevel >= MaxGardenLevel ? -1 : Math.Min(MaxPlots, Config.garden.plotsPerLevel[GardenLevel]);
+
+        public bool UpgradeGarden()
+        {
+            int cost = NextGardenCost;
+            if (cost < 0 || Coins < cost) return false;
+            Coins -= cost;
+            GardenLevel++;
+            return true;
+        }
+
+        public string GardenAt(int plot) => plot >= 0 && plot < MaxPlots ? _garden[plot] : null;
+        public bool IsPlotOpen(int plot) => plot >= 0 && plot < OpenPlots;
+        public IEnumerable<string> GardenItems { get { foreach (var g in _garden) if (g != null) yield return g; } }
+
+        /// <summary>보관함의 정원 가구를 열린 빈터에 놓는다.</summary>
+        public bool PlaceGarden(int inventoryIndex, int plot)
+        {
+            if (inventoryIndex < 0 || inventoryIndex >= Inventory.Count || !IsPlotOpen(plot) || _garden[plot] != null) return false;
+            var def = Db.GetFurniture(Inventory[inventoryIndex]);
+            if (def == null || !def.IsGarden) return false;
+            _garden[plot] = def.id;
+            Inventory.RemoveAt(inventoryIndex);
+            Metrics.furniturePlaced++;
+            return true;
+        }
+
+        public bool RecallGarden(int plot)
+        {
+            var id = GardenAt(plot);
+            if (id == null) return false;
+            _garden[plot] = null;
+            Inventory.Add(id);
+            return true;
+        }
+
+        public bool MoveGarden(int from, int to)
+        {
+            if (GardenAt(from) == null || !IsPlotOpen(to) || _garden[to] != null) return false;
+            _garden[to] = _garden[from]; _garden[from] = null;
+            Metrics.furnitureMoves++;
+            return true;
+        }
+
         // ------------------------------------------------------------------ 분위기·테마 (v3-M2)
 
         /// <summary>카페 분위기 점수 = 놓인 가구와 테이블의 atmosphere 합.</summary>
@@ -1453,6 +1526,7 @@ namespace TodayDangol.Logic
                 foreach (var kv in Layout.AllItems()) sum += Db.GetFurniture(kv.Value)?.atmosphere ?? 0;
                 foreach (var t in Layout.Tables) if (!Layout.IsSetExtraTable(t)) sum += Db.GetFurniture(Layout.TableIdAt(t) ?? TableId)?.atmosphere ?? 0;
                 sum += InteriorDefOf(CafeInterior)?.atmosphere ?? 0;   // 벽지·바닥 (v3-M5)
+                foreach (var g in _garden) if (g != null) sum += Db.GetFurniture(g)?.atmosphere ?? 0;   // 정원 (C안)
                 return sum;
             }
         }
@@ -1479,6 +1553,7 @@ namespace TodayDangol.Logic
             if (string.IsNullOrEmpty(theme)) return 0;
             int n = 0;
             foreach (var kv in Layout.AllItems()) if (Db.GetFurniture(kv.Value)?.theme == theme) n++;
+            foreach (var g in _garden) if (g != null && Db.GetFurniture(g)?.theme == theme) n++;   // 정원 (C안)
             var it = InteriorDefOf(CafeInterior);
             if (it != null && it.theme == theme) n += it.bonusThemeItems;   // 테마 인테리어 (v3-M5)
             return n;

@@ -18,6 +18,8 @@ namespace TodayDangol.Game
         public int porch = 24;
         /// <summary>앞 데크 아래 → 그림 아래 끝 길이 (테라스 + 정원 길). 손님은 이 길 끝에서 걸어 들어옴. 0이면 데크 바로 밖.</summary>
         public int garden = 0;
+        /// <summary>정원 빈터 크기 (C안).</summary>
+        public int plotW = 56, plotH = 30;
         public float guestPivotX = 24, guestPivotY = 1;
         public List<FurniturePivot> furniture = new List<FurniturePivot>();
         public List<RoomPivot> rooms = new List<RoomPivot>();
@@ -72,6 +74,8 @@ namespace TodayDangol.Game
         public Vector2 bench, bed;
         public List<Vector2> stream = new List<Vector2>();
         public float bridgeX;
+        /// <summary>정원 빈터 (C안, 2026-11-05): 빈터 가운데 아래 (월드). GameSession 빈터 순서와 같음.</summary>
+        public List<Vector2> plots = new List<Vector2>();
     }
 
     [Serializable]
@@ -119,6 +123,9 @@ namespace TodayDangol.Game
         public Cell? SelectedCell { get; set; }
         /// <summary>초록색으로 표시할 칸 (놓으면 좋은 칸·빈 벽 칸).</summary>
         public List<Cell> HighlightCells { get; } = new List<Cell>();
+        /// <summary>정원 빈터 표시 (C안): 열린 빈 터 = 초록, 잠긴 터 = 회색, 고른 터 = 노랑.</summary>
+        public bool ShowPlots { get; set; }
+        public int SelectedPlot { get; set; } = -1;
         /// <summary>그림 1픽셀이 화면 몇 픽셀인지.</summary>
         public float PixelScale => _ppx;
         public Vector2 RoomSize => _bg != null && _bg.sprite != null ? (Vector2)_bg.sprite.bounds.size : new Vector2(348f, 400f);
@@ -312,8 +319,11 @@ namespace TodayDangol.Game
 
         // ---------------------------------------------------------------- 그리기
 
+        private static readonly Color LockedTint = new Color(0.25f, 0.22f, 0.20f, 0.45f);
+
         private void DrawMarks()
         {
+            DrawPlotMarks();
             foreach (var c in HighlightCells)
                 if (IsWallCell(c)) Put(_wallMark, WallAnchor(c) + new Vector2(0f, 20f), -5500, HintTint);
                 else Put(_cellMark, CellCenter(c), -6500, HintTint);
@@ -367,6 +377,7 @@ namespace TodayDangol.Game
             DrawLights(L);
             DrawAmbient(home);
 
+            if (!home) DrawGardenItems();
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
             DrawOwner();
@@ -420,6 +431,16 @@ namespace TodayDangol.Game
                 var d = LightOf(L.TabletopAt(t));
                 if (d == null) continue;
                 Put(pool, CellCenter(t) + new Vector2(0f, d.dy), LightOrder, LightColor(d, t.X * 7 + t.Y), new Vector2(d.scale, d.scale));
+            }
+            if (S.EditSpace == CafeSpace.Cafe)   // 정원 가구 (모닥불·등대·푸드트럭)
+            {
+                var plots = Plots;
+                for (int i = 0; i < plots.Count; i++)
+                {
+                    var d = LightOf(S.GardenAt(i));
+                    if (d == null) continue;
+                    Put(pool, plots[i] + new Vector2(0f, d.dy), LightOrder, LightColor(d, i * 11), new Vector2(d.scale, d.scale));
+                }
             }
             foreach (var kv in L.Walls)
             {
@@ -590,6 +611,59 @@ namespace TodayDangol.Game
             _sprites["fx:" + id] = s;
             return s;
         }
+
+        // ---------------------------------------------------------------- 정원 빈터·정원 가구 (C안, 2026-11-05)
+
+        private List<Vector2> Plots => CafeRoom != null && CafeRoom.plots != null ? CafeRoom.plots : new List<Vector2>();
+
+        private void DrawGardenItems()
+        {
+            var plots = Plots;
+            for (int i = 0; i < plots.Count; i++)
+            {
+                var id = S.GardenAt(i);
+                if (id == null) continue;
+                var sp = FurnitureSprite(id, out _);
+                if (sp != null) Put(sp, plots[i], Mathf.FloorToInt(-plots[i].y / CD) * 10, Color.white);
+            }
+        }
+
+        private void DrawPlotMarks()
+        {
+            if (!ShowPlots || S.EditSpace != CafeSpace.Cafe) return;
+            var plots = Plots;
+            var sc = new Vector2(_layout.plotW / CW, _layout.plotH / CD);
+            for (int i = 0; i < plots.Count; i++)
+            {
+                var c = plots[i] + new Vector2(0f, _layout.plotH / 2f);
+                var tint = i == SelectedPlot ? SelectTint : !S.IsPlotOpen(i) ? LockedTint : S.GardenAt(i) == null ? HintTint : Color.clear;
+                if (tint.a > 0f) Put(_cellMark, c, -7350, tint, sc);
+            }
+        }
+
+        /// <summary>IMGUI 좌표 → 정원 빈터 번호 (빈터와 그 위 정원 가구 높이까지).</summary>
+        public bool TryGuiToPlot(Vector2 gui, out int plot)
+        {
+            plot = -1;
+            if (_cam == null || !Active || S.EditSpace != CafeSpace.Cafe) return false;
+            var w = GuiToWorld(gui);
+            var plots = Plots;
+            for (int i = 0; i < plots.Count; i++)
+            {
+                var p = plots[i];
+                if (Mathf.Abs(w.x - p.x) <= _layout.plotW / 2f && w.y >= p.y - 2f && w.y <= p.y + _layout.plotH + 18f) { plot = i; return true; }
+            }
+            return false;
+        }
+
+        /// <summary>빈터 위쪽 가운데 (IMGUI) — 자물쇠·글자 표시용.</summary>
+        public Vector2 PlotTopGui(int plot)
+        {
+            var plots = Plots;
+            return plot >= 0 && plot < plots.Count ? WorldToGui(plots[plot] + new Vector2(0f, _layout.plotH)) : Vector2.zero;
+        }
+
+        public int PlotCount => Plots.Count;
 
         /// <summary>집에 놀러 온 단짝: 그 칸(의자면 앉은 높이)에 서서 까딱.</summary>
         private void DrawHomeVisitor()

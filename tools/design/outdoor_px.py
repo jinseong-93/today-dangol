@@ -62,12 +62,15 @@ LIGHT = (-0.55, -0.65, 0.52)
 _ln = math.sqrt(sum(v * v for v in LIGHT)); LIGHT = tuple(v / _ln for v in LIGHT)
 
 TOPBAND, MARGIN, TERRACE, GARDEN = 64, 48, 96, 236
+GARDEN_WIND = 300   # 굽은 정원(정원 빈터 6곳, C안 2026-11-05)
+PLOT_W, PLOT_H = 56, 30
 
 
 class Canvas:
-    def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.im = Image.new('RGBA', (w, h), (0, 0, 0, 255))
+    def __init__(self, w, h, sprite=False):
+        """sprite=True: 투명 바탕 (정원 가구 그림) — 그림자는 반투명 점으로."""
+        self.w, self.h, self.sprite = w, h, sprite
+        self.im = Image.new('RGBA', (w, h), (0, 0, 0, 0 if sprite else 255))
         self.p = self.im.load()
         self.d = ImageDraw.Draw(self.im)
 
@@ -79,7 +82,8 @@ class Canvas:
     def darken(self, x, y, t=0.28):
         """그림자: 지금 색을 차갑게 어둡게 (무늬는 그대로)."""
         if 0 <= x < self.w and 0 <= y < self.h:
-            c = self.p[x, y][:3]; self.p[x, y] = mix(c, SHADOW_TO, t) + (255,)
+            if self.sprite and self.p[x, y][3] == 0: self.p[x, y] = SHADOW_TO + (int(255 * t * 1.1),); return
+            c = self.p[x, y][:3]; self.p[x, y] = mix(c, SHADOW_TO, t) + (self.p[x, y][3],)
 
     def shadow_ellipse(self, cx, cy, rx, ry, t=0.28):
         for y in range(int(cy - ry), int(cy + ry) + 1):
@@ -513,6 +517,208 @@ def bridge(cv, cx, cy, half_w, span):
         for py in (y0 - 8, y1 - 8): cv.d.rectangle([rx - 1, py - 2, rx + 3, py + 8], fill=TRUNK[2], outline=INK)
 
 
+def empty_lot(cv, cx, by, rnd):
+    """정원 빈터: 고른 흙 + 네 귀퉁이 말뚝과 끈 (잠겨 있든 열렸든 같은 그림, 잠김 표시는 게임 화면에서)."""
+    x0, x1, y0, y1 = cx - PLOT_W // 2, cx + PLOT_W // 2, by - PLOT_H, by
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            u = max(abs(x - cx) / (PLOT_W / 2), abs(y - (y0 + y1) / 2) / (PLOT_H / 2))
+            if u > 1 or (u > 0.86 and bayer(x, y) < (u - 0.86) * 7): continue
+            k = 2 if (y - y0) % 6 else 1
+            if bayer(x // 2, y) > 0.8: k = 1
+            cv.set(x, y, DIRT[k])
+    for (sx, sy_) in ((x0 + 2, y0 + 2), (x1 - 3, y0 + 2), (x0 + 2, y1 - 3), (x1 - 3, y1 - 3)):
+        cv.d.rectangle([sx, sy_ - 5, sx + 1, sy_], fill=TRUNK[1]); cv.set(sx, sy_ - 5, TRUNK[2])
+    for x in range(x0 + 4, x1 - 3):
+        if x % 3: cv.set(x, y0 - 2, hx('#E9E1CF')); cv.set(x, y1 - 7, hx('#E9E1CF'))
+
+
+# ---------------------------------------------------------------- 정원 가구 그림 (C안): (cv, 가운데 x, 아래 y, rnd). 빈터(56×30) 안에 서고 위로 솟음
+
+def g_flower_patch(cv, cx, by, rnd): flower_bed(cv, cx - 26, by - 22, 52, 20, rnd)
+
+
+def g_veggie_patch(cv, cx, by, rnd):
+    cv.shadow_rect(cx - 24, by - 1, cx + 28, by + 2, 0.3)
+    cv.d.rectangle([cx - 26, by - 24, cx + 26, by - 2], fill=hx('#7A5A42'), outline=INK)
+    for r in range(3):
+        y = by - 20 + r * 7
+        cv.d.line([(cx - 24, y + 3), (cx + 24, y + 3)], fill=hx('#5E4433'))
+        for i in range(5):
+            x = cx - 20 + i * 10 + (3 if r % 2 else 0)
+            if r == 1: canopy(cv, [(x, y + 1, 3.6, 0)], palette=[hx('#6E8F4E'), hx('#88A962'), hx('#A5C27C'), hx('#C9DCA0')], outline=hx('#46603A'))
+            else:
+                for a, b in ((0, -2), (-1, -1), (1, -1), (0, -1)): cv.set(x + a, y + b, LEAF[3])
+                cv.set(x, y, hx('#E8913A')); cv.set(x, y + 1, hx('#D27A2E'))
+
+
+def g_birdbath(cv, cx, by, rnd):
+    cv.shadow_ellipse(cx + 4, by, 13, 4)
+    cv.d.rectangle([cx - 3, by - 16, cx + 3, by - 1], fill=ROCK[2], outline=ROCK[0])
+    cv.d.line([(cx - 2, by - 15), (cx - 2, by - 2)], fill=ROCK[3])
+    cv.d.ellipse([cx - 9, by - 3, cx + 9, by + 1], fill=ROCK[1], outline=ROCK[0])
+    cv.d.ellipse([cx - 14, by - 24, cx + 14, by - 14], fill=ROCK[2], outline=ROCK[0])
+    cv.d.ellipse([cx - 11, by - 23, cx + 11, by - 16], fill=WATER[2])
+    cv.d.line([(cx - 7, by - 21), (cx - 2, by - 21)], fill=WATER[3])
+    for a, b, c in ((7, -26, hx('#7A6A5E')), (8, -26, hx('#7A6A5E')), (8, -27, hx('#7A6A5E')), (9, -27, hx('#E8913A')), (6, -25, hx('#5A4A40'))):
+        cv.set(cx + a, by + b, c)
+
+
+def g_camp_tent(cv, cx, by, rnd):
+    cv.shadow_ellipse(cx + 6, by - 1, 24, 6)
+    for y in range(by - 42, by):
+        k = (y - (by - 42)) / 42
+        half = int(2 + k * 22)
+        for x in range(cx - half, cx + half + 1):
+            stripe = ((x - cx + 40) // 6) % 2
+            col = hx('#E9DCC2') if stripe else hx('#C98B5C')
+            if x > cx: col = mix(col, INK, 0.18)                      # 오른쪽 그늘
+            if x in (cx - half, cx + half): col = INK
+            cv.set(x, y, col)
+    cv.d.polygon([(cx - 6, by - 1), (cx, by - 18), (cx + 6, by - 1)], fill=hx('#4A3628'))
+    for a in (-1, 1):
+        cv.d.line([(cx, by - 42), (cx + a * 5, by - 50)], fill=TRUNK[0])
+    cv.d.polygon([(cx + 5, by - 50), (cx + 13, by - 47), (cx + 5, by - 44)], fill=hx('#E07A5F'))
+
+
+def g_swing_tree(cv, cx, by, rnd):
+    t = Tree(cx - 10, by - 2, 1.3, rnd); t.shadow(cv); t.draw(cv)
+    bx, top = cx + 8, by - 34
+    cv.d.line([(bx - 6, top), (bx - 6, by - 10)], fill=hx('#C9B08A')); cv.d.line([(bx + 6, top), (bx + 6, by - 10)], fill=hx('#C9B08A'))
+    cv.d.rectangle([bx - 9, by - 11, bx + 9, by - 8], fill=DECK[2], outline=INK)
+    cv.shadow_ellipse(bx + 3, by - 1, 10, 3)
+
+
+def g_shell_fountain(cv, cx, by, rnd):
+    cv.shadow_ellipse(cx + 5, by, 22, 5)
+    for i in range(7):                                                   # 뒤 조개 부채
+        ang = math.radians(180 + i * 30)
+        x2, y2 = cx + int(18 * math.cos(ang)), by - 20 + int(16 * math.sin(ang))
+        cv.d.polygon([(cx, by - 18), (x2 - 4, y2), (x2 + 4, y2)], fill=hx('#F2B8A8') if i % 2 else hx('#E89A88'), outline=hx('#B8685A'))
+    cv.d.ellipse([cx - 22, by - 14, cx + 22, by], fill=ROCK[2], outline=ROCK[0])
+    cv.d.ellipse([cx - 18, by - 12, cx + 18, by - 3], fill=WATER[1])
+    cv.d.line([(cx - 12, by - 9), (cx - 4, by - 9)], fill=WATER[3]); cv.d.line([(cx + 4, by - 6), (cx + 10, by - 6)], fill=WATER[3])
+    for (a, b) in ((-3, -26), (2, -28), (6, -24), (-6, -22), (0, -31)): cv.set(cx + a, by + b, WATER[3])
+
+
+def g_surf_rack(cv, cx, by, rnd):
+    cv.shadow_rect(cx - 20, by - 1, cx + 26, by + 2, 0.3)
+    for (dx, col) in ((-14, hx('#6FB7B0')), (0, hx('#E59A7C')), (14, hx('#E8CF7A'))):
+        x = cx + dx
+        cv.d.rounded_rectangle([x - 5, by - 44, x + 5, by - 4], radius=5, fill=col, outline=INK)
+        cv.d.line([(x, by - 40), (x, by - 8)], fill=mix(col, (255, 255, 255), .45))
+        cv.d.line([(x + 3, by - 38), (x + 3, by - 10)], fill=mix(col, INK, .2))
+    cv.d.rectangle([cx - 24, by - 14, cx + 24, by - 11], fill=TRUNK[1], outline=INK)
+    for x in (cx - 22, cx + 21): cv.d.rectangle([x, by - 16, x + 2, by], fill=TRUNK[0])
+
+
+def g_beach_chairs(cv, cx, by, rnd):
+    for (dx, col) in ((-13, hx('#6FA9C9')), (13, hx('#E59A7C'))):
+        x = cx + dx
+        cv.shadow_rect(x - 8, by - 1, x + 12, by + 2, 0.3)
+        for i in range(14):
+            y = by - 4 - i
+            xs = x - 8 + i // 3
+            for k in range(15):
+                c = col if ((k // 3) % 2 == 0) else hx('#F4EFE4')
+                if i > 8: c = mix(c, (255, 255, 255), .15)
+                cv.set(xs + k, y, c)
+        cv.d.line([(x - 8, by - 3), (x + 7, by - 3)], fill=TRUNK[0])
+        for lx in (x - 7, x + 6): cv.d.line([(lx, by - 3), (lx, by)], fill=TRUNK[0])
+
+
+def g_lighthouse(cv, cx, by, rnd):
+    cv.shadow_ellipse(cx + 6, by, 18, 5)
+    canopy(cv, [(cx - 10, by - 3, 6, 0), (cx + 9, by - 3, 6, 0), (cx, by - 2, 7, 0)], palette=ROCK, outline=hx('#5E584E'))
+    for y in range(by - 50, by - 4):
+        k = (y - (by - 50)) / 46
+        half = int(5 + k * 5)
+        band = ((y - (by - 50)) // 8) % 2
+        for x in range(cx - half, cx + half + 1):
+            col = hx('#E8E0D0') if band else hx('#C8584A')
+            if x > cx + 1: col = mix(col, INK, .18)
+            if x in (cx - half, cx + half): col = INK
+            cv.set(x, y, col)
+    cv.d.rectangle([cx - 6, by - 58, cx + 6, by - 50], fill=hx('#FFE9A8'), outline=INK)
+    cv.d.line([(cx - 3, by - 57), (cx - 3, by - 51)], fill=hx('#FFFFFF'))
+    cv.d.polygon([(cx - 8, by - 58), (cx, by - 66), (cx + 8, by - 58)], fill=hx('#B8483A'), outline=INK)
+
+
+def g_fruit_stall(cv, cx, by, rnd):
+    cv.shadow_rect(cx - 22, by - 1, cx + 30, by + 3, 0.3)
+    for x in (cx - 24, cx + 22): cv.d.rectangle([x, by - 46, x + 2, by], fill=TRUNK[0])
+    cv.d.rectangle([cx - 26, by - 18, cx + 26, by - 2], fill=DECK[1], outline=INK)
+    cv.d.line([(cx - 25, by - 17), (cx + 25, by - 17)], fill=DECK[3])
+    for i in range(10):
+        x = cx - 22 + i * 5; c = (hx('#D8584A'), hx('#E8913A'), hx('#E8CF7A'), hx('#9AB55A'))[i % 4]
+        cv.d.ellipse([x, by - 24, x + 4, by - 19], fill=c, outline=mix(c, INK, .4)); cv.set(x + 1, by - 23, mix(c, (255, 255, 255), .5))
+    for x in range(cx - 28, cx + 29):                                   # 줄무늬 차양
+        c = hx('#C8584A') if ((x - cx + 40) // 5) % 2 else hx('#F4EFE4')
+        for y in range(by - 52, by - 44): cv.set(x, y, c if y < by - 46 else mix(c, INK, .15))
+        if (x // 5) % 2 == 0: cv.set(x, by - 43, c)
+    cv.d.line([(cx - 28, by - 53), (cx + 28, by - 53)], fill=INK)
+
+
+def g_vintage_bike(cv, cx, by, rnd):
+    cv.shadow_rect(cx - 20, by, cx + 24, by + 2, 0.3)
+    for wx in (cx - 13, cx + 13):
+        cv.d.ellipse([wx - 9, by - 18, wx + 9, by], outline=INK, width=2)
+        cv.d.line([(wx - 6, by - 9), (wx + 6, by - 9)], fill=ROCK[1]); cv.d.line([(wx, by - 15), (wx, by - 3)], fill=ROCK[1])
+    frame = hx('#7FB8A8')
+    for a, b in (((cx - 13, by - 9), (cx, by - 10)), ((cx, by - 10), (cx + 13, by - 9)), ((cx - 13, by - 9), (cx - 4, by - 20)),
+                 ((cx - 4, by - 20), (cx + 8, by - 20)), ((cx + 8, by - 20), (cx + 13, by - 9)), ((cx - 4, by - 20), (cx, by - 10))):
+        cv.d.line([a, b], fill=frame, width=2)
+    cv.d.rectangle([cx - 8, by - 23, cx - 2, by - 21], fill=INK)
+    cv.d.line([(cx + 8, by - 20), (cx + 10, by - 26)], fill=INK); cv.d.line([(cx + 8, by - 26), (cx + 13, by - 26)], fill=INK)
+    cv.d.rectangle([cx + 12, by - 25, cx + 21, by - 19], fill=hx('#C9A06A'), outline=INK)
+    for i, c in enumerate(FLOWERS[:4]): cv.set(cx + 13 + i * 2, by - 27, c); cv.set(cx + 14 + i * 2, by - 26, c)
+
+
+def g_campfire(cv, cx, by, rnd):
+    for i in range(8):
+        a = math.radians(i * 45)
+        canopy(cv, [(cx + 11 * math.cos(a), by - 7 + 4.5 * math.sin(a), 3.2, 0)], palette=ROCK, outline=hx('#5E584E'))
+    cv.d.line([(cx - 8, by - 4), (cx + 8, by - 10)], fill=TRUNK[1], width=3); cv.d.line([(cx - 8, by - 10), (cx + 8, by - 4)], fill=TRUNK[0], width=3)
+    for (pts, c) in (([(cx - 6, by - 7), (cx - 2, by - 24), (cx + 1, by - 14), (cx + 4, by - 26), (cx + 7, by - 7)], hx('#E8713A')),
+                     ([(cx - 3, by - 7), (cx, by - 18), (cx + 4, by - 7)], hx('#FFD45E'))):
+        cv.d.polygon(pts, fill=c)
+    for i in range(4):   # 통나무 의자
+        pass
+    cv.d.rectangle([cx - 26, by - 8, cx - 18, by - 2], fill=TRUNK[1], outline=INK); cv.d.ellipse([cx - 26, by - 10, cx - 18, by - 6], fill=TRUNK[2], outline=INK)
+    cv.d.rectangle([cx + 18, by - 8, cx + 26, by - 2], fill=TRUNK[1], outline=INK); cv.d.ellipse([cx + 18, by - 10, cx + 26, by - 6], fill=TRUNK[2], outline=INK)
+
+
+def g_food_truck(cv, cx, by, rnd):
+    cv.shadow_rect(cx - 26, by - 2, cx + 32, by + 3, 0.32)
+    body = hx('#9CCFC0'); cream = hx('#F4EFE4')
+    cv.d.rounded_rectangle([cx - 28, by - 40, cx + 26, by - 6], radius=7, fill=cream, outline=INK)
+    cv.d.rounded_rectangle([cx - 28, by - 24, cx + 26, by - 6], radius=4, fill=body, outline=INK)
+    cv.d.rectangle([cx - 18, by - 34, cx + 6, by - 24], fill=hx('#4A4048'), outline=INK)      # 판매 창
+    cv.d.rectangle([cx - 16, by - 32, cx - 8, by - 26], fill=hx('#FFE9A8'))
+    for x in range(cx - 20, cx + 9):
+        c = hx('#E07A5F') if ((x - cx + 40) // 4) % 2 else cream
+        cv.set(x, by - 36, c); cv.set(x, by - 35, c)
+        if x % 4 == 0: cv.set(x, by - 34, c)
+    cv.d.rectangle([cx + 12, by - 36, cx + 22, by - 26], fill=hx('#BFE3F0'), outline=INK)     # 운전석 창
+    cv.d.line([(cx - 26, by - 38), (cx + 24, by - 38)], fill=hx('#FFFFFF'))
+    for wx in (cx - 16, cx + 14):
+        cv.d.ellipse([wx - 6, by - 11, wx + 6, by + 1], fill=hx('#3A3238'), outline=INK)
+        cv.d.ellipse([wx - 2, by - 7, wx + 2, by - 3], fill=ROCK[2])
+
+
+GARDEN_DRAW = {'flower_patch': g_flower_patch, 'veggie_patch': g_veggie_patch, 'birdbath': g_birdbath, 'camp_tent': g_camp_tent,
+               'swing_tree': g_swing_tree, 'shell_fountain': g_shell_fountain, 'surf_rack': g_surf_rack, 'beach_chairs': g_beach_chairs,
+               'lighthouse': g_lighthouse, 'fruit_stall': g_fruit_stall, 'vintage_bike': g_vintage_bike, 'campfire': g_campfire,
+               'food_truck': g_food_truck}
+
+
+def garden_sprite(gid, seed=3):
+    """정원 가구 한 장: (그림, 기준점 x, 기준점 y(위에서부터)) — 기준점 = 빈터 가운데 아래."""
+    cv = Canvas(110, 110, sprite=True); cx, by = 55, 96
+    GARDEN_DRAW[gid](cv, cx, by, random.Random(seed))
+    return cv.im, cx, by
+
+
 def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, winding=False):
     """방 그림(뒷벽 + 바닥 + 앞 데크)을 바깥 장면으로 감싼다.
     mat_x = 방 그림 안 입구 발매트 가운데 x, porch_bottom = 방 그림 안 앞 데크 아래 y (None이면 집: 테라스·정원 없음).
@@ -521,7 +727,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     Tree.sway_out = []
     garden = porch_bottom is not None
     ox, oy = MARGIN, TOPBAND
-    tail = (TERRACE + GARDEN) if garden else 44
+    tail = (TERRACE + (GARDEN_WIND if winding else GARDEN)) if garden else 44
     W = room.width + MARGIN * 2
     H = oy + room.height + tail
     cv = Canvas(W, H)
@@ -548,35 +754,37 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     walk = None
     life = None
     if garden and winding:
-        # 정원 B안(2026-11-05 차분한 톤 미리보기): 굽은 흙길 + 가로지르는 개울 + 나무다리
-        span = H - path_top
-        cx_of = lambda y: mx + 34 * math.sin(2 * math.pi * max(0, y - path_top) / span) * min(1, max(0, y - path_top) / 30)
-        sy = path_top + 138
+        # 정원(2026-11-05): 굽은 흙길 + 가로지르는 개울 + 나무다리 + 정원 빈터 6곳(C안 — 가게에서 '정원 가꾸기'로 열고 정원 가구를 놓음)
+        P = path_top
+        span = H - P
+        cx_of = lambda y: mx + 34 * math.sin(2 * math.pi * max(0, y - P) / span) * min(1, max(0, y - P) / 30)
+        sy = P + 150
         y_of = lambda x: sy + 7 * math.sin(x / 37.0) + 3 * math.sin(x / 13.0)
         bx = cx_of(sy)
-        objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 50, path_top + 100, 0.95, rnd, True),
-                 Tree(112, H + 6, 1.0, rnd, True), Tree(W - 134, H + 10, 1.0, rnd, True), Tree(40, path_top + 92, 0.9, rnd, True)]
-        objs += [Bush(mx - 52, path_top + 22, 8, rnd), Bush(mx + 58, path_top + 26, 9, rnd), Bush(150, path_top + 196, 8, rnd),
-                 Bush(W - 100, path_top + 64, 10, rnd), Bush(16, path_top + 46, 9, rnd), Bush(W - 70, path_top + 190, 8, rnd)]
-        extras = [(path_top + 10, lambda: mailbox(cv, mx - 42, path_top + 10)),
-                  (path_top + 62, lambda: sign(cv, int(cx_of(path_top + 62) + 40), path_top + 62)),
-                  (path_top + 100, lambda: lamp(cv, int(cx_of(path_top + 100) - 32), path_top + 100)),
-                  (path_top + 212, lambda: lamp(cv, int(cx_of(path_top + 212) + 30), path_top + 212)),
-                  (path_top + 44, lambda: flower_bed(cv, 92, path_top + 30, 56, 18, rnd)),
-                  (path_top + 182, lambda: flower_bed(cv, W - 160, path_top + 166, 58, 18, rnd)),
-                  (path_top + 110, lambda: bench(cv, W - 104, path_top + 118)),
-                  (path_top + 44, lambda: mushrooms(cv, W - 30, path_top + 44)),
-                  (path_top + 200, lambda: mushrooms(cv, 60, path_top + 206))]
+        plots = [(64, P + 92), (W - 64, P + 92), (78, P + 226), (W - 78, P + 226), (100, P + 282), (W - 110, P + 282)]
+        objs += [Tree(26, H - 26, 1.15, rnd, True), Tree(W - 34, H - 18, 1.2, rnd, True), Tree(W - 14, P + 186, 0.9, rnd, True),
+                 Tree(16, P + 176, 0.85, rnd, True)]
+        objs += [Bush(mx - 52, P + 22, 8, rnd), Bush(mx + 58, P + 26, 9, rnd), Bush(150, P + 196, 8, rnd),
+                 Bush(16, P + 46, 9, rnd), Bush(W - 16, P + 50, 8, rnd), Bush(W - 150, P + 196, 7, rnd)]
+        extras = [(P + 10, lambda: mailbox(cv, mx - 42, P + 10)),
+                  (P + 62, lambda: sign(cv, int(cx_of(P + 62) + 40), P + 62)),
+                  (P + 100, lambda: lamp(cv, int(cx_of(P + 100) - 32), P + 100)),
+                  (P + 240, lambda: lamp(cv, int(cx_of(P + 240) + 30), P + 240)),
+                  (P + 44, lambda: flower_bed(cv, 92, P + 30, 56, 18, rnd)),
+                  (P + 110, lambda: bench(cv, W - 104, P + 118)),
+                  (P + 44, lambda: mushrooms(cv, W - 34, P + 40)),
+                  (P + 240, lambda: mushrooms(cv, 24, P + 244))]
         stream(cv, y_of, -4, W + 4, 9, rnd)
-        dirt_path(cv, cx_of, path_top - 8, int(sy - 13), 20, rnd)
+        dirt_path(cv, cx_of, P - 8, int(sy - 13), 20, rnd)
         dirt_path(cv, cx_of, int(sy + 13), H, 20, rnd)
         bridge(cv, bx, y_of(bx), 20, 13)
+        for (px_, py_) in plots: empty_lot(cv, px_, py_, rnd)
         pond_info = (60, y_of(60), 40, 5)          # 반짝임은 개울 왼쪽 물 위
-        # 생기(2026-11-05 B안)용 자리: 벤치에 앉는 발 위치, 사장님이 물 주는 자리(왼쪽 화단 앞), 개울 선, 다리 x
-        life = {'bench': (W - 104, path_top + 111), 'bed': (168, path_top + 47),
-                'stream': [(x, y_of(x)) for x in range(-4, W + 5, 8)], 'bridgeX': bx}
+        # 생기(B안)·정원(C안)용 자리: 벤치 발 위치, 사장님 물 주는 자리(왼쪽 화단 옆), 개울 선, 다리 x, 빈터(가운데 아래)
+        life = {'bench': (W - 104, P + 111), 'bed': (168, P + 47),
+                'stream': [(x, y_of(x)) for x in range(-4, W + 5, 8)], 'bridgeX': bx, 'plots': plots}
         # 손님이 걷는 길: 장면 아래 끝 → 굽은 길 → 계단 (장면 좌표, 아래부터)
-        walk = [(cx_of(y), y) for y in range(H + 6, path_top - 9, -12)] + [(mx, path_top - 8)]
+        walk = [(cx_of(y), y) for y in range(H + 6, P - 9, -12)] + [(mx, P - 8)]
     elif garden:
         # 정원: 연못·덤불·나무 (길 근처 비움)
         pond_c = (ox + 30, path_top + 112)

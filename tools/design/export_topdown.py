@@ -250,6 +250,9 @@ def build(W, D, style, porch=True):
 
 
 op.set_theme('muted')   # 2026-11-05 사용자 결정: 차분한 톤 + 굽은 흙길·개울 (참고: 세로 아늑한 마을 광고)
+# 정원 가구 13종 (C안, 2026-11-05): 정원 빈터에 놓는 그림 (기준점 = 빈터 가운데 아래)
+for gid in op.GARDEN_DRAW:
+    im, px, py = op.garden_sprite(gid); save_sprite(gid, im, px, py, pivots)
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
 CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)
@@ -283,9 +286,9 @@ def motion_info(info, atlas, ox, oy):
 def life_info(life, px0, py0):
     """정원 생기(2026-11-05 B안): 벤치·물 주는 자리·개울 선·다리 x (월드). 없으면 빈 값."""
     W_ = lambda p: {'x': round(p[0] - px0, 1), 'y': round(py0 - p[1], 1)}
-    if not life: return {'bench': {'x': 0, 'y': 0}, 'bed': {'x': 0, 'y': 0}, 'stream': [], 'bridgeX': 0, 'hasLife': False}
+    if not life: return {'bench': {'x': 0, 'y': 0}, 'bed': {'x': 0, 'y': 0}, 'stream': [], 'bridgeX': 0, 'hasLife': False, 'plots': []}
     return {'bench': W_(life['bench']), 'bed': W_(life['bed']), 'stream': [W_(p) for p in life['stream']],
-            'bridgeX': round(life['bridgeX'] - px0, 1), 'hasLife': True}
+            'bridgeX': round(life['bridgeX'] - px0, 1), 'hasLife': True, 'plots': [W_(p) for p in life.get('plots', [])]}
 
 
 for style in STYLES:
@@ -383,11 +386,14 @@ LIGHTS = [
     dict(id='fireplace', kind='pool', color='#FF8A3A', alpha=0.80, scale=1.5, flicker=0.3, dy=-16),
     dict(id='neon_sign', kind='pool', color='#FF5AB8', alpha=0.65, scale=1.2, flicker=0.08, dy=-6),
     dict(id='seaweed_tank', kind='pool', color='#5AD8F0', alpha=0.60, scale=1.0, flicker=0.1, dy=-6),
+    dict(id='campfire', kind='pool', color='#FF8A3A', alpha=0.70, scale=1.3, flicker=0.35, dy=6),      # 정원 (C안)
+    dict(id='lighthouse', kind='pool', color='#FFE48A', alpha=0.55, scale=1.0, flicker=0.1, dy=0),
+    dict(id='food_truck', kind='pool', color='#FFD98A', alpha=0.45, scale=1.0, flicker=0, dy=0),
 ]
 
 layout = {
     '_note': 'export_topdown.py가 만든 파일 (3/4 탑다운). 단위 = 그림 픽셀 = Unity 월드 1. 칸 (x,y) 중심 = (x*cellW + cellW/2, -(y*cellD + cellD/2)), 바닥 뒤-왼쪽 모서리가 (0,0). 벽 칸 (x,-1)의 그림 기준점 = (x*cellW + cellW/2, 0)',
-    'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH, 'garden': garden_px,
+    'view': 'topdown', 'cellW': CW, 'cellD': CD, 'wallH': WALL_H, 'porch': PORCH, 'garden': garden_px, 'plotW': op.PLOT_W, 'plotH': op.PLOT_H,
     'guestPivotX': 24, 'guestPivotY': 1,
     'furniture': pivots, 'rooms': rooms,
     'sunPivotX': spx, 'sunPivotY': spy, 'lights': LIGHTS,

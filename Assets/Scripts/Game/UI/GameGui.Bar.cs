@@ -20,7 +20,7 @@ namespace TodayDangol.Game
             float pad = W * 0.03f;
 
             // 같은 종류를 하나 놓은 뒤에도 더 있으면 계속 놓기
-            if (_barFocusId != null && _selectedInventory < 0 && !_selectedCell.HasValue)
+            if (_barFocusId != null && _selectedInventory < 0 && !_selectedCell.HasValue && _selectedPlot < 0)
                 _selectedInventory = S.Inventory.IndexOf(_barFocusId);
 
             // ---- 정보 줄
@@ -32,7 +32,14 @@ namespace TodayDangol.Game
             var text = new Rect(info.x + 10, info.y, b1.x - info.x - 14, info.height);
 
             FurnitureDef selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
-            if (selDef != null)
+            var plotDef = _selectedPlot >= 0 ? S.Db.GetFurniture(S.GardenAt(_selectedPlot)) : null;
+            if (plotDef != null)   // 정원 빈터에 놓인 정원 가구 (C안): 회수 / 다른 빈터를 누르면 옮김
+            {
+                ScrollLabel(text, $"<b>{T(plotDef.nameKey)}</b>  {Describe(plotDef)}");
+                if (Button(b1, T("ui.recall"), Wood, !modal)) { S.RecallGarden(_selectedPlot); _selectedPlot = -1; }
+                if (Button(b2, T("ui.cancel"), Gray, !modal)) _selectedPlot = -1;
+            }
+            else if (selDef != null)
             {
                 ScrollLabel(text, $"<b>{T(selDef.nameKey)}</b>  {Describe(selDef)}");
                 bool locked = S.IsLocked(_selectedCell.Value);
@@ -171,9 +178,9 @@ namespace TodayDangol.Game
             string atmos = f.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), f.atmosphere) : "";
             if (f.IsTableSet) return string.Format(T("ui.tableset_kind"), f.chairs.Count);
             if (f.IsTable) return T("ui.table_kind");
-            if (f.IsWall || f.IsTabletop)   // 벽 장식·테이블 소품 (v3-M5)
+            if (f.IsWall || f.IsTabletop || f.IsGarden)   // 벽 장식·테이블 소품 (v3-M5), 정원 가구 (C안)
             {
-                var p = new List<string> { T(f.IsWall ? "ui.wall_kind" : "ui.tabletop_kind") };
+                var p = new List<string> { T(f.IsWall ? "ui.wall_kind" : f.IsGarden ? "ui.garden_kind" : "ui.tabletop_kind") };
                 if (atmos.Length > 0) p.Add(atmos);
                 if (!string.IsNullOrEmpty(f.tag)) p.Add(T("tag." + f.tag));
                 if (!string.IsNullOrEmpty(f.theme)) p.Add(T("theme." + f.theme));

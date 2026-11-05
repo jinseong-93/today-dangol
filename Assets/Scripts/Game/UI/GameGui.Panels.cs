@@ -16,8 +16,8 @@ namespace TodayDangol.Game
             var body = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
             float rowH = H * 0.075f, headH = H * 0.04f;
             var items = S.Db.Furniture;
-            int rows = 1 + S.Db.Stations.Count + S.Config.staff.Count + items.Count;
-            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 4);
+            int rows = 2 + S.Db.Stations.Count + S.Config.staff.Count + items.Count;
+            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 5);
             _scroll = GUI.BeginScrollView(body, _scroll, view);
             float y = 0;
             float bw = W * 0.23f;
@@ -42,6 +42,26 @@ namespace TodayDangol.Game
                     GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
                     if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
                         _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
+                }
+            }
+
+            // ---- 정원 가꾸기 (C안, 2026-11-05): 빈터 2 → 4 → 6
+            Head("ui.sec_garden");
+            {
+                var r = Row();
+                PaperPanel(r, Gold);
+                int cost = S.NextGardenCost;
+                var gtex = _sprites.Furniture("flower_patch");
+                if (gtex != null) { var ib = new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12); float gk = Mathf.Min(ib.width / gtex.width, ib.height / gtex.height);
+                    GUI.DrawTexture(new Rect(ib.center.x - gtex.width * gk / 2f, ib.center.y - gtex.height * gk / 2f, gtex.width * gk, gtex.height * gk), gtex); }
+                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.garden_max"), S.OpenPlots), _label);
+                else
+                {
+                    GUI.Label(TextL(r, ix), S.OpenPlots == 0 ? string.Format(T("ui.garden_none"), S.NextGardenPlots)
+                        : string.Format(T("ui.garden_row"), S.OpenPlots, S.NextGardenPlots), _label);
+                    GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
+                    if (Button(Btn(r), T("ui.garden_open"), Orange, S.Coins >= cost) && S.UpgradeGarden())
+                        _c.ShowToastText(string.Format(T("toast.garden"), S.OpenPlots));
                 }
             }
 

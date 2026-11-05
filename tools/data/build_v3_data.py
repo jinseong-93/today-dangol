@@ -76,7 +76,22 @@ for i, st in enumerate(SETS):
     furniture.insert(1 + i, {'id': st['id'], 'nameKey': 'furn.' + st['id'], 'kind': 'table', 'tag': '', 'theme': '', 'price': st['price'],
                              'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'chairs': st['chairs'], 'extraTables': st['extraTables'], 'unlockStage': 0})
     names['furn.' + st['id']] = st['name']
-dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식', 'furniture': furniture})
+# 정원 가구 (C안, 2026-11-05): 정원 빈터에만 놓음. 분위기·테마에 더해짐(좌석·좋아하는 것과는 무관). 그림은 tools/design/outdoor_px.py GARDEN_DRAW
+# (id, 이름, 테마, 코인, 재화, 분위기) — 바닥 장식(2~5)과 비슷한 분위기, 칸을 안 먹는 대신 빈터 수(6)로 제한. 재화 가구 3종은 테마 마지막 목표.
+GARDEN = [
+    ('flower_patch', '꽃밭', 'forest', 300, 0, 3), ('veggie_patch', '텃밭', 'forest', 250, 0, 2),
+    ('camp_tent', '캠핑 텐트', 'forest', 700, 0, 4), ('swing_tree', '그네 나무', 'forest', 900, 20, 6),
+    ('birdbath', '새 물그릇', '', 200, 0, 2),
+    ('shell_fountain', '조개 분수', 'ocean', 650, 0, 4), ('surf_rack', '서핑보드 거치대', 'ocean', 450, 0, 3),
+    ('beach_chairs', '비치 의자', 'ocean', 400, 0, 3), ('lighthouse', '작은 등대', 'ocean', 1000, 20, 6),
+    ('fruit_stall', '과일 노점', 'retro', 600, 0, 4), ('vintage_bike', '빈티지 자전거', 'retro', 450, 0, 3),
+    ('campfire', '모닥불', 'retro', 500, 0, 3), ('food_truck', '레트로 푸드트럭', 'retro', 1200, 20, 7),
+]
+for gid, name, theme, price, tok, atm in GARDEN:
+    furniture.append({'id': gid, 'nameKey': 'furn.' + gid, 'kind': 'garden', 'tag': '', 'theme': theme, 'price': price,
+                      'atmosphere': atm, 'tokenCost': tok, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
+    names['furn.' + gid] = name
+dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식 / wall = 벽 장식 / tabletop = 테이블 소품 / garden = 정원 빈터 가구(C안)', 'furniture': furniture})
 
 # ---------------- 메뉴·조리 기구
 dump('menus.json', {'_source': SRC, 'menus': [
@@ -168,6 +183,8 @@ cfg = {
     'home': {'_note': '사장님 집(6×6, 첫 확장 뒤 열림). 아늑함 60마다 오프라인 상한 +1시간(최대 1). 집을 볼 때 40초마다 단짝이 25초 놀러 옴 → 누르면 사진',
              'size': 7, 'unlockFloorLevel': 1, 'cozyPerBonusHour': 60, 'maxBonusHours': 1, 'visitIntervalSeconds': 40, 'visitSeconds': 25,
              'startWalls': [{'id': 'small_window', 'x': 2, 'y': -1}, {'id': 'wall_clock', 'x': 5, 'y': -1}]},
+    'garden': {'_note': '정원 가꾸기(C안, 2026-11-05): 단계마다 정원 빈터가 열림 → 정원 가구를 놓으면 카페 분위기·테마 수에 더해짐. 비용은 바닥 확장(4,000/15,000) 사이사이의 중간 목표',
+               'plotsPerLevel': [2, 4, 6], 'costs': [600, 2500, 8000]},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -228,6 +245,10 @@ for k, v in {
     'ui.interior_title': '벽지·바닥', 'ui.apply': '바꾸기', 'ui.applied': '쓰는 중', 'ui.sets_title': '세트',
     'ui.set_row': '{0}/{1} · {2}', 'ui.notebook_photo': '사진 있음', 'ui.sec_interior': '벽지·바닥',
 'ui.debug_hearts': '손님 하트 +5', 'ui.debug_tokens': '재화 +10',
+    'ui.sec_garden': '정원', 'ui.garden_row': '빈터 {0}곳 → {1}곳  ·  정원 가구를 놓아요', 'ui.garden_none': '빈터 0곳 → {0}곳  ·  정원을 가꿔요',
+    'ui.garden_max': '빈터 {0}곳 · 다 가꿨어요', 'ui.garden_open': '가꾸기', 'toast.garden': '정원 빈터가 {0}곳이 됐어요! 정원 가구를 놓아 보세요',
+    'ui.garden_kind': '정원 가구 · 정원 빈터를 눌러 놓아요', 'ui.garden_need': '정원 가구는 정원 빈터에만 놓아요 (가게에서 정원 가꾸기)',
+    'ui.garden_locked': '아직 잠긴 빈터예요 · 가게에서 정원을 가꿔요', 'ui.garden_empty': '빈 터 · 정원 가구를 골라 눌러요',
     'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)

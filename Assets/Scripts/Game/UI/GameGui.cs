@@ -124,6 +124,10 @@ namespace TodayDangol.Game
             var e = Event.current;
             if (e.type == EventType.Repaint) _room.SetRegion(region);
             _room.SelectedCell = _selectedCell;
+            var holdingDef = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
+            var focusDef = _barFocusId != null ? S.Db.GetFurniture(_barFocusId) : null;
+            _room.ShowPlots = !IsHome && (_decorate || _selectedPlot >= 0 || (holdingDef != null && holdingDef.IsGarden) || (focusDef != null && focusDef.IsGarden));
+            _room.SelectedPlot = _selectedPlot;
             UpdateHighlights();
             AddDecorateGrid();
             if (IsHome) { DrawHomeOverlay(region, modal, BubbleScale()); return; }
@@ -221,6 +225,7 @@ namespace TodayDangol.Game
                 ToggleBalloon(h.v);
                 return;
             }
+            if (_room.TryGuiToPlot(m, out int plot)) { OnPlotClicked(plot); return; }
             if (TryRoomCell(m, out var cell)) OnRoomCellClicked(cell);
         }
 
@@ -389,6 +394,7 @@ namespace TodayDangol.Game
             if (_selectedInventory >= 0)
             {
                 var placing = S.Db.GetFurniture(S.Inventory[_selectedInventory]);
+                if (placing != null && placing.IsGarden) { _c.ShowToast("ui.garden_need"); return; }   // 정원 가구는 정원 빈터에만
                 if (!S.PlaceFromInventory(_selectedInventory, cell)) { _selectedInventory = -1; SelectOrInspect(cell); }
                 else
                 {
@@ -411,6 +417,27 @@ namespace TodayDangol.Game
                 }
             }
             SelectOrInspect(cell);
+        }
+
+        // ---- 정원 빈터 (C안, 2026-11-05): 정원 가구를 들고 누르면 놓기, 놓인 것을 누르면 고르기(회수·옮기기)
+        private int _selectedPlot = -1;
+
+        private void OnPlotClicked(int plot)
+        {
+            var holding = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
+            if (holding != null && holding.IsGarden)
+            {
+                if (!S.IsPlotOpen(plot)) { _c.ShowToast("ui.garden_locked"); return; }
+                if (S.PlaceGarden(_selectedInventory, plot)) { _selectedInventory = -1; return; }
+            }
+            if (_selectedPlot >= 0 && _selectedPlot != plot && S.GardenAt(_selectedPlot) != null && S.IsPlotOpen(plot) && S.GardenAt(plot) == null)
+            {
+                S.MoveGarden(_selectedPlot, plot);
+                _selectedPlot = -1;
+                return;
+            }
+            if (S.GardenAt(plot) != null) { bool same = _selectedPlot == plot; ClearSelection(); if (!same) _selectedPlot = plot; return; }
+            _c.ShowToast(S.IsPlotOpen(plot) ? "ui.garden_empty" : "ui.garden_locked");
         }
 
         private void SelectOrInspect(Cell cell)
@@ -464,11 +491,12 @@ namespace TodayDangol.Game
             return _room.TryGuiToWall(m, out cell);
         }
 
-        /// <summary>가구 그림 이름: 벽 장식은 왼쪽 벽 그림({id}_L)을 아이콘으로.</summary>
-        private string IconId(FurnitureDef f) => f != null && f.IsWall ? f.id + "_L" : f?.id;
+        /// <summary>가구 그림 이름: 벽 장식은 뒷벽 그림({id}_W)을 아이콘으로 (탑다운).</summary>
+        private string IconId(FurnitureDef f) => f != null && f.IsWall ? f.id + "_W" : f?.id;
 
         private void ClearSelection()
         {
+            _selectedPlot = -1;
             _selectedInventory = -1;
             _selectedCell = null;
             _barFocusId = null;
