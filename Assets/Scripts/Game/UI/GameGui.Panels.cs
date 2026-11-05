@@ -264,6 +264,7 @@ namespace TodayDangol.Game
             // 하우징 시험 (v3-M5): 집에서 단짝 방문 바로 (단짝이 없으면 아무 일 없음 → 하트 버튼으로 먼저)
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_visit"), Brown))
             { S.SetEditSpace(CafeSpace.Home); S.DebugHomeVisit(); _panel = Panel.None; }
+            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_grow"), Brown)) S.DebugGrowCrops();   // 텃밭 시험
             y += lh * 1.5f;
 
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))

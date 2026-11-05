@@ -91,6 +91,19 @@ for gid, name, theme, price, tok, atm in GARDEN:
     furniture.append({'id': gid, 'nameKey': 'furn.' + gid, 'kind': 'garden', 'tag': '', 'theme': theme, 'price': price,
                       'atmosphere': atm, 'tokenCost': tok, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
     names['furn.' + gid] = name
+# 텃밭 (2026-11-05, 사용자 "재배·수확으로 재화 쓸 곳"): 정원 빈터에 놓는 재배 밭. 밭은 코인으로 한 번 사고, 심을 때마다 씨앗(테마 재화, 밀은 코인)
+# (id, 이름, 테마, 밭 코인, 분위기, 재료, 자라는 초, 씨앗 값, 씨앗이 재화인지)
+CROPS = [
+    ('strawberry_patch', '딸기밭', 'forest', 400, 2, 'strawberry', 180, 8, True),
+    ('tea_field', '찻잎 밭', 'ocean', 400, 2, 'tea_leaf', 150, 8, True),
+    ('coffee_tree', '커피나무', 'retro', 500, 2, 'coffee_bean', 210, 8, True),
+    ('wheat_field', '밀밭', '', 300, 1, 'flour', 120, 30, False),
+]
+for gid, name, theme, price, atm, crop, grow, seed, tok in CROPS:
+    furniture.append({'id': gid, 'nameKey': 'furn.' + gid, 'kind': 'garden', 'tag': '', 'theme': theme, 'price': price,
+                      'atmosphere': atm, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0,
+                      'crop': crop, 'growSeconds': grow, 'seedCost': seed, 'seedTokens': tok})
+    names['furn.' + gid] = name
 dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌우에 붙은 좌석을 살림) / seat = 손님이 앉는 자리(테이블 옆에 있어야 함) / decor = 장식 / wall = 벽 장식 / tabletop = 테이블 소품 / garden = 정원 빈터 가구(C안)', 'furniture': furniture})
 
 # ---------------- 메뉴·조리 기구
@@ -187,7 +200,14 @@ cfg = {
                'plotsPerLevel': [2, 4, 6], 'costs': [600, 2500, 8000],
                '_plotNote': '빈터 다듬기(2026-11-05, 시뮬: 후반 코인 41만·재화가 남아돎 → 쓸 곳). Lv2~5 = 코인 + 놓인 정원 가구 테마의 재화(테마 없으면 가장 많은 재화). 처음엔 재화 3종 각각이었으나 시뮬에서 세 가지를 동시에 모으기 어려워 막힘 → 한 테마로. 레벨은 빈터에 붙음. 레벨마다 정원 가구 분위기 +50%·테마 수 +1, 정원 선물 확률(같은 테마 손님이 떠날 때 하트 +1) 레벨당 5%(최대 50%)',
                'plotLevelCoins': [500, 1500, 4000, 10000], 'plotLevelTokens': [50, 150, 400, 900],
-               'atmosPerLevel': 0.5, 'giftChancePerLevel': 0.05, 'giftChanceMax': 0.5, 'giftHearts': 1},
+               'atmosPerLevel': 0.5, 'giftChancePerLevel': 0.05, 'giftChanceMax': 0.5, 'giftHearts': 1,
+               '_cropNote': '텃밭(2026-11-05): 수확 = harvestBase + (빈터 레벨 − 1). 재료가 들어간 메뉴를 서빙하면 재료 1개를 자동으로 써서 가격 +50%·하트 +1. 재료가 없어도 주문은 그대로(실패 없음). 자라는 건 플레이 중에만',
+               'harvestBase': 2, 'ingredientPriceBonus': 0.5, 'ingredientHearts': 1,
+               'ingredients': [
+                   {'id': 'strawberry', 'nameKey': 'ing.strawberry', 'icon': 'ing_strawberry', 'menus': ['strawberry_cake', 'fruit_tea']},
+                   {'id': 'tea_leaf', 'nameKey': 'ing.tea_leaf', 'icon': 'ing_tea_leaf', 'menus': ['tea', 'fruit_tea']},
+                   {'id': 'coffee_bean', 'nameKey': 'ing.coffee_bean', 'icon': 'ing_coffee_bean', 'menus': ['coffee', 'latte']},
+                   {'id': 'flour', 'nameKey': 'ing.flour', 'icon': 'ing_flour', 'menus': ['cookie', 'strawberry_cake']}]},
     'offline': {'efficiency': 0.1, 'capHours': 4, 'requiresAutomation': True},
     'rewardedAd': {'offlineMultiplier': 2},
 }
@@ -253,7 +273,11 @@ for k, v in {
     'ui.garden_kind': '정원 가구 · 정원 빈터를 눌러 놓아요', 'ui.garden_need': '정원 가구는 정원 빈터에만 놓아요 (가게에서 정원 가꾸기)',
     'ui.garden_locked': '아직 잠긴 빈터예요 · 가게에서 정원을 가꿔요', 'ui.garden_empty': '빈 터 · 정원 가구를 골라 눌러요',
     'ui.plot_level': '빈터 Lv{0}', 'ui.plot_up': '다듬기', 'ui.plot_cost': '{0} 코인 + {2} {1}', 'ui.plot_max': '빈터 Lv{0} · 다 다듬었어요',
-    'ui.plot_gift': '{0} 손님 정원 선물 {1}%', 'toast.plot_up': '빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요',
+    'ui.plot_gift': '{0} 손님 정원 선물 {1}%',
+    'ing.strawberry': '딸기', 'ing.tea_leaf': '찻잎', 'ing.coffee_bean': '커피콩', 'ing.flour': '밀가루',
+    'ui.crop_kind': '재배 밭 · 정원 빈터에 놓고 씨앗을 심어 수확해요', 'ui.crop_empty': '빈 밭 · 씨앗 {0}', 'ui.crop_growing': '자라는 중 · {0}',
+    'ui.crop_ripe': '다 자랐어요! 눌러서 수확', 'ui.plant': '심기', 'ui.harvest': '수확', 'toast.harvest': '{0} +{1}! 들어가는 메뉴를 서빙하면 더 비싸게 팔려요',
+    'toast.need_seed': '씨앗 값이 모자라요 ({0})', 'ui.crop_stock': '보관 {0} {1}개 · {2}에 들어가요', 'ui.debug_grow': '텃밭 다 자라기', 'toast.plot_up': '빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요',
     'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)

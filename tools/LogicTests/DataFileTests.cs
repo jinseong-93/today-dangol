@@ -46,7 +46,7 @@ namespace TodayDangol.Tests
             Assert.AreEqual(10, first.Height, "깊이 10칸에서 시작 → 14 → 18");
             Assert.IsFalse(first.SideWalls, "탑다운은 뒷벽만");
             Assert.AreEqual(24, db.Guests.Count);
-            Assert.AreEqual(31 + 16 + 3 + 13, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안)");
+            Assert.AreEqual(31 + 16 + 3 + 13 + 4, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안) + 재배 밭 4");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
             Assert.AreEqual(4, db.Stations.Count);
             Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");
@@ -308,6 +308,87 @@ namespace TodayDangol.Tests
             Assert.AreEqual(t.MaxPlotLevel, t.PlotLevel(0));
             Assert.LessOrEqual(t.GardenGiftChance("ocean"), db.Config.garden.giftChanceMax);
             Assert.IsFalse(t.UpgradePlot(3), "안 열린 빈터");
+        }
+
+        [Test]
+        public void 텃밭은_씨앗을_심고_자라면_수확하며_재료가_든_메뉴를_서빙하면_비싸게_팔린다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            s.DebugAddCoins(100000);
+            s.DebugAddTokens("forest", 100);
+            s.UpgradeGarden();
+            s.Buy("strawberry_patch");
+            Assert.IsTrue(s.PlaceGarden(s.Inventory.IndexOf("strawberry_patch"), 0));
+            Assert.AreEqual(-1, s.CropStage(0), "빈 밭");
+            Assert.AreEqual(0, s.Harvest(0), "안 심었으면 수확 못 함");
+            var crop = db.GetFurniture("strawberry_patch");
+            Assert.IsTrue(s.Plant(0));
+            Assert.AreEqual(100 - crop.seedCost, s.Tokens("forest"), "씨앗 = 도토리");
+            Assert.IsFalse(s.Plant(0), "이미 심음");
+            Assert.AreEqual(0, s.CropStage(0));
+            s.Tick(crop.growSeconds * 0.5f);
+            Assert.AreEqual(1, s.CropStage(0));
+            Assert.AreEqual(0, s.Harvest(0), "덜 자람");
+            s.Tick(crop.growSeconds);
+            Assert.IsTrue(s.IsRipe(0));
+            Assert.AreEqual(db.Config.garden.harvestBase, s.Harvest(0));
+            Assert.AreEqual(db.Config.garden.harvestBase, s.Ingredient("strawberry"));
+            Assert.AreEqual(-1, s.CropStage(0), "수확하면 다시 빈 밭");
+            // 저장
+            var t = new GameSession(db, 2); t.Load(s.ToSaveData(0));
+            Assert.AreEqual(db.Config.garden.harvestBase, t.Ingredient("strawberry"));
+            // 다듬은 빈터는 수확이 많음
+            s.DebugAddTokens("forest", 1000);
+            s.UpgradePlot(0);
+            Assert.AreEqual(db.Config.garden.harvestBase + 1, s.HarvestAmount(0));
+            // 밀은 씨앗이 코인
+            s.Buy("wheat_field"); s.PlaceGarden(s.Inventory.IndexOf("wheat_field"), 1);
+            long coins = s.Coins; Assert.IsTrue(s.Plant(1));
+            Assert.AreEqual(coins - db.GetFurniture("wheat_field").seedCost, s.Coins);
+            // 회수하면 심은 것은 사라짐
+            s.RecallGarden(1);
+            Assert.AreEqual(-1, s.CropStage(1));
+        }
+
+        [Test]
+        public void 재료가_있으면_그_메뉴_서빙에_하나_써서_가격과_하트가_오른다()
+        {
+            var db = LoadDb();
+            // 같은 손님·같은 주문을 재료 있음/없음으로 비교 (같은 시드 = 같은 흐름)
+            int Serve(int seed, bool withIngredient, out int hearts, out int left)
+            {
+                var s = new GameSession(db, seed);
+                s.DebugAddCoins(100000); s.DebugAddTokens("ocean", 100);
+                s.UpgradeGarden();
+                if (withIngredient)
+                {
+                    s.Buy("tea_field"); s.PlaceGarden(s.Inventory.IndexOf("tea_field"), 0); s.Plant(0); s.DebugGrowCrops(); s.Harvest(0);
+                }
+                for (int i = 0; i < 4000 && s.Payments.Count == 0; i++)
+                {
+                    s.Tick(0.1f);
+                    foreach (var tk in s.Tickets.ToList()) if (tk.State == TicketState.Waiting) s.StartTicket(tk);
+                    foreach (var tk in s.Tickets.ToList()) if (tk.State == TicketState.Ready) s.Serve(tk);
+                }
+                var pay = s.Payments[0];
+                hearts = pay.Hearts; left = s.Ingredient("tea_leaf");
+                return pay.Ingredient != null ? pay.Coins : -pay.Coins;
+            }
+            bool checkedBoost = false;
+            for (int seed = 1; seed <= 30 && !checkedBoost; seed++)
+            {
+                int plain = Serve(seed, false, out int h0, out _);
+                int boosted = Serve(seed, true, out int h1, out int left);
+                Assert.Less(plain, 0, "재료 없으면 재료를 안 씀");
+                if (boosted <= 0) { Assert.AreEqual(db.Config.garden.harvestBase, left, "재료가 안 들어가는 메뉴면 그대로"); continue; }
+                // 첫 손님 주문이 찻잎 메뉴(차·과일차)일 때: 가격 +50%, 하트 +1, 재료 하나 씀
+                Assert.AreEqual((int)System.Math.Round(-plain * (1 + db.Config.garden.ingredientPriceBonus)), boosted);
+                Assert.AreEqual(h0 + db.Config.garden.ingredientHearts, h1);
+                Assert.AreEqual(db.Config.garden.harvestBase - 1, left);
+                checkedBoost = true;
+            }
+            Assert.IsTrue(checkedBoost, "30개 시드 중 찻잎 메뉴 주문이 한 번은 있어야");
         }
 }
 }

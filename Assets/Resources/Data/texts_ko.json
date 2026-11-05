@@ -1868,6 +1868,78 @@
     {
       "key": "toast.garden_gift",
       "value": "{0}이(가) 정원에서 쉬다 갔어요 ♥+1"
+    },
+    {
+      "key": "furn.strawberry_patch",
+      "value": "딸기밭"
+    },
+    {
+      "key": "furn.tea_field",
+      "value": "찻잎 밭"
+    },
+    {
+      "key": "furn.coffee_tree",
+      "value": "커피나무"
+    },
+    {
+      "key": "furn.wheat_field",
+      "value": "밀밭"
+    },
+    {
+      "key": "ing.strawberry",
+      "value": "딸기"
+    },
+    {
+      "key": "ing.tea_leaf",
+      "value": "찻잎"
+    },
+    {
+      "key": "ing.coffee_bean",
+      "value": "커피콩"
+    },
+    {
+      "key": "ing.flour",
+      "value": "밀가루"
+    },
+    {
+      "key": "ui.crop_kind",
+      "value": "재배 밭 · 정원 빈터에 놓고 씨앗을 심어 수확해요"
+    },
+    {
+      "key": "ui.crop_empty",
+      "value": "빈 밭 · 씨앗 {0}"
+    },
+    {
+      "key": "ui.crop_growing",
+      "value": "자라는 중 · {0}"
+    },
+    {
+      "key": "ui.crop_ripe",
+      "value": "다 자랐어요! 눌러서 수확"
+    },
+    {
+      "key": "ui.plant",
+      "value": "심기"
+    },
+    {
+      "key": "ui.harvest",
+      "value": "수확"
+    },
+    {
+      "key": "toast.harvest",
+      "value": "{0} +{1}! 들어가는 메뉴를 서빙하면 더 비싸게 팔려요"
+    },
+    {
+      "key": "toast.need_seed",
+      "value": "씨앗 값이 모자라요 ({0})"
+    },
+    {
+      "key": "ui.crop_stock",
+      "value": "보관 {0} {1}개 · {2}에 들어가요"
+    },
+    {
+      "key": "ui.debug_grow",
+      "value": "텃밭 다 자라기"
     }
   ]
 }

@@ -60,6 +60,7 @@ miles = [
     ('정원 빈터 6곳', first(lambda r: r.get('gardenPlots', 0) >= 6)),
     ('정원 가구 6개', first(lambda r: r.get('gardenItems', 0) >= 6)),
     ('정원 분위기 최대(재화 정원 가구 3종)', None if not tl else first(lambda r: r.get('gardenPremium', 0) >= 3)),
+    ('첫 수확 (텃밭)', first(lambda r: r.get('cropsHarvested', 0) >= 1)),
     ('빈터 다듬기 절반 (레벨 합 18)', first(lambda r: r.get('plotLevels', 0) >= 18)),
     ('빈터 모두 Lv5 (레벨 합 30)', first(lambda r: r.get('plotLevels', 0) >= 30)),
     ('바닥 7×18', first(lambda r: r['floor'] >= 18)),

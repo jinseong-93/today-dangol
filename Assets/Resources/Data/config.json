@@ -381,7 +381,49 @@
     "atmosPerLevel": 0.5,
     "giftChancePerLevel": 0.05,
     "giftChanceMax": 0.5,
-    "giftHearts": 1
+    "giftHearts": 1,
+    "_cropNote": "텃밭(2026-11-05): 수확 = harvestBase + (빈터 레벨 − 1). 재료가 들어간 메뉴를 서빙하면 재료 1개를 자동으로 써서 가격 +50%·하트 +1. 재료가 없어도 주문은 그대로(실패 없음). 자라는 건 플레이 중에만",
+    "harvestBase": 2,
+    "ingredientPriceBonus": 0.5,
+    "ingredientHearts": 1,
+    "ingredients": [
+      {
+        "id": "strawberry",
+        "nameKey": "ing.strawberry",
+        "icon": "ing_strawberry",
+        "menus": [
+          "strawberry_cake",
+          "fruit_tea"
+        ]
+      },
+      {
+        "id": "tea_leaf",
+        "nameKey": "ing.tea_leaf",
+        "icon": "ing_tea_leaf",
+        "menus": [
+          "tea",
+          "fruit_tea"
+        ]
+      },
+      {
+        "id": "coffee_bean",
+        "nameKey": "ing.coffee_bean",
+        "icon": "ing_coffee_bean",
+        "menus": [
+          "coffee",
+          "latte"
+        ]
+      },
+      {
+        "id": "flour",
+        "nameKey": "ing.flour",
+        "icon": "ing_flour",
+        "menus": [
+          "cookie",
+          "strawberry_cake"
+        ]
+      }
+    ]
   },
   "offline": {
     "efficiency": 0.1,

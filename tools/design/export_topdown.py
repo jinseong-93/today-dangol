@@ -253,6 +253,11 @@ op.set_theme('muted')   # 2026-11-05 사용자 결정: 차분한 톤 + 굽은 �
 # 정원 가구 13종 (C안, 2026-11-05): 정원 빈터에 놓는 그림 (기준점 = 빈터 가운데 아래)
 for gid in op.GARDEN_DRAW:
     im, px, py = op.garden_sprite(gid); save_sprite(gid, im, px, py, pivots)
+# 텃밭 단계 그림 (2026-11-05): {id}_s0~s2 = 자라는 중, {id} = 다 자람, crop_soil = 빈 밭
+for gid in op.CROP_KINDS:
+    for st in (0, 1, 2):
+        im, px, py = op.crop_stage_sprite(gid, st); save_sprite(f'{gid}_s{st}', im, px, py, pivots)
+im, px, py = op.crop_stage_sprite('wheat_field', -1); save_sprite('crop_soil', im, px, py, pivots)
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
 CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)

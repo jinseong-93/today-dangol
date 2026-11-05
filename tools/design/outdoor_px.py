@@ -712,6 +712,70 @@ GARDEN_DRAW = {'flower_patch': g_flower_patch, 'veggie_patch': g_veggie_patch, '
                'food_truck': g_food_truck}
 
 
+# ---------------------------------------------------------------- 텃밭 (2026-11-05): 재배 밭 4종 × 자라는 단계 0~3 + 빈 흙
+CROP_KINDS = ('strawberry_patch', 'tea_field', 'coffee_tree', 'wheat_field')
+
+
+def crop_bed(cv, cx, by):
+    """밭 틀: 나무 테두리 + 고랑 진 흙 3줄."""
+    x0, x1, y0 = cx - 26, cx + 26, by - 24
+    cv.shadow_rect(x0 + 2, by, x1 + 3, by + 3, 0.3)
+    cv.d.rectangle([x0, y0, x1, by - 1], fill=TRUNK[1], outline=INK)
+    cv.d.line([(x0 + 1, y0 + 1), (x1 - 1, y0 + 1)], fill=TRUNK[2])
+    cv.d.rectangle([x0 + 2, y0 + 3, x1 - 2, by - 3], fill=hx('#6B5240'))
+    for r in range(3):
+        y = y0 + 6 + r * 6
+        cv.d.line([(x0 + 3, y + 2), (x1 - 3, y + 2)], fill=hx('#55402F'))
+        cv.d.line([(x0 + 3, y), (x1 - 3, y)], fill=hx('#7E6450'))
+    return [(cx - 20 + i * 10 + (5 if r % 2 else 0), y0 + 7 + r * 6) for r in range(3) for i in range(4 if r % 2 else 5)]
+
+
+def g_crop(kind, stage):
+    def draw(cv, cx, by, rnd):
+        spots = crop_bed(cv, cx, by)
+        if stage < 0: return
+        for (x, y) in spots:
+            if x > cx + 22: continue
+            if stage == 0:   # 막 심음: 작은 싹
+                cv.set(x, y - 1, LEAF[3]); cv.set(x, y, LEAF[2]); continue
+            if kind == 'strawberry_patch':
+                r = 2.6 if stage == 1 else 3.6
+                canopy(cv, [(x, y - 1, r, 0)], palette=[hx('#4E6B3E'), hx('#6A8A4E'), hx('#88A962'), hx('#B5CB8C')], outline=hx('#3A4F30'))
+                if stage == 2: cv.set(x - 1, y - 3, hx('#FFFFFF')); cv.set(x + 1, y - 2, hx('#FFFFFF'))
+                if stage == 3:
+                    for a, b in ((-2, 0), (2, -1)):
+                        cv.set(x + a, y + b, hx('#D8484A')); cv.set(x + a, y + b + 1, hx('#B83A3E')); cv.set(x + a, y + b - 1, hx('#7FA05E'))
+            elif kind == 'tea_field':
+                r = 2.8 if stage == 1 else 3.8 if stage == 2 else 4.2
+                canopy(cv, [(x, y - 1, r, 0)], palette=[hx('#3E5E3A'), hx('#557A4A'), hx('#6E955A'), hx('#9DBE7A')], outline=hx('#2F4A2C'))
+                if stage == 3:
+                    for a in (-2, 0, 2): cv.set(x + a, y - int(r) - 1, hx('#C6E08A'))
+            elif kind == 'coffee_tree':
+                h = 4 if stage == 1 else 8 if stage == 2 else 10
+                cv.d.line([(x, y), (x, y - h + 3)], fill=TRUNK[0])
+                canopy(cv, [(x, y - h + 1, 2.4 + stage * 0.7, 0)], palette=[hx('#3E5E3A'), hx('#4F7444'), hx('#668C52'), hx('#8FB070')], outline=hx('#2F4A2C'))
+                if stage == 3:
+                    for a, b in ((-2, -h + 2), (2, -h + 1), (0, -h + 3)): cv.set(x + a, y + b, hx('#C8463E'))
+            elif kind == 'wheat_field':
+                h = 4 if stage == 1 else 8 if stage == 2 else 11
+                col = hx('#8FB070') if stage < 3 else hx('#D9B85A')
+                for a in (-2, 0, 2):
+                    cv.d.line([(x + a, y), (x + a, y - h + abs(a))], fill=col)
+                    if stage == 3: cv.d.ellipse([x + a - 1, y - h + abs(a) - 3, x + a + 1, y - h + abs(a)], fill=hx('#E8C870'), outline=hx('#B8943E'))
+    return draw
+
+
+for k in CROP_KINDS:
+    GARDEN_DRAW[k] = g_crop(k, 3)          # 가구 바 아이콘·다 자란 모습
+
+
+def crop_stage_sprite(kind, stage, seed=3):
+    """재배 밭 단계 그림 (stage -1 = 빈 흙). 기준점 = 빈터 가운데 아래."""
+    cv = Canvas(110, 110, sprite=True); cx, by = 55, 96
+    g_crop(kind, stage)(cv, cx, by, random.Random(seed))
+    return cv.im, cx, by
+
+
 def garden_sprite(gid, seed=3):
     """정원 가구 한 장: (그림, 기준점 x, 기준점 y(위에서부터)) — 기준점 = 빈터 가운데 아래."""
     cv = Canvas(110, 110, sprite=True); cx, by = 55, 96

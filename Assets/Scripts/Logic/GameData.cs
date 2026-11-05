@@ -267,6 +267,23 @@ namespace TodayDangol.Logic
         public float giftChancePerLevel = 0.05f;
         public float giftChanceMax = 0.5f;
         public int giftHearts = 1;
+        // 텃밭 (2026-11-05)
+        /// <summary>한 번 수확 = harvestBase + (빈터 레벨 − 1).</summary>
+        public int harvestBase = 2;
+        /// <summary>재료가 들어간 메뉴를 서빙하면 재료 1개를 써서 가격 +이만큼(0.5 = 50%)·하트 +ingredientHearts. 재료가 없어도 주문은 그대로.</summary>
+        public float ingredientPriceBonus = 0.5f;
+        public int ingredientHearts = 1;
+        public List<IngredientDef> ingredients = new List<IngredientDef>();
+    }
+
+    /// <summary>텃밭 재료 (2026-11-05): 들어가는 메뉴 목록.</summary>
+    [Serializable]
+    public class IngredientDef
+    {
+        public string id;
+        public string nameKey;
+        public string icon;
+        public List<string> menus = new List<string>();
     }
 
     [Serializable]
@@ -398,6 +415,14 @@ namespace TodayDangol.Logic
         public bool IsSeat => kind == FurnitureKind.Seat;
         public bool IsWall => kind == FurnitureKind.Wall;
         public bool IsGarden => kind == FurnitureKind.Garden;
+        // 텃밭 (2026-11-05): 정원 빈터에 놓는 재배 밭. 심기(씨앗) → growSeconds 뒤 수확 → 재료(crop)
+        /// <summary>수확하면 얻는 재료 id (비어 있으면 재배 밭이 아님).</summary>
+        public string crop;
+        public float growSeconds;
+        /// <summary>씨앗 값: seedTokens면 이 가구 테마의 재화, 아니면 코인.</summary>
+        public int seedCost;
+        public bool seedTokens;
+        public bool IsCrop => IsGarden && !string.IsNullOrEmpty(crop);
         public bool IsTabletop => kind == FurnitureKind.Tabletop;
         /// <summary>바닥 칸에 놓는 것 (테이블·좌석·장식).</summary>
         public bool IsFloor => !IsWall && !IsTabletop;

@@ -41,8 +41,28 @@ namespace TodayDangol.Game
                     : string.Format(T("ui.plot_level"), lv) + " · " + string.Format(T("ui.plot_cost"), upC.ToString("N0"), S.PlotUpgradeTokens(pl), T("token." + S.PlotTokenTheme(pl)));
                 if (!string.IsNullOrEmpty(plotDef.theme))
                     lvLine += " · " + string.Format(T("ui.plot_gift"), themeKey, Mathf.RoundToInt(S.GardenGiftChance(plotDef.theme) * 100));
-                ScrollLabel(text, $"<b>{T(plotDef.nameKey)}</b>  {Describe(plotDef)}\n{lvLine}");
-                if (upC >= 0 && Button(b1, T("ui.plot_up"), Orange, !modal && S.CanUpgradePlot(pl)) && S.UpgradePlot(pl))
+                string first = $"<b>{T(plotDef.nameKey)}</b>  {Describe(plotDef)}";
+                if (plotDef.IsCrop)   // 텃밭: 상태 + 보관 재료
+                {
+                    string seed = plotDef.seedTokens ? $"{T("token." + plotDef.theme)} {plotDef.seedCost}" : $"{plotDef.seedCost} {T("ui.coins")}";
+                    first = $"<b>{T(plotDef.nameKey)}</b>  " + (S.IsRipe(pl) ? T("ui.crop_ripe")
+                        : S.IsPlanted(pl) ? string.Format(T("ui.crop_growing"), FormatSeconds(S.CropRemaining(pl)))
+                        : string.Format(T("ui.crop_empty"), seed));
+                    var ing = S.Config.garden.ingredients.Find(x => x.id == plotDef.crop);
+                    if (ing != null)
+                        first += "  ·  " + string.Format(T("ui.crop_stock"), T(ing.nameKey), S.Ingredient(ing.id),
+                            string.Join(", ", ing.menus.ConvertAll(m => T(S.Db.Menus.Find(md => md.id == m)?.nameKey ?? m))));
+                }
+                ScrollLabel(text, $"{first}\n{lvLine}");
+                if (plotDef.IsCrop && S.IsRipe(pl))
+                {
+                    if (Button(b1, T("ui.harvest"), Orange, !modal)) { int n = S.Harvest(pl); _c.ShowToastText(string.Format(T("toast.harvest"), T("ing." + plotDef.crop), n)); }
+                }
+                else if (plotDef.IsCrop && !S.IsPlanted(pl))
+                {
+                    if (Button(b1, T("ui.plant"), Orange, !modal && S.CanPlant(pl))) S.Plant(pl);
+                }
+                else if (upC >= 0 && Button(b1, T("ui.plot_up"), Orange, !modal && S.CanUpgradePlot(pl)) && S.UpgradePlot(pl))
                     _c.ShowToastText(string.Format(T("toast.plot_up"), S.PlotLevel(pl)));
                 if (Button(b2, T("ui.recall"), Wood, !modal)) { S.RecallGarden(pl); _selectedPlot = -1; }
             }
@@ -180,14 +200,20 @@ namespace TodayDangol.Game
         }
 
         /// <summary>가구 설명 한 줄: 테이블·좌석은 역할, 장식은 소품 태그·테마.</summary>
+        private static string FormatSeconds(float sec)
+        {
+            int t = Mathf.CeilToInt(Mathf.Max(0f, sec));
+            return $"{t / 60}:{t % 60:00}";
+        }
+
         private string Describe(FurnitureDef f)
         {
             string atmos = f.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), f.atmosphere) : "";
             if (f.IsTableSet) return string.Format(T("ui.tableset_kind"), f.chairs.Count);
             if (f.IsTable) return T("ui.table_kind");
-            if (f.IsWall || f.IsTabletop || f.IsGarden)   // 벽 장식·테이블 소품 (v3-M5), 정원 가구 (C안)
+            if (f.IsWall || f.IsTabletop || f.IsGarden)   // 벽 장식·테이블 소품 (v3-M5), 정원 가구 (C안), 재배 밭
             {
-                var p = new List<string> { T(f.IsWall ? "ui.wall_kind" : f.IsGarden ? "ui.garden_kind" : "ui.tabletop_kind") };
+                var p = new List<string> { T(f.IsWall ? "ui.wall_kind" : f.IsCrop ? "ui.crop_kind" : f.IsGarden ? "ui.garden_kind" : "ui.tabletop_kind") };
                 if (atmos.Length > 0) p.Add(atmos);
                 if (!string.IsNullOrEmpty(f.tag)) p.Add(T("tag." + f.tag));
                 if (!string.IsNullOrEmpty(f.theme)) p.Add(T("theme." + f.theme));

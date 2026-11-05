@@ -425,6 +425,18 @@ namespace TodayDangol.Game
         private void OnPlotClicked(int plot)
         {
             var holding = _selectedInventory >= 0 && _selectedInventory < S.Inventory.Count ? S.Db.GetFurniture(S.Inventory[_selectedInventory]) : null;
+            // 텃밭 (2026-11-05): 다 자랐으면 수확, 빈 밭이면 심기 — 한 번 누르기로
+            var crop = S.CropAt(plot);
+            if (crop != null && (holding == null || !holding.IsGarden) && _selectedPlot != plot)
+            {
+                if (S.IsRipe(plot))
+                {
+                    int n = S.Harvest(plot);
+                    _c.ShowToastText(string.Format(T("toast.harvest"), T("ing." + crop.crop), n));
+                    return;
+                }
+                if (!S.IsPlanted(plot) && S.Plant(plot)) return;
+            }
             if (holding != null && holding.IsGarden)
             {
                 if (!S.IsPlotOpen(plot)) { _c.ShowToast("ui.garden_locked"); return; }

@@ -623,9 +623,29 @@ namespace TodayDangol.Game
             {
                 var id = S.GardenAt(i);
                 if (id == null) continue;
-                var sp = FurnitureSprite(id, out _);
-                if (sp != null) Put(sp, plots[i], Mathf.FloorToInt(-plots[i].y / CD) * 10, Color.white);
+                int order = Mathf.FloorToInt(-plots[i].y / CD) * 10;
+                var crop = S.CropAt(i);
+                // 텃밭: 빈 흙 → 단계 0~2 → 다 자람(가구 그림) + 재료 아이콘이 통통 (눌러서 수확)
+                int stage = crop != null ? S.CropStage(i) : 3;
+                string spriteId = stage < 0 ? "crop_soil" : stage < 3 ? id + "_s" + stage : id;
+                var sp = FurnitureSprite(spriteId, out _);
+                if (sp != null) Put(sp, plots[i], order, Color.white);
+                if (crop != null && stage == 3)
+                {
+                    var ing = IconSprite("ing_" + crop.crop);
+                    float bob = Mathf.Abs(Mathf.Sin(Time.time * 3f + i)) * 4f;
+                    if (ing != null) Put(ing, plots[i] + new Vector2(0f, _layout.plotH + 14f + Mathf.Round(bob)), order + 8, Color.white);
+                }
             }
+        }
+
+        private Sprite IconSprite(string name)
+        {
+            if (_sprites.TryGetValue("i:" + name, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Icons/" + name);
+            s = tex == null ? null : MakeSprite("i:" + name, tex, tex.width / 2f, 0f);
+            _sprites["i:" + name] = s;
+            return s;
         }
 
         private void DrawPlotMarks()

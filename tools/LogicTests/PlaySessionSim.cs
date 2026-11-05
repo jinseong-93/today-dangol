@@ -70,7 +70,7 @@ namespace TodayDangol.Tests
             int decorIdx = 0;
 
             double nextShop = 20;
-            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium,plotLevels,gardenGifts,tokens" };
+            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium,plotLevels,gardenGifts,tokens,cropsHarvested,ingredientsUsed" };
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -104,7 +104,7 @@ namespace TodayDangol.Tests
                         _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                         _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
                         _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
-                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium), Enumerable.Range(0, GameSession.MaxPlots).Sum(i => _s.PlotLevel(i)), _s.Metrics.gardenGifts, _s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro")));
+                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium), Enumerable.Range(0, GameSession.MaxPlots).Sum(i => _s.PlotLevel(i)), _s.Metrics.gardenGifts, _s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro"), _s.Metrics.cropsHarvested, _s.Metrics.ingredientsUsed));
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }
@@ -130,6 +130,13 @@ namespace TodayDangol.Tests
         private bool Decorate(List<string> buys, string[] decor, ref int decorIdx)
         {
             string M() => $"{_s.PlaySeconds / 60:0.0}분";
+            // 0) 텃밭 (2026-11-05): 다 자란 밭 수확, 빈 밭에 심기 (SIM_NO_CROPS=1이면 텃밭 안 함 — 비교용)
+            bool noCrops = Environment.GetEnvironmentVariable("SIM_NO_CROPS") == "1";
+            for (int i = 0; i < _s.OpenPlots && !noCrops; i++)
+            {
+                if (_s.IsRipe(i)) { _s.Harvest(i); return true; }
+                if (_s.CropAt(i) != null && !_s.IsPlanted(i) && _s.Plant(i)) return true;
+            }
             // 1) 테이블 옆 빈 칸에 의자
             if (_s.Coins >= 40 && _s.Layout.Tables.Any(t => Neigh(t).Any(_s.Layout.IsEmpty)))
             {
@@ -166,8 +173,9 @@ namespace TodayDangol.Tests
             int freePlot = Enumerable.Range(0, _s.OpenPlots).Where(i => _s.GardenAt(i) == null).DefaultIfEmpty(-1).First();
             if (freePlot >= 0)
             {
-                var g = _db.Furniture.Where(f => f.IsGarden && _s.CanAfford(f) && !_s.GardenItems.Contains(f.id))
-                    .OrderByDescending(f => f.IsPremium).ThenByDescending(f => f.atmosphere / (float)Math.Max(1, f.price)).FirstOrDefault();
+                bool wantCrop = Environment.GetEnvironmentVariable("SIM_NO_CROPS") != "1" && _s.GardenItems.Count(id => _db.GetFurniture(id).IsCrop) < 2;
+                var g = _db.Furniture.Where(f => f.IsGarden && _s.CanAfford(f) && !_s.GardenItems.Contains(f.id) && (wantCrop ? f.IsCrop : !f.IsCrop))
+                    .OrderByDescending(f => f.IsPremium).ThenByDescending(f => f.id == "coffee_tree").ThenByDescending(f => f.atmosphere / (float)Math.Max(1, f.price)).FirstOrDefault();
                 if (g != null && _s.Buy(g.id) && _s.PlaceGarden(_s.Inventory.IndexOf(g.id), freePlot)) { buys.Add($"🌿{g.id}({M()})"); return true; }
             }
             else if (_s.OpenPlots > 0)   // 빈터가 다 찼으면: 재화 정원 가구가 되면 가장 약한 것과 바꿈

@@ -486,6 +486,125 @@
       "y": 3,
       "flat": false,
       "seatLift": 0
+    },
+    {
+      "id": "strawberry_patch",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "tea_field",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "coffee_tree",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wheat_field",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "strawberry_patch_s0",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "strawberry_patch_s1",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "strawberry_patch_s2",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "tea_field_s0",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "tea_field_s1",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "tea_field_s2",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "coffee_tree_s0",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "coffee_tree_s1",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "coffee_tree_s2",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wheat_field_s0",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wheat_field_s1",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wheat_field_s2",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "crop_soil",
+      "x": 26,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
     }
   ],
   "rooms": [

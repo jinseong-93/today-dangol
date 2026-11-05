@@ -13,6 +13,7 @@ namespace TodayDangol.Logic
         public double firstPurchaseAt = -1;
         public int guestsServed;
         public int gardenGifts;
+        public int cropsPlanted, cropsHarvested, ingredientsUsed;
         public int fastServes;
         public long coinsEarned;
         public int itemsBought;
@@ -100,6 +101,9 @@ namespace TodayDangol.Logic
         public List<string> garden = new List<string>();
         /// <summary>빈터 레벨 (0 또는 없음 = Lv1).</summary>
         public List<int> gardenPlotLevels = new List<int>();
+        /// <summary>텃밭: 빈터마다 남은 자라는 시간 (-1 = 안 심음, 0 = 다 자람), 모은 재료.</summary>
+        public List<float> cropLeft = new List<float>();
+        public List<CountData> ingredients = new List<CountData>();
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -139,6 +143,8 @@ namespace TodayDangol.Logic
         public bool FavoriteNearby;
         /// <summary>떠날 때 정원 선물(하트 +1)을 받았음 → 화면에서 정원 벤치에 쉬었다 감 (2026-11-05).</summary>
         public bool GardenGift;
+        /// <summary>서빙할 때 쓴 텃밭 재료 id (없으면 null) → 가격·하트 보너스.</summary>
+        public string Ingredient;
     }
 
     public enum TicketState
@@ -180,6 +186,8 @@ namespace TodayDangol.Logic
         public int Hearts;
         public int Tokens;
         public string TokenTheme;
+        /// <summary>쓴 텃밭 재료 (결제 풍선에 아이콘).</summary>
+        public string Ingredient;
         /// <summary>빈 그릇 치우기 팁 (손님 머리가 아니라 그 좌석 위에 띄움).</summary>
         public bool Dish;
     }
@@ -314,7 +322,8 @@ namespace TodayDangol.Logic
             foreach (var it in Config.interiors) if (it.price <= 0 && it.tokenCost <= 0) _interiors.Add(it.id);
             CafeInterior = HomeInterior = Config.interiors.Count > 0 ? Config.interiors[0].id : null;
             GardenLevel = 0;
-            for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; }
+            for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; _cropLeft[i] = -1f; }
+            _ingredients.Clear();
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -364,6 +373,10 @@ namespace TodayDangol.Logic
                 if (save.gardenPlotLevels != null)
                     for (int i = 0; i < save.gardenPlotLevels.Count && i < _plotLevels.Length; i++)
                         _plotLevels[i] = Math.Max(1, Math.Min(MaxPlotLevel, save.gardenPlotLevels[i]));
+                if (save.cropLeft != null)
+                    for (int i = 0; i < save.cropLeft.Count && i < _cropLeft.Length; i++)
+                        if (Db.GetFurniture(_garden[i])?.IsCrop == true) _cropLeft[i] = save.cropLeft[i];
+                if (save.ingredients != null) foreach (var c in save.ingredients) if (!string.IsNullOrEmpty(c.id) && c.n > 0) _ingredients[c.id] = c.n;
                 LoadDecor(Layout, save.walls, save.tabletops);
                 LoadDecor(Home, save.homeWalls, save.homeTabletops);
                 if (!save.wallsInit) PlaceStartWalls();   // 벽 장식이 그림에서 가구로 바뀌기 전 저장
@@ -466,6 +479,8 @@ namespace TodayDangol.Logic
             s.gardenLevel = GardenLevel;
             foreach (var g in _garden) s.garden.Add(g ?? "");
             foreach (var l in _plotLevels) s.gardenPlotLevels.Add(l);
+            foreach (var c in _cropLeft) s.cropLeft.Add(c);
+            foreach (var kv in _ingredients) s.ingredients.Add(new CountData { id = kv.Key, n = kv.Value });
             return s;
         }
 
@@ -577,6 +592,7 @@ namespace TodayDangol.Logic
         {
             if (dt <= 0) return;
             PlaySeconds += dt;
+            for (int i = 0; i < MaxPlots; i++) if (_cropLeft[i] > 0f) _cropLeft[i] = Math.Max(0f, _cropLeft[i] - dt);   // 텃밭 자라기
             bool rush = IsRush;
             if (rush && !_wasRush) { Metrics.rushes++; OnRushStart?.Invoke(); }
             _wasRush = rush;
@@ -708,12 +724,15 @@ namespace TodayDangol.Logic
             int price = v.Menu != null ? v.Menu.price : 0;
             float extra = AtmosphereTip + (IsRush ? Config.rush.tipBonus : 0f);
             int coins = Economy.CoinsForServing(price, PriceMultiplierFor(v.Menu), v.FastServe, Config.service.fastServeTipRate, extra);
+            // 텃밭 재료 (2026-11-05): 그 메뉴에 들어가는 재료가 있으면 1개 써서 가격·하트 보너스 (없으면 그냥 서빙)
+            v.Ingredient = UseIngredientFor(v.Menu);
+            if (v.Ingredient != null) coins = (int)Math.Round(coins * (1f + Config.garden.ingredientPriceBonus));
             Coins += coins;
             Metrics.guestsServed++;
             Metrics.coinsEarned += coins;
             if (v.FastServe) Metrics.fastServes++;
             if (v.Menu != null && v.Menu.StepCount > 1 && Metrics.firstRecipeAt < 0) Metrics.firstRecipeAt = PlaySeconds;
-            var pay = new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds };
+            var pay = new Payment { Seat = v.Seat, GuestId = v.Guest.id, Coins = coins, Fast = v.FastServe, Remaining = PaymentSeconds, Ingredient = v.Ingredient };
             GiveAffection(v, pay);
             Payments.Add(pay);
         }
@@ -816,7 +835,8 @@ namespace TodayDangol.Logic
             int stageBefore = GuestStage;
             var a = AffectionOf(v.Guest.id);
             int before = LevelForHearts(a.hearts);
-            int hearts = cfg.heartBase + (v.FastServe ? cfg.heartFast : 0) + (v.FavoriteNearby ? cfg.heartFavorite : 0);
+            int hearts = cfg.heartBase + (v.FastServe ? cfg.heartFast : 0) + (v.FavoriteNearby ? cfg.heartFavorite : 0)
+                         + (v.Ingredient != null ? Config.garden.ingredientHearts : 0);
             a.hearts += hearts;
             a.visits++;
             Metrics.heartsEarned += hearts;
@@ -1523,6 +1543,7 @@ namespace TodayDangol.Logic
             var id = GardenAt(plot);
             if (id == null) return false;
             _garden[plot] = null;
+            _cropLeft[plot] = -1f;   // 심은 씨앗은 사라짐
             Inventory.Add(id);
             return true;
         }
@@ -1581,10 +1602,76 @@ namespace TodayDangol.Logic
             return Math.Min(Config.garden.giftChanceMax, lv * Config.garden.giftChancePerLevel);
         }
 
+        // ---- 텃밭 (2026-11-05, 사용자 "재배·수확으로 재화 쓸 곳") — 정원 빈터의 재배 밭: 심기(씨앗 = 재화/코인) → 자람 → 수확 → 재료
+        private readonly float[] _cropLeft = { -1f, -1f, -1f, -1f, -1f, -1f };
+        private readonly Dictionary<string, int> _ingredients = new Dictionary<string, int>();
+
+        public FurnitureDef CropAt(int plot) { var d = Db.GetFurniture(GardenAt(plot)); return d != null && d.IsCrop ? d : null; }
+        public bool IsPlanted(int plot) => CropAt(plot) != null && _cropLeft[plot] >= 0f;
+        public bool IsRipe(int plot) => CropAt(plot) != null && _cropLeft[plot] == 0f;
+        public float CropRemaining(int plot) => IsPlanted(plot) ? _cropLeft[plot] : -1f;
+        /// <summary>자라는 단계: -1 안 심음, 0 막 심음 ~ 2 거의 다, 3 다 자람.</summary>
+        public int CropStage(int plot)
+        {
+            var c = CropAt(plot);
+            if (c == null || _cropLeft[plot] < 0f) return -1;
+            if (_cropLeft[plot] == 0f) return 3;
+            float done = 1f - _cropLeft[plot] / Math.Max(1f, c.growSeconds);
+            return done < 0.34f ? 0 : done < 0.67f ? 1 : 2;
+        }
+        public int Ingredient(string id) => id != null && _ingredients.TryGetValue(id, out var n) ? n : 0;
+        public IEnumerable<KeyValuePair<string, int>> Ingredients => _ingredients;
+        public int HarvestAmount(int plot) => Config.garden.harvestBase + PlotLevel(plot) - 1;
+
+        public bool CanPlant(int plot)
+        {
+            var c = CropAt(plot);
+            if (c == null || _cropLeft[plot] >= 0f) return false;
+            return c.seedTokens ? Tokens(c.theme) >= c.seedCost : Coins >= c.seedCost;
+        }
+
+        public bool Plant(int plot)
+        {
+            if (!CanPlant(plot)) return false;
+            var c = CropAt(plot);
+            if (c.seedTokens) _tokens[c.theme] = Tokens(c.theme) - c.seedCost; else Coins -= c.seedCost;
+            _cropLeft[plot] = Math.Max(1f, c.growSeconds);
+            Metrics.cropsPlanted++;
+            return true;
+        }
+
+        /// <summary>다 자란 밭을 수확: 재료 +HarvestAmount, 밭은 다시 빈 흙(다시 심어야 함). 반환 = 얻은 수 (0 = 못 함).</summary>
+        public int Harvest(int plot)
+        {
+            if (!IsRipe(plot)) return 0;
+            var c = CropAt(plot);
+            int n = HarvestAmount(plot);
+            _ingredients[c.crop] = Ingredient(c.crop) + n;
+            _cropLeft[plot] = -1f;
+            Metrics.cropsHarvested++;
+            return n;
+        }
+
+        /// <summary>그 메뉴에 들어가는 재료 중 가진 것 하나를 씀 (가장 많이 가진 것부터). 없으면 null.</summary>
+        private string UseIngredientFor(MenuDef menu)
+        {
+            if (menu == null || Config.garden.ingredients == null) return null;
+            string best = null;
+            foreach (var ing in Config.garden.ingredients)
+                if (ing.menus != null && ing.menus.Contains(menu.id) && Ingredient(ing.id) > 0 && (best == null || Ingredient(ing.id) > Ingredient(best))) best = ing.id;
+            if (best == null) return null;
+            _ingredients[best]--;
+            Metrics.ingredientsUsed++;
+            return best;
+        }
+
+        public void DebugGrowCrops() { for (int i = 0; i < MaxPlots; i++) if (_cropLeft[i] > 0f) _cropLeft[i] = 0f; }
+
         public bool MoveGarden(int from, int to)
         {
             if (GardenAt(from) == null || !IsPlotOpen(to) || _garden[to] != null) return false;
             _garden[to] = _garden[from]; _garden[from] = null;
+            _cropLeft[to] = _cropLeft[from]; _cropLeft[from] = -1f;
             Metrics.furnitureMoves++;
             return true;
         }
