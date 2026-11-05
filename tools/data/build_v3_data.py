@@ -147,7 +147,7 @@ cfg = {
     'service': {'fastServeSeconds': 15, 'fastServeTipRate': 0.2, 'shelfSlots': 3,
                 'dishTipCoins': 2, 'dishAutoClearSeconds': 12},
     'affection': {'_note': '호감도(v3-M3): 누적 하트 0/20/120 → 처음 보는 손님/친구/단짝. 방문(서빙)마다 하트 = 기본 1 + 빠른 서빙 1 + 좋아하는 소품 근처 1. 친구부터 방문마다 그 손님 테마 재화 1(단짝 2). 0/5/20은 30분 플레이 시뮬에서 1.4분 만에 첫 친구·단짝 23명이라 늘림(첫 친구 5분, 첫 상위 가구 9.5분, 첫 단짝 약 30분). 손님 단계적 등장으로 한 명당 방문이 잦아져 15/80 → 20/180 (단짝이 부지런 봇 40~100분에 나눠 생김)',
-                  'levelHearts': [0, 20, 180], 'tokensPerVisit': [0, 1, 2], 'heartBase': 1, 'heartFast': 1, 'heartFavorite': 1},
+                  'levelHearts': [0, 20, 180], 'tokensPerVisit': [0, 1, 1], 'heartBase': 1, 'heartFast': 1, 'heartFavorite': 1},
     'minEatSeconds': 4, 'maxFastServeSeconds': 30,
     'guestStages': {'_note': '손님 단계적 등장: 처음 8명 → 카페 소문(누적 하트) 600이면 +8명 → 2000이면 +8명 (guests.json unlockStage). 친구 수 4/10으로는 3분·8분 만에 열려서 누적 하트로 (부지런 봇 약 13분·37분)', 'heartsNeeded': [0, 600, 2000]},
     'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
