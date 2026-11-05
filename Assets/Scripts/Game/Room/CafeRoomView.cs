@@ -67,6 +67,11 @@ namespace TodayDangol.Game
         public List<float> pond = new List<float>();
         /// <summary>정원 길(2026-11-05 굽은 흙길): 장면 아래 끝 → 계단, 월드 좌표. 손님이 이 점들을 따라 걸음.</summary>
         public List<Vector2> walk = new List<Vector2>();
+        /// <summary>정원 생기(2026-11-05 B안): 벤치에 앉는 발 위치, 사장님이 물 주는 자리, 개울 선(왼→오), 다리 x. hasLife=false면 없음(집).</summary>
+        public bool hasLife;
+        public Vector2 bench, bed;
+        public List<Vector2> stream = new List<Vector2>();
+        public float bridgeX;
     }
 
     [Serializable]
@@ -515,6 +520,8 @@ namespace TodayDangol.Game
                     Put(glint, pos, -7300, new Color(1f, 1f, 1f, ph < 0.25f || ph > 0.45f ? 0.5f : 0.95f));
                 }
 
+            DrawDucks(t, room);
+
             // 나비 3마리: 정원 위를 8자로 팔랑팔랑 (날개 두 장 번갈아)
             var b0 = FxSprite("butterfly_0", 0.5f, 0f, true);
             var b1 = FxSprite("butterfly_1", 0.5f, 0f, true);
@@ -531,6 +538,42 @@ namespace TodayDangol.Game
                 bool open = Mathf.FloorToInt(t * 9f + i * 3) % 2 == 0;
                 Put(open ? b0 : b1, new Vector2(Mathf.Round(pos.x), Mathf.Round(pos.y)), 20000 + i, ButterflyColors[i], null, !right_);
             }
+        }
+
+        /// <summary>개울 오리: 다리 왼쪽 = 엄마 + 새끼 둘(줄지어), 오른쪽 = 한 마리. 다리 밑으로는 안 감 (연출만).</summary>
+        private void DrawDucks(float t, RoomPivot room)
+        {
+            if (room == null || !room.hasLife || room.stream == null || room.stream.Count < 2) return;
+            var st = room.stream;
+            float x0 = st[0].x + 12f, x1 = st[st.Count - 1].x - 12f, b = room.bridgeX;
+            SwimGroup(t, 0.11f, x0, b - 30f, 3, 0f);
+            SwimGroup(t, 0.08f, b + 30f, x1, 1, 1.7f);
+        }
+
+        private void SwimGroup(float t, float speed, float a, float b, int count, float phase)
+        {
+            if (b - a < 20f) return;
+            float u = 0.5f - 0.5f * Mathf.Cos(t * speed * Mathf.PI * 2f + phase);
+            bool right = Mathf.Sin(t * speed * Mathf.PI * 2f + phase) > 0f;   // u가 커지는 중 = 오른쪽으로
+            float head = Mathf.Lerp(a, b, u);
+            int frame = Mathf.FloorToInt(t * 2.5f + phase) % 2;
+            for (int i = 0; i < count; i++)
+            {
+                float x = head + (right ? -1f : 1f) * (i == 0 ? 0f : 6f + i * 8f);   // 새끼는 뒤에 줄지어
+                var sp = FxSprite(i == 0 ? (frame == 0 ? "duck_0" : "duck_1") : (frame == 0 ? "duckling_0" : "duckling_1"), 0.5f, 0f, true);
+                if (sp == null) continue;
+                float y = StreamY(x) - 3f + ((i + frame) % 2 == 0 ? 0f : 1f);
+                Put(sp, new Vector2(Mathf.Round(x), Mathf.Round(y)), -7400 + i, Color.white, null, right);   // 그림은 왼쪽을 봄
+            }
+        }
+
+        private float StreamY(float x)
+        {
+            var st = CafeRoom != null ? CafeRoom.stream : null;
+            if (st == null || st.Count == 0) return 0f;
+            for (int i = 1; i < st.Count; i++)
+                if (x <= st[i].x) return Mathf.Lerp(st[i - 1].y, st[i].y, Mathf.InverseLerp(st[i - 1].x, st[i].x, x));
+            return st[st.Count - 1].y;
         }
 
         private static float Hash(int n)
@@ -619,7 +662,14 @@ namespace TodayDangol.Game
             public bool Leaving;
             public float Alpha = 1f;
             public bool Arrived;
+            /// <summary>정원 벤치 쉬기 (나가는 길에 가끔): 0 없음, 1 가는 중, 2 앉아 있음, 3 다시 출발.</summary>
+            public int Rest;
+            public float RestTimer;
+            public int RestIndex;
         }
+
+        private Actor _benchUser;
+        private const float BenchChance = 0.3f, BenchSeconds = 4.5f;
 
         private const float WalkSpeed = 72f;
         private const float HopLength = 24f;
@@ -633,16 +683,44 @@ namespace TodayDangol.Game
         private int _walkW = -1, _walkH = -1;
 
         /// <summary>카페 정원 길 (아래 끝 → 계단). 인테리어와 무관하게 바닥 크기마다 같음. 없으면 빈 목록.</summary>
+        private RoomPivot _cafeRoom;
+
         private List<Vector2> GardenWalk()
         {
             if (_walkW != S.Layout.Width || _walkH != S.Layout.Height)
             {
                 _walkW = S.Layout.Width; _walkH = S.Layout.Height;
                 string key = $"room_td_{_walkW}x{_walkH}";
-                var r = _layout.rooms != null ? _layout.rooms.Find(x => x.key == key) : null;
-                _walk = r != null && r.walk != null ? r.walk : new List<Vector2>();
+                _cafeRoom = _layout.rooms != null ? _layout.rooms.Find(x => x.key == key) : null;
+                _walk = _cafeRoom != null && _cafeRoom.walk != null ? _cafeRoom.walk : new List<Vector2>();
             }
             return _walk;
+        }
+
+        /// <summary>지금 바닥 크기의 카페 방 데이터 (정원 길·벤치·화단·개울). 집을 보고 있어도 카페 것.</summary>
+        private RoomPivot CafeRoom { get { GardenWalk(); return _cafeRoom; } }
+
+        /// <summary>정원 길에서 y가 가장 가까운 점 번호 (0 = 아래 끝).</summary>
+        private int WalkIndexNear(float y)
+        {
+            var w = GardenWalk();
+            int best = 0;
+            for (int i = 1; i < w.Count; i++) if (Mathf.Abs(w[i].y - y) < Mathf.Abs(w[best].y - y)) best = i;
+            return best;
+        }
+
+        /// <summary>정원 길 위쪽(계단)에서 아래로 j번 점까지 (나갈 때 방향).</summary>
+        private void AddWalkDown(Walker a, int j)
+        {
+            var w = GardenWalk();
+            for (int i = w.Count - 1; i >= j; i--) a.Path.Add(w[i]);
+        }
+
+        /// <summary>정원 길 j번 점에서 위로 계단까지.</summary>
+        private void AddWalkUp(Walker a, int j)
+        {
+            var w = GardenWalk();
+            for (int i = j; i < w.Count; i++) a.Path.Add(w[i]);
         }
 
         /// <summary>정원 길 아래 끝 → 발매트 (들어올 때). 나갈 때는 거꾸로.</summary>
@@ -698,7 +776,15 @@ namespace TodayDangol.Game
                 var from = IsAt(a, SitPos(a.Seat)) ? a.Seat : CellOf(a.Pos);
                 a.Path.Clear();
                 AddPath(a, from, EntranceCell, MatPos);
-                AddGardenWalk(a, true);
+                var cr = CafeRoom;
+                if (cr != null && cr.hasLife && _benchUser == null && UnityEngine.Random.value < BenchChance)
+                {
+                    // 정원 생기: 다 먹은 손님이 가끔 벤치에 잠깐 앉았다 감 (연출만)
+                    _benchUser = a; a.Rest = 1; a.RestIndex = WalkIndexNear(cr.bench.y);
+                    AddWalkDown(a, a.RestIndex);
+                    a.Path.Add(cr.bench);
+                }
+                else AddGardenWalk(a, true);
             }
 
             for (int k = _actors.Count - 1; k >= 0; k--)
@@ -707,10 +793,19 @@ namespace TodayDangol.Game
                 // 바깥(테라스·정원 길)에서는 두 배로 빨리 — 주문까지 걸리는 시간이 너무 늘지 않게
                 bool outside = a.Pos.y < -(S.Layout.Height * CD + _layout.porch);
                 Step(a, WalkSpeed * (outside ? 2f : 1f) * dt);
+                if (a.Leaving && a.Rest == 1 && a.Path.Count == 0) { a.Rest = 2; a.RestTimer = BenchSeconds; }
+                else if (a.Leaving && a.Rest == 2 && (a.RestTimer -= dt) <= 0f)
+                {
+                    a.Rest = 3;
+                    if (_benchUser == a) _benchUser = null;
+                    var w = GardenWalk();
+                    for (int i = Mathf.Min(a.RestIndex, w.Count - 1); i >= 0; i--) a.Path.Add(w[i]);
+                    a.Path.Add(OutsidePos);
+                }
                 if (a.Leaving)
                 {
                     if (a.Path.Count <= 1 && (a.Pos - OutsidePos).magnitude < FadeDistance) a.Alpha = Mathf.MoveTowards(a.Alpha, 0f, dt * 2.5f);
-                    if (a.Path.Count == 0 && a.Alpha <= 0f) _actors.RemoveAt(k);
+                    if (a.Path.Count == 0 && a.Alpha <= 0f) { if (_benchUser == a) _benchUser = null; _actors.RemoveAt(k); }
                 }
                 else
                 {
@@ -781,7 +876,7 @@ namespace TodayDangol.Game
             if (!moving && IsSettled(a) && a.Visit.Phase == VisitPhase.Eating) lift = Bob(a.Visit.Id, 1.6f);
             var tint = Color.white;
             tint.a = a.Alpha;
-            if (!IsSettled(a)) DrawGroundShadow(a.Pos, lift, ActorDepth(a) * 10 + 4, a.Alpha);   // 걷는 동안만 (앉으면 의자 그림자)
+            if (!IsSettled(a) && a.Rest != 2) DrawGroundShadow(a.Pos, lift, ActorDepth(a) * 10 + 4, a.Alpha);   // 걷는 동안만 (앉으면 의자 그림자)
             Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale);
         }
 
@@ -796,6 +891,10 @@ namespace TodayDangol.Game
         private readonly HashSet<Payment> _seenPayments = new HashSet<Payment>();
         private float _ownerWait;
         private const float OwnerSpeed = 130f;
+        /// <summary>사장님 정원 나들이: 0 없음, 1 화단으로 가는 중, 2 물 주는 중, 3 돌아오는 중.</summary>
+        private int _ownerGarden;
+        private float _ownerIdle, _ownerWater;
+        private const float OwnerIdleSeconds = 8f;
 
         /// <summary>사장님 쉬는 자리: 앞 데크 왼쪽, 카운터 옆.</summary>
         private Cell OwnerHome => new Cell(Mathf.Min(1, S.Layout.Width - 1), S.Layout.Height);
@@ -811,9 +910,40 @@ namespace TodayDangol.Game
             }
             _seenPayments.RemoveWhere(p => !S.Payments.Contains(p));
 
+            // 정원 생기: 한가하면 화단에 물 주러 감. 배달이 생기면 바로 돌아옴 (연출만)
+            if (_deliveries.Count > 0 && (_ownerGarden == 1 || _ownerGarden == 2))
+            {
+                _owner.Path.Clear();
+                AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y));
+                _owner.Path.Add(MatPos);
+                _ownerGarden = 3;
+            }
             if (_owner.Path.Count > 0) { Step(_owner, OwnerSpeed * dt); return; }
+            if (_ownerGarden == 1) { _ownerGarden = 2; _ownerWater = 3.5f; _owner.FacingRight = false; }
+            if (_ownerGarden == 2)
+            {
+                if ((_ownerWater -= dt) > 0f) return;
+                _ownerGarden = 3;
+                AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y));
+                _owner.Path.Add(MatPos);
+                return;
+            }
+            if (_ownerGarden == 3) _ownerGarden = 0;
             if (_ownerWait > 0f) { _ownerWait -= dt; return; }
             var here = CellOf(_owner.Pos);
+            var cr = CafeRoom;
+            if (_deliveries.Count == 0 && here == OwnerHome && cr != null && cr.hasLife && S.EditSpace == CafeSpace.Cafe)
+            {
+                if ((_ownerIdle += dt) > OwnerIdleSeconds)
+                {
+                    _ownerIdle = 0f; _ownerGarden = 1;
+                    AddPath(_owner, here, EntranceCell, MatPos);
+                    AddWalkDown(_owner, WalkIndexNear(cr.bed.y));
+                    _owner.Path.Add(cr.bed);
+                }
+                return;
+            }
+            _ownerIdle = 0f;
             if (_deliveries.Count > 0)
             {
                 var seat = _deliveries.Dequeue();
@@ -852,6 +982,11 @@ namespace TodayDangol.Game
             int depth = Mathf.FloorToInt(-_owner.Pos.y / CD);
             // 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집기
             DrawGroundShadow(_owner.Pos, lift, depth * 10 + 5, 1f);
+            if (_ownerGarden == 2)
+            {
+                var drop = FxSprite(Mathf.FloorToInt(Time.time * 4f) % 2 == 0 ? "drops_0" : "drops_1", 0.5f, 0f, true);
+                if (drop != null) Put(drop, _owner.Pos + new Vector2(-20f, 2f), depth * 10 + 7, Color.white);
+            }
             Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, moving && _owner.FacingRight);
         }
 

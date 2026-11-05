@@ -546,6 +546,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     extras = []
     pond_info = None
     walk = None
+    life = None
     if garden and winding:
         # 정원 B안(2026-11-05 차분한 톤 미리보기): 굽은 흙길 + 가로지르는 개울 + 나무다리
         span = H - path_top
@@ -571,6 +572,9 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         dirt_path(cv, cx_of, int(sy + 13), H, 20, rnd)
         bridge(cv, bx, y_of(bx), 20, 13)
         pond_info = (60, y_of(60), 40, 5)          # 반짝임은 개울 왼쪽 물 위
+        # 생기(2026-11-05 B안)용 자리: 벤치에 앉는 발 위치, 사장님이 물 주는 자리(왼쪽 화단 앞), 개울 선, 다리 x
+        life = {'bench': (W - 104, path_top + 111), 'bed': (168, path_top + 47),
+                'stream': [(x, y_of(x)) for x in range(-4, W + 5, 8)], 'bridgeX': bx}
         # 손님이 걷는 길: 장면 아래 끝 → 굽은 길 → 계단 (장면 좌표, 아래부터)
         walk = [(cx_of(y), y) for y in range(H + 6, path_top - 9, -12)] + [(mx, path_top - 8)]
     elif garden:
@@ -622,6 +626,6 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         terrace(cv, ox - 30, ox + room.width + 29, terr_y, TERRACE, mx, rnd, chairs)
     items = [(o.by, o.draw) for o in front] + [(by, (lambda f: lambda c: f())(f)) for by, f in extras]
     for _, f in sorted(items, key=lambda t: t[0]): f(cv)
-    info = {'trees': Tree.sway_out, 'pond': pond_info, 'walk': walk}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
+    info = {'trees': Tree.sway_out, 'pond': pond_info, 'walk': walk, 'life': life}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
     Tree.sway_out = None
     return cv.im, ox, oy, (H - (oy + porch_bottom)) if garden else 0, info

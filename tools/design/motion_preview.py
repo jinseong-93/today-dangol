@@ -9,7 +9,9 @@ OUT = sys.argv[1]; KEY = sys.argv[2] if len(sys.argv) > 2 else 'room_td_7x10'; S
 L = json.load(open(R + 'Data/sprite_layout.json')); room = next(r for r in L['rooms'] if r['key'] == KEY)
 bg = Image.open(R + f'Sprites/Room/{KEY}.png').convert('RGBA'); H = bg.height
 atlas = Image.open(R + f"Sprites/Room/{room['treeAtlas']}.png").convert('RGBA')
-fx = {n: Image.open(R + f'Sprites/Fx/{n}.png').convert('RGBA') for n in ('butterfly_0', 'butterfly_1', 'glint', 'bulb_glow')}
+fx = {n: Image.open(R + f'Sprites/Fx/{n}.png').convert('RGBA') for n in ('butterfly_0', 'butterfly_1', 'glint', 'bulb_glow', 'duck_0', 'duck_1', 'duckling_0', 'duckling_1', 'drops_0', 'drops_1')}
+owner = Image.open(R + 'Sprites/Owner/owner_base.png').convert('RGBA')
+bench_guest = Image.open(R + 'Sprites/Guests/rabbit_b.png').convert('RGBA')
 CW, CD, PORCH, GARDEN = L['cellW'], L['cellD'], L['porch'], L['garden']
 Wc, Dc = room['width'], room['depth']
 
@@ -49,6 +51,25 @@ for f in range(int(SEC * 10)):
             if ph < 0.15 or ph > 0.55: continue
             a = hsh(n * 3 + i) * math.pi * 2; r = math.sqrt(hsh(n * 7 + i * 13)) * 0.7
             put(im, fx['glint'], round(cx + math.cos(a) * r * rx), round(cy + math.sin(a) * r * ry), 2, 2, None, 0.5 if (ph < 0.25 or ph > 0.45) else 0.95)
+    if room.get('hasLife'):   # 정원 생기 (CafeRoomView.DrawDucks·사장님 물 주기·벤치 손님과 같은 식)
+        st = room['stream']
+        def sy(x):
+            for i in range(1, len(st)):
+                if x <= st[i]['x']:
+                    a, b = st[i - 1], st[i]; k = (x - a['x']) / max(1e-6, b['x'] - a['x']); return a['y'] + (b['y'] - a['y']) * k
+            return st[-1]['y']
+        def swim(speed, a, b, count, phase):
+            u = 0.5 - 0.5 * math.cos(t * speed * math.pi * 2 + phase); right = math.sin(t * speed * math.pi * 2 + phase) > 0
+            head = a + (b - a) * u; frame = math.floor(t * 2.5 + phase) % 2
+            for i in range(count):
+                x = head + (-1 if right else 1) * (0 if i == 0 else 6 + i * 8)
+                n = ('duck_' if i == 0 else 'duckling_') + str(frame); sp = fx[n]
+                put(im, sp, round(x), round(sy(x) - 3 + (0 if (i + frame) % 2 == 0 else 1)), sp.width / 2, 0, None, 1.0, right)
+        bx = room['bridgeX']
+        swim(0.11, st[0]['x'] + 12, bx - 30, 3, 0); swim(0.08, bx + 30, st[-1]['x'] - 12, 1, 1.7)
+        bd = room['bed']; put(im, owner, bd['x'], bd['y'], owner.width / 2, 1)
+        dr = fx['drops_0' if math.floor(t * 4) % 2 == 0 else 'drops_1']; put(im, dr, bd['x'] - 20, bd['y'] + 2, dr.width / 2, 0)
+        bn = room['bench']; put(im, bench_guest, bn['x'], bn['y'], 24, 1)
     if GARDEN > 0 and KEY.startswith('room'):
         top = -(Dc * CD + PORCH + 120); bottom = -(Dc * CD + PORCH + GARDEN - 30); left, right = -20, Wc * CW + 20
         cols = [(255, 178, 204), (255, 219, 102), (191, 217, 255)]

@@ -276,7 +276,16 @@ def motion_info(info, atlas, ox, oy):
     walk = info.get('walk') or []
     return {'treeAtlas': atlas, 'trees': out,
             'pond': [pond[0] - px0, py0 - pond[1], pond[2], pond[3]] if pond else [],
-            'walk': [{'x': round(x - px0, 1), 'y': round(py0 - y, 1)} for x, y in walk]}   # 정원 길 (아래 끝 → 계단), 월드
+            'walk': [{'x': round(x - px0, 1), 'y': round(py0 - y, 1)} for x, y in walk],   # 정원 길 (아래 끝 → 계단), 월드
+            **life_info(info.get('life'), px0, py0)}
+
+
+def life_info(life, px0, py0):
+    """정원 생기(2026-11-05 B안): 벤치·물 주는 자리·개울 선·다리 x (월드). 없으면 빈 값."""
+    W_ = lambda p: {'x': round(p[0] - px0, 1), 'y': round(py0 - p[1], 1)}
+    if not life: return {'bench': {'x': 0, 'y': 0}, 'bed': {'x': 0, 'y': 0}, 'stream': [], 'bridgeX': 0, 'hasLife': False}
+    return {'bench': W_(life['bench']), 'bed': W_(life['bed']), 'stream': [W_(p) for p in life['stream']],
+            'bridgeX': round(life['bridgeX'] - px0, 1), 'hasLife': True}
 
 
 for style in STYLES:
@@ -351,6 +360,16 @@ fx('butterfly_0', ['ww.b.ww', 'wwwbwww', 'owwbwwo', '.ow.wo.', '..o.o..'], BF)
 fx('butterfly_1', ['.......', '..wbw..', '..wbw..', '..obo..', '.......'], BF)
 fx('glint', ['..w..', '.www.', 'wwwww', '.www.', '..w..'], {'w': (255, 255, 255, 255)})
 fx('bulb_glow', ['.ww.', 'wwww', 'wwww', '.ww.'], {'w': (255, 255, 255, 255)})
+# 정원 생기 (2026-11-05 B안): 오리(엄마·새끼, 두 장 = 물살 까딱), 물뿌리개 물방울 두 장 — 왼쪽을 봄
+DK = {'w': (246, 242, 230, 255), 's': (214, 206, 188, 255), 'o': (232, 150, 60, 255), 'k': (59, 42, 32, 255),
+      'b': (140, 190, 205, 255), 'y': (240, 214, 120, 255), 'Y': (214, 180, 90, 255)}
+fx('duck_0', ['.www........', 'wwkww.......', 'oowww.......', '.www....ww..', '..wwwwwwwww.', '..wwwwwwwwww', '..swwwwwwws.', '...sssssss..', 'bb.......bb.'], DK)
+fx('duck_1', ['.www........', 'wwkww.......', 'oowww.......', '.www.....ww.', '..wwwwwwwww.', '..wwwwwwwwww', '..swwwwwwws.', '...sssssss..', '.bb.....bb..'], DK)
+fx('duckling_0', ['.yy.....', 'yky.....', 'oyy..y..', '.yyyyyy.', '..YYYYY.', 'b......b'], DK)
+fx('duckling_1', ['.yy.....', 'yky.....', 'oyy...y.', '.yyyyyy.', '..YYYYY.', '.b....b.'], DK)
+DR = {'d': (150, 200, 230, 255), 'D': (210, 236, 248, 255)}
+fx('drops_0', ['D....', 'd..D.', '...d.', '.D...', '.d..D', '....d'], DR)
+fx('drops_1', ['..D..', '..d.D', 'D...d', 'd....', '..D..', '..d..'], DR)
 BULBS = [x + 2.5 - SIDE for x in range(0, CAFE_W * CW + SIDE * 2, 6) if (x // 6) % 5 == 2]   # build()의 전구 자리 (월드 x)
 # 빛을 내는 가구: kind = sun(창문 햇살) / pool(둘레 빛), 색, 크기, 깜빡임(0~1), 위치 보정(벽 장식은 바닥 쪽으로)
 LIGHTS = [
