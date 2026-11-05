@@ -32,11 +32,20 @@ TOUCH = {
     ('bear_c', 'back'): [('recolor', (234, 192, 143), (11, 11, 36, 22), lambda c: True)],   # 뒷모습에 얼굴 전체 → 털색으로
     ('penguin_c', 'back'): [('recolor', (246, 242, 234), (11, 12, 36, 24), lambda c: sum(c[:3]) < 600)],   # Gemini가 뒷모습에 얼굴을 그림 → 눈·부리·볼 지움
     ('owl_a', 'back'): [('recolor', (154, 103, 54), (13, 8, 35, 22), lambda c: True)],   # 뒷모습에 흐릿한 눈·부리 → 털색으로
+    # 고슴도치: 뒷모습 오른쪽에 비친 얼굴 가장자리 → 가시 색, 동글 모자 흰 윗면이 연한 초록이라 번짐 지우기에 회색으로 → 다시 흰색 + 남색 챙
+    ('hedgehog_a', 'back'): [('recolor', (147, 71, 48), (36, 9, 46, 42), lambda c: sum(c[:3]) > 420),
+                             ('fill', (232, 120, 150), [(33, 8), (35, 8), (34, 7), (34, 9)]), ('fill', (250, 214, 96), [(34, 8)])],   # 머리 꽃
+    ('hedgehog_b', 'back'): [('recolor', (181, 124, 72), (35, 15, 46, 43), lambda c: sum(c[:3]) > 480)],
+    ('hedgehog_c', 'back'): [('recolor', (159, 128, 107), (36, 10, 46, 44), lambda c: sum(c[:3]) > 420),
+                             ('recolor', (236, 238, 244), (13, 1, 30, 5), lambda c: max(c[:3]) - min(c[:3]) < 20 and sum(c[:3]) > 300),
+                             ('recolor', (46, 58, 98), (13, 4, 31, 9), lambda c: sum(c[:3]) < 200)],
+    ('hedgehog_c', 'side'): [('recolor', (236, 238, 244), (8, 1, 24, 6), lambda c: max(c[:3]) - min(c[:3]) < 20 and sum(c[:3]) > 300),
+                             ('recolor', (46, 58, 98), (8, 4, 23, 8), lambda c: sum(c[:3]) < 200)],
     ('dog_b', 'side'): [('recolor', BLUE, (17, 16, 31, 25), lowsat), ('recolor', CREAM, (1, 12, 12, 24), lowsat)],
 }
 
 # Gemini가 옆모습을 오른쪽을 보게 그린 종류 → 좌우 뒤집어 왼쪽을 보게 (게임은 왼쪽이 기준, 오른쪽은 화면에서 뒤집음)
-SIDE_FLIP = {'owl_a', 'owl_b', 'owl_c'}
+SIDE_FLIP = {'owl_a', 'owl_b', 'owl_c', 'hedgehog_a', 'hedgehog_b', 'hedgehog_c'}
 
 
 def apply_touch(p, w, h, items):
