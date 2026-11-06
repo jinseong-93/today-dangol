@@ -18,20 +18,29 @@ namespace TodayDangol.Game
 
         private bool IsHome => S.EditSpace == CafeSpace.Home;
 
-        /// <summary>방 영역 위쪽: 오른쪽 '집/카페' 버튼, 꾸미기 중이면 왼쪽부터 도구 줄. 방 칸 누르기보다 먼저 그려야 버튼이 눌림.</summary>
+        /// <summary>방 오른쪽 둥근 버튼 줄(UI v4, 2026-11-06): 가게 · 손님 · 꾸미기(켜면 '완료'·금색) · 집/카페 · 설정. 꾸미기 중이면 위쪽에 도구 줄.
+        /// 방 칸 누르기보다 먼저 그려야 버튼이 눌림.</summary>
         private void DrawRoomButtons(Rect region, bool modal)
         {
-            float bh = Screen.height * 0.036f, bw = Screen.width * 0.15f, pad = 6f;
+            float bh = Screen.height * 0.036f, pad = 6f;
             float top = region.y + pad + (S.IsRush || S.IsRushSoon ? bh + 12 : 0);   // 러시 띠 아래로
-
-            // 카페 ↔ 집 (첫 확장 뒤 열림)
-            var sp = new Rect(region.xMax - bw - pad, top, bw, bh);
-            if (Button(sp, IsHome ? T("ui.go_cafe") : T("ui.go_home"), IsHome ? Brown : WoodLight, !modal))
+            float size = Screen.width * 0.105f, step = size * 1.5f;
+            float cx = region.xMax - size - pad;
+            float cy = top + (_decorate ? bh + 10 : 0);
+            Rect Slot() { var r = new Rect(cx, cy, size, size); cy += step; return r; }
+            if (RoundButton(Slot(), "btn_shop", T("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
+            if (RoundButton(Slot(), "btn_book", T("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
+            if (RoundButton(Slot(), "btn_brush", _decorate ? T("ui.decorate_done") : T("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
+            { _decorate = !_decorate; ClearSelection(); }
+            if (RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? T("ui.go_cafe") : T("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
             {
                 if (!S.SetEditSpace(IsHome ? CafeSpace.Cafe : CafeSpace.Home)) _c.ShowToast("ui.home_locked");
                 ClearSelection();
                 _balloonVisit = null;
             }
+            var small = Slot(); small = new Rect(small.x + size * 0.2f, small.y, size * 0.6f, size * 0.6f);
+            if (RoundButton(small, "btn_gear", null, new Color(0.85f, 0.83f, 0.8f), !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
+            var sp = new Rect(cx, top, size, bh);   // 도구 줄 오른쪽 끝 기준
 
             if (!_decorate) return;
             // 꾸미기 도구 줄: 뒤집기 · 되돌리기 · 사진 · 벽지·바닥 · 완료

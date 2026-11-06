@@ -2136,6 +2136,30 @@
     {
       "key": "ui.map_tip",
       "value": "두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요"
+    },
+    {
+      "key": "ui.notebook_met",
+      "value": "{0}명 중 {1}명 만남"
+    },
+    {
+      "key": "ui.notebook_all",
+      "value": "전체"
+    },
+    {
+      "key": "ui.notebook_locked_short",
+      "value": "소문 {0}"
+    },
+    {
+      "key": "aff.short.1",
+      "value": "처음"
+    },
+    {
+      "key": "aff.short.2",
+      "value": "친구"
+    },
+    {
+      "key": "aff.short.3",
+      "value": "단짝"
     }
   ]
 }

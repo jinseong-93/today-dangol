@@ -175,6 +175,76 @@ namespace TodayDangol.Game
             else Fill(r, tint ?? Paper);
         }
 
+        // ---- UI v4 (2026-11-06): 떠 있는 알약 칸 + 오른쪽 둥근 버튼
+
+        private void PillPanel(Rect r, Color? tint = null)
+        {
+            var tex = _sprites.Ui("ui_pill");
+            if (tex != null) PixelSkin.Nine(r, tex, PixelSkin.PillSlice, Mathf.Max(1, PixelSkin.Scale - 1), tint ?? Color.white);
+            else Fill(r, tint ?? Paper);
+        }
+
+        /// <summary>알약: 아이콘(정수 배율) + 굵은 글자. 오른쪽 끝 x를 돌려준다.</summary>
+        private float DrawPill(Rect r, string icon, string text)
+        {
+            PillPanel(r);
+            float iconW = 0f;
+            var tex = icon != null ? _sprites.Icon(icon) : null;
+            if (tex != null)
+            {
+                float k = Mathf.Max(1f, Mathf.Floor(r.height * 0.72f / tex.height));
+                iconW = tex.width * k;
+                GUI.DrawTexture(new Rect(Mathf.Round(r.x + r.height * 0.28f), Mathf.Round(r.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
+            }
+            GUI.Label(new Rect(r.x + r.height * 0.28f + iconW + 6, r.y, r.width - iconW - r.height * 0.5f, r.height), text, _bold);
+            return r.xMax;
+        }
+
+        /// <summary>둥근 버튼: 원(색을 곱함) + 가운데 아이콘 + 아래 작은 이름. active면 금색 테두리 느낌(밝게).</summary>
+        private bool RoundButton(Rect r, string icon, string label, Color color, bool enabled = true)
+        {
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            var e = Event.current;
+            bool clicked = false;
+            switch (e.GetTypeForControl(id))
+            {
+                case EventType.MouseDown:
+                    if (enabled && GUI.enabled && r.Contains(e.mousePosition)) { GUIUtility.hotControl = id; e.Use(); }
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl == id) { GUIUtility.hotControl = 0; e.Use(); clicked = enabled && r.Contains(e.mousePosition); }
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl == id) e.Use();
+                    break;
+                case EventType.Repaint:
+                    bool pressed = GUIUtility.hotControl == id && r.Contains(e.mousePosition);
+                    float dy = pressed ? r.height * 0.08f : 0f;
+                    var bg = _sprites.Ui("ui_round");
+                    var old = GUI.color;
+                    GUI.color = enabled ? color : new Color(0.78f, 0.75f, 0.72f);
+                    if (bg != null) GUI.DrawTexture(new Rect(r.x, r.y + dy, r.width, r.height), bg);
+                    else Fill(r, GUI.color);
+                    GUI.color = old;
+                    var tex = _sprites.Icon(icon);
+                    if (tex != null)
+                    {
+                        float k = Mathf.Max(1f, Mathf.Floor(r.width * 0.55f / tex.width));
+                        GUI.DrawTexture(new Rect(Mathf.Round(r.center.x - tex.width * k / 2f), Mathf.Round(r.y + dy + r.height * 0.42f - tex.height * k / 2f), tex.width * k, tex.height * k), tex);
+                    }
+                    if (!string.IsNullOrEmpty(label))
+                    {
+                        var lr = new Rect(r.x - r.width * 0.3f, r.yMax - 2, r.width * 1.6f, r.height * 0.42f);
+                        SetTextColor(_buttonText, new Color(0.23f, 0.16f, 0.12f, 0.9f));
+                        GUI.Label(new Rect(lr.x + 1, lr.y + 1, lr.width, lr.height), label, _buttonText);
+                        SetTextColor(_buttonText, Color.white);
+                        GUI.Label(lr, label, _buttonText);
+                    }
+                    break;
+            }
+            return clicked;
+        }
+
         /// <summary>나무 테두리 칩: 아이콘(정수 배율) + 굵은 글자. 오른쪽 끝 x를 돌려준다.</summary>
         private float DrawStatChip(Rect r, string icon, string text)
         {

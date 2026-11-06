@@ -40,7 +40,7 @@ namespace TodayDangol.Game
 
         // 화면 높이 비율. 아래부터 가구 바 → 정보 줄 → 카운터를 쌓고, 상단 바 아래 남는 세로는 전부 카페에
         // 2026-11-04 "카페가 좁아 보임": 가구 바 0.088→0.075, 정보 줄 0.038→0.034, 카운터 0.17→0.14 (방 영역 약 +5%)
-        private const float TopH = 0.112f, BottomPadH = 0.015f, BarH = 0.075f, InfoH = 0.034f, GapH = 0.005f, CounterH = 0.14f;
+        private const float TopH = 0.092f, BottomPadH = 0.015f, BarH = 0.075f, InfoH = 0.034f, GapH = 0.005f, CounterH = 0.14f;
         // UI 시안 v4 결정(2026-11-05, 사용자 "셋 다 추천대로"): ① 가구 바는 꾸미기·집에서만 ② 정보 줄 → 고른 게 있을 때만 뜨는 카드(방 위에 겹침)
         // ③ 정원을 볼 때 카운터 접힘(한 줄)
         private const float CardH = 0.064f, CounterFoldedH = 0.045f;
@@ -87,40 +87,39 @@ namespace TodayDangol.Game
 
         private void DrawHud(float W, float H, bool modal)
         {
-            float pad = W * 0.03f, gap = pad * 0.5f;
-            float chipH = H * 0.05f, chipY = H * 0.012f;
+            // UI v4 (2026-11-06): 떠 있는 알약 — 1줄 코인·분위기(집 = 아늑함)·재화 3종, 2줄 소문 막대 + 손님 수.
+            // 버튼(가게·손님·꾸미기·집·설정)은 방 오른쪽 둥근 버튼으로 옮김(DrawRoomButtons).
+            float pad = W * 0.025f, gap = W * 0.012f;
+            float h1 = H * 0.04f, y1 = H * 0.012f;
             float x = pad;
-            x = DrawStatChip(new Rect(x, chipY, W * 0.33f, chipH), "hud_coin", $"{S.Coins:N0}") + gap;
-            x = DrawStatChip(new Rect(x, chipY, W * 0.27f, chipH), "react_smile", string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount)) + gap;
-            // 집을 볼 땐 분위기 대신 아늑함 (v3-M5)
-            DrawStatChip(new Rect(x, chipY, W - pad - x, chipH), "hud_atmos",
-                IsHome ? string.Format(T("ui.cozy_chip"), S.Coziness) : string.Format(T("ui.atmosphere_chip"), S.Atmosphere));
-
-            // 버튼 3개 + 테마 재화 (도토리·조개·레트로 티켓: 친구가 된 손님이 줌, 상위 가구에 씀)
-            float by = H * 0.068f, bh = H * 0.04f, bw = W * 0.135f;
-            if (Button(new Rect(pad, by, bw, bh), T("ui.shop"), Brown, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
-            if (Button(new Rect(pad + bw + gap, by, bw, bh), T("ui.notebook"), Brown, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
-            // 꾸미기 모드 켜고 끄기 (v3-M5): 켜져 있으면 금색
-            if (Button(new Rect(pad + (bw + gap) * 2, by, bw, bh), _decorate ? T("ui.decorate_done") : T("ui.decorate"), _decorate ? Orange : Brown, !modal))
-            { _decorate = !_decorate; ClearSelection(); }
-            if (Button(new Rect(pad + (bw + gap) * 3, by, bw, bh), T("ui.debug"), Brown, !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
-            var strip = new Rect(pad + (bw + gap) * 4, by, W - pad - (pad + (bw + gap) * 4), bh);
-            PaperPanel(strip);
+            x = DrawPill(new Rect(x, y1, W * 0.26f, h1), "hud_coin", $"{S.Coins:N0}") + gap;
+            x = DrawPill(new Rect(x, y1, W * 0.25f, h1), "hud_atmos",
+                IsHome ? string.Format(T("ui.cozy_chip"), S.Coziness) : string.Format(T("ui.atmosphere_chip"), S.Atmosphere)) + gap;
             string[] themes = { "forest", "ocean", "retro" };
-            float cw = strip.width / themes.Length;
-            for (int i = 0; i < themes.Length; i++)
+            float tw = (W - pad - x - gap * (themes.Length - 1)) / themes.Length;
+            foreach (var th in themes) x = DrawPill(new Rect(x, y1, tw, h1), "token_" + th, $"{S.Tokens(th)}") + gap;
+
+            // 소문 막대: 다음 손님 무리까지 (마지막이면 가득) + 오른쪽에 지금 손님 수
+            float h2 = H * 0.03f, y2 = y1 + h1 + H * 0.006f;
+            var bar = new Rect(pad, y2, W - pad * 2, h2);
+            PillPanel(bar);
+            int rep = S.Reputation, next = S.ReputationForNextStage;
+            var need = S.Config.guestStages.heartsNeeded; int st = S.GuestStage;
+            int from = st < need.Count ? need[st] : 0;
+            float u = next < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, next - from));
+            string guests = string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
+            var gsz = _small.CalcSize(new GUIContent(guests));
+            var label = string.Format(T(next < 0 ? "ui.reputation_max" : "ui.reputation"), rep, next);
+            var lsz = _small.CalcSize(new GUIContent(label));
+            float bx0 = bar.x + h2 * 0.5f + lsz.x + 10, bx1 = bar.xMax - h2 * 0.5f - gsz.x - 12;
+            GUI.Label(new Rect(bar.x + h2 * 0.5f, bar.y, lsz.x + 4, bar.height), label, _small);
+            if (bx1 > bx0)
             {
-                var cell = new Rect(strip.x + i * cw, strip.y, cw, strip.height);
-                var tex = _sprites.Icon("token_" + themes[i]);
-                float iconW = 0f;
-                if (tex != null)
-                {
-                    float k = Mathf.Max(1f, Mathf.Floor(cell.height * 0.75f / tex.height));
-                    iconW = tex.width * k;
-                    GUI.DrawTexture(new Rect(Mathf.Round(cell.x + 8), Mathf.Round(cell.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
-                }
-                GUI.Label(new Rect(cell.x + iconW + 12, cell.y, cell.width - iconW - 14, cell.height), $"{S.Tokens(themes[i])}", _bold);
+                var track = new Rect(bx0, bar.center.y - h2 * 0.17f, bx1 - bx0, h2 * 0.34f);
+                Fill(track, new Color(0.84f, 0.77f, 0.66f));
+                Fill(new Rect(track.x, track.y, track.width * u, track.height), new Color(0.93f, 0.55f, 0.42f));
             }
+            GUI.Label(new Rect(bx1 + 8, bar.y, gsz.x + 4, bar.height), guests, _small);
         }
 
         // ================================================================== 방 위 표시 (그림은 CafeRoomView)
@@ -300,7 +299,7 @@ namespace TodayDangol.Game
             {
                 case "home": if (!S.SetEditSpace(CafeSpace.Home)) _c.ShowToast("ui.home_locked"); _balloonVisit = null; break;
                 case "workshop": _decorate = true; break;
-                case "staff": _panel = Panel.Shop; _scroll = Vector2.zero; break;
+                case "staff": _panel = Panel.Shop; _shopTab = 3; _scroll = Vector2.zero; break;
                 case "roastery": _panel = Panel.Roastery; _scroll = Vector2.zero; break;
                 case "farm": _panel = Panel.Farm; _scroll = Vector2.zero; break;
             }

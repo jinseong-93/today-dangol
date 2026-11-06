@@ -11,13 +11,23 @@ namespace TodayDangol.Game
         /// <summary>
         /// 가게 창 (v3-M4): 바닥 넓히기 → 조리 기구(들이기·레벨) → 직원(고용·레벨) → 가구 목록. 코인을 쓰는 곳을 한 창에 모음.
         /// </summary>
+        private int _shopTab;
+
         private void DrawShop(float W, float H)
         {
-            var body = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
+            var frame = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
             float rowH = H * 0.075f, headH = H * 0.04f;
             var items = S.Db.Furniture;
-            int rows = 3 + S.Db.Stations.Count + S.Config.staff.Count + items.Count;
-            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 6);
+            // 탭 (UI v4, 2026-11-06): 바닥 · 정원 · 조리 기구 · 직원 · 마을 · 가구 — 한 번에 한 묶음만 보여 덜 복잡하게
+            string[] tabs = { "ui.sec_floor", "ui.sec_garden", "ui.sec_stations", "ui.sec_staff", "ui.sec_village", "ui.sec_furniture" };
+            float tabH = H * 0.042f, tabW = (frame.width - 5 * 4f) / tabs.Length;
+            for (int t = 0; t < tabs.Length; t++)
+                if (Button(new Rect(frame.x + t * (tabW + 4f), frame.y, tabW, tabH), T(tabs[t]), t == _shopTab ? Orange : WoodLight))
+                { _shopTab = t; _scroll = Vector2.zero; }
+            var body = new Rect(frame.x, frame.y + tabH + 8f, frame.width, frame.height - tabH - 8f);
+            int[] tabRows = { 1, 1, S.Db.Stations.Count, S.Config.staff.Count, 1, items.Count };
+            int rows = tabRows[Mathf.Clamp(_shopTab, 0, tabRows.Length - 1)];
+            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 2);
             _scroll = GUI.BeginScrollView(body, _scroll, view);
             float y = 0;
             float bw = W * 0.23f;
@@ -29,124 +39,143 @@ namespace TodayDangol.Game
             float ix = rowH * 0.9f;
 
             // ---- 바닥
-            Head("ui.sec_floor");
+            if (_shopTab == 0)
             {
-                var r = Row();
-                PaperPanel(r, Gold);
-                int cost = S.NextExpandCost, w0 = S.Layout.Width, d0 = S.Layout.Height;
-                DrawIconIn("hud_atmos", new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
-                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), w0, d0), _label);
-                else
+                Head("ui.sec_floor");
                 {
-                    GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
-                    GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
-                    if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
-                        _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
+                    var r = Row();
+                    PaperPanel(r, Gold);
+                    int cost = S.NextExpandCost, w0 = S.Layout.Width, d0 = S.Layout.Height;
+                    DrawIconIn("hud_atmos", new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                    if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), w0, d0), _label);
+                    else
+                    {
+                        GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
+                        GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
+                        if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
+                            _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
+                    }
                 }
             }
 
             // ---- 정원 가꾸기 (C안, 2026-11-05): 빈터 2 → 4 → 6
-            Head("ui.sec_garden");
+            if (_shopTab == 1)
             {
-                var r = Row();
-                PaperPanel(r, Gold);
-                int cost = S.NextGardenCost;
-                var gtex = _sprites.Furniture("flower_patch");
-                if (gtex != null) { var ib = new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12); float gk = Mathf.Min(ib.width / gtex.width, ib.height / gtex.height);
-                    GUI.DrawTexture(new Rect(ib.center.x - gtex.width * gk / 2f, ib.center.y - gtex.height * gk / 2f, gtex.width * gk, gtex.height * gk), gtex); }
-                if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.garden_max"), S.OpenPlots), _label);
-                else
+                Head("ui.sec_garden");
                 {
-                    GUI.Label(TextL(r, ix), S.OpenPlots == 0 ? string.Format(T("ui.garden_none"), S.NextGardenPlots)
-                        : string.Format(T("ui.garden_row"), S.OpenPlots, S.NextGardenPlots), _label);
-                    GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
-                    if (Button(Btn(r), T("ui.garden_open"), Orange, S.Coins >= cost) && S.UpgradeGarden())
-                        _c.ShowToastText(string.Format(T("toast.garden"), S.OpenPlots));
+                    var r = Row();
+                    PaperPanel(r, Gold);
+                    int cost = S.NextGardenCost;
+                    var gtex = _sprites.Furniture("flower_patch");
+                    if (gtex != null) { var ib = new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12); float gk = Mathf.Min(ib.width / gtex.width, ib.height / gtex.height);
+                        GUI.DrawTexture(new Rect(ib.center.x - gtex.width * gk / 2f, ib.center.y - gtex.height * gk / 2f, gtex.width * gk, gtex.height * gk), gtex); }
+                    if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.garden_max"), S.OpenPlots), _label);
+                    else
+                    {
+                        GUI.Label(TextL(r, ix), S.OpenPlots == 0 ? string.Format(T("ui.garden_none"), S.NextGardenPlots)
+                            : string.Format(T("ui.garden_row"), S.OpenPlots, S.NextGardenPlots), _label);
+                        GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
+                        if (Button(Btn(r), T("ui.garden_open"), Orange, S.Coins >= cost) && S.UpgradeGarden())
+                            _c.ShowToastText(string.Format(T("toast.garden"), S.OpenPlots));
+                    }
                 }
             }
 
             // ---- 마을 가꾸기 (2026-11-05, 후반 코인 쓸 곳): 정원 아래 공사터에 건물을 차례로
-            Head("ui.sec_village");
+            if (_shopTab == 4)
             {
-                var r = Row();
-                PaperPanel(r, Gold);
-                var next = S.NextVillage;
-                var vtex = S.VillageCount == 0 ? null : _sprites.Furniture("v_" + (next ?? S.Config.village.projects[S.VillageCount - 1]).id);
-                if (vtex != null) { var ib = new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12); float vk = Mathf.Min(ib.width / vtex.width, ib.height / vtex.height);
-                    GUI.DrawTexture(new Rect(ib.center.x - vtex.width * vk / 2f, ib.center.y - vtex.height * vk / 2f, vtex.width * vk, vtex.height * vk), vtex); }
-                if (next == null) GUI.Label(TextL(r, ix), string.Format(T("ui.village_max"), S.VillageCount), _label);
-                else if (!S.VillageUnlocked) GUI.Label(new Rect(r.x + ix, r.y, r.width - ix - 8, r.height), T("ui.village_locked"), _small);
-                else
+                Head("ui.sec_village");
                 {
-                    GUI.Label(TextL(r, ix), string.Format(T("ui.village_row"), T(next.nameKey), next.atmosphere, S.VillageLevel, S.VillageCount), _label);
-                    GUI.Label(TextS(r, ix), $"{next.cost:N0} {T("ui.coins")}", _small);
-                    if (Button(Btn(r), T("ui.village_build"), Orange, S.Coins >= next.cost) && S.BuildVillage())
-                        _c.ShowToastText(string.Format(T("toast.village"), T(next.nameKey)));
+                    var r = Row();
+                    PaperPanel(r, Gold);
+                    var next = S.NextVillage;
+                    var vtex = S.VillageCount == 0 ? null : _sprites.Furniture("v_" + (next ?? S.Config.village.projects[S.VillageCount - 1]).id);
+                    if (vtex != null) { var ib = new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12); float vk = Mathf.Min(ib.width / vtex.width, ib.height / vtex.height);
+                        GUI.DrawTexture(new Rect(ib.center.x - vtex.width * vk / 2f, ib.center.y - vtex.height * vk / 2f, vtex.width * vk, vtex.height * vk), vtex); }
+                    if (next == null) GUI.Label(TextL(r, ix), string.Format(T("ui.village_max"), S.VillageCount), _label);
+                    else if (!S.VillageUnlocked) GUI.Label(new Rect(r.x + ix, r.y, r.width - ix - 8, r.height), T("ui.village_locked"), _small);
+                    else
+                    {
+                        GUI.Label(TextL(r, ix), string.Format(T("ui.village_row"), T(next.nameKey), next.atmosphere, S.VillageLevel, S.VillageCount), _label);
+                        GUI.Label(TextS(r, ix), $"{next.cost:N0} {T("ui.coins")}", _small);
+                        if (Button(Btn(r), T("ui.village_build"), Orange, S.Coins >= next.cost) && S.BuildVillage())
+                            _c.ShowToastText(string.Format(T("toast.village"), T(next.nameKey)));
+                    }
                 }
             }
 
             // ---- 조리 기구
-            Head("ui.sec_stations");
-            foreach (var st in S.Db.Stations)
+            if (_shopTab == 2)
             {
-                var r = Row();
-                PaperPanel(r);
-                DrawIconIn(st.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
-                int lv = S.StationLevel(st.id);
-                GUI.Label(TextL(r, ix), $"<b>{T(st.nameKey)}</b>", _label);
-                if (lv <= 0)
+                Head("ui.sec_stations");
+                foreach (var st in S.Db.Stations)
                 {
-                    GUI.Label(TextS(r, ix), $"{st.price:N0} {T("ui.coins")}", _small);
-                    if (Button(Btn(r), T("ui.buy_station"), Orange, S.Coins >= st.price) && S.BuyStation(st.id))
-                        _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey)));
-                    continue;
+                    var r = Row();
+                    PaperPanel(r);
+                    DrawIconIn(st.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                    int lv = S.StationLevel(st.id);
+                    GUI.Label(TextL(r, ix), $"<b>{T(st.nameKey)}</b>", _label);
+                    if (lv <= 0)
+                    {
+                        GUI.Label(TextS(r, ix), $"{st.price:N0} {T("ui.coins")}", _small);
+                        if (Button(Btn(r), T("ui.buy_station"), Orange, S.Coins >= st.price) && S.BuyStation(st.id))
+                            _c.ShowToastText(string.Format(T("ui.station_buy"), T(st.nameKey)));
+                        continue;
+                    }
+                    int faster = Mathf.RoundToInt((1f - S.StationCookMultiplier(st.id)) * 100);
+                    int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
+                    int cost = S.StationUpgradeCost(st.id);
+                    GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id))
+                        + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                    if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
+                    else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
                 }
-                int faster = Mathf.RoundToInt((1f - S.StationCookMultiplier(st.id)) * 100);
-                int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
-                int cost = S.StationUpgradeCost(st.id);
-                GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id))
-                    + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
-                if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
             }
 
             // ---- 직원
-            Head("ui.sec_staff");
-            foreach (var d in S.Config.staff)
+            if (_shopTab == 3)
             {
-                var r = Row();
-                PaperPanel(r);
-                DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
-                int lv = S.StaffLevel(d.id);
-                GUI.Label(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
-                if (lv <= 0)
+                Head("ui.sec_staff");
+                foreach (var d in S.Config.staff)
                 {
-                    bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
-                    string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey))
-                        : $"{T("staff_desc." + d.job)}  ·  {d.hireCost:N0}";
-                    GUI.Label(TextS(r, ix), sub, _small);
-                    if (Button(Btn(r), T("ui.hire"), Orange, S.CanHire(d)) && S.Hire(d.id))
-                        _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
-                    continue;
+                    var r = Row();
+                    PaperPanel(r);
+                    DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                    int lv = S.StaffLevel(d.id);
+                    GUI.Label(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
+                    if (lv <= 0)
+                    {
+                        bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
+                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey))
+                            : $"{T("staff_desc." + d.job)}  ·  {d.hireCost:N0}";
+                        GUI.Label(TextS(r, ix), sub, _small);
+                        if (Button(Btn(r), T("ui.hire"), Orange, S.CanHire(d)) && S.Hire(d.id))
+                            _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
+                        continue;
+                    }
+                    int cost = S.StaffUpgradeCost(d.id);
+                    GUI.Label(TextS(r, ix), T("staff_desc." + d.job) + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                    if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
+                    else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
                 }
-                int cost = S.StaffUpgradeCost(d.id);
-                GUI.Label(TextS(r, ix), T("staff_desc." + d.job) + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
-                if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
             }
 
             // ---- 가구
-            Head("ui.sec_furniture");
-            foreach (var f in items)
+            if (_shopTab == 5)
             {
-                var r = Row();
-                PaperPanel(r);
-                DrawSprite(_sprites.Furniture(IconId(f)), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
-                int owned = CountOwned(f.id);
-                GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
-                GUI.Label(TextS(r, ix), Describe(f), _small);
-                if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
+                Head("ui.sec_furniture");
+                foreach (var f in items)
+                {
+                    var r = Row();
+                    PaperPanel(r);
+                    DrawSprite(_sprites.Furniture(IconId(f)), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
+                    int owned = CountOwned(f.id);
+                    GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
+                    GUI.Label(TextS(r, ix), Describe(f), _small);
+                    if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
+                }
             }
+
             GUI.EndScrollView();
         }
 
@@ -166,60 +195,103 @@ namespace TodayDangol.Game
         // ================================================================== 손님 수첩 (호감도)
 
         /// <summary>손님 24명: 그림·이름·호감도 단계·하트 막대·좋아하는 것(친구부터)·방문 수. 아직 안 온 손님은 '???'.</summary>
+        private int _nbTab;          // 0 = 전체, 1~3 = 숲·바다·레트로
+        private string _nbSelected;  // 아래 상세 카드에 보일 손님
+
+        /// <summary>손님 수첩 (UI v4, 2026-11-06): 소문 막대 + 테마 탭 + 4열 카드(호감 배지·하트 막대, 안 온 손님은 실루엣) + 아래 상세 카드.</summary>
         private void DrawNotebook(float W, float H)
         {
-            int friends = 0;
-            foreach (var g in S.Db.Guests) if (S.AffectionLevel(g.id) >= 2) friends++;
-            int nextRep = S.ReputationForNextStage;
-            var body = PanelFrame(W, H, $"{T("ui.notebook_title")}   ♥ {friends}/{S.Db.Guests.Count}   "
-                + string.Format(T(nextRep < 0 ? "ui.reputation_max" : "ui.reputation"), S.Reputation, nextRep));
-            float rowH = H * 0.07f;
-            var guests = new List<GuestDef>(S.Db.Guests);
-            // 친한 순 → 방문한 순 → 원래 순서
+            int met = 0;
+            foreach (var g in S.Db.Guests) if (S.VisitCount(g.id) > 0) met++;
+            var frame = PanelFrame(W, H, $"{T("ui.notebook_title")}   " + string.Format(T("ui.notebook_met"), S.Db.Guests.Count, met));
+            // 소문 막대
+            int rep = S.Reputation, nextRep = S.ReputationForNextStage;
+            var need0 = S.Config.guestStages.heartsNeeded; int st = S.GuestStage;
+            int from = st < need0.Count ? need0[st] : 0;
+            float ru = nextRep < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, nextRep - from));
+            float y = frame.y;
+            var repLabel = string.Format(T(nextRep < 0 ? "ui.reputation_max" : "ui.reputation"), rep, nextRep);
+            GUI.Label(new Rect(frame.x, y, frame.width * 0.4f, H * 0.03f), repLabel, _small);
+            var track = new Rect(frame.x + frame.width * 0.4f, y + H * 0.01f, frame.width * 0.6f, H * 0.012f);
+            Fill(track, new Color(0.84f, 0.77f, 0.66f)); Fill(new Rect(track.x, track.y, track.width * ru, track.height), new Color(0.93f, 0.55f, 0.42f));
+            y += H * 0.035f;
+            // 테마 탭
+            string[] tabs = { "ui.notebook_all", "theme.forest", "theme.ocean", "theme.retro" };
+            string[] themes = { null, "forest", "ocean", "retro" };
+            float tabW = (frame.width - 3 * 4f) / 4f, tabH = H * 0.038f;
+            for (int t = 0; t < 4; t++)
+                if (Button(new Rect(frame.x + t * (tabW + 4f), y, tabW, tabH), T(tabs[t]), t == _nbTab ? Orange : WoodLight)) { _nbTab = t; _scroll = Vector2.zero; }
+            y += tabH + 6f;
+
+            var guests = new List<GuestDef>();
+            foreach (var g in S.Db.Guests) if (themes[_nbTab] == null || g.theme == themes[_nbTab]) guests.Add(g);
+            // 친한 순 → 방문한 순 → 원래 순서 (안 온 손님은 뒤)
             guests.Sort((a, b) =>
             {
                 int c = S.Hearts(b.id).CompareTo(S.Hearts(a.id));
                 return c != 0 ? c : S.VisitCount(b.id).CompareTo(S.VisitCount(a.id));
             });
-            var view = new Rect(0, 0, body.width - 20, rowH * guests.Count);
-            _scroll = GUI.BeginScrollView(body, _scroll, view);
+            if (_nbSelected == null || S.VisitCount(_nbSelected) == 0) { _nbSelected = null; foreach (var g in guests) if (S.VisitCount(g.id) > 0) { _nbSelected = g.id; break; } }
+
+            float detailH = H * 0.16f;
+            var grid = new Rect(frame.x, y, frame.width, frame.yMax - y - detailH - 8f);
+            const int cols = 4;
+            float cw = (grid.width - 20 - (cols - 1) * 6f) / cols, ch = cw * 1.12f;
+            int rowsN = (guests.Count + cols - 1) / cols;
+            var view = new Rect(0, 0, grid.width - 20, rowsN * (ch + 6f));
+            _scroll = GUI.BeginScrollView(grid, _scroll, view);
             for (int i = 0; i < guests.Count; i++)
             {
                 var g = guests[i];
-                var r = new Rect(0, i * rowH, view.width, rowH - 4);
-                bool met = S.VisitCount(g.id) > 0;
+                var r = new Rect((i % cols) * (cw + 6f), (i / cols) * (ch + 6f), cw, ch);
+                bool seen = S.VisitCount(g.id) > 0;
                 int lv = S.AffectionLevel(g.id);
-                PaperPanel(r, lv >= 3 ? Gold : (Color?)null);
-                var pic = new Rect(r.x + 6, r.y + 4, r.height - 8, r.height - 8);
+                PaperPanel(r, g.id == _nbSelected ? Gold : lv >= 3 ? new Color(1f, 0.93f, 0.8f) : (Color?)null);
+                // 호감 단계 배지 (왼쪽 위)
+                if (seen)
+                {
+                    var badge = new Rect(r.x + 4, r.y + 4, cw * 0.42f, ch * 0.14f);
+                    Fill(badge, lv >= 3 ? new Color(0.93f, 0.55f, 0.42f) : lv >= 2 ? new Color(0.45f, 0.65f, 0.45f) : new Color(0.62f, 0.58f, 0.54f));
+                    GUI.Label(badge, $"<color=#ffffff>{T("aff.short." + lv)}</color>", _smallCenter);
+                }
+                var pic = new Rect(r.x + cw * 0.18f, r.y + ch * 0.12f, cw * 0.64f, cw * 0.64f);
                 var old = GUI.color;
-                if (!met) GUI.color = new Color(0.2f, 0.15f, 0.12f, 0.6f);   // 안 온 손님은 실루엣
+                if (!seen) GUI.color = new Color(0.2f, 0.15f, 0.12f, 0.55f);   // 안 온 손님은 실루엣
                 DrawSprite(_sprites.Guest(g.id), pic);
                 GUI.color = old;
-                float tx = pic.xMax + 8, tw = r.xMax - tx - 8;
-                if (!met)
+                var nameR = new Rect(r.x + 2, pic.yMax, r.width - 4, ch * 0.16f);
+                if (!seen)
                 {
-                    // 아직 안 온 무리의 손님은 '친구 N명이 되면' (손님 단계적 등장)
-                    string why = S.IsGuestUnlocked(g) ? T("ui.notebook_unknown")
-                        : string.Format(T("ui.notebook_locked"), S.Config.guestStages.heartsNeeded[Mathf.Clamp(g.unlockStage, 0, S.Config.guestStages.heartsNeeded.Count - 1)]);
-                    GUI.Label(new Rect(tx, r.y, tw, r.height), $"???  <color=#8a7a6a>{why}</color>", _small);
+                    string why = S.IsGuestUnlocked(g) ? "???" : string.Format(T("ui.notebook_locked_short"), S.Config.guestStages.heartsNeeded[Mathf.Clamp(g.unlockStage, 0, S.Config.guestStages.heartsNeeded.Count - 1)]);
+                    GUI.Label(nameR, $"<color=#8a7a6a>{why}</color>", _smallCenter);
                     continue;
                 }
-                GUI.Label(new Rect(tx, r.y, tw * 0.62f, r.height * 0.5f), $"<b>{T(g.nameKey)}</b>  {T("aff." + lv)}", _small);
-                // 하트 막대
-                var bar = new Rect(tx + tw * 0.62f, r.y + r.height * 0.18f, tw * 0.38f, r.height * 0.18f);
-                Fill(bar, new Color(0.86f, 0.80f, 0.72f));
+                GUI.Label(nameR, T(g.nameKey), _smallCenter);
+                var bar = new Rect(r.x + 6, nameR.yMax + 2, r.width - 12, ch * 0.05f);
                 int need = S.HeartsForNextLevel(g.id);
                 int prevNeed = S.Config.affection.levelHearts[Mathf.Clamp(lv - 1, 0, S.Config.affection.levelHearts.Count - 1)];
                 float p = need < 0 ? 1f : Mathf.Clamp01((S.Hearts(g.id) - prevNeed) / (float)Mathf.Max(1, need - prevNeed));
-                Fill(new Rect(bar.x, bar.y, bar.width * p, bar.height), new Color(0.89f, 0.34f, 0.30f));
-                GUI.Label(new Rect(bar.x, bar.yMax, bar.width, r.height * 0.3f), AffectionLine(g.id), _smallCenter);
-                string likes = lv >= 2 ? string.Format(T("ui.notebook_likes"), T("tag." + g.favorite)) : T("ui.notebook_likes_unknown");
-                GUI.Label(new Rect(tx, r.y + r.height * 0.5f, tw * 0.62f, r.height * 0.5f),
-                    $"{likes} · {string.Format(T("ui.notebook_visits"), S.VisitCount(g.id))}" + (S.HasPhoto(g.id) ? $" · {T("ui.notebook_photo")}" : ""), _small);
-                var tok = _sprites.Icon("token_" + g.theme);
-                if (tok != null) GUI.DrawTexture(new Rect(r.xMax - r.height * 0.45f - 6, r.y + r.height * 0.55f - 2, r.height * 0.4f, r.height * 0.4f), tok);
+                Fill(bar, new Color(0.86f, 0.80f, 0.72f)); Fill(new Rect(bar.x, bar.y, bar.width * p, bar.height), new Color(0.89f, 0.34f, 0.30f));
+                if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { _nbSelected = g.id; Event.current.Use(); }
             }
             GUI.EndScrollView();
+
+            // 아래 상세 카드: 고른 손님
+            var d = new Rect(frame.x, frame.yMax - detailH, frame.width, detailH);
+            PaperPanel(d, new Color(1f, 0.97f, 0.9f));
+            var sel = _nbSelected != null ? S.Db.Guests.Find(x => x.id == _nbSelected) : null;
+            if (sel == null) { GUI.Label(new Rect(d.x + 12, d.y, d.width - 24, d.height), T("ui.notebook_unknown"), _small); return; }
+            int slv = S.AffectionLevel(sel.id);
+            var big = new Rect(d.x + 8, d.y + 8, d.height - 16, d.height - 16);
+            DrawSprite(_sprites.Guest(sel.id), big);
+            float tx = big.xMax + 10, tw = d.xMax - tx - 10, lh = d.height / 4.4f;
+            GUI.Label(new Rect(tx, d.y + 6, tw, lh), $"<b>{T(sel.nameKey)}</b>   {AffectionLine(sel.id)}", _label);
+            string likes = slv >= 2 ? string.Format(T("ui.notebook_likes"), T("tag." + sel.favorite)) : T("ui.notebook_likes_unknown");
+            GUI.Label(new Rect(tx, d.y + 6 + lh, tw, lh), $"{likes} · {T("theme." + sel.theme)}", _small);
+            GUI.Label(new Rect(tx, d.y + 6 + lh * 2, tw, lh), string.Format(T("ui.notebook_visits"), S.VisitCount(sel.id)) + $" · {T("token." + sel.theme)}"
+                + (S.HasPhoto(sel.id) ? $" · {T("ui.notebook_photo")}" : ""), _small);
+            var talk = GuestTalk(sel.id);
+            if (!string.IsNullOrEmpty(talk)) GUI.Label(new Rect(tx, d.y + 6 + lh * 3, tw, lh), $"<i>\"{talk}\"</i>", _small);
         }
 
         /// <summary>'친구 · ♥ 7/20' 같은 호감도 한 줄.</summary>

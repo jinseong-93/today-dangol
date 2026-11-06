@@ -11,6 +11,7 @@ namespace TodayDangol.Game
         public const int ButtonSlice = 5;
         public const int WoodSlice = 6;
         public const int PaperSlice = 3;
+        public const int PillSlice = 5;   // UI v4 알약 HUD (2026-11-06)
 
         /// <summary>화면 너비 360px당 1배 (1080 → 3배). UI 도트 한 칸의 화면 픽셀 수.</summary>
         public static int Scale => Mathf.Max(2, Mathf.RoundToInt(Screen.width / 360f));

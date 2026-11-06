@@ -87,6 +87,47 @@ bPPPPPPPPb
 """,
 }
 
+# 알약 HUD 칸 (UI v4, 2026-11-06) 16×12, slice 5: 크림 + 진한 테두리 + 아래 그림자 줄
+PIECES["ui_pill"] = """
+...kkkkkkkkkk...
+..kppppppppppk..
+.kppppppppppppk.
+kppppppppppppppk
+kppppppppppppppk
+kppppppppppppppk
+kppppppppppppppk
+kppppppppppppppk
+kPPPPPPPPPPPPPPk
+.kPPPPPPPPPPPPk.
+..kkkkkkkkkkkk..
+................
+"""
+# 둥근 버튼 (UI v4) 20×22: 밝은 무채색(색을 곱함) + 아래 3px 두께. 9칸 늘이기 없이 통째로 늘림
+PIECES["ui_round"] = """
+.......kkkkkk.......
+.....kkWWWWWWkk.....
+....kWWwwwwwwWWk....
+...kWwwwwwwwwwwWk...
+..kWwwwwwwwwwwwwWk..
+.kWwwwwwwwwwwwwwwWk.
+.kwwwwwwwwwwwwwwwwk.
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwk
+kdwwwwwwwwwwwwwwwwdk
+.kdwwwwwwwwwwwwwwdk.
+.kDddwwwwwwwwwwddDk.
+..kDDddddddddddDDk..
+...kDDDDDDDDDDDDk...
+....kkDDDDDDDDkk....
+......kkkkkkkk......
+....................
+....................
+"""
+
 def draw(art):
     rows = art.strip("\n").split("\n"); w = len(rows[0])
     assert all(len(r) == w for r in rows), [len(r) for r in rows]

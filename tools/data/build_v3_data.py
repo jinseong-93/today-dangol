@@ -295,6 +295,7 @@ for k, v in {
     'ui.crop_kind': '재배 밭 · 정원 빈터에 놓고 씨앗을 심어 수확해요', 'ui.crop_empty': '빈 밭 · 씨앗 {0}', 'ui.crop_growing': '자라는 중 · {0}',
     'ui.crop_ripe': '다 자랐어요! 눌러서 수확', 'ui.plant': '심기', 'ui.harvest': '수확', 'toast.harvest': '{0} +{1}! 들어가는 메뉴를 서빙하면 더 비싸게 팔려요',
     'toast.need_seed': '씨앗 값이 모자라요 ({0})', 'ui.crop_stock': '보관 {0} {1}개 · {2}에 들어가요', 'ui.debug_grow': '텃밭 다 자라기', 'toast.plot_up': '빈터가 Lv{0}이 됐어요! 정원 가구가 더 돋보여요',
+    'ui.notebook_met': '{0}명 중 {1}명 만남', 'ui.notebook_all': '전체', 'ui.notebook_locked_short': '소문 {0}', 'aff.short.1': '처음', 'aff.short.2': '친구', 'aff.short.3': '단짝',
     'facility.workshop': '가구 공방', 'facility.staff_office': '일꾼 사무소', 'facility.owner_house': '사장님 집', 'facility.farm_shed': '재료 창고', 'facility.roastery': '원두 가게',
     'unlock.always': '', 'unlock.floor': '카페를 {0}번 넓히면 열려요', 'unlock.garden': '정원을 가꾸면 열려요', 'unlock.guestStage': '소문이 {0} 모이면 열려요', 'unlock.served': '손님 {0}명을 대접하면 열려요',
     'toast.facility_open': '지도에 {0}이(가) 문을 열었어요!', 'ui.facility_locked': '{0} · {1}',
