@@ -20,7 +20,13 @@ namespace TodayDangol.Game
             var btn = new Rect(inner.xMax - bw, inner.y + 2, bw, inner.height - 4);
             GUI.Label(new Rect(inner.x + 8, inner.y, btn.x - inner.x - 12, inner.height),
                 string.Format(T("ui.counter_folded"), waiting, ready), _bold);
-            if (Button(btn, T("ui.counter_open"), WoodLight, !modal)) _room.ScrollToCafe();
+            if (Button(btn, T("ui.counter_open"), WoodLight, !modal))
+            {
+                // 꾸미기 중이면 꾸미기를 끝내고, 집이면 카페로, 정원을 보고 있으면 카페(뒷벽) 쪽으로
+                if (_decorate) { _decorate = false; ClearSelection(); }
+                else if (IsHome) { S.SetEditSpace(CafeSpace.Cafe); ClearSelection(); }
+                else _room.ScrollToCafe();
+            }
         }
 
         private void DrawCounter(float W, float H, float y, bool modal, bool folded = false)

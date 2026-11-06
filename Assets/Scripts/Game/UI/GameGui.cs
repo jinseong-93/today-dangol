@@ -45,7 +45,8 @@ namespace TodayDangol.Game
         // ③ 정원을 볼 때 카운터 접힘(한 줄)
         private const float CardH = 0.064f, CounterFoldedH = 0.045f;
         private bool ShowBar => _decorate || IsHome;
-        private bool CounterFolded => !ShowBar && _room != null && _room.ViewingGarden;
+        // 꾸미기·집에서도 접음 (2026-11-06 미리보기: 꾸미기 중 카운터가 화면을 많이 먹어 카페가 좁았음 — 시안 v4와 같게). 주문·완성 수는 한 줄로 계속 보임
+        private bool CounterFolded => ShowBar || (_room != null && _room.ViewingGarden);
         private float BarTop(float H) => H - BottomPadH * H - (ShowBar ? (BarH + GapH) * H : 0f);
         private float CounterTop(float H) => BarTop(H) - (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H;
 
@@ -260,6 +261,12 @@ namespace TodayDangol.Game
             return string.Format(T("unlock." + f.unlock), v);
         }
 
+        private string FacilityConditionShort(FacilityDef f)
+        {
+            int v = f.unlock == "guestStage" && f.unlockValue < S.Config.guestStages.heartsNeeded.Count ? S.Config.guestStages.heartsNeeded[f.unlockValue] : f.unlockValue;
+            return string.Format(T("unlock_short." + f.unlock), v);
+        }
+
         private void DrawFacilityLabels()
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -268,10 +275,12 @@ namespace TodayDangol.Game
                 var f = S.FacilityDefOf(id);
                 if (f == null) continue;
                 bool open = S.IsFacilityOpen(f);
-                string text = open ? $"<b>{T(f.nameKey)}</b>" : string.Format(T("ui.facility_locked"), T(f.nameKey), FacilityCondition(f));
-                var style = open ? _small : _small;
+                // 잠긴 건 짧은 조건(소문 600 등) — 긴 문장은 누를 때 알림으로 (2026-11-06 미리보기: 이름표가 화면 밖으로 넘침)
+                string text = open ? $"<b>{T(f.nameKey)}</b>" : string.Format(T("ui.facility_locked"), T(f.nameKey), FacilityConditionShort(f));
+                var style = _small;
                 var size = style.CalcSize(new GUIContent(text));
-                var r = new Rect(g.x - size.x / 2f - 8, g.y + 2, size.x + 16, size.y + 6);
+                float lx = Mathf.Clamp(g.x - size.x / 2f - 8, 4f, Screen.width - size.x - 20f);   // 화면 안에
+                var r = new Rect(lx, g.y + 2, size.x + 16, size.y + 6);
                 PaperPanel(r, open ? Gold : new Color(0.75f, 0.75f, 0.72f));
                 GUI.Label(new Rect(r.x + 8, r.y + 3, size.x, size.y), text, style);
             }

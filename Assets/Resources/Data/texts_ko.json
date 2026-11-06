@@ -2184,6 +2184,26 @@
     {
       "key": "ui.tab_furniture",
       "value": "가구"
+    },
+    {
+      "key": "unlock_short.always",
+      "value": ""
+    },
+    {
+      "key": "unlock_short.floor",
+      "value": "확장 {0}번"
+    },
+    {
+      "key": "unlock_short.garden",
+      "value": "정원 가꾸기"
+    },
+    {
+      "key": "unlock_short.guestStage",
+      "value": "소문 {0}"
+    },
+    {
+      "key": "unlock_short.served",
+      "value": "손님 {0}명"
     }
   ]
 }

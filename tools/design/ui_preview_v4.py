@@ -209,8 +209,162 @@ def screen_notebook():
     return im
 
 
-shots = [screen_play(), screen_shop(), screen_notebook()]
-sheet = Image.new('RGBA', (W * 3 + 40, H), (255, 255, 255, 255))
-for i, s in enumerate(shots): sheet.paste(s, (i * (W + 20), 0))
-sheet.convert('RGB').resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS).save(OUT)
-print('ok', OUT)
+# ---------------------------------------------------------------- 꾸미기 · 지도 (2026-11-06 추가)
+LAYOUT = json.load(open(R + 'Data/sprite_layout.json'))
+PV = {p['id']: p for p in LAYOUT['furniture']}
+CONFIG = json.load(open(R + 'Data/config.json'))
+
+
+def scene(key):
+    r = next(x for x in LAYOUT['rooms'] if x['key'] == key)
+    bg = Image.open(R + f'Sprites/Room/{key}.png').convert('RGBA')
+    return r, bg
+
+
+def place(bg, r, fid, wx, wy, alpha=1.0):
+    """CafeRoomView.Put과 같은 기준: 그림의 (pv.x, 아래에서 pv.y)가 월드 (wx, wy)에 옴."""
+    sp = Image.open(R + f'Sprites/Furniture/{fid}.png').convert('RGBA')
+    if alpha < 1: sp.putalpha(sp.split()[3].point(lambda v: int(v * alpha)))
+    pv = PV.get(fid, {'x': sp.width / 2, 'y': 0})
+    X = r['pivotX'] + wx; Y = bg.height - r['pivotY'] - wy
+    bg.alpha_composite(sp, (int(round(X - pv['x'])), int(round(Y - (sp.height - pv['y'])))))
+
+
+cellc = lambda x, y: (x * 48 + 24, -(y * 24 + 12))
+
+
+def trees(bg, r):
+    atlas = Image.open(R + f"Sprites/Room/{r['treeAtlas']}.png").convert('RGBA')
+    for p in r['trees']:
+        piece = atlas.crop((p['x'], atlas.height - p['y'] - p['h'], p['x'] + p['w'], atlas.height - p['y']))
+        bg.alpha_composite(piece, (int(r['pivotX'] + p['wx']), int(bg.height - r['pivotY'] - p['wy'] - p['h'])))
+
+
+def mark(bg, r, cell, c):
+    """칸 표시 (HintTint 초록 / SelectTint 노랑)."""
+    x, y = cell; X = r['pivotX'] + x * 48; Y = bg.height - r['pivotY'] + y * 24
+    ov = Image.new('RGBA', (48, 24), c); bg.alpha_composite(ov, (int(X), int(Y)))
+
+
+def blit_view(dst, bg, r, top, bottom, zoom=1.0, cx=None, cy=None):
+    """가운데 띠 폭(viewW)에 맞춘 배율 × zoom으로 장면을 방 영역에 (cx, cy = 그림 좌표 가운데, 없으면 맨 위)."""
+    region_w, region_h = W * 0.98, bottom - top
+    k = region_w / r['viewW'] * zoom
+    vw, vh = region_w / k, region_h / k
+    cx = bg.width / 2 if cx is None else cx
+    x0 = cx - vw / 2; y0 = 0 if cy is None else cy - vh / 2
+    x0 = max(0, min(bg.width - vw, x0)) if vw <= bg.width else (bg.width - vw) / 2
+    y0 = max(0, min(bg.height - vh, y0)) if vh <= bg.height else (bg.height - vh) / 2
+    canvas = Image.new('RGBA', (int(vw) + 1, int(vh) + 1), (77, 97, 69, 255))
+    canvas.alpha_composite(bg.crop((int(max(0, x0)), int(max(0, y0)), int(min(bg.width, x0 + vw)), int(min(bg.height, y0 + vh)))), (int(max(0, -x0)), int(max(0, -y0))))
+    dst.alpha_composite(canvas.resize((int(region_w), int(region_h)), Image.NEAREST), (int(W * 0.01), int(top)))
+    return lambda sx, sy: (W * 0.01 + (sx - x0) * k, top + (sy - y0) * k)   # 그림 좌표 → 화면
+
+
+def screen_decorate():
+    im = Image.new('RGBA', (W, H), (77, 97, 69, 255))
+    r, bg = scene('room_td_7x14')
+    # 놓인 가구 (깊이 순): 러그 → 뒤 → 앞
+    place(bg, r, 'check_rug', *cellc(3, 9))
+    for wid, x in (('small_window_W', 1), ('menu_board_W', 3), ('wall_clock_W', 5)): place(bg, r, wid, x * 48 + 24, 0)
+    items = [('monstera', 0, 1), ('bookshelf', 6, 1), ('basic_chair_py', 1, 3), ('basic_chair_py', 2, 3), ('table_wide', 1, 4),
+             ('basic_chair_py', 4, 3), ('basic_chair_py', 5, 3), ('table_wide', 4, 4), ('fireplace', 6, 8), ('wildflower', 0, 8),
+             ('basic_chair_py', 2, 10), ('table', 2, 11), ('gramophone', 5, 12)]
+    sel = (0, 8)
+    mark(bg, r, sel, (255, 217, 51, 140))
+    for c in ((3, 11), (1, 11), (2, 12)): mark(bg, r, c, (115, 217, 115, 102))     # 의자를 고르면 테이블 옆 빈 칸이 초록
+    for fid, x, y in sorted(items, key=lambda t: t[2]): place(bg, r, fid, *cellc(x, y))
+    trees(bg, r)
+    for gid, x, y in (('cat_a', 1, 3), ('dog_b', 5, 3)):
+        g = Image.open(R + f'Sprites/Guests/{gid}.png').convert('RGBA'); cx, cy = cellc(x, y)
+        bg.alpha_composite(g, (int(r['pivotX'] + cx - 24), int(bg.height - r['pivotY'] - cy - 47 - 12)))
+    top = H * 0.092
+    bartop = H - H * 0.015 - (0.075 + 0.005) * H
+    ctop = bartop - (0.005 + 0.045) * H                              # 꾸미기 중엔 카운터가 한 줄로 접힘
+    blit_view(im, bg, r, top, ctop - H * 0.005)
+    hud(im)
+    # 꾸미기 도구 줄 + 오른쪽 둥근 버튼 (꾸미기 = 금색 '완료')
+    bh, pad = H * 0.036, 6; size = W * 0.105; cx = W * 0.99 - size - pad
+    x = W * 0.01 + pad; w = (cx - pad - x - 16) / 5
+    for i, (key, c) in enumerate((('ui.flip', BROWN), ('ui.undo', BROWN), ('ui.photo', BROWN), ('ui.interior', BROWN), ('ui.decorate_done', ORANGE))):
+        button(im, (x + i * (w + 4), top + pad, w, bh), T[key], c)
+    cy = top + pad + bh + 10
+    for ic, lab, c in (('btn_shop', T['ui.shop'], WOODL), ('btn_book', T['ui.notebook'], WOODL), ('btn_brush', T['ui.decorate_done'], ORANGE), ('btn_home', T['ui.go_home'], WOODL)):
+        round_btn(im, (cx, cy, size, size), ic, lab, c); cy += size * 1.5
+    round_btn(im, (cx + size * 0.2, cy, size * 0.6, size * 0.6), 'btn_gear', None, (0.85, 0.83, 0.8))
+    # 정보 카드 (고른 가구) + 카운터 + 가구 바
+    card = (W * 0.03, ctop - (0.005 + 0.064) * H, W * 0.94, 0.064 * H)
+    nine(im, 'ui_paper', card, 3)
+    bw, bh2 = W * 0.2, min(card[3] - 10, H * 0.036)
+    text(im, (card[0] + 10, card[1] + card[3] * 0.32), T['furn.wildflower'] + '  ' + T['ui.atmosphere_kind'].format(2), FS, True)
+    text(im, (card[0] + 10, card[1] + card[3] * 0.72), T['ui.decorate_tip'], SMALL)
+    button(im, (card[0] + card[2] - bw - 6, card[1] + card[3] / 2 - bh2 / 2, bw, bh2), T.get('ui.recall', '회수'), WOODL)
+    folded(im, ctop)
+    barH = H * 0.075; bar = (W * 0.03, bartop, W * 0.94, barH); nine(im, 'ui_wood', bar, 6)
+    aw = W * 0.075; wk = 5 * K
+    button(im, (bar[0] + wk, bar[1] + wk, aw - wk, barH - wk * 2), '◀', WOODL)
+    button(im, (bar[0] + bar[2] - aw, bar[1] + wk, aw - wk, barH - wk * 2), '▶', WOODL)
+    sw = (bar[2] - aw * 2) / 5
+    for k, (fid, badge, foc) in enumerate((('basic_chair', '×2', True), ('table_set2', '180', False), ('monstera', '140', False), ('bookshelf', '140', False), ('wildflower', '140', False))):
+        slot = (bar[0] + aw + k * sw + 4, bar[1] + wk, sw - 8, barH - wk * 2)
+        nine(im, 'ui_paper', slot, 3, K, GOLD if foc else None)
+        fid_img = 'table_wide' if fid == 'table_set2' else ('basic_chair_py' if fid == 'basic_chair' else fid)
+        sp = Image.open(R + f'Sprites/Furniture/{fid_img}.png').convert('RGBA'); bb = sp.getbbox(); sp = sp.crop(bb)
+        kk = max(1, int(min((slot[2] - 8) / sp.width, slot[3] * 0.6 / sp.height))); sp = sp.resize((sp.width * kk, sp.height * kk), Image.NEAREST)
+        im.alpha_composite(sp, (int(slot[0] + slot[2] / 2 - sp.width / 2), int(slot[1] + slot[3] * 0.68 - sp.height)))
+        text(im, (slot[0] + slot[2] / 2, slot[1] + slot[3] * 0.85), badge, SMALL, False, INK, 'mm')
+    return im
+
+
+def screen_map():
+    im = Image.new('RGBA', (W, H), (77, 97, 69, 255))
+    r, bg = scene('room_td_7x18')
+    built = 4; projects = CONFIG['village']['projects']
+    items = []
+    for i, (p, pos) in enumerate(zip(projects, r['village'])):
+        items.append((pos['y'], 'v_' + p['id'] + ('' if i < built else '_ghost'), pos['x'], pos['y'], 1.0 if i < built else (0.95 if i == built else 0.7)))
+    OPEN = {'workshop', 'staff_office', 'owner_house', 'farm_shed'}
+    for fp in r['facilities']:
+        items.append((fp['y'], 'f_' + fp['id'] + ('' if fp['id'] in OPEN else '_ghost'), fp['x'], fp['y'], 1.0 if fp['id'] in OPEN else 0.85))
+    for _, fid, x, y, a in sorted(items, key=lambda t: -t[0]): place(bg, r, fid, x, y, a)
+    trees(bg, r)
+    top = H * 0.092; ctop = H - H * 0.015 - (0.005 + 0.045) * H      # 정원을 보면 카운터가 한 줄로 접힘
+    zoom = max(0.45, min((W * 0.98) / (bg.width * (W * 0.98) / r['viewW']), 0.6)) / 1.0
+    to_screen = blit_view(im, bg, r, top, ctop - H * 0.005, zoom=0.485 / 0.485 * (r['viewW'] / bg.width), cx=bg.width / 2, cy=bg.height * 0.52)
+    for fp in r['facilities']:                                         # 이름표 (DrawFacilityLabels)
+        sx, sy = r['pivotX'] + fp['x'], bg.height - r['pivotY'] - (fp['y'] - 8)
+        gx, gy = to_screen(sx, sy)
+        if not (0 <= gx < W and top <= gy < ctop): continue
+        o = fp['id'] in OPEN
+        name = T['facility.' + fp['id']]
+        lab = name if o else T['ui.facility_locked'].format(name, T['unlock_short.guestStage'].format(600))
+        d = ImageDraw.Draw(im); tw = d.textlength(lab, font=F(SMALL, o))
+        lx = max(4, min(W - tw - 20, gx - tw / 2 - 8))
+        nine(im, 'ui_paper', (lx, gy + 2, tw + 16, SMALL + 14), 3, K, GOLD if o else (0.75, 0.75, 0.72))
+        text(im, (lx + 8 + tw / 2, gy + 9 + SMALL / 2), lab, SMALL, o, INK, 'mm')
+    hud(im)
+    size = W * 0.105; cx = W * 0.99 - size - 6; cy = top + 6
+    for ic, lab in (('btn_shop', T['ui.shop']), ('btn_book', T['ui.notebook']), ('btn_brush', T['ui.decorate']), ('btn_home', T['ui.go_home'])):
+        round_btn(im, (cx, cy, size, size), ic, lab, WOODL); cy += size * 1.5
+    round_btn(im, (cx + size * 0.2, cy, size * 0.6, size * 0.6), 'btn_gear', None, (0.85, 0.83, 0.8))
+    folded(im, ctop)
+    return im
+
+
+def folded(im, ctop):
+    area = (W * 0.03, ctop, W * 0.94, H * 0.045); nine(im, 'ui_wood', area, 6)
+    inner = (area[0] + 5 * K, area[1] + 5 * K, area[2] - 10 * K, area[3] - 10 * K)
+    text(im, (inner[0] + 8, inner[1] + inner[3] / 2), T['ui.counter_folded'].format(2, 1), FS, True)
+    bw = inner[2] * 0.3; button(im, (inner[0] + inner[2] - bw, inner[1] + 2, bw, inner[3] - 4), T['ui.counter_open'], WOODL)
+
+
+if __name__ == '__main__':
+    groups = [[screen_play, screen_shop, screen_notebook]]
+    outs = [OUT]
+    if len(sys.argv) > 2: groups.append([screen_decorate, screen_map]); outs.append(sys.argv[2])
+    for fns, path in zip(groups, outs):
+        shots = [fn() for fn in fns]
+        sheet = Image.new('RGBA', (W * len(shots) + 20 * (len(shots) - 1), H), (255, 255, 255, 255))
+        for i, s_ in enumerate(shots): sheet.paste(s_, (i * (W + 20), 0))
+        sheet.convert('RGB').resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS).save(path)
+        print('ok', path)
