@@ -1244,15 +1244,12 @@ namespace TodayDangol.Game
             // 누른 곳으로 걸어간 사장님(2026-11-06): 잠깐 머물다(5초) 원래 자리로
             if (_ownerGarden == 4)
             {
-                _ownerGarden = 5; _ownerWater = StrollLinger;
+                _ownerGarden = 5;
                 if (_walkFacility != null) { _arrivedFacility = _walkFacility; _walkFacility = null; }   // 시설 앞 도착 → GameGui가 창을 엶
             }
-            if (_ownerGarden == 5)
-            {
-                if ((_ownerWater -= dt) > 0f) return;
-                _ownerGarden = 3;
-                if (IsOutside(_owner.Pos)) { OwnerBackToMat(); return; }
-            }
+            // 누른 곳에 그대로 머묾 (2026-11-06 사용자 "자유롭게 다닐 수 있어야" — 5초 뒤 카운터로 돌아오니 매번 입구에서 출발해 보였음).
+            // 돌아오는 건 배달이 생겼을 때만(위에서 처리), 다음에 누르면 지금 자리에서 출발
+            if (_ownerGarden == 5) return;
             if (_ownerGarden == 1) { _ownerGarden = 2; _ownerWater = 3.5f; _owner.FacingRight = false; }
             if (_ownerGarden == 2)
             {
@@ -1326,7 +1323,6 @@ namespace TodayDangol.Game
             Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, flip);
         }
 
-        private const float StrollLinger = 5f;
         private Vector2 _tapMark; private float _tapMarkTime = -10f;
 
         private bool IsOutside(Vector2 p) => p.y < -(S.Layout.Height * CD + _layout.porch) + 2f;

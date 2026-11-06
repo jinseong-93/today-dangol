@@ -59,7 +59,7 @@ namespace TodayDangol.Game
         {
             System.Array.Copy(_walkBase, _walkNow, _walkBase.Length);
             var cr = CafeRoom;
-            void BlockFoot(Sprite sp, Vector2 feet, float wFrac = 0.8f, float hFrac = 0.4f)
+            void BlockFoot(Sprite sp, Vector2 feet, float wFrac = 0.8f, float hFrac = 0.75f)   // 지붕 뒤로 가로지르지 않게 건물 대부분을 막음
             {
                 if (sp == null) return;
                 var size = sp.bounds.size;
