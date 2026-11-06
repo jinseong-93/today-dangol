@@ -1,0 +1,50 @@
+{
+ "_note": "tools/design/fx_px.py가 만듦. 그림 = Sprites/Fx/fx_{id}.png 가로 한 줄, pivot = 프레임 왼쪽 아래 기준 (x, y)",
+ "fx": [
+  {
+   "id": "coin",
+   "w": 48,
+   "h": 56,
+   "frames": 13,
+   "fps": 15,
+   "pivotX": 24,
+   "pivotY": 6
+  },
+  {
+   "id": "heart",
+   "w": 40,
+   "h": 56,
+   "frames": 14,
+   "fps": 15,
+   "pivotX": 20,
+   "pivotY": 6
+  },
+  {
+   "id": "confetti",
+   "w": 72,
+   "h": 80,
+   "frames": 20,
+   "fps": 15,
+   "pivotX": 36,
+   "pivotY": 8
+  },
+  {
+   "id": "poof",
+   "w": 64,
+   "h": 28,
+   "frames": 9,
+   "fps": 15,
+   "pivotX": 32,
+   "pivotY": 8
+  },
+  {
+   "id": "sparkle",
+   "w": 48,
+   "h": 48,
+   "frames": 12,
+   "fps": 15,
+   "pivotX": 24,
+   "pivotY": 8
+  }
+ ]
+}
