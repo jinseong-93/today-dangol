@@ -2228,6 +2228,14 @@
     {
       "key": "guide.map",
       "value": "두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요"
+    },
+    {
+      "key": "ui.debug_mid",
+      "value": "중반 상태"
+    },
+    {
+      "key": "ui.debug_late",
+      "value": "후반 상태"
     }
   ]
 }

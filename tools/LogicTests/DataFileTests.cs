@@ -277,6 +277,29 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 디버그_빠른_상태는_중반과_후반을_실제_구매로_만든다()
+        {
+            var db = LoadDb();
+            var mid = new GameSession(db, 1); mid.DebugPreset(1);
+            Assert.AreEqual(1, mid.FloorLevel);
+            Assert.IsTrue(mid.OwnsStation("topping"));
+            Assert.GreaterOrEqual(mid.GardenLevel, 1);
+            Assert.IsTrue(mid.IsFacilityOpen(mid.FacilityDefOf("owner_house")));
+            Assert.IsTrue(mid.IsFacilityOpen(mid.FacilityDefOf("farm_shed")));
+            var late = new GameSession(db, 2); late.DebugPreset(2);
+            Assert.AreEqual(late.MaxFloorLevel, late.FloorLevel);
+            Assert.AreEqual(GameSession.MaxPlots, late.OpenPlots);
+            Assert.AreEqual(6, late.GardenItems.Count());
+            Assert.AreEqual(2, late.GuestStage);
+            Assert.AreEqual(2, late.BeanGrade);
+            Assert.AreEqual(4, late.VillageLevel);
+            Assert.IsTrue(late.IsAutomated);
+            foreach (var f in db.Config.map.facilities) Assert.IsTrue(late.IsFacilityOpen(f), f.id);
+            var t = new GameSession(db, 3); t.Load(late.ToSaveData(0));
+            Assert.AreEqual(4, t.VillageLevel, "저장도 됨");
+        }
+
+        [Test]
         public void 처음_안내는_주문표_서빙_꾸미기_기구_지도_순서로_진행되고_끝나면_사라진다()
         {
             var db = LoadDb();

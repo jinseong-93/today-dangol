@@ -1846,5 +1846,59 @@ namespace TodayDangol.Logic
         // ------------------------------------------------------------------ 디버그
 
         public void DebugAddCoins(long amount) => Coins += amount;
+        /// <summary>
+        /// 빠른 상태 (2026-11-06, Unity 확인용): 1 = 중반(카페 한 번 넓힘·토핑대·기구 Lv3·알바 둘·정원 1단계·첫 손님 무리 친구),
+        /// 2 = 후반(가장 넓게·기구 Lv6·직원 셋 Lv4·정원 6곳(텃밭 둘 심음)·소문 2단계·단짝 몇·원두 2등급·마을 4채).
+        /// 규칙을 건너뛰지 않고 실제 구매 함수로 사서 만듦(코인·재화만 디버그로 채움) → 화면이 실제와 같은 상태를 봄.
+        /// </summary>
+        public void DebugPreset(int level)
+        {
+            void Coin(long n) => Coins += n;
+            Coin(level >= 2 ? 3_000_000 : 60_000);
+            foreach (var th in new[] { "forest", "ocean", "retro" }) DebugAddTokens(th, level >= 2 ? 3000 : 100);
+            for (int i = 0; i < (level >= 2 ? 9 : 1); i++) Expand();
+            foreach (var st in Db.Stations) if (!OwnsStation(st.id)) BuyStation(st.id);
+            int stLv = level >= 2 ? 6 : 3;
+            foreach (var st in Db.Stations) while (StationLevel(st.id) < stLv && UpgradeStation(st.id)) { }
+            int staffN = level >= 2 ? Config.staff.Count : 2, staffLv = level >= 2 ? 4 : 1;
+            for (int k = 0; k < staffN && k < Config.staff.Count; k++)
+            {
+                var d = Config.staff[k];
+                if (StaffLevel(d.id) <= 0) Hire(d.id);
+                while (StaffLevel(d.id) < staffLv && UpgradeStaff(d.id)) { }
+            }
+            for (int i = 0; i < (level >= 2 ? 3 : 1); i++) UpgradeGarden();
+            string[] items = level >= 2 ? new[] { "strawberry_patch", "camp_tent", "shell_fountain", "wheat_field", "swing_tree", "fruit_stall" } : new[] { "flower_patch" };
+            for (int p = 0; p < items.Length && p < OpenPlots; p++)
+            {
+                if (GardenAt(p) != null || !Buy(items[p])) continue;
+                PlaceGarden(Inventory.IndexOf(items[p]), p);
+                if (Db.GetFurniture(items[p])?.IsCrop == true) Plant(p);
+            }
+            if (level >= 2) { UpgradePlot(0); UpgradePlot(1); }
+            // 손님: 중반 = 첫 무리 친구, 후반 = 소문 2단계까지 + 첫 무리 단짝
+            int friendH = Config.affection.levelHearts.Count > 1 ? Config.affection.levelHearts[1] : 20;
+            int bestieH = Config.affection.levelHearts.Count > 2 ? Config.affection.levelHearts[2] : 180;
+            foreach (var g in Db.Guests)
+            {
+                if (g.unlockStage > (level >= 2 ? 2 : 0)) continue;
+                int want = level >= 2 && g.unlockStage == 0 ? bestieH : friendH;
+                if (Hearts(g.id) < want) AddHearts(g.id, want - Hearts(g.id));
+            }
+            if (level >= 2)
+            {
+                var need = Config.guestStages.heartsNeeded;
+                var first = Db.Guests.Find(x => x.unlockStage == 0);
+                if (first != null && need.Count > 2 && Reputation < need[2]) AddHearts(first.id, need[2] - Reputation);
+                while (BeanGrade < 2 && UpgradeBeans()) { }
+                for (int i = 0; i < 4 && BuildVillage(); i++) { }
+            }
+            // 진행 기록도 그 단계답게 (일꾼 사무소 '손님 30명' 조건·처음 안내가 다시 뜨지 않게)
+            Metrics.guestsServed = Math.Max(Metrics.guestsServed, level >= 2 ? 2000 : 60);
+            Metrics.ticketsStarted = Math.Max(Metrics.ticketsStarted, Metrics.guestsServed);
+            if (level >= 2) Metrics.mapViewed = true;
+            Coins = level >= 2 ? 50_000 : 3_000;   // 사고 남은 돈은 맞춰 둠 (다음 목표를 사 볼 수 있게)
+        }
+
     }
 }

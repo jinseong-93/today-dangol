@@ -299,6 +299,7 @@ for k, v in {
     'ui.tab_floor': '바닥', 'ui.tab_garden': '정원', 'ui.tab_stations': '기구', 'ui.tab_staff': '직원', 'ui.tab_village': '마을', 'ui.tab_furniture': '가구',
     'unlock_short.always': '', 'unlock_short.floor': '확장 {0}번', 'unlock_short.garden': '정원 가꾸기', 'unlock_short.guestStage': '소문 {0}', 'unlock_short.served': '손님 {0}명',
     'guide.tap_ticket': '주문표를 눌러 만들기 시작해요', 'guide.serve': '다 됐어요! 완성된 메뉴를 눌러 손님에게 가져다줘요', 'guide.decorate': '[꾸미기]를 눌러 의자를 사 보세요', 'guide.buy_seat': '가구 칸에서 의자를 골라 테이블 옆에 놓아요', 'guide.upgrade': '[가게]에서 조리 기구를 올리면 더 비싸게 팔려요', 'guide.map': '두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요',
+    'ui.debug_mid': '중반 상태', 'ui.debug_late': '후반 상태',
     'facility.workshop': '가구 공방', 'facility.staff_office': '일꾼 사무소', 'facility.owner_house': '사장님 집', 'facility.farm_shed': '재료 창고', 'facility.roastery': '원두 가게',
     'unlock.always': '', 'unlock.floor': '카페를 {0}번 넓히면 열려요', 'unlock.garden': '정원을 가꾸면 열려요', 'unlock.guestStage': '소문이 {0} 모이면 열려요', 'unlock.served': '손님 {0}명을 대접하면 열려요',
     'toast.facility_open': '지도에 {0}이(가) 문을 열었어요!', 'ui.facility_locked': '{0} · {1}',

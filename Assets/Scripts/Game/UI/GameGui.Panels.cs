@@ -357,6 +357,12 @@ namespace TodayDangol.Game
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_visit"), Brown))
             { S.SetEditSpace(CafeSpace.Home); S.DebugHomeVisit(); _panel = Panel.None; }
             if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_grow"), Brown)) S.DebugGrowCrops();   // 텃밭 시험
+            y += lh * 1.2f;
+            // 빠른 상태 (2026-11-06): 처음부터 몇 시간 하지 않고 중반·후반 화면을 바로 확인
+            if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_mid"), new Color(0.35f, 0.5f, 0.65f)))
+            { S.DebugPreset(1); ClearSelection(); _panel = Panel.None; }
+            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_late"), new Color(0.35f, 0.5f, 0.65f)))
+            { S.DebugPreset(2); ClearSelection(); _panel = Panel.None; }
             y += lh * 1.5f;
 
             if (Button(new Rect(body.x, y, body.width, lh), T("ui.copy_metrics"), new Color(0.30f, 0.50f, 0.40f)))
