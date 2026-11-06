@@ -24,15 +24,21 @@ namespace TodayDangol.Game
         {
             float bh = Screen.height * 0.036f, pad = 6f;
             float top = region.y + pad + (S.IsRush || S.IsRushSoon ? bh + 12 : 0);   // 러시 띠 아래로
-            float size = Screen.width * 0.105f, step = size * 1.5f;
+            // 지도를 줄여 볼수록 작고 반투명하게 (2026-11-06, 사용자 "버튼 작게 반투명하게" — 줄이면 오른쪽 시설을 가렸음). 이름은 많이 줄이면 숨김
+            float u = _room != null ? Mathf.Clamp01((1f - _room.Zoom) / 0.4f) : 0f;
+            float size = Screen.width * 0.105f * Mathf.Lerp(1f, 0.7f, u), step = size * Mathf.Lerp(1.5f, 1.15f, u);
+            bool names = u < 0.5f;
+            var oldColor = GUI.color;
+            GUI.color = new Color(oldColor.r, oldColor.g, oldColor.b, oldColor.a * Mathf.Lerp(1f, 0.55f, u));
             float cx = region.xMax - size - pad;
             float cy = top + (_decorate ? bh + 10 : 0);
             Rect Slot() { var r = new Rect(cx, cy, size, size); cy += step; return r; }
-            if (RoundButton(Slot(), "btn_shop", T("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
-            if (RoundButton(Slot(), "btn_book", T("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
-            if (RoundButton(Slot(), "btn_brush", _decorate ? T("ui.decorate_done") : T("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
+            string L(string key) => names ? T(key) : null;
+            if (RoundButton(Slot(), "btn_shop", L("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
+            if (RoundButton(Slot(), "btn_book", L("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
+            if (RoundButton(Slot(), "btn_brush", _decorate ? L("ui.decorate_done") : L("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
             { _decorate = !_decorate; ClearSelection(); }
-            if (RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? T("ui.go_cafe") : T("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
+            if (RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? L("ui.go_cafe") : L("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
             {
                 if (!S.SetEditSpace(IsHome ? CafeSpace.Cafe : CafeSpace.Home)) _c.ShowToast("ui.home_locked");
                 ClearSelection();
@@ -40,6 +46,7 @@ namespace TodayDangol.Game
             }
             var small = Slot(); small = new Rect(small.x + size * 0.2f, small.y, size * 0.6f, size * 0.6f);
             if (RoundButton(small, "btn_gear", null, new Color(0.85f, 0.83f, 0.8f), !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
+            GUI.color = oldColor;
             var sp = new Rect(cx, top, size, bh);   // 도구 줄 오른쪽 끝 기준
 
             if (!_decorate) return;

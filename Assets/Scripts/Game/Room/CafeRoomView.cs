@@ -207,6 +207,8 @@ namespace TodayDangol.Game
         private const float MinZoom = 0.6f;
         /// <summary>두 손가락으로 확대·축소하는 중 — GameGui가 이때는 누르기·끌기를 무시.</summary>
         public bool Pinching { get; private set; }
+        /// <summary>지금 배율 (1 = 가운데 띠 폭 맞춤, 작을수록 지도를 넓게 봄).</summary>
+        public float Zoom => _zoom;
 
         /// <summary>처음(배율 1) 화면 폭에 맞추는 폭: 카페 = 가운데 띠(카페·정원·마을), 넓힌 양옆은 끌거나 줄여서 봄.</summary>
         private float ViewWidth(Bounds b)

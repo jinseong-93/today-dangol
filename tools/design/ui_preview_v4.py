@@ -343,10 +343,16 @@ def screen_map():
         nine(im, 'ui_paper', (lx, gy + 2, tw + 16, SMALL + 14), 3, K, GOLD if o else (0.75, 0.75, 0.72))
         text(im, (lx + 8 + tw / 2, gy + 9 + SMALL / 2), lab, SMALL, o, INK, 'mm')
     hud(im)
-    size = W * 0.105; cx = W * 0.99 - size - 6; cy = top + 6
-    for ic, lab in (('btn_shop', T['ui.shop']), ('btn_book', T['ui.notebook']), ('btn_brush', T['ui.decorate']), ('btn_home', T['ui.go_home'])):
-        round_btn(im, (cx, cy, size, size), ic, lab, WOODL); cy += size * 1.5
-    round_btn(im, (cx + size * 0.2, cy, size * 0.6, size * 0.6), 'btn_gear', None, (0.85, 0.83, 0.8))
+    # 지도를 줄이면 둥근 버튼이 작고 반투명, 이름 숨김 (DrawRoomButtons: u = (1 - 배율) / 0.4)
+    u = min(1.0, max(0.0, (1 - 0.485) / 0.4))
+    size = W * 0.105 * (1 - 0.3 * u); step = size * (1.5 - 0.35 * u); cx = W * 0.99 - size - 6; cy = top + 6
+    layer = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    for ic in ('btn_shop', 'btn_book', 'btn_brush', 'btn_home'):
+        round_btn(layer, (cx, cy, size, size), ic, None, WOODL); cy += step
+    round_btn(layer, (cx + size * 0.2, cy, size * 0.6, size * 0.6), 'btn_gear', None, (0.85, 0.83, 0.8))
+    a = 1 - 0.45 * u
+    layer.putalpha(layer.split()[3].point(lambda v: int(v * a)))
+    im.alpha_composite(layer)
     folded(im, ctop)
     return im
 

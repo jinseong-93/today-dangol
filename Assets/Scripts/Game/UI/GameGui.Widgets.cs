@@ -222,7 +222,8 @@ namespace TodayDangol.Game
                     float dy = pressed ? r.height * 0.08f : 0f;
                     var bg = _sprites.Ui("ui_round");
                     var old = GUI.color;
-                    GUI.color = enabled ? color : new Color(0.78f, 0.75f, 0.72f);
+                    var bc = enabled ? color : new Color(0.78f, 0.75f, 0.72f);
+                    GUI.color = new Color(bc.r, bc.g, bc.b, old.a);   // 바깥 GUI.color의 투명도는 그대로 (지도에선 반투명)
                     if (bg != null) GUI.DrawTexture(new Rect(r.x, r.y + dy, r.width, r.height), bg);
                     else Fill(r, GUI.color);
                     GUI.color = old;
