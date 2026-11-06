@@ -27,7 +27,7 @@ INK = hx('#3B2A22')
 GOLD = [hx('#7A4E14'), hx('#B8801E'), hx('#E8B23A'), hx('#FFD86A'), hx('#FFF2B8')]
 PINK = [hx('#9E3A52'), hx('#D9566E'), hx('#F07E92'), hx('#FBB6C2'), hx('#FFE6EC')]
 CREAM = [hx('#B8A486'), hx('#D8C6A6'), hx('#EEE2CA'), hx('#FFF8EA')]
-CONF = [hx('#F07E92'), hx('#FFD86A'), hx('#8FC6E8'), hx('#9DD08A'), hx('#C7A6E8'), hx('#F6A35E')]
+CONF = [hx('#F2876E'), hx('#FFD86A'), hx('#A6DCC0'), hx('#C9AEE6')]   # 코랄·버터·민트·라벤더 (검토 1회차: 파랑·초록이 따뜻한 팔레트에서 벗어남)
 WHITE = (255, 255, 255)
 FPS = 15
 out_ease = lambda u: 1 - (1 - u) ** 3
@@ -56,12 +56,14 @@ class Frame:
                 d = math.hypot((x - cx) / max(rx, .5), (y - cy) / max(ry, .5))
                 if abs(d - 1) * min(rx, ry) <= th * .6: self.set(x, y, c, fade)
 
-    def star(self, cx, cy, s, c, core=WHITE, fade=1.0):
-        """네 갈래 반짝임: s = 팔 길이."""
+    def star(self, cx, cy, s, c, core=WHITE, fade=1.0, tip=None):
+        """네 갈래 반짝임: s = 팔 길이, tip = 팔 끝 1px 진한 색(밝은 바닥에서도 보이게)."""
         self.set(cx, cy, core, fade)
         for k in range(1, int(s) + 1):
             for dx, dy in ((k, 0), (-k, 0), (0, k), (0, -k)):
                 self.set(cx + dx, cy + dy, c if k > 1 else core, fade)
+        if tip and s >= 2:
+            for dx, dy in ((s + 1, 0), (-s - 1, 0), (0, s + 1), (0, -s - 1)): self.set(cx + dx, cy + dy, tip, fade)
 
     def outline(self, color=None):
         snap = self.im.copy().load()
@@ -92,22 +94,22 @@ def coin_draw(f, x, y, r, turn, flash=False):
 
 
 def fx_coin():
-    W, H, N = 48, 56, 13; px, py = 24, 50
+    W, H, N = 48, 62, 13; px, py = 24, 50                                    # 아래 여백 (검토 1회차: 마지막 코인이 잘렸음)
     rnd = random.Random(4)
     coins = [dict(vx=s * rnd.uniform(26, 40), vy=-rnd.uniform(110, 140), ph=rnd.uniform(0, 6), sp=rnd.uniform(10, 14)) for s in (-1, 0, 1)]
     stars = [(rnd.uniform(0, 6.28), rnd.uniform(40, 80), rnd.uniform(.2, .5)) for _ in range(8)]
     frames = []
     for i in range(N):
         t = i / FPS; f = Frame(W, H)
-        if i == 0: f.disc(px, py - 8, 5, WHITE)
-        if 1 <= i <= 4:                                                         # 바닥 고리
-            k = (i - 1) / 3; f.ring(px, py, 6 + 14 * out_ease(k), 3 + 5 * out_ease(k), GOLD[3], fade=1 - k * .7)
+        if 1 <= i <= 2:                                                         # 바닥 고리 (작게·짧게: 접시 테두리로 오인됐음)
+            k = (i - 1) / 2; f.ring(px, py, 4 + 8 * out_ease(k), 2 + 3 * out_ease(k), GOLD[3], fade=1 - k * .6)
         for c in coins:
             x = px + c['vx'] * t; y = py - 8 + c['vy'] * t + 260 * t * t
             life = 1 - max(0, (i - 8) / 5)
             if life <= 0: continue
-            coin_draw(f, x, y, 5, math.cos(c['ph'] + c['sp'] * t), flash=(i == 1))
+            coin_draw(f, x, y, 5, math.cos(c['ph'] + c['sp'] * t))
         f.outline()
+        if i == 0: f.star(px, py - 8, 4, hx('#FFF3C8'), core=WHITE, tip=GOLD[1])  # 첫 프레임 섬광: 크림 별 + 금색 끝 (흰 덩어리가 혼자 튀었음)
         for (a, sp, l) in stars:                                                 # 별 (외곽선 없이)
             if t > l + .1: continue
             d = sp * out_ease(min(1, t / l)); fade = 1 - t / (l + .1)
@@ -139,13 +141,14 @@ def fx_heart():
         # 통통: 0 → 1.3 → 1 (빨리 커졌다 살짝 줄어듦), 위로 천천히 떠오름, 끝에 디더링으로 사라짐
         s = 7 * (out_ease(min(1, t / .13)) * (1.25 - .25 * min(1, max(0, (t - .13) / .15))))
         y = py - 18 - 16 * out_ease(min(1, t / .9))
-        fade = 1 - max(0, (i - 9) / 5)
-        if s > .5: heart_shape(f, px, y, s, PINK, fade)
+        shrink = max(0, i - 10)                                                 # 끝 3프레임: 디더 대신 1px씩 작아짐 (그물처럼 보였음)
+        s = s - shrink * 1.6
+        if s > .8: heart_shape(f, px, y, s, PINK)
         for (dx, d0, rise) in smalls:
             if t < d0: continue
             u = (t - d0) / .7
             if u > 1: continue
-            heart_shape(f, px + dx + math.sin(u * 6) * 2, py - 14 - rise * out_ease(u), 2.4, PINK, 1 - u)
+            heart_shape(f, px + dx + math.sin(u * 6) * 2, py - 14 - rise * out_ease(u), 2.6 * (1 - u * .6), PINK)
         f.outline()
         if i <= 3:
             for k in range(4):
@@ -156,34 +159,33 @@ def fx_heart():
 
 
 def fx_confetti():
-    """색종이: 조각 4×2·3×2(1x에서도 보이게, 초안은 2×1이라 점으로만 보였음) + 아래·오른쪽 진한 테두리 + 큰 별 셋."""
-    W, H, N = 80, 88, 22; px, py = 40, 80
+    """색종이 (검토 1회차 반영): 조각 20개 3×2 + 아래 1px 진한 같은 계열(뒤집히는 느낌), 따뜻한 4색,
+    2~4프레임에 위로 터지는 정점 → 8프레임 천천히 낙하 → 13프레임에 끝. 첫 프레임은 외곽선 있는 버터색 고리."""
+    W, H, N = 80, 88, 13; px, py = 40, 80
     rnd = random.Random(11)
-    bits = [dict(a=rnd.uniform(-2.8, -0.35), sp=rnd.uniform(90, 175), c=rnd.choice(CONF), w=rnd.choice((3, 4, 4)), ph=rnd.uniform(0, 6),
-                 sw=rnd.uniform(7, 12), life=rnd.uniform(.85, 1.3)) for _ in range(34)]
-    stars = [(-18, -46, .05, 4), (20, -40, .2, 3), (0, -58, .35, 4), (-26, -26, .5, 3)]
+    bits = [dict(a=rnd.uniform(-2.6, -0.55), sp=rnd.uniform(170, 250), c=CONF[k % 4], ph=rnd.uniform(0, 6), sw=rnd.uniform(9, 13),
+                 end=rnd.uniform(.62, .86)) for k in range(20)]
+    stars = [(-16, -50, 1, 4), (18, -44, 3, 3), (0, -60, 5, 3)]
     frames = []
     for i in range(N):
         t = i / FPS; f = Frame(W, H)
-        if i == 0: f.disc(px, py - 26, 8, WHITE)
-        if i == 1: f.ring(px, py - 26, 12, 12, hx('#FFF2B8'), th=2.4)
+        if i == 0:
+            f.ring(px, py - 26, 7, 7, CONF[1], th=2.2); f.outline(GOLD[1])
         for b in bits:
             vx, vy = math.cos(b['a']) * b['sp'], math.sin(b['a']) * b['sp']
-            drag = (1 - math.exp(-3.2 * t)) / 3.2
-            x = px + vx * drag + math.sin(t * b['sw'] + b['ph']) * 3 * min(1, t * 3)
-            y = py - 26 + vy * drag + 34 * t * t
-            fade = 1 - max(0, (t - b['life'] * .75) / (b['life'] * .25))
-            if fade <= 0: continue
+            drag = (1 - math.exp(-6 * t)) / 6                                      # 빨리 터지고 금방 멈춤 → 정점
+            x = px + vx * drag + math.sin(t * b['sw'] + b['ph']) * 3 * min(1, t * 4)
+            y = py - 26 + vy * drag + 70 * max(0, t - .2) ** 2 * 1.4
+            if t > b['end']: continue
+            fade = 1 if t < b['end'] - .12 else .5
             flip = math.cos(t * b['sw'] + b['ph'])
-            ww = max(1, round(b['w'] * abs(flip)))
-            c = b['c'] if flip > 0 else mix(b['c'], INK, .22)
+            ww = 4 if abs(flip) > .45 else 2                                      # 4×3 조각 (3×2도 1x에서 가늘었음)
+            c = b['c']
             for k in range(ww):
-                f.set(x + k, y, mix(c, WHITE, .25), fade); f.set(x + k, y + 1, c, fade)
-                f.set(x + k, y + 2, mix(c, INK, .45), fade)
-            f.set(x + ww, y + 1, mix(c, INK, .45), fade)
-        for (dx, dy, t0, sz) in stars:
-            u = (t - t0) / .4
-            if 0 <= u <= 1: f.star(px + dx, py + dy, max(1, round(sz * (1 - abs(u - .35) / .65))), hx('#FFE48A'))
+                f.set(x + k, y, mix(c, WHITE, .3) if flip > 0 else c, fade); f.set(x + k, y + 1, c, fade); f.set(x + k, y + 2, mix(c, INK, .45), fade)
+        for (dx, dy, f0, sz) in stars:
+            k = i - f0
+            if 0 <= k <= 3: f.star(px + dx, py + dy, max(1, sz - abs(k - 1)), CONF[1], tip=GOLD[1])
         frames.append(f.im)
     return frames, px, H - py
 
@@ -221,10 +223,10 @@ def fx_sparkle():
     for i in range(N):
         t = i / FPS; f = Frame(W, H)
         for (dx, dy, t0, s) in sp:
-            u = (t - t0) / .4
+            u = (t - t0) / .5
             if not 0 <= u <= 1: continue
-            k = 1 - abs(u - .35) / .65
-            f.star(px + dx, py + dy - u * 4, max(1, round(s * k)), GOLD[3], fade=.4 + k)
+            k = min(1, 1.25 - abs(u - .4) / .5)                                   # 정점을 한 프레임 더
+            f.star(px + dx, py + dy - u * 4, max(1, round(s * k)), GOLD[3], tip=hx('#B07A20'), fade=.4 + k)
         frames.append(f.im)
     return frames, px, H - py
 

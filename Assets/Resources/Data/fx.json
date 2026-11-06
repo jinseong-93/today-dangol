@@ -4,11 +4,11 @@
   {
    "id": "coin",
    "w": 48,
-   "h": 56,
+   "h": 62,
    "frames": 13,
    "fps": 15,
    "pivotX": 24,
-   "pivotY": 6
+   "pivotY": 12
   },
   {
    "id": "heart",
@@ -23,7 +23,7 @@
    "id": "confetti",
    "w": 80,
    "h": 88,
-   "frames": 22,
+   "frames": 13,
    "fps": 15,
    "pivotX": 40,
    "pivotY": 8
