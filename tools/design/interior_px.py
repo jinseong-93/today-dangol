@@ -1193,16 +1193,16 @@ ROOM_STYLES = {
     # wall: 벽지 [어둡게, 기본, 밝게], pattern, trim: 몰딩·난간 나무, wains: 판벽 [어둡게, 기본, 밝게, 빛], floor: 종류, fl: 바닥 색 [틈, 어둡게, 기본, 밝게]
     'basic':  dict(wall=[hx('#E9D3B2'), hx('#F6E3C6'), hx('#FCF1DE')], pattern='dots', trim=WALNUT,
                    wains=[hx('#9C6A3E'), hx('#C08D58'), hx('#D4A672'), hx('#E6C08E')], floor='plank',
-                   fl=[hx('#9A6C42'), hx('#C99B66'), hx('#D6AA74'), hx('#E2BA86')]),
+                   fl=[hx('#B08A60'), hx('#D6B486'), hx('#E0C092'), hx('#EACDA2')]),   # 기본: 밝은 꿀색 (갈색 손님·의자와 떨어지게, 검토 2회차)
     'forest': dict(wall=[hx('#C9D6B4'), hx('#DDE7CA'), hx('#EEF3E2')], pattern='sprig', trim=WALNUT,
                    wains=[hx('#5C4630'), hx('#7E6244'), hx('#967656'), hx('#AE8E6C')], floor='plank',
-                   fl=[hx('#80592F'), hx('#A87A48'), hx('#B98954'), hx('#C99A62')]),
+                   fl=[hx('#8E7356'), hx('#AE9372'), hx('#BCA27E'), hx('#C9B08C')]),   # 숲: 채도 낮춘 회갈색 (기본과 구분)
     'ocean':  dict(wall=[hx('#C4E0EA'), hx('#DCEFF5'), hx('#EEF8FB')], pattern='wave', trim=[hx('#3E7890'), hx('#4E8FA8'), hx('#78B0C6'), hx('#A8D2E0')],
                    wains=[hx('#C9CFD0'), hx('#E8ECEA'), hx('#F6F7F3'), hx('#FFFFFF')], floor='tile',
                    fl=[hx('#CDB78A'), hx('#E6D3AA'), hx('#EEDDB8'), hx('#F6E8C8')]),
     'retro':  dict(wall=[hx('#E8C2AE'), hx('#F2D7C5'), hx('#FAE8DC')], pattern='stripe', trim=[hx('#4E2420'), hx('#6B2E2A'), hx('#8E443C'), hx('#B0625A')],
                    wains=[hx('#6E2C28'), hx('#8E3B36'), hx('#A8504A'), hx('#C46C64')], floor='checker',
-                   fl=[hx('#A08488'), hx('#B89CA0'), hx('#EFE6D6'), hx('#FBF5EA')]),
+                   fl=[hx('#C9B0AC'), hx('#D9C3BF'), hx('#F1E8DA'), hx('#FBF5EA')]),
 }
 
 
@@ -1227,8 +1227,10 @@ def draw_wall(im, x0, x1, wall_h, style, bulb_cols=None):
                 elif k == 8: c = wc[0]
             elif pat == 'wave' and (y + round(1.5 * math.sin(x / 4))) % 14 == 0: c = wc[2] if (x // 4) % 3 else wc[0]
             elif pat == 'sprig':
-                lx, ly = x % 24 - jx, y % 24 - jy
-                if on and (lx, ly) in ((0, 0), (0, 1), (0, 2), (-1, 0), (1, 1), (-1, 2)): c = mix(wc[0], hx('#7E9E6A'), .45)
+                sx, sy = (x + (y // 28) * 14) % 28, y % 28                                       # 사선 격자 28px, 잎 묶음 3×4 (검토 2회차: '>'가 글자 같았음)
+                leaf_px = {(13, 11): 0, (14, 11): 1, (12, 12): 0, (13, 12): 0, (14, 12): 1, (13, 13): 0, (13, 14): 2}
+                if (sx, sy) in leaf_px and _rnd2(x // 28, y // 28, 5).random() < .7:
+                    c = [hx('#6E8E5E'), hx('#9DB886'), hx('#7E6A50')][leaf_px[(sx, sy)]]
             if y < 14 and op.bayer(x, y) < (14 - y) / 14: c = mix(c, wc[0], .7)          # 천장 밑 그늘 띠
             if (x - x0) > (x1 - x0) * 2 / 3 and op.bayer(x, y) < ((x - x0) / (x1 - x0) - 2 / 3) * 1.2: c = mix(c, wc[0], .5)   # 오른쪽 1/3 어둡게 (빛은 왼쪽 위)
             if wall_h - 22 - 3 <= y < wall_h - 22 and op.bayer(x, y) < .6: c = mix(c, wc[0], .8)   # 판벽 위 그림자 줄
@@ -1258,21 +1260,21 @@ def draw_floor(im, x0, y0, w, h, style):
     """바닥 (x0, y0)부터 w×h. 판자는 가로로 6px씩, 길이 들쭉날쭉. 타일은 24px 정사각(위에서 보면 24×12 → 칸 하나에 2×2)."""
     st = ROOM_STYLES[style]; p = im.load(); fl = st['fl']
     if st['floor'] == 'plank':
-        BH = 6
+        BH = 8                                                                          # 판 높이 (검토 2회차: 6px은 촘촘해 시끄러웠음)
         for row in range(0, h // BH + 1):
             rr = _rnd2(row, 0, 1); x = -rr.randrange(8, 41) - rr.choice((0, 30))
             while x < w:
-                ln = rr.choice((36, 48, 54, 72, 72, 90)) + rr.randrange(-4, 5); tone = rr.choice((2, 2, 2, 2, 1, 3)); knot = rr.random() < .2
+                ln = rr.choice((36, 48, 54, 72, 72, 90)) + rr.randrange(-4, 5); tone = rr.choice((2, 2, 2, 2, 1, 3)); knot = rr.random() < .07
                 kx = x + rr.randrange(6, max(7, ln - 6)); grain_ph = rr.randrange(0, 9)
                 for xx in range(max(0, x), min(w, x + ln)):
                     for j in range(BH):
                         yy = row * BH + j
                         if yy >= h: continue
-                        c = fl[tone]
-                        if j == BH - 1: c = mix(fl[0], fl[1], .35)                             # 판 사이 틈 (너무 진하면 바닥이 가구와 다툼)
+                        c = fl[tone] if tone == 2 else mix(fl[tone], fl[2], .5)          # 판끼리 명도 차는 반 단계
+                        if j == BH - 1: c = mix(fl[0], fl[1], .6)                              # 판 사이 틈 (한 단계만 어둡게)
                         elif j == 0: c = mix(fl[tone], fl[3], .5)                              # 판 윗가장자리 빛
-                        elif j == 3 and (xx + grain_ph) % 9 < 4: c = mix(fl[tone], fl[1], .55)   # 결
-                        if xx == x + ln - 1 and j < BH - 1: c = fl[0]                             # 이음
+                        elif j == 4 and (xx + grain_ph) % 13 < 4: c = mix(c, fl[1], .4)         # 결 (성기게)
+                        if xx == x + ln - 1 and j < BH - 1: c = mix(fl[0], fl[1], .6)             # 이음
                         if xx == x and j < BH - 1: c = mix(fl[tone], fl[3], .3)
                         if knot and abs(xx - kx) <= 1 and j in (2, 3): c = fl[0] if xx == kx else mix(fl[tone], fl[0], .5)
                         p[x0 + xx, y0 + yy] = c + (255,)
