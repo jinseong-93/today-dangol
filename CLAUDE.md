@@ -13,6 +13,7 @@
 - 지금 단계: 규칙·화면을 거의 다 만들었고 **Unity에서 확인하기 전**이다.
   - v3 기능 대부분이 "Unity 미검증" 상태다.
   - 확인 순서: `docs/unity-check-v3.md`의 ★ 30분 순서. 디버그 '중반 상태'·'후반 상태' 프리셋을 쓴다.
+  - 맥 Claude Code가 Unity MCP로 확인을 대신 하게: `docs/unity-mcp-setup.md`(연결 단계는 '확인 필요' — 클라우드에서 Unity 문서 접속 불가).
   - 폰 빌드: `docs/phone-build.md`.
 
 ## 바꾸지 않는 원칙 (기획 확정)
