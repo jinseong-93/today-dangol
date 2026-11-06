@@ -58,7 +58,7 @@ def deco(fid, x, y): ITEMS.append((fid, x, y, 0))
 
 # 숲 (안쪽): 벽난로·책장·몬스테라
 deco('monstera', 0, 1); deco('fireplace', 3, 1); deco('bookshelf', 6, 1); deco('log_deco', 5, 1); deco('wildflower', 1, 1)
-table_set(1, 3, 'book_stack', left='basic_chair', right='basic_chair')
+table_set(1, 3, 'book_stack', left='basic_chair')
 table_set(4, 3, 'mini_cactus')
 deco('fruit_basket', 6, 3); deco('skylight', 6, 5); deco('candle_shelf', 0, 5)
 # 바다 (가운데): 수조·범선·조개
@@ -72,8 +72,9 @@ table_set(4, 13, 'candle', right='beanbag')
 deco('gramophone', 0, 15); deco('retro_clock', 6, 15); deco('magazine_rack', 0, 17)
 table1(5, 17, back='mushroom_stool'); deco('cookie_stand', 6, 17); deco('neon_sign', 1, 17)
 
-GUESTS = [('cat_a', 1, 2), ('bear_b', 5, 2), ('rabbit_c', 0, 3), ('penguin_a', 1, 8), ('owl_b', 2, 8), ('squirrel_a', 6, 9),
-          ('hedgehog_c', 4, 8), ('dog_b', 2, 12), ('cat_c', 4, 12), ('rabbit_a', 6, 13), ('dog_c', 5, 16)]
+# 손님 뒤 칸에 키 큰 장식이 있으면 머리에 얹힌 모자처럼 보임 (검토 1회차) → 뒤가 빈 자리에 앉힘
+GUESTS = [('cat_a', 2, 2), ('bear_b', 4, 2), ('rabbit_c', 0, 3), ('penguin_a', 1, 8), ('owl_b', 2, 8), ('squirrel_a', 5, 8),
+          ('hedgehog_c', 4, 8), ('dog_b', 2, 12), ('cat_c', 4, 12), ('rabbit_a', 5, 12), ('dog_c', 5, 16)]
 
 # ---------------------------------------------------------------- 그리기
 for wid, x in zip(WALLS, range(7)): furn(wid + '_W', x * 48 + 24, 0)

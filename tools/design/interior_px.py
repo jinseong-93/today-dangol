@@ -25,7 +25,8 @@ SHADOW_IN = (90, 60, 40, 52)
 # 색 묶음: [어둡게, 기본, 밝게, 빛]
 OAK = [hx('#7A5034'), hx('#A0703F'), hx('#C08D58'), hx('#DDB27E')]
 WALNUT = [hx('#4E3326'), hx('#6B4733'), hx('#8A6045'), hx('#A87B5A')]
-PINE = [hx('#9A6E45'), hx('#C29361'), hx('#D9AE7A'), hx('#ECCB9A')]
+PINE = [hx('#7A3E2A'), hx('#A85A3C'), hx('#C47652'), hx('#DE9A74')]   # 의자: 바닥(밝은 오크)과 구분되게 붉은 체리색 (검토 1회차)
+HONEY = [hx('#8A5A30'), hx('#C08A4E'), hx('#E6BC80'), hx('#F6DCA8')]   # 테이블 윗면: 바닥보다 밝게
 CREAM = [hx('#C9B597'), hx('#E6D6BA'), hx('#F4EAD6'), hx('#FFF9EE')]
 TERRA = [hx('#8E4A36'), hx('#B5654A'), hx('#CF7F60'), hx('#E6A285')]
 LEAF = [hx('#2F5A35'), hx('#3F7444'), hx('#5A9456'), hx('#7FB46C'), hx('#A9D18A')]
@@ -170,6 +171,19 @@ def ball(s, cx, cy, r, pal, ry=None):
             s.set(x, y, pal[i])
 
 
+def blob(s, cx, cy, r, ry, pal):
+    """평면 명암 3단 덩어리 (쿠션류): 디더링 없이 띠로 + 왼쪽 위 2×1 빛 (검토 1회차: 디더링이 노이즈처럼 보였음)."""
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        for x in range(int(cx - r), int(cx + r) + 1):
+            u, v = (x - cx) / r, (y - cy) / ry
+            if u * u + v * v > 1: continue
+            k = -(u * .55 + v * .75)
+            c = pal[2] if k > .25 else (pal[1] if k > -.45 else pal[0])
+            s.set(x, y, c)
+    hx0, hy0 = int(cx - r * .45), int(cy - ry * .5)
+    s.set(hx0, hy0, pal[3]); s.set(hx0 + 1, hy0, pal[3])
+
+
 def leaf(s, cx, cy, ang, ln, wd, pal, split=False):
     """잎 한 장: 방향 ang(도), 길이 ln, 폭 wd. 가운데 잎맥, split = 몬스테라 갈라짐."""
     a = math.radians(ang); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux
@@ -204,24 +218,40 @@ def table():
     for y in range(cy + 4, by + 3):
         for x in range(cx - 2, cx + 3): s.set(x, y, WALNUT[1] if x < cx + 1 else WALNUT[0])
         s.set(cx - 2, y, WALNUT[2])
-    cylinder(s, cx, cy, 20, 8, 3, OAK, top=False)                       # 두께
-    ellipse_fill(s, cx, cy - 3, 20, 8, OAK)
-    for i in range(-14, 15, 7): s.set(cx + i, cy - 3, mix(OAK[2], OAK[1], .5))   # 나뭇결 점
+    cylinder(s, cx, cy, 20, 8, 3, WALNUT, top=False)                    # 두께 (어둡게)
+    ellipse_fill(s, cx, cy - 3, 20, 8, HONEY)
+    ellipse_fill(s, cx + 1, cy - 3, 8, 3, CREAM, light=False)                   # 가운데 레이스 받침
     return s.finish(), cx, by
 
 
 def table_wide():
-    """2인·4인 세트 긴 테이블 (두 칸): 판자 윗면 + 네 다리."""
+    """2인·4인 세트 긴 테이블 (두 칸): 밝은 윗면(판자 결 + 가운데 천 러너) + 어두운 앞판 + 네 다리.
+    검토 1회차: 윗면이 앞면·바닥과 같은 색이라 벤치처럼 보였음 → 윗면을 밝게, 앞판을 어둡게, 앞 모서리 빛 1px."""
     s = Spr(160, H_); cx, by = 40, BY
     x0, x1 = cx - 21, cx + 48 + 21
     yb, yf = by - 9, by + 6
+    ty0, ty1 = yb - TABLE_TOP, yf - TABLE_TOP
     s.sh_rect(x0 + 6, by - 4, x1 + 6, by + 9)
-    legs(s, (x0 + 2, x1 - 4), yf - TABLE_TOP + 2, yf + 1, WALNUT)
-    legs(s, (x0 + 4, x1 - 6), yb - TABLE_TOP + 4, yb + 2, WALNUT)
-    box(s, x0, x1, yb, yf, TABLE_TOP, TABLE_TOP - 3, OAK)
-    for x in range(x0 + 12, x1 - 4, 12):                                  # 판자 이음
-        for y in range(yb - TABLE_TOP + 1, yf - TABLE_TOP + 1):
-            if bayer(x, y) > 0.2: s.set(x, y, mix(OAK[2], OAK[1], .6))
+    legs(s, (x0 + 2, x1 - 4), ty1 + 2, yf + 1, WALNUT)
+    legs(s, (x0 + 5, x1 - 7), ty0 + 4, yb + 2, WALNUT)
+    for y in range(ty0, ty1 + 1):                                             # 윗면
+        for x in range(x0, x1 + 1):
+            c = HONEY[2]
+            if (y - ty0) % 5 == 4: c = mix(HONEY[2], HONEY[1], .45)               # 판자 결 (가로)
+            if y == ty0: c = HONEY[3]
+            elif x == x0: c = HONEY[3]
+            elif x >= x1 - 1: c = HONEY[1]
+            if x in (x0 + 23, x0 + 70) and y > ty0: c = mix(HONEY[2], HONEY[0], .35)   # 이음새 둘
+            s.set(x, y, c)
+    for y in range(ty0 + 3, ty1 - 2):                                          # 러너 (크림 천, 끝 술)
+        for x in range(cx + 10, cx + 39):
+            c = CREAM[2] if (x + y) % 6 else CREAM[1]
+            if y == ty0 + 3: c = CREAM[3]
+            if x == cx + 38: c = CREAM[1]
+            s.set(x, y, c)
+    for x in range(x0, x1 + 1): s.set(x, ty1 + 1, HONEY[3] if x < x1 - 1 else HONEY[1])   # 앞 모서리 빛
+    for y in range(ty1 + 2, ty1 + 5):                                          # 앞판 (어둡게)
+        for x in range(x0, x1 + 1): s.set(x, y, WALNUT[2] if y == ty1 + 2 else WALNUT[1] if x < x1 - 1 else WALNUT[0])
     return s.finish(), cx, by
 
 
@@ -261,7 +291,7 @@ def _backrest(s, x0, x1, yb, top, z):
             if y == yt + 4: c = PINE[0]
             if x >= x1 - 1: c = PINE[1]
             s.set(x, y, c)
-    for x in (x0 + 5, (x0 + x1) // 2, x1 - 5):
+    for x in (x0 + 6, x1 - 7):
         for y in range(yt + 5, yb - z + 1):
             s.set(x, y, PINE[1]); s.set(x + 1, y, PINE[0])
 
@@ -289,23 +319,23 @@ def mushroom_stool():
 
 def beanbag():
     s = Spr(); cx, by = CX, BY
+    pal = [hx('#B89A72'), hx('#D6BC94'), hx('#EADBBE'), hx('#FFF6E4')]
     s.sh_ellipse(cx + 5, by + 3, 15, 5)
-    ball(s, cx, by - 6, 15, [hx('#B59E7E'), hx('#CDB998'), hx('#E2D2B6'), hx('#F2E7D3')], ry=10)
-    ball(s, cx + 1, by - 12, 10, [hx('#B59E7E'), hx('#CDB998'), hx('#E2D2B6'), hx('#F2E7D3')], ry=5)   # 눌린 자리
-    for x in range(cx - 8, cx + 9, 2): s.set(x, by - 4 + (x % 3 == 0), hx('#B59E7E'))          # 박음질
+    blob(s, cx, by - 6, 15, 10, pal)
+    for x in range(cx - 7, cx + 8): s.set(x, by - 12 + round(((x - cx) / 7) ** 2 * 2), pal[0])   # 눌린 자리 선
+    for x in range(cx - 11, cx + 12, 3): s.set(x, by - 1, pal[0])                                 # 박음질
     return s.finish(), cx, by
 
 
 def shell_cushion():
     s = Spr(); cx, by = CX, BY
     s.sh_ellipse(cx + 5, by + 3, 14, 5)
-    ball(s, cx, by - 4, 14, PINK, ry=8)
-    for i in range(-3, 4):                                                    # 가리비 골
-        a = math.radians(-90 + i * 22)
-        for t in range(2, 12):
-            x, y = cx + math.cos(a) * t, by + 2 + math.sin(a) * t * 0.62
-            s.set(round(x), round(y), PINK[0] if i % 2 else PINK[1])
-    ellipse_fill(s, cx, by + 2, 4, 2, PINK)
+    blob(s, cx, by - 4, 14, 8, PINK)
+    for i in (-2, 0, 2):                                                       # 부채꼴 골 3줄
+        a = math.radians(-90 + i * 24)
+        for t in range(3, 12):
+            s.set(round(cx + math.cos(a) * t), round(by + 3 + math.sin(a) * t * .62), PINK[0])
+    blob(s, cx, by + 2, 4, 2, PINK)
     return s.finish(), cx, by
 
 
@@ -339,18 +369,18 @@ def monstera():
 
 def bookshelf():
     s = Spr(); cx, by = CX, BY
-    x0, x1, yb, yf, h = cx - 19, cx + 19, by - 8, by + 2, 46
+    x0, x1, yb, yf, h = cx - 19, cx + 19, by - 8, by + 2, 40
     s.sh_rect(x0 + 6, by - 4, x1 + 7, by + 6)
     box(s, x0, x1, yb, yf, h, 0, WALNUT)
     fy0 = yf - h + 2
     rnd = random.Random(4)
     for k in range(3):                                                       # 칸 3단
-        sy0, sy1 = fy0 + 2 + k * 15, fy0 + 13 + k * 15
+        sy0, sy1 = fy0 + 2 + k * 13, fy0 + 11 + k * 13
         for y in range(sy0, sy1 + 1):
             for x in range(x0 + 3, x1 - 2): s.set(x, y, hx('#3E2A20'))
         x = x0 + 4
         while x < x1 - 4:
-            w = rnd.choice((2, 3, 3, 4)); bh = rnd.randrange(7, 11); c = rnd.choice(BOOKS)
+            w = rnd.choice((2, 3, 3, 4)); bh = rnd.randrange(6, 10); c = rnd.choice(BOOKS)
             if rnd.random() < 0.12 and x < x1 - 9:                         # 기울어진 책
                 for i in range(6): s.set(x + i, sy1 - i, c); s.set(x + i, sy1 - i - 1, mix(c, (255, 255, 255), .3))
                 x += 7; continue
@@ -359,8 +389,6 @@ def bookshelf():
             s.set(x + w // 2, sy1 - bh + 3, hx('#F4D98A'))
             x += w
         for x in range(x0 + 2, x1 - 1): s.set(x, sy1 + 1, WALNUT[3]); s.set(x, sy1 + 2, WALNUT[1])
-    ball(s, x1 - 8, yb - h - 4, 4, LEAF[1:])                                 # 위에 작은 화분
-    cylinder(s, x1 - 8, yb - h + 1, 3, 1, 3, TERRA, top=False)
     return s.finish(), cx, by
 
 
@@ -382,7 +410,7 @@ def wildflower():
 
 def fireplace():
     s = Spr(); cx, by = CX, BY
-    x0, x1, yb, yf, h = cx - 21, cx + 21, by - 8, by + 1, 38
+    x0, x1, yb, yf, h = cx - 21, cx + 21, by - 8, by + 1, 33
     s.sh_rect(x0 + 6, by - 3, x1 + 7, by + 5)
     box(s, x0, x1, yb, yf, h, 0, BRICK)
     fy0, fy1 = yf - h + 1, yf
@@ -391,7 +419,7 @@ def fireplace():
         for x in range(x0 + 1, x1 - 1):
             if (y - fy0) % 4 == 0 or (x - x0 + (r % 2) * 4) % 8 == 0: s.set(x, y, BRICK[0])
     box(s, x0 - 2, x1 + 2, yb - 1, yf + 1, h + 3, h - 1, STONEW)            # 선반(돌)
-    ax0, ax1, ay = cx - 11, cx + 11, fy1 - 20                                # 아치 입구
+    ax0, ax1, ay = cx - 11, cx + 11, fy1 - 18                                # 아치 입구
     for y in range(ay, fy1 + 1):
         for x in range(ax0, ax1 + 1):
             u = (x - cx) / 11
@@ -589,13 +617,13 @@ def rose_vase():
 def gramophone():
     s = Spr(); cx, by = CX, BY
     s.sh_rect(cx - 9, by - 1, cx + 19, by + 5)
-    box(s, cx - 14, cx + 14, by - 6, by + 2, 16, 0, WALNUT)                   # 작은 장
+    box(s, cx - 14, cx + 14, by - 6, by + 2, 12, 0, WALNUT)                   # 작은 장
     for x in (cx - 4, cx + 4): s.set(x, by - 6, BRASS[3])                       # 손잡이
-    box(s, cx - 10, cx + 10, by - 10, by - 1, 23, 17, OAK)                     # 축음기 몸통
-    ellipse_fill(s, cx - 2, by - 29, 7, 3, [hx('#1E1A1A'), hx('#2E2828'), hx('#463E3C'), hx('#6A605C')])   # 판
-    nx, ny = cx + 3, by - 28                                                  # 나팔: 목 → 오른쪽 위로 벌어지는 원뿔
+    box(s, cx - 10, cx + 10, by - 10, by - 1, 19, 13, OAK)                     # 축음기 몸통
+    ellipse_fill(s, cx - 2, by - 25, 7, 3, [hx('#1E1A1A'), hx('#2E2828'), hx('#463E3C'), hx('#6A605C')])   # 판
+    nx, ny = cx + 3, by - 24                                                  # 나팔: 목 → 오른쪽 위로 벌어지는 원뿔
     for y in range(ny - 8, ny + 1): s.set(nx, y, BRASS[1]); s.set(nx + 1, y, BRASS[0])
-    bx, byy = cx + 12, by - 47
+    bx, byy = cx + 12, by - 40
     for t100 in range(0, 101, 2):
         t = t100 / 100
         x = nx + (bx - nx) * t; y = (ny - 8) + (byy - (ny - 8)) * t
@@ -640,7 +668,7 @@ def neon_sign():
     x0, x1, y0, y1 = cx - 18, cx + 18, by - 46, by - 19
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
-            s.set(x, y, hx('#1E1E2C') if not (x == x0 or y == y0) else hx('#3A3A52'))
+            s.set(x, y, NAVY[0] if not (x == x0 or y == y0) else NAVY[1])
     pink, cyan = hx('#FF7AC8'), hx('#7AF0FF')
     for (x, y) in [(cx - 10 + i, y0 + 8) for i in range(11)] + [(cx - 10, y0 + 8 + i) for i in range(10)] + \
                   [(cx, y0 + 8 + i) for i in range(10)] + [(cx - 10 + i, y0 + 17) for i in range(11)]:   # 컵
@@ -659,8 +687,8 @@ def retro_clock():
     """괘종시계 (키 큰 나무 시계)."""
     s = Spr(); cx, by = CX, BY
     s.sh_rect(cx - 5, by - 2, cx + 15, by + 5)
-    box(s, cx - 10, cx + 10, by - 5, by + 2, 48, 0, WALNUT, grain=False)
-    fy = by + 2 - 48
+    box(s, cx - 10, cx + 10, by - 5, by + 2, 44, 0, WALNUT, grain=False)
+    fy = by + 2 - 44
     for y in range(fy - 4, fy + 1):                                             # 지붕 장식
         for x in range(cx - 11 + (fy - y), cx + 12 - (fy - y)): s.set(x, y, WALNUT[2] if y < fy - 2 else WALNUT[1])
     ccx, ccy = cx, fy + 10
@@ -697,14 +725,15 @@ def dartboard():
     s = Spr(); cx, by = CX, BY
     s.sh_rect(cx - 6, by - 1, cx + 14, by + 4)
     for (x, dy) in ((cx - 8, 0), (cx + 7, 0), (cx, -3)):                       # 삼각 다리
-        for y in range(by - 22, by + 1 + dy): s.set(x + (by - y) // 8 * (1 if x < cx else -1 if x > cx else 0), y, WALNUT[1])
+        for y in range(by - 22, by + 1 + dy):
+            xx = x + (by - y) // 8 * (1 if x < cx else -1 if x > cx else 0); s.set(xx, y, WALNUT[2]); s.set(xx + 1, y, WALNUT[0])
     ccx, ccy = cx, by - 32
     for y in range(ccy - 12, ccy + 13):
         for x in range(cx - 12, cx + 13):
             r = math.hypot(x - ccx, y - ccy)
             if r > 12: continue
             ang = int((math.degrees(math.atan2(y - ccy, x - ccx)) + 9) // 18)
-            if r > 10.5: c = hx('#2A2222')
+            if r > 10.5: c = WALNUT[1] if (x - ccx) + (y - ccy) > -4 else WALNUT[2]
             elif r > 8: c = RED[2] if ang % 2 else hx('#4E8A4E')
             elif r > 4.5: c = hx('#F2E6C8') if ang % 2 else hx('#2E2828')
             elif r > 2: c = RED[2] if ang % 2 else hx('#4E8A4E')
@@ -803,26 +832,33 @@ def check_rug():
 
 
 def white_rug():
+    """둥근 털 러그: 단단한 외곽선 + 안쪽 테두리 한 줄 + 양끝 술 (검토 1회차: 디더링 가장자리가 솜뭉치처럼 번졌음)."""
     s = Spr(); cx, by = CX, BY
     for y in range(by - 11, by + 11):
-        for x in range(cx - 23, cx + 24):
-            u, v = (x - cx) / 23, (y - by) / 10.5
+        for x in range(cx - 22, cx + 23):
+            u, v = (x - cx) / 22, (y - by) / 10.5
             d = u * u + v * v
-            if d > 1 or (d > .86 and bayer(x, y) < .5): continue
-            c = WHITE[2] if bayer(x * 2, y) > .2 else WHITE[3]
-            if d > .7: c = WHITE[1]
+            if d > 1: continue
+            c = WHITE[2]
+            if d > .86: c = WHITE[1]
+            elif .55 < d < .66: c = hx('#E3D9C6')
+            elif u + v < -.5 and (x + y) % 3 == 0: c = WHITE[3]
             s.set(x, y, c)
+    for x in (cx - 23, cx + 23):
+        for y in range(by - 3, by + 4, 2): s.set(x, y, WHITE[1])
+    _outline(s.cv.im)
     return s.finish(outline=False), cx, by
 
 
 def skylight():
-    """천창: 천장 창으로 들어온 햇빛 네모가 바닥에 (창살 그림자 십자). 빛은 sprite_layout.lights."""
+    """천창: 천장 창으로 들어온 햇빛 네모가 바닥에 — 밝은 노랑 2단 + 창살 십자 1px (검토 1회차: 갈색 네모로만 보였음)."""
     s = Spr(); cx, by = CX, BY
     for y in range(by - 10, by + 10):
         for x in range(cx - 19, cx + 20):
-            if abs(x - cx) <= 0 or abs(y - by) <= 0: c = (255, 228, 160, 60)
-            else: c = (255, 236, 170, 110)
-            if (x in (cx - 19, cx + 19) or y in (by - 10, by + 9)) and bayer(x, y) < .5: continue
+            edge = x in (cx - 19, cx + 19) or y in (by - 10, by + 9)
+            c = (255, 240, 190, 150) if edge else (255, 232, 150, 120)
+            if x == cx or y == by: c = (214, 170, 100, 90)
+            elif (x - cx) - (y - by) in (-6, -5) or (x - cx) - (y - by) in (8,): c = (255, 250, 220, 170)
             s.set(x, y, c)
     return s.finish(outline=False), cx, by
 
@@ -838,57 +874,72 @@ def _on_table(draw):
 
 
 def flower_vase():
+    """테이블 소품은 1x에서도 알아보게 한 단계 크게 (검토 1회차: 점 몇 개로만 보였음)."""
     def d(s, cx, ty):
-        cylinder(s, cx, ty, 3, 1.5, 7, [hx('#7A8FB0'), hx('#9DB2CF'), hx('#C2D3E6'), hx('#E4EEF7')], top=False)
-        for (dx, dy, c) in ((-3, -11, op.FLOWERS[0]), (2, -12, op.FLOWERS[1]), (0, -14, op.FLOWERS[4]), (3, -9, op.FLOWERS[3])):
-            s.set(cx + dx, ty + dy + 2, LEAF[2]); ball(s, cx + dx, ty + dy, 1.8, [mix(c, INK, .3), c, mix(c, (255, 255, 255), .4)])
+        cylinder(s, cx, ty, 4, 2, 9, [hx('#5E7FA8'), hx('#86A6CC'), hx('#B4CCE4'), hx('#E4EEF7')], top=False)
+        for (a, b) in ((-4, -12), (4, -12), (0, -15), (-2, -9), (3, -9)):
+            for t in range(4): s.set(cx + round(a * t / 4), ty - 8 + round((b + 8) * t / 4), LEAF[2])
+        for (dx, dy, c) in ((-4, -13, op.FLOWERS[0]), (4, -13, op.FLOWERS[1]), (0, -16, op.FLOWERS[4]), (-1, -11, op.FLOWERS[3])):
+            ball(s, cx + dx, ty + dy, 2.4, [mix(c, INK, .3), c, mix(c, (255, 255, 255), .45)])
     return _on_table(d)
 
 
 def candle():
     def d(s, cx, ty):
-        ellipse_fill(s, cx, ty, 4, 2, BRASS)
-        for y in range(ty - 9, ty): s.set(cx - 1, y, CREAM[3]); s.set(cx, y, CREAM[2]); s.set(cx + 1, y, CREAM[1])
-        s.set(cx, ty - 10, INK); s.set(cx, ty - 11, FLAME[2]); s.set(cx, ty - 12, FLAME[3]); s.set(cx + 1, ty - 11, FLAME[1])
+        ellipse_fill(s, cx, ty, 5, 2, BRASS)
+        for y in range(ty - 12, ty - 1):
+            for x in range(cx - 2, cx + 3): s.set(x, y, CREAM[3] if x == cx - 2 else (CREAM[1] if x == cx + 2 else CREAM[2]))
+        for (x, y) in ((cx - 1, ty - 10), (cx - 1, ty - 9)): s.set(x, y, WHITE[3])
+        s.set(cx, ty - 13, INK)
+        for (y, w, c) in ((ty - 14, 1, FLAME[1]), (ty - 15, 1, FLAME[2]), (ty - 16, 0, FLAME[3]), (ty - 17, 0, FLAME[3])):
+            for x in range(cx - w, cx + w + 1): s.set(x, y, c)
     return _on_table(d)
 
 
 def cake_stand():
     def d(s, cx, ty):
-        for y in range(ty - 4, ty): s.set(cx, y, WHITE[2])
-        ellipse_fill(s, cx, ty - 4, 7, 2.5, WHITE)
-        cylinder(s, cx, ty - 5, 5, 2, 5, [hx('#C88A6A'), hx('#E8B48E'), hx('#F6D2B4'), hx('#FFF0E2')], top=False)
-        ellipse_fill(s, cx, ty - 10, 5, 2, PINK)
-        ball(s, cx, ty - 12, 1.6, RED)
+        for y in range(ty - 5, ty): s.set(cx, y, WHITE[2]); s.set(cx + 1, y, WHITE[1])
+        ellipse_fill(s, cx, ty, 4, 1.5, WHITE)
+        ellipse_fill(s, cx, ty - 5, 9, 3, WHITE)
+        cylinder(s, cx, ty - 6, 6, 2.5, 6, [hx('#C88A6A'), hx('#E8B48E'), hx('#F6D2B4'), hx('#FFF0E2')], top=False)
+        for x in range(cx - 6, cx + 7): s.set(x, ty - 9, PINK[2])                 # 크림 띠
+        ellipse_fill(s, cx, ty - 12, 6, 2.5, PINK)
+        ball(s, cx - 1, ty - 15, 2.2, RED)
+        s.set(cx, ty - 18, LEAF[2])
     return _on_table(d)
 
 
 def mini_cactus():
     def d(s, cx, ty):
-        cylinder(s, cx, ty, 3, 1.5, 4, TERRA, top=False)
-        for y in range(ty - 12, ty - 3):
-            for x in range(cx - 2, cx + 3): s.set(x, y, LEAF[3] if x == cx - 2 else (LEAF[1] if x == cx + 2 else LEAF[2]))
-        for y in range(ty - 9, ty - 6): s.set(cx - 4, y, LEAF[2]); s.set(cx - 3, y, LEAF[2])
-        s.set(cx - 4, ty - 10, LEAF[3]); s.set(cx, ty - 13, PINK[2]); s.set(cx + 1, ty - 13, PINK[3])
+        cylinder(s, cx, ty, 4, 2, 5, TERRA, top=False)
+        for y in range(ty - 16, ty - 4):
+            for x in range(cx - 3, cx + 4):
+                if y == ty - 16 and abs(x - cx) > 1: continue
+                s.set(x, y, LEAF[3] if x == cx - 3 else (LEAF[1] if x >= cx + 2 else LEAF[2]))
+        for y in range(ty - 12, ty - 7): s.set(cx - 5, y, LEAF[2]); s.set(cx - 4, y, LEAF[2])
+        for y in range(ty - 10, ty - 6): s.set(cx + 5, y, LEAF[1]); s.set(cx + 4, y, LEAF[2])
+        for y in range(ty - 15, ty - 5, 3): s.set(cx, y, LEAF[4])
+        s.set(cx, ty - 17, PINK[2]); s.set(cx + 1, ty - 17, PINK[3]); s.set(cx - 1, ty - 17, PINK[2])
     return _on_table(d)
 
 
 def book_stack():
     def d(s, cx, ty):
-        for k, (c, w) in enumerate(((hx('#4E7FA8'), 7), (RED[2], 6), (hx('#5A9456'), 7))):
-            yy = ty - 1 - k * 3; off = (k % 2) * 2 - 1
+        for k, (c, w) in enumerate(((hx('#4E7FA8'), 9), (RED[2], 8), (hx('#5A9456'), 9), (hx('#DCB054'), 7))):
+            yy = ty - 1 - k * 4; off = (k % 2) * 2 - 1
             for x in range(cx - w + off, cx + w + off):
-                s.set(x, yy - 2, mix(c, (255, 255, 255), .3)); s.set(x, yy - 1, c); s.set(x, yy, CREAM[2] if x < cx + w + off - 1 else mix(c, INK, .3))
+                s.set(x, yy - 3, mix(c, (255, 255, 255), .3)); s.set(x, yy - 2, c); s.set(x, yy - 1, c)
+                s.set(x, yy, CREAM[2] if x < cx + w + off - 2 else mix(c, INK, .3))
     return _on_table(d)
 
 
 def shell_dish():
     def d(s, cx, ty):
-        ellipse_fill(s, cx, ty - 1, 7, 3, WHITE)
-        ellipse_fill(s, cx, ty - 1, 5, 2, [hx('#9DB2CF'), hx('#C2D3E6'), hx('#E4EEF7'), hx('#FFFFFF')], light=False)
-        ball(s, cx - 2, ty - 3, 2, PINK); ball(s, cx + 2, ty - 2, 1.6, [hx('#C8A06A'), hx('#E2C08A'), hx('#F4DEB0')])
+        ellipse_fill(s, cx, ty - 1, 9, 3.5, WHITE)
+        ellipse_fill(s, cx, ty - 1, 7, 2.5, [hx('#9DB2CF'), hx('#C2D3E6'), hx('#E4EEF7'), hx('#FFFFFF')], light=False)
+        blob(s, cx - 3, ty - 3, 3, 2.4, PINK); blob(s, cx + 3, ty - 2, 2.6, 2, [hx('#B88A5A'), hx('#E2C08A'), hx('#F4DEB0'), hx('#FFF4DC')])
+        for i in (-1, 1): s.set(cx - 3 + i, ty - 4, PINK[0])
     return _on_table(d)
-
 
 # ---------------------------------------------------------------- 벽 장식 (뒷벽 정면, 기준점 = 그 벽 칸 아래 가운데 = 바닥선)
 # 정면에서 본 그림: 위·왼쪽 테 밝게, 아래·오른쪽 테 어둡게, 벽에 오른쪽 아래로 2·3px 그림자(예전과 같은 자리·크기).
