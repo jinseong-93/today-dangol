@@ -19,7 +19,7 @@ namespace TodayDangol.Game
             float rowH = H * 0.075f, headH = H * 0.04f;
             var items = S.Db.Furniture;
             // 탭 (UI v4, 2026-11-06): 바닥 · 정원 · 조리 기구 · 직원 · 마을 · 가구 — 한 번에 한 묶음만 보여 덜 복잡하게
-            string[] tabs = { "ui.sec_floor", "ui.sec_garden", "ui.sec_stations", "ui.sec_staff", "ui.sec_village", "ui.sec_furniture" };
+            string[] tabs = { "ui.tab_floor", "ui.tab_garden", "ui.tab_stations", "ui.tab_staff", "ui.tab_village", "ui.tab_furniture" };   // 짧은 이름 (6개가 한 줄에)
             float tabH = H * 0.042f, tabW = (frame.width - 5 * 4f) / tabs.Length;
             for (int t = 0; t < tabs.Length; t++)
                 if (Button(new Rect(frame.x + t * (tabW + 4f), frame.y, tabW, tabH), T(tabs[t]), t == _shopTab ? Orange : WoodLight))
@@ -114,7 +114,7 @@ namespace TodayDangol.Game
                     PaperPanel(r);
                     DrawIconIn(st.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
                     int lv = S.StationLevel(st.id);
-                    GUI.Label(TextL(r, ix), $"<b>{T(st.nameKey)}</b>", _label);
+                    GUI.Label(TextL(r, ix), $"<b>{T(st.nameKey)}</b>" + (lv > 0 ? $"  Lv {lv}" : ""), _label);
                     if (lv <= 0)
                     {
                         GUI.Label(TextS(r, ix), $"{st.price:N0} {T("ui.coins")}", _small);
@@ -125,10 +125,10 @@ namespace TodayDangol.Game
                     int faster = Mathf.RoundToInt((1f - S.StationCookMultiplier(st.id)) * 100);
                     int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
                     int cost = S.StationUpgradeCost(st.id);
-                    GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id))
-                        + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                    GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id)), _small);
+                    // 비용은 버튼 위에 (UI v4 미리보기에서 설명 줄이 버튼 밑으로 잘려서, 2026-11-06)
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                    else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
+                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
                 }
             }
 
@@ -154,9 +154,9 @@ namespace TodayDangol.Game
                         continue;
                     }
                     int cost = S.StaffUpgradeCost(d.id);
-                    GUI.Label(TextS(r, ix), T("staff_desc." + d.job) + (cost > 0 ? $"  ·  {cost:N0}" : ""), _small);
+                    GUI.Label(TextS(r, ix), T("staff_desc." + d.job), _small);
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                    else if (Button(Btn(r), T("ui.upgrade"), Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
+                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
                 }
             }
 

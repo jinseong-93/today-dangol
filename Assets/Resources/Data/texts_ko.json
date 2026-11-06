@@ -1459,7 +1459,7 @@
     },
     {
       "key": "ui.station_row",
-      "value": "Lv {0} · 제조 {1}% 빨리 · 가격 +{2}% · 동시에 {3}개"
+      "value": "제조 {1}% 빨리 · 가격 +{2}% · {3}개씩"
     },
     {
       "key": "ui.buy_station",
@@ -2160,6 +2160,30 @@
     {
       "key": "aff.short.3",
       "value": "단짝"
+    },
+    {
+      "key": "ui.tab_floor",
+      "value": "바닥"
+    },
+    {
+      "key": "ui.tab_garden",
+      "value": "정원"
+    },
+    {
+      "key": "ui.tab_stations",
+      "value": "기구"
+    },
+    {
+      "key": "ui.tab_staff",
+      "value": "직원"
+    },
+    {
+      "key": "ui.tab_village",
+      "value": "마을"
+    },
+    {
+      "key": "ui.tab_furniture",
+      "value": "가구"
     }
   ]
 }
