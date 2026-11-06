@@ -272,6 +272,7 @@ namespace TodayDangol.Game
                 int prevNeed = S.Config.affection.levelHearts[Mathf.Clamp(lv - 1, 0, S.Config.affection.levelHearts.Count - 1)];
                 float p = need < 0 ? 1f : Mathf.Clamp01((S.Hearts(g.id) - prevNeed) / (float)Mathf.Max(1, need - prevNeed));
                 Fill(bar, new Color(0.86f, 0.80f, 0.72f)); Fill(new Rect(bar.x, bar.y, bar.width * p, bar.height), new Color(0.89f, 0.34f, 0.30f));
+                if (S.HasUnreadStory(g.id)) Fill(new Rect(r.xMax - cw * 0.16f, r.y + 4, cw * 0.12f, cw * 0.12f), new Color(0.89f, 0.30f, 0.27f));   // 안 읽은 글
                 if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { _nbSelected = g.id; Event.current.Use(); }
             }
             GUI.EndScrollView();
@@ -284,14 +285,26 @@ namespace TodayDangol.Game
             int slv = S.AffectionLevel(sel.id);
             var big = new Rect(d.x + 8, d.y + 8, d.height - 16, d.height - 16);
             DrawSprite(_sprites.Guest(sel.id), big);
-            float tx = big.xMax + 10, tw = d.xMax - tx - 10, lh = d.height / 4.4f;
-            GUI.Label(new Rect(tx, d.y + 6, tw, lh), $"<b>{T(sel.nameKey)}</b>   {AffectionLine(sel.id)}", _label);
+            // 오른쪽: [이야기]·[편지] (친구·단짝이 되면 열림, 안 읽었으면 주황) — 2026-11-06
+            float sbw = W * 0.2f, sbh = d.height * 0.36f;
+            var sb1 = new Rect(d.xMax - sbw - 8, d.y + d.height * 0.1f, sbw, sbh);
+            var sb2 = new Rect(sb1.x, sb1.yMax + d.height * 0.08f, sbw, sbh);
+            foreach (var (rect, lvS, key) in new[] { (sb1, GameSession.StoryFriend, "ui.story"), (sb2, GameSession.StoryBestie, "ui.letter") })
+            {
+                bool open = S.HasStory(sel.id, lvS);
+                string label = open ? T(key) : T(lvS == GameSession.StoryFriend ? "ui.story_locked" : "ui.letter_locked");
+                if (Button(rect, label, open && !S.IsStoryRead(sel.id, lvS) ? Orange : WoodLight, open))
+                { _storyGuest = sel.id; _storyLevel = lvS; S.MarkStoryRead(sel.id, lvS); _panel = Panel.Story; }
+            }
+            float tx = big.xMax + 10, tw = sb1.x - tx - 10, lh = (d.height - 12) / 3f;   // 3줄 (한마디는 이야기·말풍선으로, 2026-11-06)
+            // 줄마다 칸 폭에 맞춰 글자를 줄임 (2026-11-06 미리보기: 하트 줄이 오른쪽 [이야기] 버튼과 겹쳤음)
+            int hh = S.Hearts(sel.id), hn = S.HeartsForNextLevel(sel.id);
+            string hearts = hn < 0 ? string.Format(T("ui.hearts_max"), hh) : string.Format(T("ui.hearts_progress"), hh, hn);
+            FitLabel(new Rect(tx, d.y + 6, tw, lh), $"<b>{T(sel.nameKey)}</b>  {T("aff.short." + slv)} · {hearts}", _label);
             string likes = slv >= 2 ? string.Format(T("ui.notebook_likes"), T("tag." + sel.favorite)) : T("ui.notebook_likes_unknown");
-            GUI.Label(new Rect(tx, d.y + 6 + lh, tw, lh), $"{likes} · {T("theme." + sel.theme)}", _small);
-            GUI.Label(new Rect(tx, d.y + 6 + lh * 2, tw, lh), string.Format(T("ui.notebook_visits"), S.VisitCount(sel.id)) + $" · {T("token." + sel.theme)}"
+            FitLabel(new Rect(tx, d.y + 6 + lh, tw, lh), $"{likes} · {T("theme." + sel.theme)}", _small);
+            FitLabel(new Rect(tx, d.y + 6 + lh * 2, tw, lh), string.Format(T("ui.notebook_visits"), S.VisitCount(sel.id))
                 + (S.HasPhoto(sel.id) ? $" · {T("ui.notebook_photo")}" : ""), _small);
-            var talk = GuestTalk(sel.id);
-            if (!string.IsNullOrEmpty(talk)) GUI.Label(new Rect(tx, d.y + 6 + lh * 3, tw, lh), $"<i>\"{talk}\"</i>", _small);
         }
 
         /// <summary>'친구 · ♥ 7/20' 같은 호감도 한 줄.</summary>
@@ -450,6 +463,32 @@ namespace TodayDangol.Game
             if (!any) { GUI.Label(new Rect(body.x + 8, y, body.width - 16, rowH), T("ui.farm_empty"), _small); y += rowH; }
             var go = new Rect(body.center.x - W * 0.2f, y + 12, W * 0.4f, H * 0.05f);
             if (Button(go, T("ui.farm_go"), Orange)) { _panel = Panel.None; _room.ScrollToGarden(); }
+        }
+
+        // ================================================================== 손님 이야기 (2026-11-06)
+        private string _storyGuest;
+        private GUIStyle _storyStyle;
+        private int _storyLevel;
+
+        private void DrawStory(float W, float H)
+        {
+            var g = S.Db.Guests.Find(x => x.id == _storyGuest);
+            if (g == null) { _panel = Panel.Notebook; return; }
+            bool letter = _storyLevel >= GameSession.StoryBestie;
+            var body = PanelFrame(W, H, string.Format(T(letter ? "ui.letter_title" : "ui.story_title"), T(g.nameKey)));
+            // 위: 손님 큰 그림 (편지는 종이 위에 손님이 앉은 모습)
+            float pic = Mathf.Min(body.width * 0.42f, body.height * 0.3f);
+            DrawSprite(_sprites.Guest(g.id), new Rect(body.center.x - pic / 2f, body.y + 6, pic, pic));
+            // 가운데: 글 (편지는 크림색 편지지, 이야기는 종이)
+            if (_storyStyle == null || _storyStyle.fontSize != _label.fontSize) _storyStyle = new GUIStyle(_label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            var content = new GUIContent(T($"story.{g.id}.{_storyLevel}"));
+            float maxH = body.height - pic - 20 - H * 0.08f, textW = body.width - 12 - 40;
+            float paperH = Mathf.Min(maxH, _storyStyle.CalcHeight(content, textW) + 40);   // 글 길이에 맞춤 (짧은 글에 빈 종이가 길었음)
+            var paper = new Rect(body.x + 6, body.y + pic + 20, body.width - 12, paperH);
+            PaperPanel(paper, letter ? new Color(1f, 0.95f, 0.86f) : (Color?)null);
+            GUI.Label(new Rect(paper.x + 20, paper.y + 18, textW, paper.height - 36), content, _storyStyle);
+            if (Button(new Rect(body.center.x - W * 0.18f, paper.yMax + H * 0.02f, W * 0.36f, H * 0.05f), T("ui.story_back"), WoodLight))   // 종이 바로 아래
+            { _panel = Panel.Notebook; _nbSelected = g.id; }
         }
     }
 }

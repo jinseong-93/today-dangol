@@ -247,17 +247,20 @@ def screen_notebook():
             text(im, (x0 + 4 + cw * 0.21, y0 + 4 + ch * 0.07), T[f'aff.short.{lv}'], SMALL, False, (255, 255, 255), 'mm')
             text(im, (x0 + cw / 2, y0 + ch * 0.12 + s + ch * 0.08), T['guest.' + gid].split(' ')[-1], SMALL, False, INK, 'mm')
             bar = (x0 + 6, y0 + ch * 0.12 + s + ch * 0.17, cw - 12, ch * 0.05); fill(im, bar, (219, 204, 184)); fill(im, (bar[0], bar[1], bar[2] * p, bar[3]), (227, 87, 77))
+            if gid in ('dog_a', 'rabbit_a', 'bear_a'): fill(im, (x0 + cw - cw * 0.16, y0 + 4, cw * 0.12, cw * 0.12), (227, 77, 69))   # 안 읽은 글
         else:
             text(im, (x0 + cw / 2, y0 + ch * 0.12 + s + ch * 0.08), T['ui.notebook_locked_short'].format(600), SMALL, False, (138, 122, 106), 'mm')
     d = (fr[0], fr[1] + fr[3] - detailH, fr[2], detailH); nine(im, 'ui_paper', d, 3, K, (1.0, 0.97, 0.9))
     g = Image.open(R + 'Sprites/Guests/dog_a.png').convert('RGBA'); s = int(detailH - 16)
     im.alpha_composite(g.resize((s, s), Image.NEAREST), (int(d[0] + 8), int(d[1] + 8)))
+    sbw, sbh = W * 0.2, detailH * 0.36
+    for k_, (lab, c) in enumerate(((T['ui.story'], WOODL), (T['ui.letter'], ORANGE))):   # 이야기는 읽음, 편지는 새 글(주황)
+        button(im, (d[0] + d[2] - sbw - 8, d[1] + detailH * 0.1 + k_ * (sbh + detailH * 0.08), sbw, sbh), lab, c)
     tx, lh = d[0] + s + 18, detailH / 4.4
-    text(im, (tx, d[1] + 6 + lh / 2), T['guest.dog_a'], FS, True)
-    text(im, (tx + 260, d[1] + 6 + lh / 2), T['ui.guest_line'].format(T['aff.3'], T['ui.hearts_max'].format(212)), SMALL)
-    text(im, (tx, d[1] + 6 + lh * 1.5), T['ui.notebook_likes'].format('책') + ' · ' + T['theme.forest'], SMALL)
-    text(im, (tx, d[1] + 6 + lh * 2.5), T['ui.notebook_visits'].format(34) + ' · ' + T['token.forest'] + ' · ' + T['ui.notebook_photo'], SMALL)
-    text(im, (tx, d[1] + 6 + lh * 3.5), '"창가 자리 책장 옆이 제일 좋아"', SMALL, False, (110, 90, 70))
+    twd = d[0] + d[2] - sbw - 8 - tx - 10; lh = (detailH - 12) / 3
+    fit_text(im, (tx, d[1] + 6, twd, lh), T['guest.dog_a'] + '  ' + T['aff.short.3'] + ' · ' + T['ui.hearts_max'].format(212), FS, True)
+    fit_text(im, (tx, d[1] + 6 + lh, twd, lh), T['ui.notebook_likes'].format('책') + ' · ' + T['theme.forest'], SMALL)
+    fit_text(im, (tx, d[1] + 6 + lh * 2, twd, lh), T['ui.notebook_visits'].format(34) + ' · ' + T['ui.notebook_photo'], SMALL)
     return im
 
 
@@ -537,12 +540,33 @@ def screen_guide_decorate():
     guide(im, 'guide.decorate', (cx, top + 6 + size * 1.5 * 2, size, size)); return im
 
 
+def screen_story(gid, lv):
+    im = screen_play()
+    letter = lv >= 3; name = T['guest.' + gid]
+    fr = frame(im, (T['ui.letter_title'] if letter else T['ui.story_title']).format(name))
+    pic = int(min(fr[2] * 0.42, fr[3] * 0.3))
+    g = Image.open(R + f'Sprites/Guests/{gid}.png').convert('RGBA').resize((pic, pic), Image.NEAREST)
+    im.alpha_composite(g, (int(fr[0] + fr[2] / 2 - pic / 2), int(fr[1] + 6)))
+    d = ImageDraw.Draw(im); font = F(FS); words = T[f'story.{gid}.{lv}'].split(' '); lines, cur = [], ''
+    for w_ in words:                                                        # 줄바꿈 (GUI wordWrap 흉내)
+        t_ = (cur + ' ' + w_).strip()
+        if d.textlength(t_, font=font) > fr[2] - 12 - 40: lines.append(cur); cur = w_
+        else: cur = t_
+    lines.append(cur)
+    paper = (fr[0] + 6, fr[1] + pic + 20, fr[2] - 12, min(fr[3] - pic - 20 - H * 0.08, len(lines) * FS * 1.35 + 40))   # 글 길이에 맞춤
+    nine(im, 'ui_paper', paper, 3, K, (1.0, 0.95, 0.86) if letter else None)
+    for i_, ln in enumerate(lines): d.text((paper[0] + 20, paper[1] + 18 + i_ * FS * 1.35), ln, font=font, fill=INK)
+    button(im, (fr[0] + fr[2] / 2 - W * 0.18, paper[1] + paper[3] + H * 0.02, W * 0.36, H * 0.05), T['ui.story_back'], WOODL)
+    return im
+
+
 if __name__ == '__main__':
     groups = [[screen_play, screen_shop, screen_notebook]]
     outs = [OUT]
     if len(sys.argv) > 2: groups.append([screen_decorate, screen_map]); outs.append(sys.argv[2])
     if len(sys.argv) > 3: groups.append([screen_roastery, screen_farm, screen_garden, screen_home]); outs.append(sys.argv[3])
     if len(sys.argv) > 4: groups.append([screen_guide_ticket, screen_guide_decorate]); outs.append(sys.argv[4])
+    if len(sys.argv) > 5: groups.append([screen_notebook, lambda: screen_story('dog_c', 2), lambda: screen_story('dog_a', 3)]); outs.append(sys.argv[5])
     for fns, path in zip(groups, outs):
         shots = [fn() for fn in fns]
         sheet = Image.new('RGBA', (W * len(shots) + 20 * (len(shots) - 1), H), (255, 255, 255, 255))

@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm }
+        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm, Story }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -82,6 +82,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Interior) DrawInterior(W, H);
             else if (_panel == Panel.Roastery) DrawRoastery(W, H);
             else if (_panel == Panel.Farm) DrawFarm(W, H);
+            else if (_panel == Panel.Story) DrawStory(W, H);
             if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode) DrawGuide(W, H);
         }
 

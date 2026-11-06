@@ -253,8 +253,8 @@ for k, v in {
     'station.topping': '토핑대', 'menu.latte': '라떼', 'menu.fruit_tea': '과일차', 'menu.strawberry_cake': '딸기 케이크',
     'aff.1': '처음 보는 손님', 'aff.2': '친구', 'aff.3': '단짝',
     'token.forest': '도토리', 'token.ocean': '조개', 'token.retro': '레트로 티켓',
-    'toast.level_2': '{0}와(과) 친구가 됐어요! 이제 올 때마다 {1}을(를) 줘요',
-    'toast.level_3': '{0}와(과) 단짝이 됐어요! {1}을(를) 2개씩 줘요',
+    'toast.level_2': '{0}와(과) 친구가 됐어요! 수첩에 이야기가 생겼어요 · 이제 가끔 {1}을(를) 줘요',
+    'toast.level_3': '{0}와(과) 단짝이 됐어요! 수첩에 편지가 왔어요',
     'ui.hearts_progress': '♥ {0}/{1}', 'ui.hearts_max': '♥ {0}',
     'ui.guest_line': '{0} · {1}', 'ui.notebook': '손님', 'ui.notebook_title': '손님 수첩',
     'ui.notebook_unknown': '아직 오지 않은 손님', 'ui.notebook_likes': '좋아하는 것: {0}', 'ui.notebook_likes_unknown': '좋아하는 것: 친구가 되면 알려줘요',
@@ -300,6 +300,7 @@ for k, v in {
     'unlock_short.always': '', 'unlock_short.floor': '확장 {0}번', 'unlock_short.garden': '정원 가꾸기', 'unlock_short.guestStage': '소문 {0}', 'unlock_short.served': '손님 {0}명',
     'guide.tap_ticket': '주문표를 눌러 만들기 시작해요', 'guide.serve': '다 됐어요! 완성된 메뉴를 눌러 손님에게 가져다줘요', 'guide.decorate': '[꾸미기]를 눌러 의자를 사 보세요', 'guide.buy_seat': '가구 칸에서 의자를 골라 테이블 옆에 놓아요', 'guide.upgrade': '[가게]에서 조리 기구를 올리면 더 비싸게 팔려요', 'guide.map': '두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요',
     'ui.debug_mid': '중반 상태', 'ui.debug_late': '후반 상태',
+    'ui.story': '이야기', 'ui.letter': '편지', 'ui.story_title': '{0}의 이야기', 'ui.letter_title': '{0}의 편지', 'ui.story_locked': '친구가 되면', 'ui.letter_locked': '단짝이 되면', 'ui.story_back': '수첩으로', 'ui.story_new': '새 글',
     'facility.workshop': '가구 공방', 'facility.staff_office': '일꾼 사무소', 'facility.owner_house': '사장님 집', 'facility.farm_shed': '재료 창고', 'facility.roastery': '원두 가게',
     'unlock.always': '', 'unlock.floor': '카페를 {0}번 넓히면 열려요', 'unlock.garden': '정원을 가꾸면 열려요', 'unlock.guestStage': '소문이 {0} 모이면 열려요', 'unlock.served': '손님 {0}명을 대접하면 열려요',
     'toast.facility_open': '지도에 {0}이(가) 문을 열었어요!', 'ui.facility_locked': '{0} · {1}',
@@ -315,5 +316,8 @@ for k, v in {
     'effect.eat_seconds': '식사 {0}초 빨리', 'effect.fast_serve_seconds': '빠른 서빙 +{0}초', 'effect.dish_tip': '그릇 팁 +{0}',
     'ui.metrics_copy_format': '플레이 {0}분 | 첫 서빙 {1}분 | 첫 구매 {2}분 | 손님 {3} | 빠른 서빙 {4} | 번 코인 {5} | 구매 {6} | 배치 {7} | 이동 {8} | 하트 {9} | 재화 {10} | 첫 친구 {11}분 | 첫 레시피 {12}분 | 첫 상위 가구 {13}분 | 그릇 {14} | 러시 {15}',
 }.items(): put(k, v)
+# 손님 이야기 (2026-11-06): 친구 = story.{id}.2, 단짝 = story.{id}.3 (원본 docs/design/guest_stories.json)
+for gid, st in json.load(open('docs/design/guest_stories.json'))['stories'].items():
+    for lv, line in st.items(): put(f'story.{gid}.{lv}', line)
 json.dump(texts, open(tp, 'w'), ensure_ascii=False, indent=2)
 print('guests', len(guests), 'furniture', len(furniture))

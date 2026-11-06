@@ -90,6 +90,8 @@ namespace TodayDangol.Logic
         public string homeInterior;
         /// <summary>단짝 사진을 찍은 손님 id.</summary>
         public List<string> photos = new List<string>();
+        /// <summary>읽은 손님 이야기 "{손님 id}.{단계}" (2026-11-06).</summary>
+        public List<string> storiesRead = new List<string>();
         /// <summary>한 번이라도 완성한 세트 id (도감).</summary>
         public List<string> setsDone = new List<string>();
         // 벽 장식·테이블 소품 (v3-M5-2). wallsInit = 시작 벽 장식을 이미 걸었는지 (예전 저장은 false → 처음 불러올 때 걸어 줌)
@@ -253,6 +255,7 @@ namespace TodayDangol.Logic
         public string CafeInterior { get; private set; }
         public string HomeInterior { get; private set; }
         private readonly HashSet<string> _photos = new HashSet<string>();
+        private readonly HashSet<string> _storiesRead = new HashSet<string>();
         private readonly HashSet<string> _setsDone = new HashSet<string>();
         public HomeVisitor Visitor { get; private set; }
         private float _visitTimer;
@@ -323,6 +326,7 @@ namespace TodayDangol.Logic
             _undo.Clear();
             _interiors.Clear();
             _photos.Clear();
+            _storiesRead.Clear();
             _setsDone.Clear();
             Visitor = null;
             _visitTimer = 0;
@@ -372,6 +376,7 @@ namespace TodayDangol.Logic
                 if (OwnsInterior(save.cafeInterior)) CafeInterior = save.cafeInterior;
                 if (OwnsInterior(save.homeInterior)) HomeInterior = save.homeInterior;
                 if (save.photos != null) foreach (var id in save.photos) _photos.Add(id);
+                if (save.storiesRead != null) foreach (var k in save.storiesRead) _storiesRead.Add(k);
                 GardenLevel = Math.Max(0, Math.Min(save.gardenLevel, MaxGardenLevel));
                 if (save.garden != null)
                     for (int i = 0; i < save.garden.Count && i < _garden.Length; i++)
@@ -479,6 +484,7 @@ namespace TodayDangol.Logic
             s.cafeInterior = CafeInterior;
             s.homeInterior = HomeInterior;
             s.photos.AddRange(_photos);
+            s.storiesRead.AddRange(_storiesRead);
             s.setsDone.AddRange(_setsDone);
             foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });
             foreach (var a in _affection.Values) s.affection.Add(new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits });
@@ -1537,6 +1543,17 @@ namespace TodayDangol.Logic
             GardenLevel++;
             return true;
         }
+
+        // ------------------------------------------------------------------ 손님 이야기 (2026-11-06, 사용자 "이야기 거리 추가")
+        // 친구(2단계) = '이야기', 단짝(3단계) = '편지'. 열리는 건 호감도 단계 그대로(새 규칙 없음), 읽었는지만 저장.
+        public const int StoryFriend = 2, StoryBestie = 3;
+
+        public bool HasStory(string guestId, int level) => guestId != null && AffectionLevel(guestId) >= level;
+        public bool IsStoryRead(string guestId, int level) => _storiesRead.Contains(guestId + "." + level);
+        public bool HasUnreadStory(string guestId) =>
+            (HasStory(guestId, StoryFriend) && !IsStoryRead(guestId, StoryFriend)) || (HasStory(guestId, StoryBestie) && !IsStoryRead(guestId, StoryBestie));
+        public int UnreadStories { get { int n = 0; foreach (var g in Db.Guests) { if (HasStory(g.id, StoryFriend) && !IsStoryRead(g.id, StoryFriend)) n++; if (HasStory(g.id, StoryBestie) && !IsStoryRead(g.id, StoryBestie)) n++; } return n; } }
+        public void MarkStoryRead(string guestId, int level) { if (HasStory(guestId, level)) _storiesRead.Add(guestId + "." + level); }
 
         // ------------------------------------------------------------------ 처음 하는 사람 안내 (2026-11-06)
         // 지금 할 일 하나를 진행 기록(저장되는 Metrics)으로 정함 → 화면이 그 자리를 빨간 화살표로 가리킴. 다 하면 null. 규칙과 무관.

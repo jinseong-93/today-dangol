@@ -300,6 +300,32 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 손님_이야기는_친구_단짝이_되면_열리고_읽음이_저장되며_24명_모두_글이_있다()
+        {
+            var db = LoadDb();
+            foreach (var g in db.Guests)
+                foreach (var lv in new[] { GameSession.StoryFriend, GameSession.StoryBestie })
+                    Assert.IsTrue(db.Texts.Has($"story.{g.id}.{lv}"), $"story.{g.id}.{lv}");
+            var s = new GameSession(db, 1);
+            var guest = db.Guests[0].id;
+            Assert.IsFalse(s.HasStory(guest, GameSession.StoryFriend));
+            Assert.AreEqual(0, s.UnreadStories);
+            s.DebugAddHearts(guest, db.Config.affection.levelHearts[1]);
+            Assert.IsTrue(s.HasStory(guest, GameSession.StoryFriend));
+            Assert.IsFalse(s.HasStory(guest, GameSession.StoryBestie));
+            Assert.AreEqual(1, s.UnreadStories);
+            s.MarkStoryRead(guest, GameSession.StoryBestie);
+            Assert.IsFalse(s.IsStoryRead(guest, GameSession.StoryBestie), "안 열린 편지는 읽음 표시 안 됨");
+            s.MarkStoryRead(guest, GameSession.StoryFriend);
+            Assert.AreEqual(0, s.UnreadStories);
+            s.DebugAddHearts(guest, db.Config.affection.levelHearts[2]);
+            Assert.IsTrue(s.HasUnreadStory(guest), "단짝이 되면 편지");
+            var t = new GameSession(db, 2); t.Load(s.ToSaveData(0));
+            Assert.IsTrue(t.IsStoryRead(guest, GameSession.StoryFriend), "읽음 저장");
+            Assert.AreEqual(1, t.UnreadStories);
+        }
+
+        [Test]
         public void 처음_안내는_주문표_서빙_꾸미기_기구_지도_순서로_진행되고_끝나면_사라진다()
         {
             var db = LoadDb();

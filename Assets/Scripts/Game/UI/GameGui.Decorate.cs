@@ -36,7 +36,9 @@ namespace TodayDangol.Game
             string L(string key) => names ? T(key) : null;
             var shopR = Slot(); Mark("shop", shopR);
             if (RoundButton(shopR, "btn_shop", L("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
-            if (RoundButton(Slot(), "btn_book", L("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
+            var bookR = Slot();
+            if (RoundButton(bookR, "btn_book", L("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
+            if (S.UnreadStories > 0) Fill(new Rect(bookR.xMax - bookR.width * 0.26f, bookR.y + bookR.height * 0.04f, bookR.width * 0.2f, bookR.width * 0.2f), new Color(0.89f, 0.30f, 0.27f));   // 안 읽은 이야기·편지
             var brushR = Slot(); Mark("decorate", brushR);
             if (RoundButton(brushR, "btn_brush", _decorate ? L("ui.decorate_done") : L("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
             { _decorate = !_decorate; ClearSelection(); }
