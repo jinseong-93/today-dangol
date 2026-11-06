@@ -29,6 +29,16 @@ namespace TodayDangol.Game
         private bool _fxSeenInit, _fxSubscribed;
         private int _fxSeenVillage = -1;
 
+        /// <summary>서빙을 못 받고 돌아간 손님 (떠나는 Actor가 가져감).</summary>
+        private readonly HashSet<Visit> _unservedVisits = new HashSet<Visit>();
+
+        /// <summary>서빙을 못 받고 돌아가는 손님들의 머리 위 (IMGUI) — 카페 안에 있는 동안만.</summary>
+        public IEnumerable<Vector2> UnservedLeavingGui()
+        {
+            foreach (var a in _actors)
+                if (a.Leaving && a.Unserved && !IsOutside(a.Pos)) yield return WorldToGui(a.Pos + new Vector2(0f, 50f));
+        }
+
         /// <summary>월드 위치에서 이펙트 한 번. delay초 뒤에 시작(음수 T로 기다림).</summary>
         public void PlayFx(string id, Vector2 world, float delay = 0f)
         {
@@ -98,6 +108,7 @@ namespace TodayDangol.Game
                         if (v.Guest == g && S.EditSpace == CafeSpace.Cafe) { PlayFx("confetti", SitPos(v.Seat) + new Vector2(0f, 20f)); return; }
                 };
                 S.OnGuestStageUp += (stage, n) => { if (_cam != null) PlayFx("confetti", (Vector2)_cam.transform.position); };
+                S.OnGuestLeftUnserved += v => _unservedVisits.Add(v);
             }
 
             // 가구 놓기: 지금 보는 공간에 새로 생긴 칸 → 먼지 (공간을 바꾸거나 처음이면 비교만 새로)

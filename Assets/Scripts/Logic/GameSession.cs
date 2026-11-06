@@ -12,6 +12,8 @@ namespace TodayDangol.Logic
         public double firstServeAt = -1;
         public double firstPurchaseAt = -1;
         public int guestsServed;
+        /// <summary>서빙을 못 받고 돌아간 손님 수 (2026-11-06).</summary>
+        public int guestsLeftUnserved;
         public int gardenGifts;
         public int cropsPlanted, cropsHarvested, ingredientsUsed;
         public int fastServes;
@@ -643,6 +645,9 @@ namespace TodayDangol.Logic
                     v.PhaseRemaining -= dt;
                     if (v.PhaseRemaining <= 0) FinishVisit(v);
                 }
+                else if (v.Phase == VisitPhase.Ordered && Config.guest.patienceSeconds > 0f && v.OrderedAt >= 0
+                         && PlaySeconds - v.OrderedAt >= Config.guest.patienceSeconds)
+                    LeaveUnserved(v);
             }
 
             // 조리
@@ -917,6 +922,27 @@ namespace TodayDangol.Logic
         public float EatSeconds => Math.Max(Math.Min(Config.minEatSeconds, Config.guest.eatSeconds), Config.guest.eatSeconds - EffectSum(FurnitureEffect.EatSeconds));
         public float FastServeSeconds => Math.Min(Math.Max(Config.maxFastServeSeconds, Config.service.fastServeSeconds), Config.service.fastServeSeconds + EffectSum(FurnitureEffect.FastServeSeconds));
         public int DishTip => Math.Max(0, Config.service.dishTipCoins + (int)Math.Round(EffectSum(FurnitureEffect.DishTip)));
+
+        /// <summary>기다림 정도 0..1 (주문 뒤 지난 시간 / 참을성). 참을성 0이면 늘 0. 화면이 말풍선 깜빡임에 씀.</summary>
+        public float Impatience(Visit v)
+        {
+            float p = Config.guest.patienceSeconds;
+            if (p <= 0f || v == null || v.Phase != VisitPhase.Ordered || v.OrderedAt < 0) return 0f;
+            return (float)Math.Min(1.0, (PlaySeconds - v.OrderedAt) / p);
+        }
+
+        public bool IsImpatient(Visit v) => Impatience(v) >= Config.guest.patienceWarnRatio;
+
+        /// <summary>서빙을 못 받고 돌아감 (2026-11-06): 주문표·만들던 것·선반 위 완성품을 치우고 떠남. 코인·하트 없음, 빈 그릇 없음, 다른 벌점 없음.</summary>
+        private void LeaveUnserved(Visit v)
+        {
+            _tickets.RemoveAll(t => t.Visit == v);
+            _visits.Remove(v);
+            Metrics.guestsLeftUnserved++;
+            OnGuestLeftUnserved?.Invoke(v);
+        }
+
+        public event Action<Visit> OnGuestLeftUnserved;
 
         /// <summary>먹고 떠남: 좌석에 빈 그릇을 남긴다 (치우면 팁, 안 치워도 잠시 뒤 사라짐).</summary>
         private void FinishVisit(Visit v)

@@ -157,6 +157,31 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 오래_서빙을_못_받으면_손님이_그냥_돌아간다_벌점_없음()
+        {
+            // 2026-11-06 사용자 "손님이 계속 기다리고만 있어": 참을성(주문 뒤 초)이 지나면 주문표·만들던 것까지 치우고 떠남
+            var s = NewSession();
+            s.Config.guest.patienceSeconds = 30f;
+            s.Config.guest.arrivalIntervalSeconds = 9999f;            // 다른 손님은 안 오게
+            var v = s.DebugSpawnGuest();
+            Run(s, 2.6f);
+            Assert.AreEqual(VisitPhase.Ordered, v.Phase);
+            s.StartTicket(s.Tickets[0]);                               // 만드는 중이어도 시간이 지나면 떠남
+            long coins = s.Coins;
+            Run(s, 20f);
+            Assert.IsFalse(s.IsImpatient(v), "참을성 70% 전");
+            Run(s, 2f);
+            Assert.IsTrue(s.IsImpatient(v), "70%가 넘으면 알려 줌");
+            Run(s, 8f);
+            CollectionAssert.DoesNotContain(s.Visits, v);
+            Assert.IsFalse(s.Tickets.Any(t => t.Visit == v), "주문표·만들던 것도 치움");
+            Assert.IsFalse(s.HasDish(v.Seat), "먹지 않았으니 빈 그릇 없음");
+            Assert.AreEqual(coins, s.Coins, "코인 변화 없음 (벌점도 없음)");
+            Assert.AreEqual(1, s.Metrics.guestsLeftUnserved);
+            Assert.AreEqual(0, s.Metrics.guestsServed);
+        }
+
+        [Test]
         public void 손님이_떠나면_빈_그릇이_남고_치우면_팁과_함께_좌석이_빈다()
         {
             var s = NewSession();

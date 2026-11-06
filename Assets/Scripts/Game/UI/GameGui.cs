@@ -164,7 +164,11 @@ namespace TodayDangol.Game
             {
                 if (!_room.IsVisitSettled(v) || v == _balloonVisit) continue;
                 string icon = v.Phase == VisitPhase.Eating ? "react_smile" : v.Menu != null ? "menu_" + v.Menu.id : "think";
+                // 오래 기다리면(참을성 70%↑) 말풍선이 깜빡여 알려 줌 — 끝나면 그냥 돌아감 (2026-11-06)
+                var oldC = GUI.color;
+                if (S.IsImpatient(v) && Mathf.FloorToInt(Time.unscaledTime * 3f) % 2 == 0) GUI.color = new Color(1f, 0.78f, 0.72f, 1f);
                 var br = DrawIconBubble(_room.GuiAboveVisit(v), icon, k, v.Menu != null ? T(v.Menu.nameKey) : "…");
+                GUI.color = oldC;
                 if (v.Phase == VisitPhase.Ordered && IsReady(v)) DrawReadyMark(br, k);
                 if (v.FavoriteNearby) DrawHeartMark(br, k);
                 hits.Add((br, v));
@@ -181,6 +185,9 @@ namespace TodayDangol.Game
                 GUI.color = old;
                 dishHits.Add((br, d.Seat));
             }
+
+            // 서빙을 못 받고 돌아가는 손님: 머리 위에 시무룩 말풍선 (벌점 없음, 알려만 줌)
+            foreach (var g in _room.UnservedLeavingGui()) DrawIconBubble(g, "react_meh", k, "…");
 
             if (_balloonVisit != null) DrawGuestBalloon(_balloonVisit, region);
 

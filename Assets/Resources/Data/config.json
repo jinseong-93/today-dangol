@@ -136,7 +136,9 @@
     "arrivalIntervalSeconds": 4.0,
     "walkInSeconds": 2.5,
     "eatSeconds": 10,
-    "maxWaitingOrders": 6
+    "maxWaitingOrders": 6,
+    "patienceSeconds": 90,
+    "patienceWarnRatio": 0.7
   },
   "atmosphere": {
     "_note": "분위기 점수 = 놓인 가구·테이블의 atmosphere 합. 점점 덜 오르는 곡선: 도착 간격 = 하한 + (기본−하한)×half/(half+점수), 팁 = 최대×점수/(half+점수). 처음 직선식은 5분 만에 상한(PacingSim)이라 바꿈",

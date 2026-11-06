@@ -142,19 +142,20 @@ namespace TodayDangol.Game
                     PaperPanel(r);
                     DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
                     int lv = S.StaffLevel(d.id);
-                    GUI.Label(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
+                    // 1줄 = 이름 + "Lv 1 · 2.5초"(짧게, 줄바꿈 없이 넘치면 글자를 줄임), 2줄 = 하는 일, 값은 버튼에
+                    // (2026-11-06 Unity 확인: "Lv 1 · 2.5초마다"가 길어 두 줄로 넘치며 위가 잘렸음)
+                    FitLabel(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
                     if (lv <= 0)
                     {
                         bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
-                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey))
-                            : $"{T("staff_desc." + d.job)}  ·  {d.hireCost:N0}";
-                        GUI.Label(TextS(r, ix), sub, _small);
-                        if (Button(Btn(r), T("ui.hire"), Orange, S.CanHire(d)) && S.Hire(d.id))
+                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) : T("staff_desc." + d.job);
+                        FitLabel(TextS(r, ix), sub, _small);
+                        if (Button(Btn(r), $"{d.hireCost:N0}", Orange, S.CanHire(d)) && S.Hire(d.id))
                             _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
                         continue;
                     }
                     int cost = S.StaffUpgradeCost(d.id);
-                    GUI.Label(TextS(r, ix), T("staff_desc." + d.job), _small);
+                    FitLabel(TextS(r, ix), T("staff_desc." + d.job), _small);
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
                     else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
                 }

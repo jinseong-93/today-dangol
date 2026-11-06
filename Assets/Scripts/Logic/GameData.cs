@@ -42,6 +42,10 @@ namespace TodayDangol.Logic
         public float eatSeconds = 10f;
         /// <summary>아직 기구에 안 넣은 주문표가 이만큼 쌓이면 새 손님이 안 들어옴 (붐비는 가게, 0 = 제한 없음, v3-M4).</summary>
         public int maxWaitingOrders = 6;
+        /// <summary>주문하고 이만큼(초) 서빙을 못 받으면 그냥 돌아감 (2026-11-06 사용자 "손님이 계속 기다리고만 있어", 0 = 끝없이 기다림).
+        /// 벌점 없음 — 그 손님 코인·하트만 못 받음. patienceWarnRatio를 넘으면 말풍선이 깜빡여 알려 줌.</summary>
+        public float patienceSeconds = 0f;
+        public float patienceWarnRatio = 0.7f;
     }
 
     [Serializable]

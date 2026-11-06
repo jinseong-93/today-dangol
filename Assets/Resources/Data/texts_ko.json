@@ -1471,7 +1471,7 @@
     },
     {
       "key": "ui.staff_row",
-      "value": "Lv {0} · {1}초마다"
+      "value": "Lv {0} · {1}초"
     },
     {
       "key": "ui.staff_requires",
@@ -1479,11 +1479,11 @@
     },
     {
       "key": "staff_desc.serve",
-      "value": "완성품을 서빙하고 빈 그릇을 치워요"
+      "value": "완성품 서빙 · 빈 그릇 치우기"
     },
     {
       "key": "staff_desc.start",
-      "value": "주문표를 기구에 넣어요 · 가게를 비워도 돈을 벌어요"
+      "value": "주문표를 기구에 넣어요 · 오프라인 수입"
     },
     {
       "key": "toast.hired",
@@ -1731,7 +1731,7 @@
     },
     {
       "key": "staff_desc.dish",
-      "value": "빈 그릇을 치워요 · 팁도 받아 줘요"
+      "value": "빈 그릇을 치우고 팁을 받아요"
     },
     {
       "key": "furn.wood_stool",
@@ -2460,6 +2460,10 @@
     {
       "key": "story.hedgehog_c.3",
       "value": "사장님께. 등대지기 일기 마지막 장에 이런 말이 있었어요. '불빛은 길을 잃은 이가 아니라 돌아올 이를 위해 켠다.' 이 카페 불빛이 제겐 그런 등대예요. — 동글"
+    },
+    {
+      "key": "ui.staff_every",
+      "value": "{0}초마다"
     }
   ]
 }

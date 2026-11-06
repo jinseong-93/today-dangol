@@ -111,7 +111,7 @@ namespace TodayDangol.Tests
             }
             foreach (var l in log) TestContext.WriteLine(l);
             TestContext.WriteLine("구매 기록: " + string.Join(", ", buys));
-            TestContext.WriteLine($"총 터치 {taps}, 최대 대기 주문 {maxWaiting}, 빠른 서빙 {_s.Metrics.fastServes}/{_s.Metrics.guestsServed}");
+            TestContext.WriteLine($"총 터치 {taps}, 최대 대기 주문 {maxWaiting}, 빠른 서빙 {_s.Metrics.fastServes}/{_s.Metrics.guestsServed}, 못 받고 돌아감 {_s.Metrics.guestsLeftUnserved}");
             var mm = _s.Metrics;
             string Mm(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             TestContext.WriteLine($"[성장] 손님 2무리 {Mm(mm.guestStage1At)} · 3무리 {Mm(mm.guestStage2At)} · 기구 전부 Lv{_s.MaxStationLevel} {Mm(_maxStationsAt)} · 직원 전부 최고 {Mm(_maxStaffAt)} · 최고 단계 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))}/24");

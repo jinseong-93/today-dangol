@@ -973,6 +973,8 @@ namespace TodayDangol.Game
             public bool Arrived;
             /// <summary>정원 벤치 쉬기 (나가는 길에 가끔): 0 없음, 1 가는 중, 2 앉아 있음, 3 다시 출발.</summary>
             public int Rest;
+            /// <summary>서빙을 못 받고 돌아가는 중 (2026-11-06) — 벤치에 안 들르고, 머리 위 시무룩 말풍선.</summary>
+            public bool Unserved;
             public float RestTimer;
             public int RestIndex;
         }
@@ -1087,11 +1089,12 @@ namespace TodayDangol.Game
             {
                 if (a.Leaving || IsPresent(a.Visit)) continue;
                 a.Leaving = true;
+                a.Unserved = _unservedVisits.Remove(a.Visit);
                 var from = IsAt(a, SitPos(a.Seat)) ? a.Seat : CellOf(a.Pos);
                 a.Path.Clear();
                 AddPath(a, from, EntranceCell, MatPos);
                 var cr = CafeRoom;
-                if (cr != null && cr.hasLife && _benchUser == null && (a.Visit.GardenGift || UnityEngine.Random.value < BenchChance))   // 정원 선물 받은 손님은 꼭 쉬었다 감
+                if (cr != null && cr.hasLife && _benchUser == null && !a.Unserved && (a.Visit.GardenGift || UnityEngine.Random.value < BenchChance))   // 정원 선물 받은 손님은 꼭 쉬었다 감
                 {
                     // 정원 생기: 다 먹은 손님이 가끔 벤치에 잠깐 앉았다 감 (연출만)
                     _benchUser = a; a.Rest = 1; a.RestIndex = WalkIndexNear(cr.bench.y);
