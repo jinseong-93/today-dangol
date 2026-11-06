@@ -96,7 +96,7 @@ def coin_draw(f, x, y, r, turn, flash=False):
 def fx_coin():
     W, H, N = 48, 62, 13; px, py = 24, 50                                    # 아래 여백 (검토 1회차: 마지막 코인이 잘렸음)
     rnd = random.Random(4)
-    coins = [dict(vx=s * rnd.uniform(26, 40), vy=-rnd.uniform(110, 140), ph=rnd.uniform(0, 6), sp=rnd.uniform(10, 14)) for s in (-1, 0, 1)]
+    coins = [dict(vx=s * rnd.uniform(22, 30), vy=-rnd.uniform(120, 140), ph=rnd.uniform(0, 6), sp=rnd.uniform(9, 12)) for s in (-.6, .6)]   # 둘, 크게 (검토 2회차: 1x에서 점이었음)
     stars = [(rnd.uniform(0, 6.28), rnd.uniform(40, 80), rnd.uniform(.2, .5)) for _ in range(8)]
     frames = []
     for i in range(N):
@@ -107,7 +107,7 @@ def fx_coin():
             x = px + c['vx'] * t; y = py - 8 + c['vy'] * t + 260 * t * t
             life = 1 - max(0, (i - 8) / 5)
             if life <= 0: continue
-            coin_draw(f, x, y, 5, math.cos(c['ph'] + c['sp'] * t))
+            coin_draw(f, x, y, 7, math.cos(c['ph'] + c['sp'] * t))
         f.outline()
         if i == 0: f.star(px, py - 8, 4, hx('#FFF3C8'), core=WHITE, tip=GOLD[1])  # 첫 프레임 섬광: 크림 별 + 금색 끝 (흰 덩어리가 혼자 튀었음)
         for (a, sp, l) in stars:                                                 # 별 (외곽선 없이)
@@ -161,10 +161,10 @@ def fx_heart():
 def fx_confetti():
     """색종이 (검토 1회차 반영): 조각 20개 3×2 + 아래 1px 진한 같은 계열(뒤집히는 느낌), 따뜻한 4색,
     2~4프레임에 위로 터지는 정점 → 8프레임 천천히 낙하 → 13프레임에 끝. 첫 프레임은 외곽선 있는 버터색 고리."""
-    W, H, N = 80, 88, 13; px, py = 40, 80
+    W, H, N = 80, 88, 10; px, py = 40, 80
     rnd = random.Random(11)
     bits = [dict(a=rnd.uniform(-2.6, -0.55), sp=rnd.uniform(170, 250), c=CONF[k % 4], ph=rnd.uniform(0, 6), sw=rnd.uniform(9, 13),
-                 end=rnd.uniform(.62, .86)) for k in range(20)]
+                 end=rnd.uniform(.5, .66)) for k in range(20)]   # 10프레임에 끝, 마지막 두 프레임에 절반씩 사라짐 (검토 2회차: 부스러기로 질질 끌었음)
     stars = [(-16, -50, 1, 4), (18, -44, 3, 3), (0, -60, 5, 3)]
     frames = []
     for i in range(N):
