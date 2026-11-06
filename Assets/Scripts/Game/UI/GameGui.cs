@@ -233,7 +233,18 @@ namespace TodayDangol.Game
                 return;
             }
             if (_room.TryGuiToPlot(m, out int plot)) { OnPlotClicked(plot); return; }
-            if (TryRoomCell(m, out var cell)) OnRoomCellClicked(cell);
+            bool idle = !_decorate && !IsHome && _selectedInventory < 0 && !_selectedCell.HasValue && _selectedPlot < 0;
+            if (TryRoomCell(m, out var cell))
+            {
+                // 빈 바닥을 누르면 사장님이 그리로 걸어감 (2026-11-06, 연출만 — 배달이 생기면 배달이 먼저)
+                if (idle && cell.Y >= 0 && S.ItemAt(cell) == null) _room.WalkOwnerTo(m);
+                OnRoomCellClicked(cell);
+            }
+            else if (!_decorate && !IsHome)
+            {
+                ClearSelection();
+                _room.WalkOwnerTo(m);          // 정원·마을 등 바깥 땅
+            }
         }
 
         // ---- 방 누르기·끌기 (2026-11-04): 방이 화면보다 넓으면 좌우로 끌어서 봄
@@ -247,8 +258,14 @@ namespace TodayDangol.Game
             tap = default;
             var e = Event.current;
             if (modal) { _roomPressed = false; return false; }
+            if (_room.Pinching) { if (_roomPressed) _roomDragging = true; return false; }   // 두 손가락 확대·축소 중엔 누르기 없음
             switch (e.type)
             {
+                case EventType.ScrollWheel:   // 마우스 휠 = 확대·축소 (에디터에서 손가락 대신)
+                    if (!region.Contains(e.mousePosition)) break;
+                    _room.ZoomAt(e.mousePosition, e.delta.y < 0 ? 1.12f : 1f / 1.12f);
+                    e.Use();
+                    break;
                 case EventType.MouseDown:
                     if (!region.Contains(e.mousePosition)) break;
                     _roomPressed = true; _roomDragging = false;

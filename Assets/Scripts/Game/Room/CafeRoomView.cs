@@ -99,7 +99,8 @@ namespace TodayDangol.Game
     /// </summary>
     public class CafeRoomView : MonoBehaviour
     {
-        private static readonly Color Bg = new Color(0.98f, 0.95f, 0.90f);
+        // 장면 밖(지도를 줄이면 양옆에 보이는 곳) = 짙은 숲색 — 크림색이면 빈 화면처럼 보였음 (2026-11-06)
+        private static readonly Color Bg = new Color(0.30f, 0.38f, 0.27f);
         private static readonly Color SelectTint = new Color(1f, 0.85f, 0.2f, 0.55f);
         private static readonly Color HintTint = new Color(0.45f, 0.85f, 0.45f, 0.40f);
         /// <summary>손님 얼굴을 가리는 앞쪽 키 큰 가구의 투명도.</summary>
@@ -190,6 +191,33 @@ namespace TodayDangol.Game
         // ---------------------------------------------------------------- 카메라: 폭에 맞추고 위아래로 끌기
 
         private Vector2 _pan;          // 월드 단위, (0,0) = 방 가운데
+        private float _zoom = 1f;      // 1 = 폭에 맞춤, 작으면 지도 전체, 크면 가까이 (2026-11-06)
+        private const float MaxZoom = 2.4f;
+        /// <summary>가장 작게: 폭의 60% (미리보기 시뮬: 장면 전체가 들어가게 줄이면 9:16 화면 양옆이 2/3나 비어 지도가 가는 띠로 보였음).</summary>
+        private const float MinZoom = 0.6f;
+        /// <summary>두 손가락으로 확대·축소하는 중 — GameGui가 이때는 누르기·끌기를 무시.</summary>
+        public bool Pinching { get; private set; }
+
+        /// <summary>gui 점을 중심으로 확대(factor &gt; 1)·축소. 그 점 아래의 땅이 손가락 밑에 그대로 남음.</summary>
+        public void ZoomAt(Vector2 gui, float factor)
+        {
+            if (_cam == null || _bg == null || _bg.sprite == null || _ppx <= 0f) return;
+            var b = _bg.sprite.bounds;
+            float fit = _ppx / _zoom;
+            float minZoom = Mathf.Min(1f, Mathf.Max(MinZoom, _guiRegion.height / (b.size.y * fit)));
+            float z = Mathf.Clamp(_zoom * factor, minZoom, MaxZoom);
+            if (Mathf.Approximately(z, _zoom)) return;
+            var sc = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            var gs = new Vector2(gui.x, Screen.height - gui.y);
+            var cam = (Vector2)_cam.transform.position;
+            var w = cam + (gs - sc) / _ppx;                       // 손가락 아래 땅
+            _zoom = z; _ppx = fit * z;
+            var target = new Vector2(_guiRegion.center.x, Screen.height - _guiRegion.center.y);
+            var camNew = w - (gs - sc) / _ppx;
+            _pan = camNew - ((Vector2)b.center - (target - sc) / _ppx);
+            _panToTop = false;
+            ClampPan();
+        }
         private bool _panToTop = true;
 
         /// <summary>화면에서 손가락으로 끈 만큼(IMGUI 픽셀) 방을 옮긴다. 넘친 만큼만.</summary>
@@ -254,6 +282,7 @@ namespace TodayDangol.Game
             if (!Active || !_hasRegion) return;
             LoadRoomBackground();
             EnsureCamera();
+            UpdatePinch();
             PlaceCamera();
             _used = 0;
             float dt = Time.unscaledDeltaTime * Mathf.Clamp(_c.Time.Speed, 1f, 8f);
@@ -262,6 +291,39 @@ namespace TodayDangol.Game
             DrawMarks();
             DrawObjects();
             for (int i = _used; i < _pool.Count; i++) _pool[i].gameObject.SetActive(false);
+        }
+
+        private float _pinchDist;
+        private Vector2 _pinchMid;
+
+        /// <summary>두 손가락: 벌리면 확대·오므리면 축소, 두 손가락을 같이 끌면 이동. (새 Input System — 에디터 컴파일 검사에는 없어서 #if)</summary>
+        private void UpdatePinch()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            Vector2 a = default, b = default; int n = 0;
+            if (ts != null)
+                foreach (var t in ts.touches)
+                {
+                    if (!t.press.isPressed) continue;
+                    var p = t.position.ReadValue(); p.y = Screen.height - p.y;   // IMGUI 좌표
+                    if (n == 0) a = p; else if (n == 1) b = p;
+                    n++;
+                }
+            if (n >= 2)
+            {
+                var mid = (a + b) / 2f; float dist = Vector2.Distance(a, b);
+                if (!Pinching) { if (!_guiRegion.Contains(mid)) return; Pinching = true; }
+                else
+                {
+                    if (_pinchDist > 1f) ZoomAt(mid, dist / _pinchDist);
+                    Pan(mid.x - _pinchMid.x, mid.y - _pinchMid.y);
+                }
+                _pinchDist = dist; _pinchMid = mid;
+                return;
+            }
+#endif
+            Pinching = false;
         }
 
         private void EnsureCamera()
@@ -281,7 +343,11 @@ namespace TodayDangol.Game
         {
             if (_bg.sprite == null) return;
             var b = _bg.sprite.bounds;
-            _ppx = Mathf.Max(1f, _guiRegion.width / b.size.x);   // 폭에 맞춤 (세로로 긴 카페는 위아래로 끌어 봄)
+            // 폭에 맞춘 배율 × 확대(2026-11-06 지도 확대·축소: 두 손가락·마우스 휠). 가장 작게 = 장면 전체가 세로로 들어옴
+            float fit = Mathf.Max(0.5f, _guiRegion.width / b.size.x);
+            float minZoom = Mathf.Min(1f, Mathf.Max(MinZoom, _guiRegion.height / (b.size.y * fit)));
+            _zoom = Mathf.Clamp(_zoom, minZoom, MaxZoom);
+            _ppx = fit * _zoom;
             if (_panToTop) { _pan = new Vector2(0f, PanLimit.y); _panToTop = false; }
             ClampPan();
             _cam.orthographicSize = Screen.height / (2f * _ppx);
@@ -660,8 +726,8 @@ namespace TodayDangol.Game
             }
         }
 
-        /// <summary>마을 가꾸기: 지은 건물 + 다음에 지을 자리 하나(공사터 v_lot, 마을이 열렸을 때만). 카페 장면에서만.
-        /// 2026-11-06: 빈 공사터 10곳을 방 그림에 굽던 것을 없앰(휑하고 반복돼 보임) → 다음 자리만 보여 줌.</summary>
+        /// <summary>마을 가꾸기: 지은 건물 + 아직 안 지은 건물은 회색 미리보기({id}_ghost). 카페 장면에서만.
+        /// 2026-11-06: 공사터를 방 그림에 굽지 않음 → 회색 미리보기로 '무엇이 생길지'를 보여 줌(지도 확대·축소와 함께).</summary>
         private void DrawVillage()
         {
             if (S.EditSpace != CafeSpace.Cafe) return;
@@ -673,11 +739,20 @@ namespace TodayDangol.Game
                 var sp = FurnitureSprite("v_" + projects[i].id, out _);
                 if (sp != null) Put(sp, cr.village[i], Mathf.FloorToInt(-cr.village[i].y / CD) * 10, Color.white);
             }
-            int next = S.VillageLevel;
-            if (S.NextVillage != null && S.VillageUnlocked && next < cr.village.Count)
+            // 아직 안 지은 건물 = 회색 미리보기 (2026-11-06, 참고: 잠긴 땅은 회색으로 보여 목표가 눈에 들어옴). 다음 것만 조금 진하게
+            for (int i = S.VillageLevel; i < cr.village.Count && i < projects.Count; i++)
             {
-                var lot = FurnitureSprite("v_lot", out _);
-                if (lot != null) Put(lot, cr.village[next], Mathf.FloorToInt(-cr.village[next].y / CD) * 10, Color.white);
+                var ghost = FurnitureSprite("v_" + projects[i].id + "_ghost", out _);
+                if (ghost == null) continue;
+                float a = !S.VillageUnlocked ? 0.55f : i == S.VillageLevel ? 0.95f : 0.7f;
+                Put(ghost, cr.village[i], Mathf.FloorToInt(-cr.village[i].y / CD) * 10, new Color(1f, 1f, 1f, a));
+            }
+            // 누른 자리 표시: 0.5초 동안 퍼지며 사라지는 반짝임
+            float since = Time.unscaledTime - _tapMarkTime;
+            if (since < 0.5f)
+            {
+                var g = FxSprite("glint", 0.5f, 0.5f, true);
+                if (g != null) Put(g, _tapMark, 20500, new Color(1f, 1f, 1f, 1f - since * 2f), new Vector2(1f + since * 3f, 1f + since * 3f));
             }
         }
 
@@ -1058,14 +1133,21 @@ namespace TodayDangol.Game
             _seenPayments.RemoveWhere(p => !S.Payments.Contains(p));
 
             // 정원 생기: 한가하면 화단에 물 주러 감. 배달이 생기면 바로 돌아옴 (연출만)
-            if (_deliveries.Count > 0 && (_ownerGarden == 1 || _ownerGarden == 2))
+            if (_deliveries.Count > 0 && (_ownerGarden == 1 || _ownerGarden == 2 || _ownerGarden == 4 || _ownerGarden == 5))
             {
                 _owner.Path.Clear();
-                AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y));
-                _owner.Path.Add(MatPos);
+                if (IsOutside(_owner.Pos)) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); }
                 _ownerGarden = 3;
             }
-            if (_owner.Path.Count > 0) { Step(_owner, OwnerSpeed * dt); return; }
+            if (_owner.Path.Count > 0) { Step(_owner, OwnerSpeed * (IsOutside(_owner.Pos) ? 1.6f : 1f) * dt); return; }
+            // 누른 곳으로 걸어간 사장님(2026-11-06): 잠깐 머물다(5초) 원래 자리로
+            if (_ownerGarden == 4) { _ownerGarden = 5; _ownerWater = StrollLinger; }
+            if (_ownerGarden == 5)
+            {
+                if ((_ownerWater -= dt) > 0f) return;
+                _ownerGarden = 3;
+                if (IsOutside(_owner.Pos)) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); return; }
+            }
             if (_ownerGarden == 1) { _ownerGarden = 2; _ownerWater = 3.5f; _owner.FacingRight = false; }
             if (_ownerGarden == 2)
             {
@@ -1138,6 +1220,53 @@ namespace TodayDangol.Game
                 if (drop != null) Put(drop, _owner.Pos + new Vector2(-20f, 2f), depth * 10 + 7, Color.white);
             }
             Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, flip);
+        }
+
+        private const float StrollLinger = 5f;
+        private Vector2 _tapMark; private float _tapMarkTime = -10f;
+
+        private bool IsOutside(Vector2 p) => p.y < -(S.Layout.Height * CD + _layout.porch) + 2f;
+
+        /// <summary>누른 땅으로 사장님이 걸어감 (연출만). 카페 안 = 칸 길 찾기, 바깥 = 정원·마을 길을 따라. 배달 중이면 무시.</summary>
+        public void WalkOwnerTo(Vector2 gui)
+        {
+            if (_cam == null || !Active || S.EditSpace != CafeSpace.Cafe || _deliveries.Count > 0 || _ownerWait > 0f) return;
+            if (_ownerGarden == 1 || _ownerGarden == 2) return;     // 물 주는 중엔 그대로
+            var w = GuiToWorld(gui);
+            var cell = new Cell(Mathf.FloorToInt(w.x / CW), Mathf.FloorToInt(-w.y / CD));
+            bool inCafe = w.y <= 0f && S.Layout.InBounds(cell);
+            bool outside = !inCafe && w.y < -(S.Layout.Height * CD + _layout.porch);
+            if (!inCafe && !outside) return;                        // 벽·앞 데크 = 그냥 둠
+            if (inCafe && !Walkable(cell)) return;
+            var walk = GardenWalk();
+            if (outside && walk.Count == 0) return;
+            if (_bg != null && _bg.sprite != null)                    // 장면 밖으로는 안 감
+            {
+                var bb = _bg.sprite.bounds;
+                w.x = Mathf.Clamp(w.x, bb.min.x + 12f, bb.max.x - 12f);
+                w.y = Mathf.Max(w.y, bb.min.y + 10f);
+            }
+            _owner.Path.Clear(); _ownerIdle = 0f;
+            bool ownerOut = IsOutside(_owner.Pos);
+            if (inCafe)
+            {
+                if (ownerOut) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); AddPath(_owner, EntranceCell, cell, CellCenter(cell)); }
+                else AddPath(_owner, CellOf(_owner.Pos), cell, CellCenter(cell));
+            }
+            else
+            {
+                int to = WalkIndexNear(w.y);
+                if (!ownerOut) { AddPath(_owner, CellOf(_owner.Pos), EntranceCell, MatPos); AddWalkDown(_owner, to); }
+                else
+                {
+                    int from = WalkIndexNear(_owner.Pos.y);
+                    if (from >= to) for (int i = from; i >= to; i--) _owner.Path.Add(walk[i]);
+                    else for (int i = from; i <= to; i++) _owner.Path.Add(walk[i]);
+                }
+                _owner.Path.Add(w);
+            }
+            _ownerGarden = 4;
+            _tapMark = inCafe ? CellCenter(cell) : w; _tapMarkTime = Time.unscaledTime;
         }
 
         /// <summary>사장님 머리 위 (IMGUI) — GameGui가 배달 중인 메뉴를 띄울 때 씀.</summary>

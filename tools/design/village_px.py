@@ -510,3 +510,17 @@ def village_sprite(vid, seed=5):
     cv = op.Canvas(140, 150, sprite=True); cx, by = 70, 136
     (v_lot if vid == 'lot' else DRAW[vid])(cv, cx, by, random.Random(seed))
     return cv.im, cx, by
+
+
+def ghost(im):
+    """회색 미리보기 (2026-11-06, 지도에서 아직 안 지은 건물): 색을 빼고 밝은 회녹색으로 띄운 뒤, 외곽선만 조금 진하게. 그림자는 지움."""
+    from PIL import Image
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0)); p = im.load(); q = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = p[x, y]
+            if a < 200: continue                                           # 반투명 그림자는 빼고
+            l = 0.3 * r + 0.59 * g + 0.11 * b
+            v = int(150 + l * 0.38)
+            q[x, y] = (v - 6, v, v - 10, 255)
+    return out

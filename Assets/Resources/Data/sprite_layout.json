@@ -614,9 +614,23 @@
       "seatLift": 0
     },
     {
+      "id": "v_notice_board_ghost",
+      "x": 35,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "v_well",
       "x": 30,
       "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "v_well_ghost",
+      "x": 30,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
@@ -628,7 +642,21 @@
       "seatLift": 0
     },
     {
+      "id": "v_bakery_ghost",
+      "x": 39,
+      "y": 2,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "v_flower_shop",
+      "x": 38,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "v_flower_shop_ghost",
       "x": 38,
       "y": 4,
       "flat": false,
@@ -642,7 +670,21 @@
       "seatLift": 0
     },
     {
+      "id": "v_market_ghost",
+      "x": 43,
+      "y": 5,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "v_fountain",
+      "x": 42,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "v_fountain_ghost",
       "x": 42,
       "y": 6,
       "flat": false,
@@ -656,9 +698,23 @@
       "seatLift": 0
     },
     {
+      "id": "v_windmill_ghost",
+      "x": 41,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "v_library",
       "x": 43,
       "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "v_library_ghost",
+      "x": 43,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
@@ -670,6 +726,13 @@
       "seatLift": 0
     },
     {
+      "id": "v_clock_tower_ghost",
+      "x": 25,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "v_station",
       "x": 44,
       "y": 6,
@@ -677,9 +740,9 @@
       "seatLift": 0
     },
     {
-      "id": "v_lot",
-      "x": 30,
-      "y": 2,
+      "id": "v_station_ghost",
+      "x": 44,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     }

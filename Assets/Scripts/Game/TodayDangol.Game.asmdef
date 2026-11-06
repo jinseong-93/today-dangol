@@ -1,7 +1,7 @@
 {
     "name": "TodayDangol.Game",
     "rootNamespace": "TodayDangol.Game",
-    "references": [ "TodayDangol.Logic" ],
+    "references": [ "TodayDangol.Logic", "Unity.InputSystem" ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
