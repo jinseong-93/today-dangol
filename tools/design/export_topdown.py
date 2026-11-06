@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_px as fp
 import decor_px as dp
 import outdoor_px as op
+import interior_px as ip
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 SPR = os.path.join(ROOT, 'Assets/Resources/Sprites')
@@ -133,24 +134,30 @@ def wall_art(w2):
 
 pivots = []
 models = dict((fid, f) for fid, _, _, f in fp.MODELS)
-SEAT_LIFT = {'basic_chair': 12, 'mushroom_stool': 15, 'beanbag': 7, 'shell_cushion': 7, 'wood_stool': 12}
+SEAT_LIFT = ip.SEAT_LIFT
+# 2026-11-06 (사용자 "졸라구리다" — 가구 그림 자체·손님과 크기): 실내 가구는 복셀 대신 손그림 도트(interior_px)로.
+# 의자·테이블을 앉은 손님 크기에 맞춰 낮춤(앉는 판 9px·테이블 윗면 16px). 복셀 모델은 interior_px에 없는 것만 씀.
+def floor_sprite(fid, vox):
+    if fid in ip.DRAW: return ip.sprite(fid)
+    return render_td(vox(), shadow=not fid.endswith('rug'))
 
 # ---- 바닥 가구 30 + 테이블 + 긴 테이블
 for fid, f in models.items():
-    im, px, py = render_td(f(), shadow=not fid.endswith('rug'))
-    save_sprite(fid, im, px, py, pivots, flat=fid.endswith('rug'), seat_lift=SEAT_LIFT.get(fid, 0))
-im, px, py = render_td(fp.cafe_table()); save_sprite('table', im, px, py, pivots)
-im, px, py = render_td(wide_table(), 2); save_sprite('table_wide', im, px, py, pivots)
+    im, px, py = floor_sprite(fid, f)
+    save_sprite(fid, im, px, py, pivots, flat=fid in ip.FLAT or fid.endswith('rug'), seat_lift=SEAT_LIFT.get(fid, 0))
+im, px, py = ip.sprite('table'); save_sprite('table', im, px, py, pivots)
+im, px, py = ip.sprite('table_wide'); save_sprite('table_wide', im, px, py, pivots)
 # ---- 의자 4방향 (붙은 테이블을 바라봄): py = 앞(아래)을 봄 = 테이블 뒤 자리
 for facing in ('px', 'py', 'mx', 'my'):
-    im, px, py = render_td(dp.rotate_chair(models['basic_chair'](), facing))
+    im, px, py = ip.sprite(f'basic_chair_{facing}')
     save_sprite(f'basic_chair_{facing}', im, px, py, pivots, seat_lift=SEAT_LIFT['basic_chair'])
 # ---- 테이블 소품·스툴, 벽 장식
 for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
     if kind == 'wall':
-        im, px, py = wall_art(f()); save_sprite(f'{fid}_W', im, px, py, pivots)
+        im, px, py = ip.WALL_DRAW[fid]() if fid in ip.WALL_DRAW else wall_art(f())
+        save_sprite(f'{fid}_W', im, px, py, pivots)
     else:
-        im, px, py = render_td(f()); save_sprite(fid, im, px, py, pivots, seat_lift=SEAT_LIFT.get(fid, 0))
+        im, px, py = floor_sprite(fid, f); save_sprite(fid, im, px, py, pivots, seat_lift=SEAT_LIFT.get(fid, 0))
 
 # ---- 세트 아이콘 (가구 바·가게용)
 def compose(parts, cells_w):

@@ -906,7 +906,7 @@ namespace TodayDangol.Game
         {
             var id = S.Home.FurnitureAt(c);
             float lift = id != null && _pivots.TryGetValue(id, out var pv) ? pv.seatLift : 0f;
-            return CellCenter(c) + new Vector2(0f, lift);
+            return CellCenter(c) + new Vector2(0f, lift - Tuck(S.Home, c));
         }
 
         public bool TryGetVisitorHeadGui(out Vector2 gui)
@@ -1054,7 +1054,12 @@ namespace TodayDangol.Game
             return id != null && _pivots.TryGetValue(id, out var pv) ? pv.seatLift : 0f;
         }
 
-        private Vector2 SitPos(Cell seat) => CellCenter(seat) + new Vector2(0f, SeatLift(seat));
+        // 테이블 바로 뒤(앞에 테이블) 자리는 손님을 테이블 쪽으로 당겨 그림 (2026-11-06, 사용자 "손님·가구 크기 안 맞음"):
+        // 테이블 윗면(높이 16px)이 손님 아랫몸을 가려 '테이블에 앉은' 모습. 그리기 순서는 그대로(테이블이 손님보다 앞).
+        private const float TuckIn = 17f;
+        private static float Tuck(CafeLayout L, Cell seat) => L.IsTable(new Cell(seat.X, seat.Y + 1)) ? TuckIn : 0f;
+
+        private Vector2 SitPos(Cell seat) => CellCenter(seat) + new Vector2(0f, SeatLift(seat) - Tuck(S.Layout, seat));
 
         private bool IsPresent(Visit v)
         {

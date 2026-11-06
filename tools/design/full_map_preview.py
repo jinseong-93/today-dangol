@@ -78,13 +78,20 @@ GUESTS = [('cat_a', 1, 2), ('bear_b', 5, 2), ('rabbit_c', 0, 3), ('penguin_a', 1
 # ---------------------------------------------------------------- 그리기
 for wid, x in zip(WALLS, range(7)): furn(wid + '_W', x * 48 + 24, 0)
 for fid, x, y in RUGS: furn(fid, *cell(x, y))
-draw = [(y * 10 + o, 'F', fid, x, y) for fid, x, y, o in ITEMS] + [(y * 10 + 1, 'G', g, x, y) for g, x, y in GUESTS]
+TABLES = set()
+for fid, x, y, o in ITEMS:
+    if fid == 'table_wide': TABLES |= {(x, y), (x + 1, y)}
+    elif fid == 'table': TABLES.add((x, y))
+SEAT_AT = {(x, y): fid for fid, x, y, o in ITEMS if o == 0}
+draw = [(y * 10 + o, 'F', fid, x, y) for fid, x, y, o in ITEMS] + [(y * 10 + 5, 'G', g, x, y) for g, x, y in GUESTS]
 for _, k, fid, x, y in sorted(draw, key=lambda t: t[0]):
     if k == 'F':
         furn(fid, *cell(x, y))
     else:
         g = sprite('Sprites/Guests/' + fid); cx, cy = cell(x, y)
-        put(g, cx, cy + 10, 24, 0)          # 테이블 뒤 의자에 앉은 높이 (guestBackOffset 쯤)
+        lift = PV.get(SEAT_AT.get((x, y), ''), {}).get('seatLift', 0)
+        tuck = 17 if (x, y + 1) in TABLES else 0                     # CafeRoomView.SitPos: 테이블 쪽으로 당김
+        put(g, cx, cy + lift - tuck, 24, 0)
 
 # 사장님: 앞 데크 카운터 옆
 cx, cy = cell(2, 18); put(sprite('Sprites/Owner/owner_front'), cx, cy, 24, 0)

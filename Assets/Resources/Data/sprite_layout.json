@@ -13,288 +13,288 @@
   "furniture": [
     {
       "id": "monstera",
-      "x": 25,
-      "y": 12,
+      "x": 17,
+      "y": 7,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "seaweed_tank",
-      "x": 25,
-      "y": 8,
+      "x": 21,
+      "y": 7,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "bookshelf",
-      "x": 25,
-      "y": 15,
+      "x": 20,
+      "y": 7,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "magazine_rack",
-      "x": 19,
-      "y": 8,
+      "x": 15,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "beanbag",
-      "x": 25,
-      "y": 13,
+      "x": 16,
+      "y": 9,
       "flat": false,
-      "seatLift": 7
+      "seatLift": 8
     },
     {
       "id": "shell_cushion",
-      "x": 25,
-      "y": 10,
+      "x": 15,
+      "y": 9,
       "flat": false,
-      "seatLift": 7
+      "seatLift": 6
     },
     {
       "id": "wildflower",
-      "x": 13,
-      "y": 8,
+      "x": 17,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "rose_vase",
-      "x": 19,
-      "y": 9,
+      "x": 10,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "gramophone",
-      "x": 25,
-      "y": 12,
+      "x": 15,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "conch_music_box",
-      "x": 19,
-      "y": 8,
+      "x": 14,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "cookie_stand",
-      "x": 19,
-      "y": 10,
+      "x": 16,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "fruit_basket",
-      "x": 19,
-      "y": 11,
+      "x": 15,
+      "y": 7,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "curtain",
-      "x": 25,
-      "y": 15,
+      "x": 22,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "sound_panel",
-      "x": 25,
-      "y": 15,
+      "x": 16,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "neon_sign",
-      "x": 25,
-      "y": 12,
+      "x": 19,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "dartboard",
-      "x": 25,
-      "y": 9,
+      "x": 13,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "shell_lamp",
-      "x": 19,
-      "y": 12,
+      "x": 14,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "skylight",
-      "x": 25,
-      "y": 15,
-      "flat": false,
+      "x": 19,
+      "y": 10,
+      "flat": true,
       "seatLift": 0
     },
     {
       "id": "fireplace",
-      "x": 25,
-      "y": 15,
+      "x": 24,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "candle_shelf",
-      "x": 25,
-      "y": 14,
+      "x": 17,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "log_deco",
-      "x": 25,
-      "y": 10,
+      "x": 18,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "mushroom_stool",
-      "x": 19,
-      "y": 11,
+      "x": 13,
+      "y": 7,
       "flat": false,
-      "seatLift": 15
+      "seatLift": 12
     },
     {
       "id": "lifebuoy_deco",
-      "x": 25,
-      "y": 12,
+      "x": 17,
+      "y": 8,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "sailboat_model",
-      "x": 25,
-      "y": 4,
+      "x": 15,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "check_rug",
-      "x": 25,
-      "y": 13,
-      "flat": true,
-      "seatLift": 0
-    },
-    {
-      "id": "retro_clock",
-      "x": 13,
-      "y": 15,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "basic_chair",
-      "x": 13,
-      "y": 8,
-      "flat": false,
-      "seatLift": 12
-    },
-    {
-      "id": "white_rug",
-      "x": 25,
+      "x": 23,
       "y": 10,
       "flat": true,
       "seatLift": 0
     },
     {
+      "id": "retro_clock",
+      "x": 12,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "basic_chair",
+      "x": 11,
+      "y": 7,
+      "flat": false,
+      "seatLift": 9
+    },
+    {
+      "id": "white_rug",
+      "x": 23,
+      "y": 11,
+      "flat": true,
+      "seatLift": 0
+    },
+    {
       "id": "simple_shelf",
-      "x": 25,
-      "y": 15,
+      "x": 18,
+      "y": 6,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "menu_board",
-      "x": 19,
-      "y": 9,
+      "x": 13,
+      "y": 5,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "table",
-      "x": 25,
-      "y": 14,
+      "x": 21,
+      "y": 10,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "table_wide",
-      "x": 19,
-      "y": 11,
+      "x": 22,
+      "y": 10,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "basic_chair_px",
-      "x": 13,
-      "y": 9,
+      "x": 11,
+      "y": 7,
       "flat": false,
-      "seatLift": 12
+      "seatLift": 9
     },
     {
       "id": "basic_chair_py",
-      "x": 13,
-      "y": 8,
+      "x": 11,
+      "y": 7,
       "flat": false,
-      "seatLift": 12
+      "seatLift": 9
     },
     {
       "id": "basic_chair_mx",
-      "x": 13,
-      "y": 9,
+      "x": 10,
+      "y": 7,
       "flat": false,
-      "seatLift": 12
+      "seatLift": 9
     },
     {
       "id": "basic_chair_my",
-      "x": 13,
-      "y": 9,
+      "x": 11,
+      "y": 7,
       "flat": false,
-      "seatLift": 12
+      "seatLift": 9
     },
     {
       "id": "menu_board_W",
-      "x": 25,
-      "y": -38,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_clock_W",
-      "x": 19,
-      "y": -50,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "small_window_W",
-      "x": 25,
-      "y": -14,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mug_shelf_W",
       "x": 25,
       "y": -32,
       "flat": false,
       "seatLift": 0
     },
     {
+      "id": "wall_clock_W",
+      "x": 17,
+      "y": -51,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "small_window_W",
+      "x": 27,
+      "y": -7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mug_shelf_W",
+      "x": 23,
+      "y": -22,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "frame_hill_W",
-      "x": 25,
-      "y": -38,
+      "x": 23,
+      "y": -33,
       "flat": false,
       "seatLift": 0
     },
@@ -307,92 +307,92 @@
     },
     {
       "id": "frame_sea_W",
-      "x": 25,
-      "y": -38,
+      "x": 23,
+      "y": -33,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "porthole_W",
-      "x": 19,
-      "y": -50,
+      "x": 17,
+      "y": -51,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "retro_poster_W",
-      "x": 19,
-      "y": -32,
+      "x": 16,
+      "y": -29,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "wall_lamp_W",
-      "x": 13,
-      "y": -38,
+      "x": 4,
+      "y": -48,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "flower_vase",
-      "x": 13,
-      "y": 9,
+      "x": 5,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "candle",
-      "x": 13,
-      "y": 8,
+      "x": 5,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "cake_stand",
-      "x": 13,
-      "y": 9,
+      "x": 8,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "mini_cactus",
-      "x": 13,
-      "y": 6,
+      "x": 5,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "book_stack",
-      "x": 13,
-      "y": 8,
+      "x": 9,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "shell_dish",
-      "x": 13,
-      "y": 8,
+      "x": 8,
+      "y": -17,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "wood_stool",
-      "x": 13,
-      "y": 8,
+      "x": 10,
+      "y": 7,
       "flat": false,
-      "seatLift": 12
+      "seatLift": 10
     },
     {
       "id": "table_set2",
-      "x": 19.0,
-      "y": 11.0,
+      "x": 22.0,
+      "y": 10.0,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "table_set4",
-      "x": 61.0,
-      "y": 11.0,
+      "x": 59.0,
+      "y": 10.0,
       "flat": false,
       "seatLift": 0
     },
