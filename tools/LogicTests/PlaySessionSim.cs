@@ -71,7 +71,7 @@ namespace TodayDangol.Tests
             int decorIdx = 0;
 
             double nextShop = 20;
-            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium,plotLevels,gardenGifts,tokens,cropsHarvested,ingredientsUsed" };
+            var csv = new List<string> { "minute,coins,earned,guests,seats,floor,atmosphere,stationAvgLevel,staffLevels,unlockedGuests,friends,besties,idlePct,tapsPerMin,gardenPlots,gardenItems,gardenPremium,plotLevels,gardenGifts,tokens,cropsHarvested,ingredientsUsed,villageLevel,beanGrade" };
             for (int step = 1; step <= minutes * 600; step++)
             {
                 _s.Tick(dt);
@@ -105,7 +105,7 @@ namespace TodayDangol.Tests
                         _db.Stations.Average(st => _s.StationLevel(st.id)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                         _db.Config.staff.Sum(d => _s.StaffLevel(d.id)), _db.Guests.Count(g => _s.IsGuestUnlocked(g)),
                         _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3),
-                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium), Enumerable.Range(0, GameSession.MaxPlots).Sum(i => _s.PlotLevel(i)), _s.Metrics.gardenGifts, _s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro"), _s.Metrics.cropsHarvested, _s.Metrics.ingredientsUsed));
+                        (int)Math.Round(idleTicksThisMin * dt / 60 * 100), tapsThisMin, _s.OpenPlots, _s.GardenItems.Count(), _s.GardenItems.Count(id => _db.GetFurniture(id).IsPremium), Enumerable.Range(0, GameSession.MaxPlots).Sum(i => _s.PlotLevel(i)), _s.Metrics.gardenGifts, _s.Tokens("forest") + _s.Tokens("ocean") + _s.Tokens("retro"), _s.Metrics.cropsHarvested, _s.Metrics.ingredientsUsed, _s.VillageLevel, _s.BeanGrade));
                     tapsThisMin = 0; idleTicksThisMin = 0; waitingSum = 0; waitingTicks = 0;
                 }
             }

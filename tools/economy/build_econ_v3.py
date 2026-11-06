@@ -68,6 +68,11 @@ miles = [
     ('손님 3무리 (24명)', first(lambda r: r['unlockedGuests'] >= 24)),
     ('친구 24명', first(lambda r: r['friends'] >= 24)),
     ('단짝 24명', first(lambda r: r['besties'] >= 24)),
+    ('원두 1등급 (원두 가게)', first(lambda r: r.get('beanGrade', 0) >= 1)),
+    ('원두 3등급', first(lambda r: r.get('beanGrade', 0) >= 3)),
+    ('마을 첫 건물', first(lambda r: r.get('villageLevel', 0) >= 1)),
+    ('마을 5채', first(lambda r: r.get('villageLevel', 0) >= 5)),
+    ('마을 10채 (다 지음)', first(lambda r: r.get('villageLevel', 0) >= 10)),
     (f'기구 4개 모두 Lv{st_max}', first(lambda r: r['stationAvgLevel'] >= st_max - 0.001)),
     ('직원 모두 최고 레벨', first(lambda r: r['staffLevels'] >= staff_max)),
 ]
@@ -118,9 +123,17 @@ sheet('직원', ['레벨', '일하는 간격(초)', '서빙 알바 비용', '주
 ex = CFG['expansion']; gs = CFG['guestStages']; af = CFG['affection']
 r = [('바닥', f"{w}×{d}", c) for w, d, c in zip(ex.get('widths') or ex['sizes'], ex.get('depths') or ex['sizes'], ex['costs'])]
 r += [('손님 무리', f'{i + 1}무리 (+8명)', f'소문(누적 하트) {h}') for i, h in enumerate(gs['heartsNeeded'])]
-r += [('호감도', ['처음 보는 손님', '친구', '단짝'][i], f'하트 {h} · 방문마다 재화 {t}') for i, (h, t) in enumerate(zip(af['levelHearts'], af['tokensPerVisit']))]
+r += [('호감도', ['처음 보는 손님', '친구', '단짝'][i], f"하트 {h} · 방문 {af.get('tokenEveryVisits', 1)}번마다 재화 {t}") for i, (h, t) in enumerate(zip(af['levelHearts'], af['tokensPerVisit']))]
 r += [('인테리어', it['id'], f"{it['price']}코인 + 재화 {it['tokenCost']}") for it in CFG['interiors']]
 sheet('바닥·손님·호감도', ['종류', '단계', '조건·비용'], r, [14, 18, 40], note=gs.get('_note'))
+
+vg, bn = CFG['village'], CFG['beans']
+r = [('마을', i + 1, p['id'], p['cost'], '', f"분위기 +{p['atmosphere']}") for i, p in enumerate(vg['projects'])]
+r += [('원두', g + 1, bn['gradeNameKeys'][g + 1] if g + 1 < len(bn['gradeNameKeys']) else '', c, t, f"커피·라떼 +{round(bn['priceBonusPerGrade'] * 100 * (g + 1))}%")
+      for g, (c, t) in enumerate(zip(bn['costs'], bn['tokenCosts'] + [0] * len(bn['costs'])))]
+r += [('지도 시설', '', f['id'], '', '', f"{f['unlock']} {f['unlockValue']} → {f['action']}") for f in CFG['map']['facilities']]
+sheet('후반 - 마을·원두·시설', ['종류', '단계', '이름', '코인', '재화(레트로 티켓)', '효과·조건'], r, [12, 8, 18, 12, 18, 36],
+      note=vg.get('_note', '') + ' / ' + bn.get('_note', ''))
 
 if tl:
     hdr = ['분', '코인', '번 코인 누적', '분당 수입', '손님 누적', '좌석', '바닥 깊이', '분위기', '기구 평균 Lv', '직원 Lv 합', '온 손님', '친구', '단짝', '할 일 없음 %', '터치/분']
