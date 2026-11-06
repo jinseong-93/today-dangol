@@ -21,29 +21,29 @@
   },
   {
    "id": "confetti",
+   "w": 80,
+   "h": 88,
+   "frames": 22,
+   "fps": 15,
+   "pivotX": 40,
+   "pivotY": 8
+  },
+  {
+   "id": "poof",
    "w": 72,
-   "h": 80,
-   "frames": 20,
+   "h": 32,
+   "frames": 9,
    "fps": 15,
    "pivotX": 36,
    "pivotY": 8
   },
   {
-   "id": "poof",
-   "w": 64,
-   "h": 28,
-   "frames": 9,
-   "fps": 15,
-   "pivotX": 32,
-   "pivotY": 8
-  },
-  {
    "id": "sparkle",
-   "w": 48,
-   "h": 48,
+   "w": 56,
+   "h": 56,
    "frames": 12,
    "fps": 15,
-   "pivotX": 24,
+   "pivotX": 28,
    "pivotY": 8
   }
  ]

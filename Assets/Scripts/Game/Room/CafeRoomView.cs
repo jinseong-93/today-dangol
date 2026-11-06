@@ -107,7 +107,7 @@ namespace TodayDangol.Game
     /// 월드 1 = 그림 1픽셀. 바닥 뒤-왼쪽 모서리 = (0,0), 칸 (x,y) 중심 = (x·48+24, −(y·24+12)), 뒷벽은 y > 0 쪽 띠.
     /// 화면 폭에 맞추고, 카페가 화면보다 길면 위아래로 끌어 봄. 사장님(카피바라)은 서빙할 때 손님 자리까지 걸어감(연출).
     /// </summary>
-    public class CafeRoomView : MonoBehaviour
+    public partial class CafeRoomView : MonoBehaviour
     {
         // 장면 밖(지도를 줄이면 양옆에 보이는 곳) = 짙은 숲색 — 크림색이면 빈 화면처럼 보였음 (2026-11-06)
         private static readonly Color Bg = new Color(0.30f, 0.38f, 0.27f);
@@ -333,6 +333,7 @@ namespace TodayDangol.Game
             UpdateOwner(dt);
             DrawMarks();
             DrawObjects();
+            UpdateFx(dt);
             for (int i = _used; i < _pool.Count; i++) _pool[i].gameObject.SetActive(false);
         }
 
@@ -1221,7 +1222,9 @@ namespace TodayDangol.Game
             // 새 결제(= 방금 서빙) → 그 손님 자리로 배달 (그릇 팁은 제외)
             foreach (var p in S.Payments)
             {
-                if (p.Dish || !_seenPayments.Add(p)) continue;
+                if (!_seenPayments.Add(p)) continue;
+                FxForPayment(p);                                   // 코인·하트·반짝임 (2026-11-06)
+                if (p.Dish) continue;
                 if (_deliveries.Count < 4) _deliveries.Enqueue(p.Seat);
             }
             _seenPayments.RemoveWhere(p => !S.Payments.Contains(p));

@@ -67,13 +67,13 @@ namespace TodayDangol.Game
                 ScrollLabel(text, $"{first}\n{lvLine}");
                 if (plotDef.IsCrop && S.IsRipe(pl))
                 {
-                    if (Button(b1, T("ui.harvest"), Orange, !modal)) { int n = S.Harvest(pl); _c.ShowToastText(string.Format(T("toast.harvest"), T("ing." + plotDef.crop), n)); }
+                    if (Button(b1, T("ui.harvest"), Orange, !modal)) { int n = S.Harvest(pl); _room?.PlayFxAtPlot(pl, "sparkle"); _c.ShowToastText(string.Format(T("toast.harvest"), T("ing." + plotDef.crop), n)); }
                 }
                 else if (plotDef.IsCrop && !S.IsPlanted(pl))
                 {
-                    if (Button(b1, T("ui.plant"), Orange, !modal && S.CanPlant(pl))) S.Plant(pl);
+                    if (Button(b1, T("ui.plant"), Orange, !modal && S.CanPlant(pl)) && S.Plant(pl)) _room?.PlayFxAtPlot(pl, "poof");
                 }
-                else if (upC >= 0 && Button(b1, T("ui.plot_up"), Orange, !modal && S.CanUpgradePlot(pl)) && S.UpgradePlot(pl))
+                else if (upC >= 0 && Button(b1, T("ui.plot_up"), Orange, !modal && S.CanUpgradePlot(pl)) && S.UpgradePlot(pl) && FxPlot(pl, "sparkle"))
                     _c.ShowToastText(string.Format(T("toast.plot_up"), S.PlotLevel(pl)));
                 if (Button(b2, T("ui.recall"), Wood, !modal)) { S.RecallGarden(pl); _selectedPlot = -1; }
             }

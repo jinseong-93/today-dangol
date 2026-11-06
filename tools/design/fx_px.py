@@ -106,7 +106,7 @@ def fx_coin():
             x = px + c['vx'] * t; y = py - 8 + c['vy'] * t + 260 * t * t
             life = 1 - max(0, (i - 8) / 5)
             if life <= 0: continue
-            coin_draw(f, x, y, 4, math.cos(c['ph'] + c['sp'] * t), flash=(i == 1))
+            coin_draw(f, x, y, 5, math.cos(c['ph'] + c['sp'] * t), flash=(i == 1))
         f.outline()
         for (a, sp, l) in stars:                                                 # 별 (외곽선 없이)
             if t > l + .1: continue
@@ -156,60 +156,67 @@ def fx_heart():
 
 
 def fx_confetti():
-    W, H, N = 72, 80, 20; px, py = 36, 72
+    """색종이: 조각 4×2·3×2(1x에서도 보이게, 초안은 2×1이라 점으로만 보였음) + 아래·오른쪽 진한 테두리 + 큰 별 셋."""
+    W, H, N = 80, 88, 22; px, py = 40, 80
     rnd = random.Random(11)
-    bits = [dict(a=rnd.uniform(-2.7, -0.45), sp=rnd.uniform(70, 150), c=rnd.choice(CONF), w=rnd.choice((2, 3)), ph=rnd.uniform(0, 6), sw=rnd.uniform(8, 14)) for _ in range(26)]
-    stars = [(rnd.uniform(-26, 26), rnd.uniform(-50, -20), rnd.uniform(.1, .6)) for _ in range(6)]
+    bits = [dict(a=rnd.uniform(-2.8, -0.35), sp=rnd.uniform(90, 175), c=rnd.choice(CONF), w=rnd.choice((3, 4, 4)), ph=rnd.uniform(0, 6),
+                 sw=rnd.uniform(7, 12), life=rnd.uniform(.85, 1.3)) for _ in range(34)]
+    stars = [(-18, -46, .05, 4), (20, -40, .2, 3), (0, -58, .35, 4), (-26, -26, .5, 3)]
     frames = []
     for i in range(N):
         t = i / FPS; f = Frame(W, H)
-        if i == 0: f.disc(px, py - 22, 7, WHITE)
-        if i == 1: f.ring(px, py - 22, 10, 10, hx('#FFF2B8'), th=2)
+        if i == 0: f.disc(px, py - 26, 8, WHITE)
+        if i == 1: f.ring(px, py - 26, 12, 12, hx('#FFF2B8'), th=2.4)
         for b in bits:
             vx, vy = math.cos(b['a']) * b['sp'], math.sin(b['a']) * b['sp']
-            drag = (1 - math.exp(-3 * t)) / 3                                     # 공기 저항 → 떠 있다가 팔랑이며 내려옴
+            drag = (1 - math.exp(-3.2 * t)) / 3.2
             x = px + vx * drag + math.sin(t * b['sw'] + b['ph']) * 3 * min(1, t * 3)
-            y = py - 22 + vy * drag + 40 * t * t
-            fade = 1 - max(0, (i - 13) / 7)
-            flip = math.cos(t * b['sw'] + b['ph'])                              # 뒤집히며 폭이 바뀜
+            y = py - 26 + vy * drag + 34 * t * t
+            fade = 1 - max(0, (t - b['life'] * .75) / (b['life'] * .25))
+            if fade <= 0: continue
+            flip = math.cos(t * b['sw'] + b['ph'])
             ww = max(1, round(b['w'] * abs(flip)))
-            c = b['c'] if flip > 0 else mix(b['c'], INK, .25)
+            c = b['c'] if flip > 0 else mix(b['c'], INK, .22)
             for k in range(ww):
-                f.set(x + k, y, c, fade); f.set(x + k, y + 1, mix(c, INK, .2), fade)
-        for (dx, dy, t0) in stars:
-            u = (t - t0) / .35
-            if 0 <= u <= 1: f.star(px + dx, py + dy, 3 * (1 - abs(u - .4)), hx('#FFF2B8'))
+                f.set(x + k, y, mix(c, WHITE, .25), fade); f.set(x + k, y + 1, c, fade)
+                f.set(x + k, y + 2, mix(c, INK, .45), fade)
+            f.set(x + ww, y + 1, mix(c, INK, .45), fade)
+        for (dx, dy, t0, sz) in stars:
+            u = (t - t0) / .4
+            if 0 <= u <= 1: f.star(px + dx, py + dy, max(1, round(sz * (1 - abs(u - .35) / .65))), hx('#FFE48A'))
         frames.append(f.im)
     return frames, px, H - py
 
 
 def fx_poof():
-    W, H, N = 64, 28, 9; px, py = 32, 20
+    """먼지: 둥근 뭉치가 바닥을 따라 퍼지며 작아짐 — 덩어리는 3단 명암 + 외곽선, 디더링은 마지막 두 프레임만 (초안은 점무늬가 지저분했음)."""
+    W, H, N = 72, 32, 9; px, py = 36, 24
     rnd = random.Random(3)
-    puffs = [(a, rnd.uniform(.85, 1.15), rnd.uniform(2.6, 4.2)) for a in [k * 6.283 / 9 + rnd.uniform(-.2, .2) for k in range(9)]]
+    puffs = [(a, rnd.uniform(.85, 1.1), rnd.uniform(4, 5.5)) for a in [k * 6.283 / 8 + rnd.uniform(-.15, .15) for k in range(8)]]
     frames = []
     for i in range(N):
         u = i / (N - 1); f = Frame(W, H)
-        for (a, sp, r) in puffs:
-            d = out_ease(u) * 24 * sp
-            x, y = px + math.cos(a) * d, py + math.sin(a) * d * .45 - 2 - u * 4
-            rr = r * (1 - u * .55)
-            fade = 1 - u * .95
+        fade = 1.0 if i < N - 2 else (.55 if i == N - 2 else .25)
+        for (a, sp, r) in sorted(puffs, key=lambda q: math.sin(q[0])):
+            d = out_ease(u) * 26 * sp
+            x, y = px + math.cos(a) * d, py + math.sin(a) * d * .42 - 3 - u * 3
+            rr = r * (1 - u * .6) + (1.2 if i == 1 else 0)
             for yy in range(int(y - rr) - 1, int(y + rr) + 2):
                 for xx in range(int(x - rr) - 1, int(x + rr) + 2):
                     dd = math.hypot(xx - x, yy - y)
                     if dd > rr: continue
                     l = -((xx - x) * .6 + (yy - y) * .8) / rr
-                    c = CREAM[3] if l > .3 else CREAM[2] if l > -.3 else CREAM[1]
+                    c = CREAM[3] if l > .35 else CREAM[2] if l > -.35 else CREAM[1]
                     f.set(xx, yy, c, fade)
+        if i < N - 2: f.outline(mix(CREAM[0], INK, .3))
         frames.append(f.im)
     return frames, px, H - py
 
 
 def fx_sparkle():
-    W, H, N = 48, 48, 12; px, py = 24, 40
+    W, H, N = 56, 56, 12; px, py = 28, 48
     rnd = random.Random(9)
-    sp = [(rnd.uniform(-16, 16), rnd.uniform(-34, -4), rnd.uniform(0, .35), rnd.choice((3, 4, 5))) for _ in range(6)]
+    sp = [(rnd.uniform(-18, 18), rnd.uniform(-38, -4), rnd.uniform(0, .35), rnd.choice((4, 5, 6))) for _ in range(7)]
     frames = []
     for i in range(N):
         t = i / FPS; f = Frame(W, H)

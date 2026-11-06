@@ -53,6 +53,8 @@ namespace TodayDangol.Game
         private static float SafeBottom => Mathf.Max(0f, Screen.safeArea.y);
         private float BarTop(float H) => H - Mathf.Max(BottomPadH * H, SafeBottom) - (ShowBar ? (BarH + GapH) * H : 0f);
         private float RoomTop(float H) => SafeTop + H * TopH;
+        /// <summary>정원 빈터 이펙트를 띄우고 true (조건식 안에서 쓰려고).</summary>
+        private bool FxPlot(int plot, string id) { _room?.PlayFxAtPlot(plot, id); return true; }
         private float CounterTop(float H) => BarTop(H) - (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H;
 
         private void Awake()
@@ -589,15 +591,16 @@ namespace TodayDangol.Game
                 if (S.IsRipe(plot))
                 {
                     int n = S.Harvest(plot);
+                    _room?.PlayFxAtPlot(plot, "sparkle");
                     _c.ShowToastText(string.Format(T("toast.harvest"), T("ing." + crop.crop), n));
                     return;
                 }
-                if (!S.IsPlanted(plot) && S.Plant(plot)) return;
+                if (!S.IsPlanted(plot) && S.Plant(plot)) { _room?.PlayFxAtPlot(plot, "poof"); return; }
             }
             if (holding != null && holding.IsGarden)
             {
                 if (!S.IsPlotOpen(plot)) { _c.ShowToast("ui.garden_locked"); return; }
-                if (S.PlaceGarden(_selectedInventory, plot)) { _selectedInventory = -1; return; }
+                if (S.PlaceGarden(_selectedInventory, plot)) { _selectedInventory = -1; _room?.PlayFxAtPlot(plot, "poof"); return; }
             }
             if (_selectedPlot >= 0 && _selectedPlot != plot && S.GardenAt(_selectedPlot) != null && S.IsPlotOpen(plot) && S.GardenAt(plot) == null)
             {
