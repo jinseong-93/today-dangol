@@ -194,10 +194,23 @@ namespace TodayDangol.Game
             {
                 float k = Mathf.Max(1f, Mathf.Floor(r.height * 0.72f / tex.height));
                 iconW = tex.width * k;
-                GUI.DrawTexture(new Rect(Mathf.Round(r.x + r.height * 0.28f), Mathf.Round(r.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
+                GUI.DrawTexture(new Rect(Mathf.Round(r.x + r.height * 0.2f), Mathf.Round(r.center.y - tex.height * k / 2f), iconW, tex.height * k), tex);
             }
-            GUI.Label(new Rect(r.x + r.height * 0.28f + iconW + 6, r.y, r.width - iconW - r.height * 0.5f, r.height), text, _bold);
+            // 칸에 안 들어가면 글자를 한 단계 줄임 (2026-11-06 Unity 확인: 재화 298·305가 "29…"로 잘렸음).
+            // 여백을 줄여 재화 칸에 세 자리는 큰 글자, 네 자리는 한 단계 작은 글자(24px)로 들어가게 함 (12px까지 줄면 안 읽힘)
+            float tx = r.x + r.height * 0.2f + iconW + 4;
+            FitLabel(new Rect(tx, r.y, r.xMax - r.height * 0.12f - tx, r.height), text, _bold);
             return r.xMax;
+        }
+
+        private GUIStyle _roundLabel;
+
+        private GUIStyle RoundLabelStyle()
+        {
+            int fs = Mathf.Max(12, _buttonText.fontSize - 12);
+            if (_roundLabel == null || _roundLabel.fontSize != fs)
+                _roundLabel = new GUIStyle(_buttonText) { fontSize = fs, clipping = TextClipping.Overflow };
+            return _roundLabel;
         }
 
         /// <summary>둥근 버튼: 원(색을 곱함) + 가운데 아이콘 + 아래 작은 이름. active면 금색 테두리 느낌(밝게).</summary>
@@ -224,7 +237,13 @@ namespace TodayDangol.Game
                     var old = GUI.color;
                     var bc = enabled ? color : new Color(0.78f, 0.75f, 0.72f);
                     GUI.color = new Color(bc.r, bc.g, bc.b, old.a);   // 바깥 GUI.color의 투명도는 그대로 (지도에선 반투명)
-                    if (bg != null) GUI.DrawTexture(new Rect(r.x, r.y + dy, r.width, r.height), bg);
+                    if (bg != null)
+                    {
+                        // 정수 배율·원래 비율(20×22)로 — 정사각형에 늘리면 테두리 도트가 들쭉날쭉했음 (2026-11-06 Unity 확인)
+                        float bk = Mathf.Max(1f, Mathf.Floor(Mathf.Min(r.width / bg.width, r.height * 1.1f / bg.height)));
+                        float bwid = bg.width * bk, bhei = bg.height * bk;
+                        GUI.DrawTexture(new Rect(Mathf.Round(r.center.x - bwid / 2f), Mathf.Round(r.y + dy + (r.height - bhei) / 2f), bwid, bhei), bg);
+                    }
                     else Fill(r, GUI.color);
                     GUI.color = old;
                     var tex = _sprites.Icon(icon);
@@ -235,11 +254,15 @@ namespace TodayDangol.Game
                     }
                     if (!string.IsNullOrEmpty(label))
                     {
-                        var lr = new Rect(r.x - r.width * 0.3f, r.yMax - 2, r.width * 1.6f, r.height * 0.42f);
-                        SetTextColor(_buttonText, new Color(0.23f, 0.16f, 0.12f, 0.9f));
-                        GUI.Label(new Rect(lr.x + 1, lr.y + 1, lr.width, lr.height), label, _buttonText);
-                        SetTextColor(_buttonText, Color.white);
-                        GUI.Label(lr, label, _buttonText);
+                        // 이름은 한 단계 작은 굵은 글자 + 진한 테두리 (2026-11-06 Unity 확인: 큰 글자가 지붕·나무 위에서 무거웠음)
+                        var ls = RoundLabelStyle();
+                        var lr = new Rect(r.x - r.width * 0.3f, r.yMax + 1, r.width * 1.6f, ls.fontSize * 1.3f);
+                        SetTextColor(ls, new Color(0.23f, 0.16f, 0.12f, 0.9f));
+                        for (int ox = -2; ox <= 2; ox += 2)
+                            for (int oy = -2; oy <= 2; oy += 2)
+                                if (ox != 0 || oy != 0) GUI.Label(new Rect(lr.x + ox, lr.y + oy, lr.width, lr.height), label, ls);
+                        SetTextColor(ls, Color.white);
+                        GUI.Label(lr, label, ls);
                     }
                     break;
             }

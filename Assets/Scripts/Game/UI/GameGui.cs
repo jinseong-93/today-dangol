@@ -103,7 +103,8 @@ namespace TodayDangol.Game
             float pad = W * 0.025f, gap = W * 0.012f;
             float h1 = H * 0.04f, y1 = SafeTop + H * 0.012f;
             float x = pad;
-            x = DrawPill(new Rect(x, y1, W * 0.26f, h1), "hud_coin", $"{S.Coins:N0}") + gap;
+            // 재화 3칸이 세 자리(298)까지 큰 글자로 들어가게 코인·분위기 칸을 조금 줄임 (2026-11-06)
+            x = DrawPill(new Rect(x, y1, W * 0.22f, h1), "hud_coin", $"{S.Coins:N0}") + gap;
             x = DrawPill(new Rect(x, y1, W * 0.25f, h1), "hud_atmos",
                 IsHome ? string.Format(T("ui.cozy_chip"), S.Coziness) : string.Format(T("ui.atmosphere_chip"), S.Atmosphere)) + gap;
             string[] themes = { "forest", "ocean", "retro" };
@@ -288,6 +289,8 @@ namespace TodayDangol.Game
             r = m.r; return true;
         }
 
+        private GUIStyle _guideWrap;
+
         private void DrawGuide(float W, float H)
         {
             if (_room != null && _room.Zoom < 0.8f) S.MarkMapViewed();
@@ -307,15 +310,25 @@ namespace TodayDangol.Game
             // 말풍선: 화살표 위(목표가 없으면 방 가운데 위쪽)
             string text = T(key);
             var style = _bold;                                          // 처음 하는 사람 눈에 바로 띄게 크고 굵게
-            var size = style.CalcSize(new GUIContent(text));
-            float bw = Mathf.Min(W * 0.92f, size.x + 32), bh = size.y + 22;
+            var content = new GUIContent(text);
+            var size = style.CalcSize(content);
+            // 오른쪽 둥근 버튼 줄을 가리지 않는 폭까지만. 넘치면 줄을 바꿈 (2026-11-06 Unity 확인: 한 줄이 종이 밖으로 넘쳐 잘렸음)
+            float maxW = W * 0.84f;
+            float bw = Mathf.Min(maxW, size.x + 32), bh = size.y + 22;
+            if (size.x + 32 > maxW)
+            {
+                if (_guideWrap == null || _guideWrap.fontSize != style.fontSize)
+                    _guideWrap = new GUIStyle(style) { wordWrap = true, alignment = TextAnchor.MiddleCenter };
+                style = _guideWrap;
+                bh = style.CalcHeight(content, bw - 22) + 22;
+            }
             float bob = Mathf.Round(Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * H * 0.01f);
             float aw = Mathf.Max(32f, Mathf.Floor(H * 0.05f / 16f) * 16f);
             // 오른쪽 버튼 줄을 가리킬 땐 버튼 왼쪽에서 오른쪽을 향함(위에서 내리꽂으면 윗 버튼을 가렸음), 나머지는 위에서 아래로
             bool side = hasTarget && tr.center.x > W * 0.75f;
             var arrow = _sprites.Icon(side ? "guide_arrow_r" : "guide_arrow");
             Rect bub;
-            if (!hasTarget) bub = new Rect(W / 2f - bw / 2f, H * 0.3f, bw, bh);
+            if (!hasTarget) bub = new Rect(Mathf.Max(8f, (W - Screen.width * 0.13f) / 2f - bw / 2f), H * 0.3f, bw, bh);   // 버튼 줄 왼쪽 가운데
             else if (side)
             {
                 var ar = new Rect(Mathf.Round(tr.x - aw - 4 - bob), Mathf.Round(tr.center.y - aw / 2f), aw, aw);
