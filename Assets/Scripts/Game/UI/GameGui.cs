@@ -72,6 +72,7 @@ namespace TodayDangol.Game
             EnsureStyles();
             float W = Screen.width, H = Screen.height;
             if (_photoMode) { DrawPhotoMode(W, H); return; }
+            if (_room != null && _room.TakeArrivedFacility(out var arrived) && _panel == Panel.None) OpenFacility(arrived);   // 사장님이 시설 앞에 도착
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
 
             DrawHud(W, H, modal);
@@ -245,7 +246,13 @@ namespace TodayDangol.Game
                 ToggleBalloon(h.v);
                 return;
             }
-            if (!_decorate && !IsHome && _room.TryGuiToFacility(m, out var fid)) { OpenFacility(fid); return; }   // 지도 시설 (2026-11-06)
+            if (!_decorate && !IsHome && _room.TryGuiToFacility(m, out var fid))   // 지도 시설 (2026-11-06)
+            {
+                // 열린 시설은 사장님이 문 앞까지 걸어간 뒤 창이 열림 (사용자 "시설을 누르면 거기로 이동을 안 하네"). 걸어갈 수 없거나 잠겼으면 바로
+                var fdef = S.FacilityDefOf(fid);
+                if (fdef == null || !S.IsFacilityOpen(fdef) || !_room.WalkOwnerToFacility(fid)) OpenFacility(fid);
+                return;
+            }
             if (_room.TryGuiToPlot(m, out int plot)) { OnPlotClicked(plot); return; }
             bool idle = !_decorate && !IsHome && _selectedInventory < 0 && !_selectedCell.HasValue && _selectedPlot < 0;
             if (TryRoomCell(m, out var cell))

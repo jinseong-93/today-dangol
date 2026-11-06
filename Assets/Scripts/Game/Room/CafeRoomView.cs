@@ -82,6 +82,10 @@ namespace TodayDangol.Game
         /// <summary>지도 넓히기 (2026-11-06): 처음 화면 폭에 맞추는 가운데 띠 폭(0 = 그림 전체), 시설 자리(건물 가운데 아래, 월드).</summary>
         public float viewW;
         public List<FacilitySpot> facilities = new List<FacilitySpot>();
+        /// <summary>바깥 걷기 격자 (2026-11-06): 그림 높이, 칸 크기, 칸 수, 위쪽 줄부터 런 길이('o' 걸을 수 있음·'x' 막힘). 기본 인테리어 방에만.</summary>
+        public float imgH, walkCell;
+        public int walkCols, walkRows;
+        public string walkRle;
     }
 
     [Serializable]
@@ -1233,25 +1237,28 @@ namespace TodayDangol.Game
             if (_deliveries.Count > 0 && (_ownerGarden == 1 || _ownerGarden == 2 || _ownerGarden == 4 || _ownerGarden == 5))
             {
                 _owner.Path.Clear();
-                if (IsOutside(_owner.Pos)) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); }
-                _ownerGarden = 3;
+                if (IsOutside(_owner.Pos)) OwnerBackToMat();
+                _ownerGarden = 3; _walkFacility = null;
             }
             if (_owner.Path.Count > 0) { Step(_owner, OwnerSpeed * (IsOutside(_owner.Pos) ? 1.6f : 1f) * dt); return; }
             // 누른 곳으로 걸어간 사장님(2026-11-06): 잠깐 머물다(5초) 원래 자리로
-            if (_ownerGarden == 4) { _ownerGarden = 5; _ownerWater = StrollLinger; }
+            if (_ownerGarden == 4)
+            {
+                _ownerGarden = 5; _ownerWater = StrollLinger;
+                if (_walkFacility != null) { _arrivedFacility = _walkFacility; _walkFacility = null; }   // 시설 앞 도착 → GameGui가 창을 엶
+            }
             if (_ownerGarden == 5)
             {
                 if ((_ownerWater -= dt) > 0f) return;
                 _ownerGarden = 3;
-                if (IsOutside(_owner.Pos)) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); return; }
+                if (IsOutside(_owner.Pos)) { OwnerBackToMat(); return; }
             }
             if (_ownerGarden == 1) { _ownerGarden = 2; _ownerWater = 3.5f; _owner.FacingRight = false; }
             if (_ownerGarden == 2)
             {
                 if ((_ownerWater -= dt) > 0f) return;
                 _ownerGarden = 3;
-                AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y));
-                _owner.Path.Add(MatPos);
+                OwnerBackToMat();
                 return;
             }
             if (_ownerGarden == 3) _ownerGarden = 0;
@@ -1347,22 +1354,30 @@ namespace TodayDangol.Game
             bool ownerOut = IsOutside(_owner.Pos);
             if (inCafe)
             {
-                if (ownerOut) { AddWalkUp(_owner, WalkIndexNear(_owner.Pos.y)); _owner.Path.Add(MatPos); AddPath(_owner, EntranceCell, cell, CellCenter(cell)); }
+                if (ownerOut) { OwnerBackToMat(); AddPath(_owner, EntranceCell, cell, CellCenter(cell)); }
                 else AddPath(_owner, CellOf(_owner.Pos), cell, CellCenter(cell));
             }
             else
             {
-                int to = WalkIndexNear(w.y);
-                if (!ownerOut) { AddPath(_owner, CellOf(_owner.Pos), EntranceCell, MatPos); AddWalkDown(_owner, to); }
+                if (!ownerOut) AddPath(_owner, CellOf(_owner.Pos), EntranceCell, MatPos);
+                // 바깥: 걷기 격자로 길 찾기 (막힌 곳을 누르면 가장 가까운 땅까지). 격자가 없으면 예전처럼 정원 길을 따라
+                int keep = _owner.Path.Count;
+                if (AddOutsidePath(_owner, ownerOut ? _owner.Pos : MatPos, w)) { if (_owner.Path.Count > keep) w = _owner.Path[_owner.Path.Count - 1]; }
                 else
                 {
-                    int from = WalkIndexNear(_owner.Pos.y);
-                    if (from >= to) for (int i = from; i >= to; i--) _owner.Path.Add(walk[i]);
-                    else for (int i = from; i <= to; i++) _owner.Path.Add(walk[i]);
+                    _owner.Path.RemoveRange(keep, _owner.Path.Count - keep);
+                    int to = WalkIndexNear(w.y);
+                    if (!ownerOut) AddWalkDown(_owner, to);
+                    else
+                    {
+                        int from = WalkIndexNear(_owner.Pos.y);
+                        if (from >= to) for (int i = from; i >= to; i--) _owner.Path.Add(walk[i]);
+                        else for (int i = from; i <= to; i++) _owner.Path.Add(walk[i]);
+                    }
+                    _owner.Path.Add(w);
                 }
-                _owner.Path.Add(w);
             }
-            _ownerGarden = 4;
+            _ownerGarden = 4; _walkFacility = null;
             _tapMark = inCafe ? CellCenter(cell) : w; _tapMarkTime = Time.unscaledTime;
         }
 

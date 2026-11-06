@@ -306,6 +306,36 @@ def life_info(life, px0, py0):
             'village': [W_(p) for p in life.get('village', [])], 'villageTop': round(py0 - life['villageTop'], 1) if 'villageTop' in life else 0}
 
 
+def walk_grid(im, block_rect, cell=6):
+    """바깥 걷기 격자 (2026-11-06, 사용자 "길 아니고 막혀있지 않으면 다 이동 가능하게"): 장면 그림 색으로 땅/막힘을 가름.
+    막힘 = 어두운 것(나무 밑동·외곽선·지붕 그늘), 물(파랑), 나무·덤불 잎(진한 초록). 그 밖(풀·흙·돌길·다리·데크·꽃)은 걸을 수 있음.
+    칸(6px) 안 막힌 점이 35%를 넘으면 막힌 칸. block_rect = 카페 안(벽·바닥)은 실내 길 찾기가 맡으니 막음.
+    반환: {'walkCell', 'walkCols', 'walkRows', 'walkRle'} — 위쪽 줄부터, 'o12x3' 식 런 길이(o 걸을 수 있음·x 막힘)."""
+    px = im.convert('RGB').load(); W, H = im.size
+    cols, rows = (W + cell - 1) // cell, (H + cell - 1) // cell
+    bx0, by0, bx1, by1 = block_rect
+    rail = {tuple(c) for c in op.RAIL[1:]}                                   # 테라스 난간 (밝아서 땅으로 읽혔음)
+    def blocked(c):
+        r, g, b = c; lum = .3 * r + .59 * g + .11 * b
+        return lum < 120 or (b > g + 5 and b > r) or (g > r + 20 and lum < 165)
+    bits = []
+    for gy in range(rows):
+        for gx in range(cols):
+            x0, y0 = gx * cell, gy * cell
+            if bx0 <= x0 + cell / 2 < bx1 and by0 <= y0 + cell / 2 < by1: bits.append('x'); continue
+            n = bad = 0; has_rail = False
+            for y in range(y0, min(H, y0 + cell)):
+                for x in range(x0, min(W, x0 + cell)):
+                    c = px[x, y]; n += 1; bad += blocked(c); has_rail = has_rail or c in rail
+            bits.append('x' if n == 0 or has_rail or bad / n > .35 else 'o')   # 난간은 2px로 가늘어 한 점만 있어도 막음
+    rle, prev, run = [], bits[0], 0
+    for b in bits:
+        if b == prev: run += 1
+        else: rle.append(f'{prev}{run}'); prev, run = b, 1
+    rle.append(f'{prev}{run}')
+    return {'walkCell': cell, 'walkCols': cols, 'walkRows': rows, 'walkRle': ''.join(rle)}
+
+
 for style in STYLES:
     suffix = '' if style == 'basic' else f'_{style}'
     for D in DEPTHS:
@@ -317,8 +347,9 @@ for style in STYLES:
         strip_w = im.width
         im = mp.widen(im, info); ox += mp.SIDE        # 지도 좌우 넓히기 (2026-11-06): 양옆 시골 땅 + 시설 자리
         im.save(os.path.join(SPR, 'Room', key + '.png'))
+        wg = walk_grid(im, (ox, 0, ox + room.width, oy + WALL_H + D * CD)) if style == 'basic' else {}   # 인테리어와 무관 → 크기마다 한 번
         rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H), 'viewW': strip_w,
-                      **motion_info(info, f'trees_td_{CAFE_W}x{D}', ox, oy)})   # 나무는 인테리어와 무관 → 크기마다 한 장
+                      'imgH': im.height, **wg, **motion_info(info, f'trees_td_{CAFE_W}x{D}', ox, oy)})   # 나무는 인테리어와 무관 → 크기마다 한 장
     key = f'home_td{suffix}'
     room, _, _ = build(HOME[0], HOME[1], style, porch=False)
     im, ox, oy, _, info = op.wrap(room, WALL_H, seed=11)
