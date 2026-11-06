@@ -205,14 +205,11 @@ def build(W, D, style, porch=True):
     st = STYLES[style]
     iw, ih = W * CW + SIDE * 2, WALL_H + D * CD + (PORCH if porch else 0) + 6
     im = Image.new('RGBA', (iw, ih), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    # 뒷벽: 벽지 + 위 몰딩 + 아래 징두리판 + 전구 줄
-    d.rectangle([0, 0, iw - 1, WALL_H - 1], fill=st['wall'])
-    d.rectangle([0, 0, iw - 1, 5], fill=st['wall_top'])
-    d.rectangle([0, WALL_H - 18, iw - 1, WALL_H - 1], fill=st['wains']); d.rectangle([0, WALL_H - 18, iw - 1, WALL_H - 16], fill=st['wains_top'])
+    # 뒷벽·바닥은 손그림(interior_px, 2026-11-06 사용자 "방 바닥 벽 그림 다시 그려줘" — 칸마다 같은 복셀 무늬가 격자로 반복됐음)
+    ip.draw_wall(im, 0, iw - 1, WALL_H, style)
     for x in range(0, iw, 6):
         d.rectangle([x, 9, x + 5, 10], fill=WIRE)
         if (x // 6) % 5 == 2: d.rectangle([x + 1, 11, x + 4, 14], fill=BULB if (x // 30) % 2 else BULB2)
-    for x in range(SIDE + 3, iw - SIDE, 7): d.point((x, WALL_H - 17), fill=st['wains'])   # 징두리판 결
     # 전구 불빛: 전구 둘레 벽을 따뜻하게 (디더링 원, 2026-11-05 빛 효과)
     pw = im.load()
     for bx in range(0, iw, 6):
@@ -224,15 +221,14 @@ def build(W, D, style, porch=True):
                 e = math.hypot((xx - cx) / 14, (yy - cy) / 11)
                 if e < 1 and op.bayer(xx, yy) > e and pw[xx, yy][:3] != BULB and pw[xx, yy][:3] != BULB2 and pw[xx, yy][:3] != WIRE:
                     pw[xx, yy] = op.mix(pw[xx, yy][:3], (255, 214, 120), 0.45) + (255,)
-    # 바닥
     p = im.load()
-    for vy in range(D * 8):
-        for vx in range(W * 8):
-            col = floor_px(st, vx, vy) + (255,)
-            for i in range(C):
-                for j in range(TOP): p[SIDE + vx * C + i, WALL_H + vy * TOP + j] = col
+    ip.draw_floor(im, SIDE, WALL_H, W * CW, D * CD, style)
     # 옆벽(얇게) + 바닥 앞 가장자리
-    d.rectangle([0, 0, SIDE - 1, WALL_H + D * CD - 1], fill=st['wall_top']); d.rectangle([iw - SIDE, 0, iw - 1, WALL_H + D * CD - 1], fill=st['wall_top'])
+    tr = ip.ROOM_STYLES[style]['trim']                                            # 옆벽(얇게): 안쪽 가장자리 빛
+    for y in range(0, WALL_H + D * CD):
+        for k in range(SIDE):
+            p[k, y] = (tr[2] if k == SIDE - 1 else tr[1] if k > 1 else tr[0]) + (255,)
+            p[iw - 1 - k, y] = (tr[0] if k < 2 else tr[1]) + (255,)
     # 벽 아래 바닥에 부드러운 그림자 (뒷벽 6px, 옆벽 4px, 베이어 디더링)
     for vy in range(6):
         for x in range(SIDE, iw - SIDE):
@@ -245,13 +241,7 @@ def build(W, D, style, porch=True):
                     c = p[x, y][:3]; p[x, y] = op.mix(c, (90, 60, 40), 0.18) + (255,)
     y0 = WALL_H + D * CD
     if porch:
-        # 앞 데크: 입구 발매트(가운데) + 왼쪽 사장님 카운터
-        d.rectangle([0, y0, iw - 1, y0 + PORCH - 1], fill=DECK)
-        for x in range(0, iw, 12): d.line([x, y0, x, y0 + PORCH - 1], fill=DECK2)
-        mx = SIDE + (W // 2) * CW
-        d.rectangle([mx + 6, y0 + 3, mx + CW - 7, y0 + PORCH - 4], fill=MAT, outline=MAT2, width=2)
-        d.rectangle([SIDE + 2, y0 - 6, SIDE + CW - 6, y0 + PORCH - 3], fill=hx('#A8743F'), outline=INK)   # 카운터
-        d.rectangle([SIDE + 2, y0 - 6, SIDE + CW - 6, y0 - 2], fill=hx('#DDB283'))
+        ip.draw_porch(im, 0, y0, iw, PORCH, SIDE + (W // 2) * CW, CW)
     d.rectangle([0, ih - 6, iw - 1, ih - 1], fill=BASE)
     return im, SIDE, ih - WALL_H        # 기준점 = 바닥 뒤-왼쪽 모서리 (Unity: 아래에서부터)
 
