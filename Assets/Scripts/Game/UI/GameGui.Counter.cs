@@ -71,6 +71,7 @@ namespace TodayDangol.Game
             float labelW = r.width * 0.16f;
             GUI.Label(new Rect(r.x, r.y, labelW, r.height), T("ui.orders"), _bold);
             var rail = new Rect(r.x + labelW, r.y, r.width - labelW, r.height);
+            Mark("rail", rail);   // 처음 안내 화살표 자리
             float size = rail.height - 2 * px;
             int shown = 0, waiting = 0;
             foreach (var t in S.Tickets) if (t.State == TicketState.Waiting) waiting++;
@@ -163,6 +164,7 @@ namespace TodayDangol.Game
             float labelW = r.width * 0.26f;
             GUI.Label(new Rect(r.x, r.y, labelW, r.height), T("ui.shelf"), _bold);
             var shelf = new Rect(r.x + labelW, r.y, r.width - labelW, r.height);
+            Mark("shelf", shelf);
             int n = S.ShelfSlots;
             float gap = 2 * px;
             float size = Mathf.Min(shelf.height - 2 * px, (shelf.width - gap * (n - 1)) / n);

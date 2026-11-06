@@ -82,6 +82,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Interior) DrawInterior(W, H);
             else if (_panel == Panel.Roastery) DrawRoastery(W, H);
             else if (_panel == Panel.Farm) DrawFarm(W, H);
+            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode) DrawGuide(W, H);
         }
 
         // ================================================================== 상단
@@ -250,6 +251,65 @@ namespace TodayDangol.Game
                 ClearSelection();
                 _room.WalkOwnerTo(m);          // 정원·마을 등 바깥 땅
             }
+        }
+
+        // ---- 처음 하는 사람 안내 (2026-11-06): GameSession.GuideStep이 고른 할 일을 빨간 화살표 + 말풍선으로 가리킴
+        private readonly Dictionary<string, (Rect r, int frame)> _marks = new Dictionary<string, (Rect, int)>();
+
+        /// <summary>안내 화살표가 가리킬 수 있는 자리를 이번 프레임에 기록 (그려진 것만 가리키게).</summary>
+        private void Mark(string id, Rect r) { if (Event.current.type == EventType.Repaint) _marks[id] = (r, Time.frameCount); }
+
+        private bool TryMark(string id, out Rect r)
+        {
+            r = default;
+            if (!_marks.TryGetValue(id, out var m) || Time.frameCount - m.frame > 1) return false;
+            r = m.r; return true;
+        }
+
+        private void DrawGuide(float W, float H)
+        {
+            if (_room != null && _room.Zoom < 0.8f) S.MarkMapViewed();
+            string step = S.GuideStep;
+            if (step == null || Event.current.type != EventType.Repaint) return;
+            string key = "guide." + step, target = null;
+            switch (step)
+            {
+                case "tap_ticket": target = "rail"; break;
+                case "serve": target = "shelf"; break;
+                case "decorate": if (_decorate) { key = "guide.buy_seat"; target = "bar"; } else target = "decorate"; break;
+                case "upgrade": target = "shop"; break;
+            }
+            Rect tr = default;
+            bool hasTarget = target != null && TryMark(target, out tr);
+            if (target != null && !hasTarget) return;                  // 가리킬 게 화면에 없으면(카운터 접힘 등) 쉼
+            // 말풍선: 화살표 위(목표가 없으면 방 가운데 위쪽)
+            string text = T(key);
+            var style = _bold;                                          // 처음 하는 사람 눈에 바로 띄게 크고 굵게
+            var size = style.CalcSize(new GUIContent(text));
+            float bw = Mathf.Min(W * 0.92f, size.x + 32), bh = size.y + 22;
+            float bob = Mathf.Round(Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * H * 0.01f);
+            float aw = Mathf.Max(32f, Mathf.Floor(H * 0.05f / 16f) * 16f);
+            // 오른쪽 버튼 줄을 가리킬 땐 버튼 왼쪽에서 오른쪽을 향함(위에서 내리꽂으면 윗 버튼을 가렸음), 나머지는 위에서 아래로
+            bool side = hasTarget && tr.center.x > W * 0.75f;
+            var arrow = _sprites.Icon(side ? "guide_arrow_r" : "guide_arrow");
+            Rect bub;
+            if (!hasTarget) bub = new Rect(W / 2f - bw / 2f, H * 0.3f, bw, bh);
+            else if (side)
+            {
+                var ar = new Rect(Mathf.Round(tr.x - aw - 4 - bob), Mathf.Round(tr.center.y - aw / 2f), aw, aw);
+                if (arrow != null) GUI.DrawTexture(ar, arrow);
+                bub = new Rect(Mathf.Max(8f, ar.x - bw - 4), tr.center.y - bh / 2f, bw, bh);
+            }
+            else
+            {
+                var ar = new Rect(Mathf.Round(tr.center.x - aw / 2f), Mathf.Round(tr.y - aw - bob), aw, aw);
+                if (arrow != null) GUI.DrawTexture(ar, arrow);
+                float by = ar.y - bh - 4;
+                if (by < H * 0.1f) by = tr.yMax + 8;                    // 위가 막히면 아래로
+                bub = new Rect(Mathf.Clamp(tr.center.x - bw / 2f, 8f, W - bw - 8f), by, bw, bh);
+            }
+            PaperPanel(bub, new Color(1f, 0.93f, 0.8f));
+            GUI.Label(new Rect(bub.x + 16, bub.y, bub.width - 22, bub.height), text, style);
         }
 
         // ---- 지도 시설 (2026-11-06): 건물 아래 이름표, 열리면 알림, 누르면 그 기능으로

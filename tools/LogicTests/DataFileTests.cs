@@ -277,6 +277,36 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 처음_안내는_주문표_서빙_꾸미기_기구_지도_순서로_진행되고_끝나면_사라진다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 7);
+            Assert.IsNull(s.GuideStep, "손님이 오기 전엔 조용히");
+            for (int i = 0; i < 400 && s.Tickets.Count == 0; i++) s.Tick(0.1f);
+            Assert.AreEqual("tap_ticket", s.GuideStep);
+            Assert.IsTrue(s.StartTicket(s.Tickets[0]));
+            Assert.IsNull(s.GuideStep, "만드는 동안은 조용히");
+            for (int i = 0; i < 400 && s.GuideStep == null; i++) s.Tick(0.1f);
+            Assert.AreEqual("serve", s.GuideStep);
+            Ticket ready = null; foreach (var t in s.Tickets) if (t.State == TicketState.Ready) ready = t;
+            Assert.IsTrue(s.Serve(ready));
+            Assert.AreEqual("decorate", s.GuideStep);
+            s.DebugAddCoins(100000);
+            Assert.IsTrue(s.Buy("basic_chair"));
+            Assert.IsNull(s.GuideStep, "손님 8명 전엔 기구 안내 없음");
+            s.Metrics.guestsServed = 8;
+            Assert.AreEqual("upgrade", s.GuideStep);
+            Assert.IsTrue(s.UpgradeStation(db.Stations[0].id));
+            Assert.IsNull(s.GuideStep, "확장 전엔 지도 안내 없음");
+            Assert.IsTrue(s.Expand());
+            Assert.AreEqual("map", s.GuideStep);
+            s.MarkMapViewed();
+            Assert.IsNull(s.GuideStep, "다 하면 끝");
+            var t2 = new GameSession(db, 8); t2.Load(s.ToSaveData(0));
+            Assert.IsNull(t2.GuideStep, "저장해도 다시 안 나옴");
+        }
+
+        [Test]
         public void 지도_시설은_조건이_되면_열리고_원두_등급은_커피머신_메뉴_가격을_올린다()
         {
             var db = LoadDb();

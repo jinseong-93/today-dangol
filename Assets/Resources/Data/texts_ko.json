@@ -2204,6 +2204,30 @@
     {
       "key": "unlock_short.served",
       "value": "손님 {0}명"
+    },
+    {
+      "key": "guide.tap_ticket",
+      "value": "주문표를 눌러 만들기 시작해요"
+    },
+    {
+      "key": "guide.serve",
+      "value": "다 됐어요! 완성된 메뉴를 눌러 손님에게 가져다줘요"
+    },
+    {
+      "key": "guide.decorate",
+      "value": "[꾸미기]를 눌러 의자를 사 보세요"
+    },
+    {
+      "key": "guide.buy_seat",
+      "value": "가구 칸에서 의자를 골라 테이블 옆에 놓아요"
+    },
+    {
+      "key": "guide.upgrade",
+      "value": "[가게]에서 조리 기구를 올리면 더 비싸게 팔려요"
+    },
+    {
+      "key": "guide.map",
+      "value": "두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요"
     }
   ]
 }

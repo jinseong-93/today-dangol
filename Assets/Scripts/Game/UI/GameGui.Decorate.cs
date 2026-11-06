@@ -34,9 +34,11 @@ namespace TodayDangol.Game
             float cy = top + (_decorate ? bh + 10 : 0);
             Rect Slot() { var r = new Rect(cx, cy, size, size); cy += step; return r; }
             string L(string key) => names ? T(key) : null;
-            if (RoundButton(Slot(), "btn_shop", L("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
+            var shopR = Slot(); Mark("shop", shopR);
+            if (RoundButton(shopR, "btn_shop", L("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }
             if (RoundButton(Slot(), "btn_book", L("ui.notebook"), WoodLight, !modal)) { _panel = Panel.Notebook; _scroll = Vector2.zero; }
-            if (RoundButton(Slot(), "btn_brush", _decorate ? L("ui.decorate_done") : L("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
+            var brushR = Slot(); Mark("decorate", brushR);
+            if (RoundButton(brushR, "btn_brush", _decorate ? L("ui.decorate_done") : L("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
             { _decorate = !_decorate; ClearSelection(); }
             if (RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? L("ui.go_cafe") : L("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
             {

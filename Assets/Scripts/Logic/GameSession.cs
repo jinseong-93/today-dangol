@@ -17,6 +17,9 @@ namespace TodayDangol.Logic
         public int fastServes;
         public long coinsEarned;
         public int itemsBought;
+        /// <summary>처음 하는 사람 안내용 (2026-11-06): 주문표를 기구에 넣은 수, 지도를 줄여 본 적.</summary>
+        public int ticketsStarted;
+        public bool mapViewed;
         public int furniturePlaced;
         public int furnitureMoves;
         public int dishesCleared;
@@ -1166,6 +1169,7 @@ namespace TodayDangol.Logic
             if (t == null || t.State != TicketState.Waiting || !_tickets.Contains(t)) return false;
             if (!StationHasRoom(t.Station)) return false;
             t.State = TicketState.Cooking;
+            Metrics.ticketsStarted++;
             t.Duration = t.StepSeconds * StationCookMultiplier(t.Station);
             t.Remaining = t.Duration;
             return true;
@@ -1533,6 +1537,30 @@ namespace TodayDangol.Logic
             GardenLevel++;
             return true;
         }
+
+        // ------------------------------------------------------------------ 처음 하는 사람 안내 (2026-11-06)
+        // 지금 할 일 하나를 진행 기록(저장되는 Metrics)으로 정함 → 화면이 그 자리를 빨간 화살표로 가리킴. 다 하면 null. 규칙과 무관.
+        //  tap_ticket(주문표 누르기) → serve(완성 선반 누르기) → decorate(꾸미기에서 가구 사기) → upgrade(가게에서 기구 올리기, 손님 8명 뒤)
+        //  → map(첫 확장 뒤 지도 줄여 보기)
+
+        public string GuideStep
+        {
+            get
+            {
+                bool waiting = false, ready = false;
+                foreach (var t in _tickets) { if (t.State == TicketState.Waiting) waiting = true; else if (t.State == TicketState.Ready) ready = true; }
+                if (Metrics.ticketsStarted == 0) return waiting ? "tap_ticket" : null;          // 손님이 주문할 때까지 조용히
+                if (Metrics.guestsServed == 0) return ready ? "serve" : null;                    // 만드는 동안은 조용히
+                if (Metrics.itemsBought == 0) return "decorate";
+                if (Metrics.stationUpgrades == 0 && Metrics.guestsServed >= 8) return "upgrade";
+                if (Metrics.stationUpgrades == 0) return null;
+                if (!Metrics.mapViewed && FloorLevel >= 1) return "map";
+                return null;
+            }
+        }
+
+        /// <summary>지도를 줄여 봤다 (화면이 알려 줌) → 안내 마지막 단계 끝.</summary>
+        public void MarkMapViewed() => Metrics.mapViewed = true;
 
         // ------------------------------------------------------------------ 지도 시설 (2026-11-06)
         // 카페 양옆 지도의 건물. 조건이 되면 열리고, 누르면 그 기능으로 (화면이 action을 보고 엶). 규칙 자체는 각 기능이 가짐.

@@ -115,6 +115,7 @@ namespace TodayDangol.Game
             var items = S.Db.Furniture;
             float barH = H * BarH;
             var bar = new Rect(pad, y, W - pad * 2, barH);
+            Mark("bar", bar);
             WoodPanel(bar);
             float arrowW = W * 0.075f;
             float wk = 5 * PixelSkin.Scale;   // 나무 테두리 두께만큼 안쪽

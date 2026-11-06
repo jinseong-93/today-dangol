@@ -113,6 +113,9 @@ def room(dst, top, bottom):
     dst.alpha_composite(crop, (int(W * 0.01), int(top)))
 
 
+MARKS = {}
+
+
 def fit_text(dst, rect, s_, size, bold=False, color=INK):
     """GameGui.FitLabel: 칸 폭에 맞을 때까지 12px씩 줄임."""
     d = ImageDraw.Draw(dst)
@@ -137,6 +140,7 @@ def counter(dst, y, stations=(('station_coffee', 'cook', 'menu_latte', 0.6), ('s
     right = (inner[0] + ownerW + gap, inner[1], inner[2] - ownerW - gap, inner[3])
     railH = right[3] * 0.42; shelfW = right[2] * 0.42
     rail = (right[0], right[1], right[2] - shelfW - 2 * px, railH)
+    MARKS['rail'] = (rail[0] + rail[2] * 0.16, rail[1], rail[2] * 0.84, railH)
     lw = rail[2] * 0.16; text(dst, (rail[0], rail[1] + railH / 2), T['ui.orders'], FS, True)
     size = railH - 2 * px
     for i, m in enumerate(tickets):
@@ -151,7 +155,7 @@ def counter(dst, y, stations=(('station_coffee', 'cook', 'menu_latte', 0.6), ('s
     for i in range(n):
         slot = (shelf_r[0] + i * (ss + g), shelf_r[1] + px, ss, ss - 2 * px)
         if i < len(shelf): nine(dst, 'ui_paper', slot, 3, max(1, px - 1), GOLD); put_icon(dst, shelf[i], slot, 0.75)
-        else: ImageDraw.Draw(dst).rectangle([slot[0] + px, slot[1] + px, slot[0] + slot[2] - px, slot[1] + slot[3] - px], fill=(0, 0, 0, 30))
+        else: dst.alpha_composite(Image.new('RGBA', (int(slot[2] - 2 * px), int(slot[3] - 2 * px)), (0, 0, 0, 30)), (int(slot[0] + px), int(slot[1] + px)))
     st_r = (right[0], right[1] + railH + 2 * px, right[2], right[3] - railH - 2 * px)
     bw = (st_r[2] - 2 * px * 3) / 4
     names = {'station_coffee': 'station.coffee_machine', 'station_teapot': 'station.teapot', 'station_oven': 'station.oven', 'station_topping': 'station.topping'}
@@ -506,11 +510,39 @@ def screen_home():
     return im
 
 
+def guide(im, key, target):
+    """GameGui.DrawGuide: 빨간 화살표 + 크고 굵은 말풍선. 오른쪽 버튼 줄이면 왼쪽에서 오른쪽을 가리킴."""
+    txt = T[key]; d = ImageDraw.Draw(im); tw = d.textlength(txt, font=F(FS, True))
+    bw, bh = min(W * 0.92, tw + 32), FS + 22
+    aw = max(32, int(H * 0.05 // 16) * 16)
+    tx, ty, tw_, th = target
+    side = tx + tw_ / 2 > W * 0.75
+    arr = icon('guide_arrow_r' if side else 'guide_arrow').resize((aw, aw), Image.NEAREST)
+    if side:
+        ax, ay = tx - aw - 4, ty + th / 2 - aw / 2; bx, by = max(8, ax - bw - 4), ty + th / 2 - bh / 2
+    else:
+        ax, ay = tx + tw_ / 2 - aw / 2, ty - aw; bx, by = max(8, min(W - bw - 8, tx + tw_ / 2 - bw / 2)), ay - bh - 4
+    im.alpha_composite(arr, (int(ax), int(ay)))
+    nine(im, 'ui_paper', (bx, by, bw, bh), 3, K, (1.0, 0.93, 0.8))
+    text(im, (bx + 16, by + bh / 2), txt, FS, True)
+
+
+def screen_guide_ticket():
+    im = screen_play(); guide(im, 'guide.tap_ticket', MARKS['rail']); return im
+
+
+def screen_guide_decorate():
+    im = screen_play()
+    size = W * 0.105; cx = W * 0.99 - size - 6; top = H * 0.092
+    guide(im, 'guide.decorate', (cx, top + 6 + size * 1.5 * 2, size, size)); return im
+
+
 if __name__ == '__main__':
     groups = [[screen_play, screen_shop, screen_notebook]]
     outs = [OUT]
     if len(sys.argv) > 2: groups.append([screen_decorate, screen_map]); outs.append(sys.argv[2])
     if len(sys.argv) > 3: groups.append([screen_roastery, screen_farm, screen_garden, screen_home]); outs.append(sys.argv[3])
+    if len(sys.argv) > 4: groups.append([screen_guide_ticket, screen_guide_decorate]); outs.append(sys.argv[4])
     for fns, path in zip(groups, outs):
         shots = [fn() for fn in fns]
         sheet = Image.new('RGBA', (W * len(shots) + 20 * (len(shots) - 1), H), (255, 255, 255, 255))
