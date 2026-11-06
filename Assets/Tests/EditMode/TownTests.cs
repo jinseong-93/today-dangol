@@ -1,0 +1,236 @@
+using System.Linq;
+using NUnit.Framework;
+using TodayDangol.Logic;
+
+namespace TodayDangol.Tests
+{
+    /// <summary>v4 마을 (game-design-v4.md 3·5장): 손님 바람 · 주방이 만들어 둠 · 건네기.</summary>
+    public class TownTests
+    {
+        private static GameSession Town(float ingredientChance = 0f, int spots = 3, float stay = 150f, bool beds = false)
+        {
+            var furniture = TestData.Furniture();
+            furniture.Add(new FurnitureDef { id = "strawberry_patch", kind = FurnitureKind.Garden, crop = "strawberry", growSeconds = 10f });
+            var db = new GameDatabase(TestData.Config(), TestData.Menus(), TestData.Stations(), furniture, TestData.Guests(), new TextTable(null));
+            var t = db.Config.town;
+            if (beds) t.beds.Add(new TownBedDef { crop = "strawberry_patch", area = "field", seedCoins = 15 });
+            t.workshop = new WorkshopConfig { secondsPerCoin = 0.25f, minSeconds = 20f, maxSeconds = 600f, ingredientPerCoins = 200, maxIngredients = 5, defaultIngredient = "flour" };
+            t.workshop.themeIngredients.Add(new ThemeIngredient { theme = "forest", ingredient = "strawberry" });
+            db.Config.garden.ingredients.Add(new IngredientDef { id = "flour", nameKey = "ing.flour" });
+            t.enabled = true; t.spots = spots; t.arriveSeconds = 2f; t.staySeconds = stay;
+            t.ingredientWishChance = ingredientChance; t.kitchenCap = 3; t.kitchenSecondsFactor = 2.5f; t.ingredientWishCoins = 18;
+            db.Config.garden.ingredients.Add(new IngredientDef { id = "strawberry", nameKey = "ing.strawberry" });
+            return new GameSession(db, 1234);
+        }
+
+        private static void Run(GameSession s, float seconds)
+        {
+            for (float x = 0; x < seconds; x += 0.1f) s.Tick(0.1f);
+        }
+
+        [Test]
+        public void 주방은_메뉴를_시간마다_하나씩_만들고_꽉_차면_멈춘다()
+        {
+            var s = Town();
+            var coffee = s.Db.Menus.First(m => m.id == "coffee");
+            Assert.AreEqual(10f, s.KitchenSeconds(coffee), 0.01f, "커피 4초 × 2.5");
+            Run(s, 9.5f);
+            Assert.AreEqual(0, s.KitchenStock("coffee"));
+            Run(s, 1f);
+            Assert.AreEqual(1, s.KitchenStock("coffee"));
+            Run(s, 60f);
+            Assert.AreEqual(3, s.KitchenStock("coffee"), "kitchenCap에서 멈춤");
+            Assert.AreEqual(0, s.KitchenStock("latte"), "토핑대가 없으면 레시피 메뉴는 안 만듦");
+        }
+
+        [Test]
+        public void 손님이_빈_자리에_와서_메뉴를_바라고_건네면_코인과_하트를_받고_떠난다()
+        {
+            var s = Town();
+            Run(s, 2.1f);
+            Assert.AreEqual(1, s.TownVisitors.Count);
+            var v = s.TownVisitors[0];
+            Assert.IsNotNull(v.WishMenu);
+            Assert.IsFalse(s.CanDeliver(v), "주방이 비었으면 못 건넴");
+            Assert.IsFalse(s.Deliver(v));
+            s.DebugFillKitchen();
+            long before = s.Coins; int stock = s.KitchenStock(v.WishMenu.id);
+            Assert.IsTrue(s.Deliver(v));
+            Assert.Greater(s.Coins, before);
+            Assert.Greater(s.Hearts(v.Guest.id), 0);
+            Assert.AreEqual(stock - 1, s.KitchenStock(v.WishMenu.id));
+            Assert.IsFalse(s.TownVisitors.Contains(v));
+            Assert.AreEqual(1, s.TownPayments.Count, "화면에 코인·하트를 띄울 결제 기록");
+        }
+
+        [Test]
+        public void 재료_바람은_창고_재료로_들어준다()
+        {
+            var s = Town(ingredientChance: 1f);
+            s.DebugAddIngredient("strawberry", 2);
+            Run(s, 2.1f);
+            var v = s.TownVisitors[0];
+            Assert.AreEqual("strawberry", v.WishIngredient);
+            Assert.IsNull(v.WishMenu);
+            Assert.IsTrue(s.CanDeliver(v));
+            long before = s.Coins;
+            Assert.IsTrue(s.Deliver(v));
+            Assert.AreEqual(before + 18, s.Coins);
+            Assert.AreEqual(1, s.Ingredient("strawberry"));
+        }
+
+        [Test]
+        public void 창고에_없는_재료는_바라지_않고_메뉴를_바란다()
+        {
+            var s = Town(ingredientChance: 1f);
+            Run(s, 2.1f);
+            var v = s.TownVisitors[0];
+            Assert.IsNull(v.WishIngredient, "얻을 곳이 없는 재료를 바라면 못 받고 돌아감");
+            Assert.IsNotNull(v.WishMenu);
+        }
+
+        [Test]
+        public void 마을_밭은_심으면_자라고_수확하면_재료가_들어온다()
+        {
+            var s = Town(beds: true);
+            Assert.AreEqual(1, s.TownBedCount);
+            Assert.AreEqual(-1f, s.TownBedProgress01(0), "처음엔 빈 흙");
+            s.DebugAddCoins(100 - s.Coins);
+            Assert.IsTrue(s.PlantTownBed(0));
+            Assert.AreEqual(85, s.Coins, "씨앗 15코인");
+            Assert.IsFalse(s.PlantTownBed(0), "자라는 동안은 또 못 심음");
+            Run(s, 5f);
+            Assert.AreEqual(0.5f, s.TownBedProgress01(0), 0.05f);
+            Assert.AreEqual(0, s.HarvestTownBed(0), "덜 자라면 못 거둠");
+            Run(s, 5.1f);
+            Assert.IsTrue(s.TownBedRipe(0));
+            int before = s.Ingredient("strawberry");
+            Assert.AreEqual(s.Config.garden.harvestBase, s.HarvestTownBed(0));
+            Assert.AreEqual(before + s.Config.garden.harvestBase, s.Ingredient("strawberry"));
+            Assert.AreEqual(-1f, s.TownBedProgress01(0), "거두면 다시 빈 흙");
+        }
+
+        [Test]
+        public void 마을_밭은_꺼_둔_동안에도_자라고_저장된다()
+        {
+            var s = Town(beds: true);
+            s.DebugAddCoins(100); Assert.IsTrue(s.PlantTownBed(0));
+            var data = s.ToSaveData(0);
+            var t = Town(beds: true);
+            t.Load(data);
+            Assert.IsFalse(t.TownBedRipe(0));
+            t.CalculateOffline(60);
+            Assert.IsTrue(t.TownBedRipe(0), "오프라인 60초 > 자람 10초");
+        }
+
+        [Test]
+        public void 마을_밭에서_기를_수_있는_재료는_창고가_비어도_바란다()
+        {
+            var s = Town(ingredientChance: 1f, beds: true);
+            Run(s, 2.1f);
+            Assert.AreEqual("strawberry", s.TownVisitors[0].WishIngredient, "무엇을 길러야 할지 알려 주는 바람");
+        }
+
+        [Test]
+        public void 공방은_코인과_재료로_가구를_만들고_다_되면_창고로_받는다()
+        {
+            var s = Town();
+            var plant = s.Db.GetFurniture("plant");          // 숲 테마, 100코인
+            var c = s.CostOf(plant);
+            Assert.AreEqual(100, c.Coins);
+            Assert.AreEqual("strawberry", c.Ingredient, "숲 테마 = 딸기");
+            Assert.AreEqual(1, c.IngredientCount);
+            Assert.AreEqual(25f, c.Seconds, 0.01f, "100 × 0.25초");
+            s.DebugAddCoins(500 - s.Coins);
+            Assert.IsFalse(s.CanCraft(plant), "재료가 없으면 못 만듦");
+            s.DebugAddIngredient("strawberry", 1);
+            Assert.IsTrue(s.StartCraft("plant"));
+            Assert.AreEqual(400, s.Coins);
+            Assert.AreEqual(0, s.Ingredient("strawberry"));
+            Assert.IsFalse(s.StartCraft("chair"), "한 번에 하나");
+            Assert.IsNull(s.CollectCraft(), "다 되기 전엔 못 받음");
+            int inv = s.Inventory.Count;
+            Run(s, 25.1f);
+            Assert.IsTrue(s.CraftReady);
+            Assert.AreEqual("plant", s.CollectCraft());
+            Assert.AreEqual(inv + 1, s.Inventory.Count, "창고로");
+            Assert.IsNull(s.CraftingId);
+        }
+
+        [Test]
+        public void 공방_시간과_재료는_가격에_따라_늘고_상한이_있다()
+        {
+            var s = Town();
+            var cheap = s.CostOf(s.Db.GetFurniture("chair"));   // 40코인, 테마 없음
+            Assert.AreEqual(20f, cheap.Seconds, "최소 20초");
+            Assert.AreEqual("flour", cheap.Ingredient);
+            var big = s.CostOf(new FurnitureDef { id = "x", price = 5000, theme = "forest" });
+            Assert.AreEqual(600f, big.Seconds, "최대 10분");
+            Assert.AreEqual(5, big.IngredientCount, "최대 5개");
+            var hearth = s.CostOf(s.Db.GetFurniture("hearth"));
+            Assert.AreEqual(3, hearth.Tokens, "상위 가구는 재화도 그대로");
+        }
+
+        [Test]
+        public void 공방은_저장되고_꺼_둔_동안에도_진행된다()
+        {
+            var s = Town();
+            s.DebugAddCoins(500); s.DebugAddIngredient("strawberry", 1);
+            Assert.IsTrue(s.StartCraft("plant"));
+            var data = s.ToSaveData(0);
+            var t = Town();
+            t.Load(data);
+            Assert.AreEqual("plant", t.CraftingId);
+            Assert.IsFalse(t.CraftReady);
+            t.CalculateOffline(60);
+            Assert.IsTrue(t.CraftReady);
+        }
+
+        [Test]
+        public void 오래_못_받은_손님은_벌점_없이_그냥_돌아간다()
+        {
+            var s = Town(stay: 5f);
+            Run(s, 2.1f);
+            Assert.AreEqual(1, s.TownVisitors.Count);
+            long before = s.Coins;
+            var first = s.TownVisitors[0];
+            Run(s, 5.1f);
+            Assert.IsFalse(s.TownVisitors.Contains(first), "5초 지나 돌아감");
+            Assert.GreaterOrEqual(s.Metrics.guestsLeftUnserved, 1);
+            Assert.AreEqual(before, s.Coins, "코인을 잃지 않음");
+        }
+
+        [Test]
+        public void 자리_수를_넘지_않고_같은_손님이_둘이_되지_않는다()
+        {
+            var s = Town(spots: 2);
+            Run(s, 30f);
+            Assert.LessOrEqual(s.TownVisitors.Count, 2);
+            Assert.AreEqual(s.TownVisitors.Count, s.TownVisitors.Select(v => v.Guest.id).Distinct().Count());
+            Assert.AreEqual(s.TownVisitors.Count, s.TownVisitors.Select(v => v.Spot).Distinct().Count(), "자리도 겹치지 않음");
+        }
+
+        [Test]
+        public void 꺼져_있으면_마을은_아무것도_안_한다()
+        {
+            var db = TestData.Db();
+            var s = new GameSession(db, 1234);
+            Run(s, 30f);
+            Assert.AreEqual(0, s.TownVisitors.Count);
+            Assert.AreEqual(0, s.KitchenStock("coffee"));
+        }
+
+        [Test]
+        public void 주방_재고는_저장되고_마을_손님은_새로_온다()
+        {
+            var s = Town();
+            Run(s, 2.1f);
+            s.DebugFillKitchen();
+            var data = s.ToSaveData(0);
+            var t = Town();
+            t.Load(data);
+            Assert.AreEqual(3, t.KitchenStock("coffee"));
+            Assert.AreEqual(0, t.TownVisitors.Count, "손님은 저장하지 않음 (다시 찾아옴)");
+        }
+    }
+}

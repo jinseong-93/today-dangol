@@ -379,7 +379,7 @@
     },
     {
       "key": "ui.craft",
-      "value": "탭해서 만들기"
+      "value": "만들기"
     },
     {
       "key": "ui.no_order",
@@ -2484,6 +2484,90 @@
     {
       "key": "ui.drag_blocked",
       "value": "여기엔 놓을 수 없어요"
+    },
+    {
+      "key": "ui.to_town",
+      "value": "마을로"
+    },
+    {
+      "key": "ui.to_cafe",
+      "value": "카페 안"
+    },
+    {
+      "key": "ui.kitchen",
+      "value": "주방"
+    },
+    {
+      "key": "toast.town_wait",
+      "value": "{0}이(가) 아직 없어요"
+    },
+    {
+      "key": "toast.town_thanks",
+      "value": "{0}: 고마워요!"
+    },
+    {
+      "key": "ui.town_plant",
+      "value": "심기 {0}"
+    },
+    {
+      "key": "toast.town_harvest",
+      "value": "{0} +{1}! 손님이 바라면 건네요"
+    },
+    {
+      "key": "toast.town_planted",
+      "value": "{0}을(를) 심었어요"
+    },
+    {
+      "key": "toast.town_need_coins",
+      "value": "코인이 모자라요"
+    },
+    {
+      "key": "ui.workshop",
+      "value": "공방"
+    },
+    {
+      "key": "ui.workshop_title",
+      "value": "가구 공방"
+    },
+    {
+      "key": "ui.craft_collect",
+      "value": "받기"
+    },
+    {
+      "key": "ui.craft_busy",
+      "value": "만드는 중"
+    },
+    {
+      "key": "ui.craft_idle",
+      "value": "만들 가구를 골라요"
+    },
+    {
+      "key": "ui.craft_now",
+      "value": "{0} 만드는 중 · {1}"
+    },
+    {
+      "key": "ui.craft_done",
+      "value": "{0} 다 됐어요!"
+    },
+    {
+      "key": "ui.craft_cost",
+      "value": "{0}코인 · {1} {2}개 · {3}"
+    },
+    {
+      "key": "ui.craft_tokens",
+      "value": " · {0} {1}"
+    },
+    {
+      "key": "toast.craft_start",
+      "value": "{0} 만들기 시작!"
+    },
+    {
+      "key": "toast.craft_got",
+      "value": "{0}을(를) 받았어요! 꾸미기에서 놓아요"
+    },
+    {
+      "key": "ui.to_workshop",
+      "value": "공방에서 만들기"
     }
   ]
 }

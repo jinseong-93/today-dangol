@@ -111,6 +111,13 @@ namespace TodayDangol.Logic
         /// <summary>텃밭: 빈터마다 남은 자라는 시간 (-1 = 안 심음, 0 = 다 자람), 모은 재료.</summary>
         public List<float> cropLeft = new List<float>();
         public List<CountData> ingredients = new List<CountData>();
+        /// <summary>v4 주방에 만들어 둔 메뉴 (메뉴 id → 개수). 없으면 빈 주방.</summary>
+        public List<CountData> kitchen = new List<CountData>();
+        /// <summary>v4 마을 밭 칸마다 남은 자람 시간 (-1 빈 흙, 0 다 자람).</summary>
+        public List<float> townBeds = new List<float>();
+        /// <summary>v4 공방: 만드는 중인 가구 id(없으면 빈 문자열)·남은 시간(0 = 다 됨).</summary>
+        public string workshopId = "";
+        public float workshopLeft = -1f;
         /// <summary>마을 가꾸기: 지은 건물 수 (순서대로). 없으면 0.</summary>
         public int villageLevel;
         /// <summary>원두 등급 (2026-11-06). 없으면 0.</summary>
@@ -215,7 +222,7 @@ namespace TodayDangol.Logic
     /// 손님 자유 입장 → 좌석 착석 → 주문 → 조리 기구 → 서빙 → 식사 → 결제. 코인으로 가구를 사서 배치.
     /// Unity 쪽은 Tick()을 호출하고, 입력을 메서드로 전달하고, 상태를 그리기만 한다.
     /// </summary>
-    public class GameSession
+    public partial class GameSession
     {
         public const int SaveVersion = 3;
         public const float PaymentSeconds = 2.5f;
@@ -337,6 +344,7 @@ namespace TodayDangol.Logic
             GardenLevel = 0;
             for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; _cropLeft[i] = -1f; }
             _ingredients.Clear();
+            LoadKitchen(null);   // v4 주방·마을 손님 초기화 (저장이 있으면 아래에서 다시 채움)
             VillageLevel = 0;
             BeanGrade = 0;
             _visits.Clear();
@@ -393,6 +401,8 @@ namespace TodayDangol.Logic
                     for (int i = 0; i < save.cropLeft.Count && i < _cropLeft.Length; i++)
                         if (Db.GetFurniture(_garden[i])?.IsCrop == true) _cropLeft[i] = save.cropLeft[i];
                 if (save.ingredients != null) foreach (var c in save.ingredients) if (!string.IsNullOrEmpty(c.id) && c.n > 0) _ingredients[c.id] = c.n;
+                LoadKitchen(save.kitchen, save.townBeds);
+                LoadWorkshop(save.workshopId, save.workshopLeft);
                 VillageLevel = Math.Max(0, Math.Min(save.villageLevel, Config.village.projects.Count));
                 BeanGrade = Math.Max(0, Math.Min(save.beanGrade, MaxBeanGrade));
                 LoadDecor(Layout, save.walls, save.tabletops);
@@ -501,6 +511,8 @@ namespace TodayDangol.Logic
             foreach (var l in _plotLevels) s.gardenPlotLevels.Add(l);
             foreach (var c in _cropLeft) s.cropLeft.Add(c);
             foreach (var kv in _ingredients) s.ingredients.Add(new CountData { id = kv.Key, n = kv.Value });
+            SaveKitchen(s.kitchen, s.townBeds);
+            s.workshopId = _craftId ?? ""; s.workshopLeft = _craftLeft;
             s.villageLevel = VillageLevel;
             s.beanGrade = BeanGrade;
             return s;
@@ -621,7 +633,7 @@ namespace TodayDangol.Logic
 
             // 손님 입장: 빈 좌석이 있으면 일정 간격으로
             var free = FreeSeats();
-            if (free.Count > 0 && !IsCrowded)
+            if (free.Count > 0 && !IsCrowded && !TownEnabled)   // v4: 손님은 마을로 옴 (카페 안은 꾸미기·머무는 곳)
             {
                 _spawnTimer += dt;
                 if (_spawnTimer >= CurrentArrivalInterval)
@@ -670,6 +682,8 @@ namespace TodayDangol.Logic
                 _dishes[i].Remaining -= dt;
                 if (_dishes[i].Remaining <= 0) _dishes.RemoveAt(i);
             }
+
+            TickTown(dt);   // v4 마을 (config.town.enabled일 때만)
 
             for (int i = Payments.Count - 1; i >= 0; i--)
             {
@@ -1886,6 +1900,8 @@ namespace TodayDangol.Logic
             // 집의 아늑함만큼 오프라인 상한이 늘어남 (v3-M5)
             var cfg = new OfflineConfig { efficiency = Config.offline.efficiency, capHours = Config.offline.capHours + OfflineBonusHours, requiresAutomation = Config.offline.requiresAutomation };
             PendingOfflineCoins = OfflineIncome.Calculate(elapsedSeconds, IsAutomated, OnlineCoinsPerMinute, cfg);
+            GrowTownBedsOffline(elapsedSeconds);   // v4: 마을 밭은 꺼 둔 동안에도 자람 (코인과 별개)
+            WorkshopOffline(elapsedSeconds);       // v4: 공방도 꺼 둔 동안 진행
             return PendingOfflineCoins;
         }
 

@@ -57,7 +57,7 @@ namespace TodayDangol.Tests
         [TestCase(240, Explicit = true, Reason = "4시간 플레이(약 40초): 경제 모델을 만들 때만 — tools/economy/build_econ_v3.py")]
         public void 사람처럼_30분_플레이(int minutes)
         {
-            _db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
+            _db = new GameDatabase(Read<GameConfig>("config.json").AsV3(), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
                 Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
             if (int.TryParse(Environment.GetEnvironmentVariable("SIM_TOKEN_EVERY"), out var te)) _db.Config.affection.tokenEveryVisits = te;   // 비교용 (2026-11-06)
             _s = new GameSession(_db, 42);

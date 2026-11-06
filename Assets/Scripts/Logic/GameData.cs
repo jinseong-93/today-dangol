@@ -291,6 +291,59 @@ namespace TodayDangol.Logic
         public List<string> gradeNameKeys = new List<string>();
     }
 
+    /// <summary>v4 마을 밭 칸 하나: 무엇을 기르는지(텃밭 가구 id) · 어디(field/orchard) · 씨앗 코인.</summary>
+    [Serializable]
+    public class TownBedDef
+    {
+        public string crop;
+        public string area;
+        public int seedCoins;
+    }
+
+    /// <summary>
+    /// v4 공방 (game-design-v4 3장 '만들기'): 가구 하나 = 코인(가격 그대로) + 재료(테마별 하나, 가격 ingredientPerCoins마다 1개, 최대 maxIngredients)
+    /// + 상위 가구는 재화 그대로 + 시간(가격 × secondsPerCoin, min~max). 한 번에 하나만 만듦. 꺼 둔 동안에도 진행(밭과 같음, 수익 아님).
+    /// </summary>
+    [Serializable]
+    public class WorkshopConfig
+    {
+        public float secondsPerCoin = 0.15f;
+        public float minSeconds = 20f;
+        public float maxSeconds = 600f;
+        public int ingredientPerCoins = 200;
+        public int maxIngredients = 5;
+        /// <summary>테마 → 재료 id. 테마가 없거나 목록에 없으면 defaultIngredient.</summary>
+        public List<ThemeIngredient> themeIngredients = new List<ThemeIngredient>();
+        public string defaultIngredient = "flour";
+    }
+
+    [Serializable]
+    public class ThemeIngredient { public string theme; public string ingredient; }
+
+    /// <summary>v4 마을 손님·주방 (game-design-v4.md 3·5장). 'village'(v3 마을 짓기)와 다른 것.</summary>
+    [Serializable]
+    public class TownConfig
+    {
+        public bool enabled = false;
+        /// <summary>마을에 동시에 있을 수 있는 손님 자리 수 (그림의 '바람 자리').</summary>
+        public int spots = 6;
+        /// <summary>빈 자리가 있을 때 새 손님이 오는 간격(초).</summary>
+        public float arriveSeconds = 8f;
+        /// <summary>바람을 못 들어줘도 이 시간이 지나면 그냥 돌아감 (벌점 없음).</summary>
+        public float staySeconds = 150f;
+        /// <summary>바람이 재료일 확률 (재료가 정의돼 있을 때). 나머지는 메뉴.</summary>
+        public float ingredientWishChance = 0.3f;
+        /// <summary>재료 바람을 들어줬을 때 코인 (메뉴는 메뉴 가격).</summary>
+        public int ingredientWishCoins = 18;
+        /// <summary>주방: 메뉴마다 쌓아 둘 수 있는 개수, 하나 만드는 시간 = 메뉴 cookSeconds × 이 배수.</summary>
+        public int kitchenCap = 3;
+        /// <summary>v4 거두기 (2026-11-07): 마을 밭·과수원의 고정 밭 칸. 작물은 기존 텃밭 가구(crop·growSeconds)를 그대로 씀, 씨앗은 코인.</summary>
+        public List<TownBedDef> beds = new List<TownBedDef>();
+        /// <summary>v4 공방 (2026-11-07): 가구 사기 → 만들기(코인 + 재료 + 시간).</summary>
+        public WorkshopConfig workshop = new WorkshopConfig();
+        public float kitchenSecondsFactor = 2.5f;
+    }
+
     /// <summary>마을 가꾸기 (2026-11-05, 사용자 "후반 코인 쓸 곳"): 정원 아래 마을의 공사터에 건물을 차례로 지음. 코인만, 분위기 조금.</summary>
     [Serializable]
     public class VillageConfig
@@ -369,6 +422,8 @@ namespace TodayDangol.Logic
         public HomeConfig home = new HomeConfig();
         public GardenConfig garden = new GardenConfig();
         public VillageConfig village = new VillageConfig();
+        /// <summary>v4 마을 (2026-11-06, game-design-v4.md): 손님 바람·주방·건네기. enabled=false면 v3 그대로.</summary>
+        public TownConfig town = new TownConfig();
         public MapConfig map = new MapConfig();
         public BeanConfig beans = new BeanConfig();
         public RushConfig rush = new RushConfig();

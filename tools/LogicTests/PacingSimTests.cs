@@ -26,7 +26,7 @@ namespace TodayDangol.Tests
         public void 부지런한_플레이어_10분_템포(bool decorate)
         {
             TestContext.WriteLine(decorate ? "== 장식도 사는 플레이어" : "== 의자만 사는 플레이어");
-            var db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus,
+            var db = new GameDatabase(Read<GameConfig>("config.json").AsV3(), Read<MenuList>("menus.json").menus,
                 Read<StationList>("stations.json").stations, Read<FurnitureList>("furniture.json").furniture,
                 Read<GuestList>("guests.json").guests, new TextTable(null));
             var s = new GameSession(db, 7);

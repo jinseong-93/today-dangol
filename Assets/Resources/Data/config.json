@@ -429,6 +429,63 @@
       }
     ]
   },
+  "town": {
+    "_note": "v4 마을(2026-11-06, docs/game-design-v4.md): 손님이 마을 바람 자리에 와서 메뉴·재료 하나를 바람 → 건네면 코인·하트. 메뉴는 주방이 알아서 만들어 둠(메뉴마다 kitchenCap개, 레시피 시간 × kitchenSecondsFactor). enabled=true면 v3 카페 손님(주문표 흐름)은 오지 않음 — 마을이 기본 화면(2026-11-06). 수치는 초안 — v4 봇 시뮬로 다시 맞춤",
+    "enabled": true,
+    "spots": 6,
+    "arriveSeconds": 8,
+    "staySeconds": 150,
+    "ingredientWishChance": 0.3,
+    "ingredientWishCoins": 18,
+    "kitchenCap": 3,
+    "kitchenSecondsFactor": 2.5,
+    "_bedsNote": "거두기(v4 2단계, 2026-11-07): 마을 밭 2칸·과수원 2칸. 작물은 v3 텃밭 가구(crop·growSeconds 120~210초)를 그대로, 씨앗은 코인(재화 씨앗은 초반에 못 심어서). 수확 = garden.harvestBase(2). 재료 바람 18코인 × 2 > 씨앗 값. 과수원을 소문으로 여는 건 마을 넓히기 단계에서",
+    "beds": [
+      {
+        "crop": "wheat_field",
+        "area": "field",
+        "seedCoins": 10
+      },
+      {
+        "crop": "strawberry_patch",
+        "area": "field",
+        "seedCoins": 15
+      },
+      {
+        "crop": "coffee_tree",
+        "area": "orchard",
+        "seedCoins": 20
+      },
+      {
+        "crop": "tea_field",
+        "area": "orchard",
+        "seedCoins": 15
+      }
+    ],
+    "workshop": {
+      "_note": "공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 그대로) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 가격 200마다 1개·최대 5) + 상위 가구는 재화 + 시간(가격×0.25초, 20초~10분 — 싼 소품 20초, 1200코인 트럭 5분). 한 번에 하나, 꺼 둔 동안에도 진행",
+      "secondsPerCoin": 0.25,
+      "minSeconds": 20,
+      "maxSeconds": 600,
+      "ingredientPerCoins": 200,
+      "maxIngredients": 5,
+      "themeIngredients": [
+        {
+          "theme": "forest",
+          "ingredient": "strawberry"
+        },
+        {
+          "theme": "ocean",
+          "ingredient": "tea_leaf"
+        },
+        {
+          "theme": "retro",
+          "ingredient": "coffee_bean"
+        }
+      ],
+      "defaultIngredient": "flour"
+    }
+  },
   "village": {
     "_note": "마을 가꾸기(2026-11-05, 사용자 \"후반 코인 쓸 곳\" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)",
     "unlockFloorLevel": 2,

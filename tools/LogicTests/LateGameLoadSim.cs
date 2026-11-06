@@ -18,7 +18,7 @@ namespace TodayDangol.Tests
         private static string DataDir => Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../Assets/Resources/Data"));
         private static T Read<T>(string name) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(DataDir, name)), Opt);
 
-        public static GameDatabase LoadDb() => new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus,
+        public static GameDatabase LoadDb() => new GameDatabase(Read<GameConfig>("config.json").AsV3(), Read<MenuList>("menus.json").menus,
             Read<StationList>("stations.json").stations, Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
 
         /// <summary>후반 카페: 10×10, 테이블 9·의자 36, 장식, 기구 Lv stationLv, 직원 Lv staffLv, 손님 24명.</summary>

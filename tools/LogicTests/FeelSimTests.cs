@@ -34,7 +34,7 @@ namespace TodayDangol.Tests
 
         private static GameSession Build(Variant v, int seed)
         {
-            var cfg = Read<GameConfig>("config.json");
+            var cfg = Read<GameConfig>("config.json").AsV3();
             cfg.guest.eatSeconds = v.Eat;
             cfg.guest.arrivalIntervalSeconds = v.BaseInterval;
             var menus = Read<MenuList>("menus.json").menus;

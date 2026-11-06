@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm, Story }
+        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm, Story, Workshop }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -55,7 +55,9 @@ namespace TodayDangol.Game
         private float RoomTop(float H) => SafeTop + H * TopH;
         /// <summary>정원 빈터 이펙트를 띄우고 true (조건식 안에서 쓰려고).</summary>
         private bool FxPlot(int plot, string id) { _room?.PlayFxAtPlot(plot, id); return true; }
-        private float CounterTop(float H) => BarTop(H) - (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H;
+        // v4 (마을이 켜져 있으면): 주방이 알아서 만들고 손님은 마을에만 오므로 카페 안 v3 주문표·기구 판은 없앰 (2026-11-07 Unity 확인 — 빈 주문표가 남아 헷갈렸음)
+        private bool ShowCounter => !S.TownEnabled;
+        private float CounterTop(float H) => BarTop(H) - (ShowCounter ? (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H : 0f);
 
         private void Awake()
         {
@@ -76,13 +78,30 @@ namespace TodayDangol.Game
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
 
             DrawHud(W, H, modal);
+            // v4 마을 화면 (2026-11-06): 마을이 기본 화면. 카페 방 스프라이트는 숨기고 마을 그림·손님·말풍선·주방 줄만.
+            bool town = TownMode;
+            if (_room != null) _room.Active = !town;
+            if (town)
+            {
+                DrawTown(W, H, modal);
+                DrawToast(W, H);
+                DrawPanels(W, H);
+                return;
+            }
             float counterTop = CounterTop(H);
+            // 정보 카드는 방 위에 겹쳐 뜨는데 방 누르기가 먼저 돌아 [구매]·[취소] 클릭을 먹었음 (2026-11-06 사용자 "구매 버튼 눌러도 구매가 안 돼") → 방이 카드 자리를 비켜 줌
+            _cardRect = HasInfoCard ? new Rect(W * 0.03f, counterTop - (GapH + CardH) * H, W * 0.94f, CardH * H) : Rect.zero;
+            DrawToTownButton(W, H, modal);   // 방 누르기보다 먼저 (방이 MouseDown을 먹지 않게)
             DrawRoomOverlay(new Rect(W * 0.01f, RoomTop(H), W * 0.98f, counterTop - RoomTop(H) - H * GapH), modal);
-            DrawCounter(W, H, counterTop, modal, CounterFolded);
+            if (ShowCounter) DrawCounter(W, H, counterTop, modal, CounterFolded);
             var card = new Rect(W * 0.03f, counterTop - (GapH + CardH) * H, W * 0.94f, CardH * H);
             DrawFurnitureBar(W, H, card, BarTop(H), ShowBar, modal);
             DrawToast(W, H);
+            DrawPanels(W, H);
+        }
 
+        private void DrawPanels(float W, float H)
+        {
             if (_c.ShowOfflinePopup) DrawOfflinePopup(W, H);
             else if (_panel == Panel.Shop) DrawShop(W, H);
             else if (_panel == Panel.Debug) DrawDebug(W, H);
@@ -91,7 +110,8 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Roastery) DrawRoastery(W, H);
             else if (_panel == Panel.Farm) DrawFarm(W, H);
             else if (_panel == Panel.Story) DrawStory(W, H);
-            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode) DrawGuide(W, H);
+            else if (_panel == Panel.Workshop) DrawWorkshop(W, H);
+            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownEnabled) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
         }
 
         // ================================================================== 상단
@@ -119,7 +139,9 @@ namespace TodayDangol.Game
             var need = S.Config.guestStages.heartsNeeded; int st = S.GuestStage;
             int from = st < need.Count ? need[st] : 0;
             float u = next < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, next - from));
-            string guests = string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
+            // 마을에서는 마을 손님 수 / 바람 자리 수 (카페 좌석 수를 보이면 '손님 0/4'로 틀려 보였음, 2026-11-07 Unity 확인)
+            string guests = TownMode ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.Config.town.spots)
+                                     : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));
             var label = string.Format(T(next < 0 ? "ui.reputation_max" : "ui.reputation"), rep, next);
             var lsz = _small.CalcSize(new GUIContent(label));
@@ -434,6 +456,7 @@ namespace TodayDangol.Game
         private bool _dragMoving;
 
         private bool Editing => _decorate || IsHome;
+        private Rect _cardRect;
 
         /// <summary>방 영역의 누르기/끌기를 처리. 끌지 않고 손을 떼면 true + 누른 자리(tap).</summary>
         private bool RoomPointer(Rect region, bool modal, out Vector2 tap)
@@ -450,7 +473,7 @@ namespace TodayDangol.Game
                     e.Use();
                     break;
                 case EventType.MouseDown:
-                    if (!region.Contains(e.mousePosition)) break;
+                    if (!region.Contains(e.mousePosition) || _cardRect.Contains(e.mousePosition)) break;
                     _roomPressed = true; _roomDragging = false;
                     _roomPressPos = _roomLastPos = e.mousePosition;
                     EndItemDrag();

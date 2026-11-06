@@ -173,7 +173,9 @@ namespace TodayDangol.Game
                     int owned = CountOwned(f.id);
                     GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
                     GUI.Label(TextS(r, ix), Describe(f), _small);
-                    if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
+                    // v4 (마을이 켜져 있으면) 가구는 공방에서 만듦 — 가게 줄은 보여 주되 버튼은 공방으로 (2026-11-07)
+                    if (S.TownEnabled) { if (Button(Btn(r), T("ui.workshop"), Orange)) { _panel = Panel.Workshop; _scroll = Vector2.zero; } }
+                    else if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
                 }
             }
 

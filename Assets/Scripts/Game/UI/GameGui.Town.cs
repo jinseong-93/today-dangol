@@ -1,0 +1,459 @@
+using System;
+using System.Collections.Generic;
+using TodayDangol.Logic;
+using UnityEngine;
+
+namespace TodayDangol.Game
+{
+    [Serializable] public class TownPoint { public float x, y; }
+    [Serializable] public class TownSpot { public float x, y; public int via; public string label; }
+    [Serializable] public class TownRect { public float x, y, w, h; }
+
+    /// <summary>v4 마을 화면 배치 (Resources/Data/town_layout.json, tools/design/town_layout.py가 만듦). 좌표 = 배경 그림 월드 px, 왼쪽 위 (0,0).</summary>
+    [Serializable]
+    public class TownLayoutData
+    {
+        public string background = "Sprites/Town/town_bg";
+        public float worldW = 540, worldH = 960, guestHeight = 34, walkSpeed = 70, ownerSpeed = 140;
+        public List<TownPoint> main = new List<TownPoint>();
+        public List<TownSpot> spots = new List<TownSpot>();
+        /// <summary>거두기 칸 위치 (config.town.beds 순서).</summary>
+        public List<TownPoint> beds = new List<TownPoint>();
+        public TownRect cafeDoor = new TownRect();
+        public TownPoint ownerHome = new TownPoint();
+        /// <summary>공방 팻말 위치 (누르면 공방 창).</summary>
+        public TownPoint workshop = new TownPoint();
+    }
+
+    /// <summary>
+    /// v4 마을 화면 (2026-11-06, docs/game-design-v4.md): 배경 그림 한 장 + 그 위를 걷는 손님 + 바람 말풍선 + 건네기 + 카페 문.
+    /// 규칙은 GameSession.Town(손님 바람·주방·Deliver), 여기는 그리기·걷기 연출·누르기만.
+    /// 지금 배경은 Gemini 첫 마을 그림 임시본(동물이 그려져 있음) — 동물 뺀 그림이 오면 town_bg만 바꿈.
+    /// </summary>
+    public partial class GameGui
+    {
+        private class TownWalker
+        {
+            public Vector2 Pos;
+            public readonly List<Vector2> Path = new List<Vector2>();
+            public bool Leaving, FacingRight, Moving;
+            public float Alpha = 1f;
+            public string GuestId;
+        }
+
+        private TownLayoutData _town;
+        private Texture2D _townBg;
+        private bool _inTown = true;
+        private float _townScroll;                       // 화면 px, 아래로 끈 만큼
+        private readonly Dictionary<int, TownWalker> _townWalkers = new Dictionary<int, TownWalker>();
+        private readonly List<TownWalker> _townLeaving = new List<TownWalker>();
+        private Vector2 _ownerPos;
+        private readonly List<Vector2> _ownerPath = new List<Vector2>();
+        private int _ownerTarget = -1;                   // 건네러 가는 손님(마을 손님 Id), -1 = 없음
+        private bool _ownerFacingRight;
+        private bool _townPressed, _townDragging;
+        private Vector2 _townPressPos, _townLastPos;
+        private readonly List<(Vector2 world, string text, float t0)> _townFloaters = new List<(Vector2, string, float)>();
+
+        /// <summary>마을이 켜져 있고 마을을 보는 중 (카페 안·꾸미기·집이 아닐 때).</summary>
+        private bool TownMode => S.TownEnabled && _inTown && !_decorate && !IsHome;
+
+        private bool EnsureTown()
+        {
+            if (_town != null) return _townBg != null;
+            var ta = Resources.Load<TextAsset>("Data/town_layout");
+            _town = ta != null ? JsonUtility.FromJson<TownLayoutData>(ta.text) : new TownLayoutData();
+            _townBg = Resources.Load<Texture2D>(_town.background);
+            if (_townBg != null) _townBg.filterMode = FilterMode.Point;
+            _ownerPos = new Vector2(_town.ownerHome.x, _town.ownerHome.y);
+            return _townBg != null;
+        }
+
+        private Vector2 SpotPos(int spot)
+        {
+            if (spot < 0 || spot >= _town.spots.Count) return new Vector2(_town.ownerHome.x, _town.ownerHome.y);
+            var s = _town.spots[spot];
+            return new Vector2(s.x, s.y);
+        }
+
+        /// <summary>들어오는 길: 길 첫 점 → (via번째 점까지) → 자리.</summary>
+        private List<Vector2> PathTo(int spot)
+        {
+            var list = new List<Vector2>();
+            int via = spot >= 0 && spot < _town.spots.Count ? Mathf.Clamp(_town.spots[spot].via, 0, _town.main.Count - 1) : 0;
+            for (int i = 0; i <= via && i < _town.main.Count; i++) list.Add(new Vector2(_town.main[i].x, _town.main[i].y));
+            list.Add(SpotPos(spot));
+            return list;
+        }
+
+        private static bool StepAlong(ref Vector2 pos, List<Vector2> path, float dist, ref bool facingRight)
+        {
+            bool moved = false;
+            while (dist > 0f && path.Count > 0)
+            {
+                var d = path[0] - pos; float m = d.magnitude;
+                if (Mathf.Abs(d.x) > 0.3f) facingRight = d.x > 0f;
+                if (m <= dist) { pos = path[0]; path.RemoveAt(0); dist -= m; }
+                else { pos += d / m * dist; dist = 0f; }
+                moved = true;
+            }
+            return moved;
+        }
+
+        /// <summary>규칙의 마을 손님 목록과 화면의 걷는 손님을 맞춤: 새로 온 손님은 길 첫 점에서 걸어오고, 떠난 손님은 길을 거꾸로 걸어 사라짐.</summary>
+        private void UpdateTownWalkers(float dt)
+        {
+            var alive = new HashSet<int>();
+            foreach (var v in S.TownVisitors)
+            {
+                alive.Add(v.Id);
+                if (!_townWalkers.TryGetValue(v.Id, out var w))
+                {
+                    w = new TownWalker { GuestId = v.Guest.id };
+                    var path = PathTo(v.Spot);
+                    w.Pos = path[0]; path.RemoveAt(0); w.Path.AddRange(path);
+                    w.Alpha = 0f;
+                    _townWalkers[v.Id] = w;
+                }
+            }
+            var gone = new List<int>();
+            foreach (var kv in _townWalkers) if (!alive.Contains(kv.Key)) gone.Add(kv.Key);
+            foreach (var id in gone)
+            {
+                var w = _townWalkers[id]; _townWalkers.Remove(id);
+                w.Leaving = true; w.Path.Clear();
+                var back = new List<Vector2>();
+                // 지금 자리에서 가장 가까운 길 점부터 거꾸로
+                int near = 0; float best = float.MaxValue;
+                for (int i = 0; i < _town.main.Count; i++)
+                {
+                    float d = (new Vector2(_town.main[i].x, _town.main[i].y) - w.Pos).sqrMagnitude;
+                    if (d < best) { best = d; near = i; }
+                }
+                for (int i = near; i >= 0; i--) back.Add(new Vector2(_town.main[i].x, _town.main[i].y));
+                w.Path.AddRange(back);
+                _townLeaving.Add(w);
+            }
+            float step = _town.walkSpeed * dt;
+            foreach (var w in _townWalkers.Values)
+            {
+                w.Moving = StepAlong(ref w.Pos, w.Path, step, ref w.FacingRight);
+                w.Alpha = Mathf.MoveTowards(w.Alpha, 1f, dt * 3f);
+            }
+            for (int i = _townLeaving.Count - 1; i >= 0; i--)
+            {
+                var w = _townLeaving[i];
+                w.Moving = StepAlong(ref w.Pos, w.Path, step * 1.3f, ref w.FacingRight);
+                if (w.Path.Count == 0) { w.Alpha -= dt * 2.5f; if (w.Alpha <= 0f) _townLeaving.RemoveAt(i); }
+            }
+
+            // 사장님: 건네러 감 → 도착하면 건넴 → 카페 문 앞으로 돌아옴
+            bool walking = StepAlong(ref _ownerPos, _ownerPath, _town.ownerSpeed * dt, ref _ownerFacingRight);
+            if (!walking && _ownerTarget >= 0)
+            {
+                TownVisitor target = null;
+                foreach (var v in S.TownVisitors) if (v.Id == _ownerTarget) target = v;
+                if (target != null)
+                {
+                    var spot = SpotPos(target.Spot);
+                    string name = T(target.Guest.nameKey);
+                    if (S.Deliver(target))
+                    {
+                        var pay = S.TownPayments[S.TownPayments.Count - 1];
+                        _townFloaters.Add((spot, $"+{pay.Coins}  ♥{pay.Hearts}", Time.unscaledTime));
+                        _c.ShowToastText(string.Format(T("toast.town_thanks"), name));
+                    }
+                }
+                _ownerTarget = -1;
+                _ownerPath.Clear(); _ownerPath.Add(new Vector2(_town.ownerHome.x, _town.ownerHome.y));
+            }
+        }
+
+        // ---------------------------------------------------------------- 그리기
+
+        private void DrawTown(float W, float H, bool modal)
+        {
+            if (!EnsureTown()) { GUI.Label(new Rect(20, H / 2, W - 40, 60), "town_bg 그림이 없어요", _bold); return; }
+            if (Event.current.type == EventType.Repaint) UpdateTownWalkers(Time.deltaTime);
+
+            float top = RoomTop(H), kitchenH = H * 0.07f, bottom = H - Mathf.Max(BottomPadH * H, SafeBottom) - kitchenH;
+            var region = new Rect(0, top, W, bottom - top);
+            float s = W / _town.worldW;                                    // 폭에 맞춤 (540 → 1080이면 2배)
+            float maxScroll = Mathf.Max(0f, _town.worldH * s - region.height);
+            _townScroll = Mathf.Clamp(_townScroll, 0f, maxScroll);
+            Vector2 ToScreen(Vector2 wpt) => new Vector2(region.x + wpt.x * s, region.y + wpt.y * s - _townScroll);
+
+            GUI.BeginGroup(region);
+            var bgRect = new Rect(0, -_townScroll, _town.worldW * s, _town.worldH * s);
+            GUI.DrawTexture(bgRect, _townBg);
+            GUI.EndGroup();
+
+            // 손님 (아래쪽에 있을수록 앞) + 사장님
+            var draw = new List<(float y, Action a)>();
+            foreach (var w in _townWalkers.Values) { var ww = w; draw.Add((w.Pos.y, () => DrawTownGuest(ww, ToScreen, s, region))); }
+            foreach (var w in _townLeaving) { var ww = w; draw.Add((w.Pos.y, () => DrawTownGuest(ww, ToScreen, s, region))); }
+            draw.Add((_ownerPos.y, () => DrawTownOwner(ToScreen, s, region)));
+            draw.Sort((a, b) => a.y.CompareTo(b.y));
+            foreach (var d in draw) d.a();
+
+            int k = Mathf.Max(2, Mathf.RoundToInt(s * 1.5f));
+            var bedHits = DrawTownBeds(ToScreen, s, k, region);
+            var workshopHit = DrawTownWorkshop(ToScreen, s, k, region);
+
+            // 바람 말풍선 (도착한 손님만) — 건넬 수 있으면 금테
+            var hits = new List<(Rect r, TownVisitor v)>();
+            foreach (var v in S.TownVisitors)
+            {
+                if (!_townWalkers.TryGetValue(v.Id, out var w) || w.Path.Count > 0) continue;
+                var head = ToScreen(w.Pos) - new Vector2(0f, _town.guestHeight * s + 4f);
+                if (!region.Contains(head)) continue;
+                string icon = v.WishMenu != null ? "menu_" + v.WishMenu.id : IngredientIcon(v.WishIngredient);
+                bool ready = S.CanDeliver(v);
+                var old = GUI.color;
+                if (!ready) GUI.color = new Color(1f, 1f, 1f, 0.75f);
+                var br = DrawIconBubble(head, icon, k, "?");
+                GUI.color = old;
+                if (ready) DrawReadyMark(br, k);
+                if (_ownerTarget == v.Id) DrawHeartMark(br, k);
+                hits.Add((br, v));
+            }
+
+            // 건넨 뒤 떠오르는 코인·하트
+            for (int i = _townFloaters.Count - 1; i >= 0; i--)
+            {
+                float age = Time.unscaledTime - _townFloaters[i].t0;
+                if (age > 1.6f) { _townFloaters.RemoveAt(i); continue; }
+                var p = ToScreen(_townFloaters[i].world) - new Vector2(0f, _town.guestHeight * s + 40f + age * 40f);
+                var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, 1f - age / 1.6f);
+                var size = _bold.CalcSize(new GUIContent(_townFloaters[i].text));
+                var r = new Rect(p.x - size.x / 2f - 8, p.y, size.x + 16, size.y + 6);
+                PaperPanel(r, Gold, 1); GUI.Label(new Rect(r.x + 8, r.y, size.x + 4, r.height), _townFloaters[i].text, _bold);
+                GUI.color = old;
+            }
+
+            DrawKitchenStrip(new Rect(W * 0.03f, bottom + H * 0.005f, W * 0.94f, kitchenH - H * 0.01f));
+            DrawRoomButtons(region, modal);                                 // 가게·손님·꾸미기·집·설정 (꾸미기·집을 누르면 카페 안으로)
+            if (_decorate || IsHome) _inTown = false;
+
+            // 누르기: 끌면 위아래로 보기, 떼면 말풍선 → 카페 문 순서
+            if (TownPointer(region, modal, out var tap))
+            {
+                foreach (var h in hits)
+                {
+                    if (!h.r.Contains(tap)) continue;
+                    TapWish(h.v);
+                    return;
+                }
+                if (workshopHit.Contains(tap)) { TapTownWorkshop(); return; }
+                foreach (var b in bedHits)
+                {
+                    if (!b.r.Contains(tap)) continue;
+                    TapBed(b.i, b.world);
+                    return;
+                }
+                var door = _town.cafeDoor;
+                var dr = new Rect(ToScreen(new Vector2(door.x, door.y)), new Vector2(door.w * s, door.h * s));
+                if (dr.Contains(tap)) { _inTown = false; ClearSelection(); }
+            }
+        }
+
+        /// <summary>
+        /// 거두기 칸 표시 (2026-11-07): 빈 흙 = 작물 아이콘(흐림) + '심기 10', 자라는 중 = 아이콘 + 진행 막대, 다 자람 = 아이콘 + 금테·통통 튐.
+        /// 반환 = 누를 수 있는 자리.
+        /// </summary>
+        private List<(Rect r, int i, Vector2 world)> DrawTownBeds(Func<Vector2, Vector2> toScreen, float s, int k, Rect region)
+        {
+            var hits = new List<(Rect r, int i, Vector2 world)>();
+            int n = Mathf.Min(S.TownBedCount, _town.beds.Count);
+            for (int i = 0; i < n; i++)
+            {
+                var crop = S.TownBedCrop(i);
+                if (crop == null) continue;
+                var world = new Vector2(_town.beds[i].x, _town.beds[i].y);
+                float prog = S.TownBedProgress01(i);
+                bool ripe = prog >= 1f, empty = prog < 0f;
+                var tip = toScreen(world) - new Vector2(0f, ripe ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 4f * s : 0f);
+                if (!region.Contains(tip)) continue;
+                // 손님 바람 말풍선과 헷갈리지 않게 꼬리 없는 네모 팻말 (2026-11-07 Unity 확인: 같은 말풍선이라 구분이 안 됐음)
+                float box = 22f * k;                                       // 화면 약 66px — 폰에서 누르기 쉬운 크기 (18k=54px는 작았음)
+                var br = new Rect(Mathf.Round(tip.x - box / 2f), Mathf.Round(tip.y - box), box, box);
+                PaperPanel(br, ripe ? Gold : empty ? new Color(0.86f, 0.80f, 0.70f) : new Color(0.80f, 0.90f, 0.70f), 1);
+                var old = GUI.color;
+                if (empty) GUI.color = new Color(1f, 1f, 1f, 0.55f);
+                DrawIconIn(IngredientIcon(crop.crop), new Rect(br.x + 3 * k, br.y + 3 * k, box - 6 * k, box - 6 * k));
+                GUI.color = old;
+                if (ripe) DrawReadyMark(br, k);
+                var under = br;
+                if (empty)
+                {
+                    var content = new GUIContent(string.Format(T("ui.town_plant"), S.TownBed(i).seedCoins));
+                    var size = _smallCenter.CalcSize(content);
+                    under = new Rect(Mathf.Round(br.center.x - size.x / 2f - 8), br.yMax + 2, size.x + 16, size.y + 4);
+                    PaperPanel(under, S.CanPlantTownBed(i) ? Gold : new Color(0.85f, 0.83f, 0.78f), 1);
+                    GUI.Label(under, content, _smallCenter);
+                }
+                else if (!ripe)
+                {
+                    var bar = new Rect(br.x + 2, br.yMax + 3, br.width - 4, Mathf.Max(5f, 3f * s));
+                    Fill(bar, new Color(0.84f, 0.77f, 0.66f));
+                    Fill(new Rect(bar.x, bar.y, bar.width * prog, bar.height), new Color(0.55f, 0.75f, 0.42f));
+                }
+                hits.Add((empty ? Rect.MinMaxRect(Mathf.Min(br.x, under.x), br.y, Mathf.Max(br.xMax, under.xMax), under.yMax) : br, i, world));
+            }
+            return hits;
+        }
+
+        /// <summary>칸을 누름: 다 자랐으면 수확, 빈 흙이면 심기(코인), 자라는 중이면 남은 시간.</summary>
+        private void TapBed(int i, Vector2 world)
+        {
+            var crop = S.TownBedCrop(i);
+            if (crop == null) return;
+            var ing = S.Config.garden.ingredients.Find(x => x.id == crop.crop);
+            string name = ing != null ? T(ing.nameKey) : crop.crop;
+            if (S.TownBedRipe(i))
+            {
+                int got = S.HarvestTownBed(i);
+                if (got > 0)
+                {
+                    _townFloaters.Add((world + new Vector2(0f, _town.guestHeight), $"{name} +{got}", Time.unscaledTime));
+                    _c.ShowToastText(string.Format(T("toast.town_harvest"), name, got));
+                }
+            }
+            else if (S.TownBedLeft(i) < 0f)
+            {
+                if (S.PlantTownBed(i)) _c.ShowToastText(string.Format(T("toast.town_planted"), name));
+                else _c.ShowToastText(T("toast.town_need_coins"));
+            }
+            else _c.ShowToastText(GameController.FormatTime(S.TownBedLeft(i)));
+        }
+
+        /// <summary>말풍선을 누름: 건넬 수 있으면 사장님이 그 손님 옆으로 걸어감(도착하면 건넴), 없으면 무엇이 없는지 알림.</summary>
+        private void TapWish(TownVisitor v)
+        {
+            if (_ownerTarget >= 0) return;                                 // 사장님이 이미 건네러 가는 중
+            if (!S.CanDeliver(v)) { _c.ShowToastText(string.Format(T("toast.town_wait"), WishName(v))); return; }
+            _ownerTarget = v.Id;
+            var spot = SpotPos(v.Spot);
+            _ownerPath.Clear(); _ownerPath.Add(spot + new Vector2(_ownerPos.x < spot.x ? -14f : 14f, 2f));
+        }
+
+        private string IngredientIcon(string id)
+        {
+            var ing = S.Config.garden.ingredients.Find(x => x.id == id);
+            return ing != null && !string.IsNullOrEmpty(ing.icon) ? ing.icon : "think";
+        }
+
+        private string WishName(TownVisitor v)
+        {
+            if (v.WishMenu != null) return T(v.WishMenu.nameKey);
+            var ing = S.Config.garden.ingredients.Find(x => x.id == v.WishIngredient);
+            return ing != null ? T(ing.nameKey) : v.WishIngredient;
+        }
+
+        private void DrawTownGuest(TownWalker w, Func<Vector2, Vector2> toScreen, float s, Rect region)
+        {
+            Texture2D tex = null;
+            bool side = w.Moving && w.Path.Count > 0 && Mathf.Abs(w.Path[0].x - w.Pos.x) > Mathf.Abs(w.Path[0].y - w.Pos.y) * 1.2f;
+            bool away = w.Moving && w.Path.Count > 0 && w.Path[0].y < w.Pos.y && !side;
+            if (side) tex = _sprites.Guest(w.GuestId + "_side");
+            else if (away) tex = _sprites.Guest(w.GuestId + "_back");
+            if (tex == null) tex = _sprites.Guest(w.GuestId);
+            if (tex == null) return;
+            DrawTownSprite(tex, toScreen(w.Pos), _town.guestHeight * s, side && w.FacingRight, w.Alpha, region,
+                w.Moving ? Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 3f * s : 0f);
+        }
+
+        private void DrawTownOwner(Func<Vector2, Vector2> toScreen, float s, Rect region)
+        {
+            bool moving = _ownerPath.Count > 0;
+            var tex = moving ? _sprites.Owner(Mathf.Abs(_ownerPath[0].x - _ownerPos.x) > Mathf.Abs(_ownerPath[0].y - _ownerPos.y) ? "owner_side" : _ownerPath[0].y < _ownerPos.y ? "owner_back" : "owner_front") : _sprites.Owner("owner_base");
+            if (tex == null) tex = _sprites.Owner("owner_base");
+            if (tex == null) return;
+            DrawTownSprite(tex, toScreen(_ownerPos), _town.guestHeight * 1.15f * s, moving && _ownerFacingRight, 1f, region,
+                moving ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 3f * s : 0f);
+        }
+
+        /// <summary>발 = 아래 가운데. 키에 맞춰 그림(지금은 48px 그림을 줄임 — 마을용 손님 그림이 오면 정수 배율로).</summary>
+        private static void DrawTownSprite(Texture2D tex, Vector2 feet, float height, bool flip, float alpha, Rect clip, float lift)
+        {
+            float w = tex.width * height / tex.height;
+            var r = new Rect(Mathf.Round(feet.x - w / 2f), Mathf.Round(feet.y - height - lift), w, height);
+            if (!clip.Overlaps(r)) return;
+            var old = GUI.color; GUI.color = new Color(old.r, old.g, old.b, old.a * alpha);
+            if (flip) GUI.DrawTextureWithTexCoords(r, tex, new Rect(1f, 0f, -1f, 1f));
+            else GUI.DrawTexture(r, tex);
+            GUI.color = old;
+        }
+
+        /// <summary>아래 주방 줄: 해금된 메뉴마다 아이콘 + 만들어 둔 개수 + 다음 하나 진행 막대.</summary>
+        private void DrawKitchenStrip(Rect r)
+        {
+            PaperPanel(r);
+            var menus = S.AvailableMenus();
+            float lw = _bold.CalcSize(new GUIContent(T("ui.kitchen"))).x + 16;
+            GUI.Label(new Rect(r.x + 12, r.y, lw, r.height), T("ui.kitchen"), _bold);
+            if (menus.Count == 0) return;
+            float cw = Mathf.Min(r.height * 2.1f, (r.width - lw - 20) / menus.Count), x = r.x + lw + 10;
+            foreach (var m in menus)
+            {
+                var cell = new Rect(x, r.y + 4, cw - 6, r.height - 8);
+                var tex = _sprites.Icon("menu_" + m.id);
+                float ih = cell.height * 0.72f;
+                if (tex != null) GUI.DrawTexture(new Rect(cell.x, cell.y + (cell.height - ih) / 2f - 3, ih, ih), tex);
+                GUI.Label(new Rect(cell.x + ih + 2, cell.y, cell.width - ih, cell.height - 6), $"×{S.KitchenStock(m.id)}", _bold);
+                var bar = new Rect(cell.x, cell.yMax - 5, cell.width - 4, 4);
+                Fill(bar, new Color(0.84f, 0.77f, 0.66f));
+                Fill(new Rect(bar.x, bar.y, bar.width * S.KitchenProgress01(m), bar.height), new Color(0.93f, 0.55f, 0.42f));
+                x += cw;
+            }
+        }
+
+        /// <summary>마을 누르기·끌기 (위아래로 보기). 끌지 않고 떼면 true + 누른 자리.</summary>
+        private bool TownPointer(Rect region, bool modal, out Vector2 tap)
+        {
+            tap = default;
+            var e = Event.current;
+            if (modal) { _townPressed = false; return false; }
+            switch (e.type)
+            {
+                case EventType.ScrollWheel:
+                    if (!region.Contains(e.mousePosition)) break;
+                    _townScroll += e.delta.y * 20f; e.Use(); break;
+                case EventType.MouseDown:
+                    if (!region.Contains(e.mousePosition)) break;
+                    _townPressed = true; _townDragging = false; _townPressPos = _townLastPos = e.mousePosition; e.Use(); break;
+                case EventType.MouseDrag:
+                    if (!_townPressed) break;
+                    if (!_townDragging && (e.mousePosition - _townPressPos).magnitude > DragThreshold) _townDragging = true;
+                    if (_townDragging) _townScroll -= e.mousePosition.y - _townLastPos.y;
+                    _townLastPos = e.mousePosition; e.Use(); break;
+                case EventType.MouseUp:
+                    if (!_townPressed) break;
+                    _townPressed = false; e.Use();
+                    if (!_townDragging) { tap = _townPressPos; return true; }
+                    break;
+            }
+            return false;
+        }
+
+        /// <summary>카페 안에서 마을로 돌아가는 버튼 (마을이 켜져 있을 때만, 꾸미기·집이 아닐 때).</summary>
+        private void DrawToTownButton(float W, float H, bool modal)
+        {
+            if (!S.TownEnabled || _inTown || _decorate || IsHome) return;
+            var r = new Rect(W * 0.03f, RoomTop(H) + 10, W * 0.26f, H * 0.04f);
+            if (Button(r, "◀ " + T("ui.to_town"), Orange, !modal)) { _inTown = true; ClearSelection(); }
+        }
+
+        /// <summary>디버그: 마을 ↔ 카페 안 (MCP 확인용).</summary>
+        public void DebugSetTown(bool on) { _inTown = on; ClearSelection(); _decorate = false; }
+
+        /// <summary>디버그: 마을 손님 i번째 말풍선을 누른 것과 같음 (MCP 확인용).</summary>
+        public void DebugTapTownWish(int i) { if (i >= 0 && i < S.TownVisitors.Count) TapWish(S.TownVisitors[i]); }
+
+        /// <summary>디버그: 마을 밭 i번째 칸을 누른 것과 같음 (MCP 확인용).</summary>
+        public void DebugTapTownBed(int i) { if (EnsureTown() && i >= 0 && i < _town.beds.Count) TapBed(i, new Vector2(_town.beds[i].x, _town.beds[i].y)); }
+
+        /// <summary>디버그: 지금 마을 화면인지.</summary>
+        public bool DebugInTown => TownMode;
+    }
+}
