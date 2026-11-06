@@ -47,7 +47,12 @@ namespace TodayDangol.Game
         private bool ShowBar => _decorate || IsHome;
         // 꾸미기·집에서도 접음 (2026-11-06 미리보기: 꾸미기 중 카운터가 화면을 많이 먹어 카페가 좁았음 — 시안 v4와 같게). 주문·완성 수는 한 줄로 계속 보임
         private bool CounterFolded => ShowBar || (_room != null && _room.ViewingGarden);
-        private float BarTop(float H) => H - BottomPadH * H - (ShowBar ? (BarH + GapH) * H : 0f);
+        // 폰 노치·홈 막대(2026-11-06, 폰 빌드 준비): 방 그림은 화면 전체에 그리고, 누르는 UI만 안전 영역 안으로.
+        // IMGUI 좌표(위가 0) 기준 위·아래 여백(픽셀). 에디터·노치 없는 폰에선 0.
+        private static float SafeTop => Mathf.Max(0f, Screen.height - Screen.safeArea.yMax);
+        private static float SafeBottom => Mathf.Max(0f, Screen.safeArea.y);
+        private float BarTop(float H) => H - Mathf.Max(BottomPadH * H, SafeBottom) - (ShowBar ? (BarH + GapH) * H : 0f);
+        private float RoomTop(float H) => SafeTop + H * TopH;
         private float CounterTop(float H) => BarTop(H) - (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H;
 
         private void Awake()
@@ -69,7 +74,7 @@ namespace TodayDangol.Game
 
             DrawHud(W, H, modal);
             float counterTop = CounterTop(H);
-            DrawRoomOverlay(new Rect(W * 0.01f, H * TopH, W * 0.98f, counterTop - H * TopH - H * GapH), modal);
+            DrawRoomOverlay(new Rect(W * 0.01f, RoomTop(H), W * 0.98f, counterTop - RoomTop(H) - H * GapH), modal);
             DrawCounter(W, H, counterTop, modal, CounterFolded);
             var card = new Rect(W * 0.03f, counterTop - (GapH + CardH) * H, W * 0.94f, CardH * H);
             DrawFurnitureBar(W, H, card, BarTop(H), ShowBar, modal);
@@ -93,7 +98,7 @@ namespace TodayDangol.Game
             // UI v4 (2026-11-06): 떠 있는 알약 — 1줄 코인·분위기(집 = 아늑함)·재화 3종, 2줄 소문 막대 + 손님 수.
             // 버튼(가게·손님·꾸미기·집·설정)은 방 오른쪽 둥근 버튼으로 옮김(DrawRoomButtons).
             float pad = W * 0.025f, gap = W * 0.012f;
-            float h1 = H * 0.04f, y1 = H * 0.012f;
+            float h1 = H * 0.04f, y1 = SafeTop + H * 0.012f;
             float x = pad;
             x = DrawPill(new Rect(x, y1, W * 0.26f, h1), "hud_coin", $"{S.Coins:N0}") + gap;
             x = DrawPill(new Rect(x, y1, W * 0.25f, h1), "hud_atmos",

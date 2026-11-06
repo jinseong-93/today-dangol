@@ -308,7 +308,7 @@ namespace TodayDangol.Game
         private void DrawToast(float W, float H)
         {
             if (_c.ToastRemaining <= 0f || string.IsNullOrEmpty(_c.ToastKey)) return;
-            var r = new Rect(W * 0.08f, H * 0.12f, W * 0.84f, H * 0.055f);
+            var r = new Rect(W * 0.08f, SafeTop + H * 0.12f, W * 0.84f, H * 0.055f);
             PaperPanel(r, new Color(1f, 0.93f, 0.75f));
             var s = new GUIStyle(_labelCenter);
             GUI.Label(r, T(_c.ToastKey), s);
@@ -317,7 +317,7 @@ namespace TodayDangol.Game
         private Rect PanelFrame(float W, float H, string title)
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
-            var r = new Rect(W * 0.05f, H * 0.1f, W * 0.9f, H * 0.8f);
+            var r = new Rect(W * 0.05f, H * 0.1f + SafeTop * 0.5f, W * 0.9f, H * 0.8f - SafeTop * 0.5f - SafeBottom * 0.5f);
             WoodPanel(r);
             GUI.Label(new Rect(r.x + W * 0.04f, r.y + H * 0.01f, r.width * 0.7f, H * 0.05f), title, _title);
             if (Button(new Rect(r.xMax - W * 0.22f, r.y + H * 0.012f, W * 0.18f, H * 0.045f), T("ui.close"), new Color(0.5f, 0.4f, 0.35f)))

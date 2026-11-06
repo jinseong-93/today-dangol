@@ -24,3 +24,5 @@ docs/**/*.png !filter !diff !merge binary
 Assets/Resources/Sprites/**/*.png !filter !diff !merge binary
 # 게임에 넣는 도트 폰트(Galmuri, OFL)도 일반 파일로 (같은 이유)
 Assets/Resources/Fonts/*.ttf !filter !diff !merge binary
+# 앱 아이콘 도트(작음)도 일반 파일로 (같은 이유)
+Assets/Art/AppIcon/*.png !filter !diff !merge binary
