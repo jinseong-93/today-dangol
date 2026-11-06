@@ -203,7 +203,7 @@
     {
       "id": "white_rug",
       "x": 24,
-      "y": 12,
+      "y": 9,
       "flat": true,
       "seatLift": 0
     },
@@ -336,42 +336,42 @@
     {
       "id": "flower_vase",
       "x": 7,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "candle",
       "x": 6,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "cake_stand",
       "x": 10,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "mini_cactus",
       "x": 6,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "book_stack",
       "x": 11,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "shell_dish",
       "x": 10,
-      "y": -17,
+      "y": -11,
       "flat": false,
       "seatLift": 0
     },

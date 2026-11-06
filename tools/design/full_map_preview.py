@@ -60,15 +60,15 @@ def deco(fid, x, y): ITEMS.append((fid, x, y, 0))
 deco('monstera', 0, 1); deco('fireplace', 3, 1); deco('bookshelf', 6, 1); deco('log_deco', 5, 1); deco('wildflower', 1, 1)
 table_set(1, 3, 'book_stack', left='basic_chair')
 table_set(4, 3, 'mini_cactus')
-deco('fruit_basket', 6, 3); deco('skylight', 6, 5); deco('candle_shelf', 0, 5)
+deco('fruit_basket', 6, 3); deco('candle_shelf', 0, 5)
 # 바다 (가운데): 수조·범선·조개
 deco('seaweed_tank', 0, 7); deco('sailboat_model', 6, 7)
 table_set(1, 9, 'shell_dish', left='shell_cushion')
 table_set(4, 9, 'flower_vase', right='shell_cushion')
-deco('shell_lamp', 0, 11); deco('conch_music_box', 3, 11); deco('lifebuoy_deco', 6, 11)
+deco('shell_lamp', 0, 12); deco('conch_music_box', 3, 11); deco('lifebuoy_deco', 6, 11)
 # 레트로 (앞쪽): 네온·축음기·쿠키
 table_set(1, 13, 'cake_stand', left='wood_stool')
-table_set(4, 13, 'candle', right='beanbag')
+table_set(4, 13, 'candle')
 deco('gramophone', 0, 15); deco('retro_clock', 6, 15); deco('magazine_rack', 0, 17)
 table1(5, 17, back='mushroom_stool'); deco('cookie_stand', 6, 17); deco('neon_sign', 1, 17)
 

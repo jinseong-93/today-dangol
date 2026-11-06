@@ -243,12 +243,9 @@ def table_wide():
             elif x >= x1 - 1: c = HONEY[1]
             if x in (x0 + 23, x0 + 70) and y > ty0: c = mix(HONEY[2], HONEY[0], .35)   # 이음새 둘
             s.set(x, y, c)
-    for y in range(ty0 + 3, ty1 - 2):                                          # 러너 (크림 천, 끝 술)
-        for x in range(cx + 10, cx + 39):
-            c = CREAM[2] if (x + y) % 6 else CREAM[1]
-            if y == ty0 + 3: c = CREAM[3]
-            if x == cx + 38: c = CREAM[1]
-            s.set(x, y, c)
+    for y in (ty0 + 4, ty0 + 9):                                                # 결 방향 빛 줄 (검토 2회차: 흰 러너가 틀처럼 보여 뺌)
+        for x in range(x0 + 4, x1 - 6):
+            if (x * 7 + y) % 11 < 7: s.set(x, y, HONEY[3])
     for x in range(x0, x1 + 1): s.set(x, ty1 + 1, HONEY[3] if x < x1 - 1 else HONEY[1])   # 앞 모서리 빛
     for y in range(ty1 + 2, ty1 + 5):                                          # 앞판 (어둡게)
         for x in range(x0, x1 + 1): s.set(x, y, WALNUT[2] if y == ty1 + 2 else WALNUT[1] if x < x1 - 1 else WALNUT[0])
@@ -834,18 +831,18 @@ def check_rug():
 def white_rug():
     """둥근 털 러그: 단단한 외곽선 + 안쪽 테두리 한 줄 + 양끝 술 (검토 1회차: 디더링 가장자리가 솜뭉치처럼 번졌음)."""
     s = Spr(); cx, by = CX, BY
-    for y in range(by - 11, by + 11):
+    for y in range(by - 8, by + 8):
         for x in range(cx - 22, cx + 23):
-            u, v = (x - cx) / 22, (y - by) / 10.5
+            u, v = (x - cx) / 22, (y - by) / 7.5
             d = u * u + v * v
             if d > 1: continue
-            c = WHITE[2]
-            if d > .86: c = WHITE[1]
-            elif .55 < d < .66: c = hx('#E3D9C6')
+            c = CREAM[2]
+            if d > .86: c = CREAM[1]
+            elif .55 < d < .66 and (x // 2) % 2 == 0: c = TERRA[2]
             elif u + v < -.5 and (x + y) % 3 == 0: c = WHITE[3]
             s.set(x, y, c)
     for x in (cx - 23, cx + 23):
-        for y in range(by - 3, by + 4, 2): s.set(x, y, WHITE[1])
+        for y in range(by - 2, by + 3, 2): s.set(x, y, CREAM[1])
     _outline(s.cv.im)
     return s.finish(outline=False), cx, by
 
@@ -867,7 +864,7 @@ def skylight():
 
 def _on_table(draw):
     s = Spr(); cx, by = CX, BY
-    ty = by - 2 - TABLE_TOP - 3                                                  # 윗면 가운데
+    ty = by - 2 - TABLE_TOP + 3                                                  # 윗면 앞쪽 (검토 2회차: 가운데면 손님 얼굴을 가렸음)
     s.sh_ellipse(cx + 3, ty + 2, 5, 2)
     draw(s, cx, ty)
     return s.finish(), cx, by
