@@ -62,6 +62,7 @@ LIGHT = (-0.55, -0.65, 0.52)
 _ln = math.sqrt(sum(v * v for v in LIGHT)); LIGHT = tuple(v / _ln for v in LIGHT)
 
 TOPBAND, MARGIN, TERRACE, GARDEN = 64, 48, 96, 236
+HOME_YARD = 420     # 사장님 집 앞마당 높이 (2026-11-06)
 GARDEN_WIND = 300   # 굽은 정원(정원 빈터 6곳, C안 2026-11-05)
 PLOT_W, PLOT_H = 56, 30
 
@@ -791,7 +792,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
     Tree.sway_out = []
     garden = porch_bottom is not None
     ox, oy = MARGIN, TOPBAND
-    tail = (TERRACE + (GARDEN_WIND if winding else GARDEN)) if garden else 44
+    tail = (TERRACE + (GARDEN_WIND if winding else GARDEN)) if garden else HOME_YARD   # 집: 앞마당 (2026-11-06 — 44px면 폭에 맞췄을 때 화면 아래 절반이 비었음)
     VB = 0
     if garden and winding and village:   # 마을 띠 (2026-11-05, 후반 코인 쓸 곳): 정원 아래로 이어짐
         import village_px as vp
@@ -894,7 +895,16 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
                 stone(cv, mx + rnd.choice((-31, 27)), y + 2, 5, 4)
             y += h + 2
     else:
-        objs += [Bush(30, H - 10, 8, rnd), Bush(W - 30, H - 6, 8, rnd), Bush(W // 2 - 60, H - 4, 7, rnd), Bush(W // 2 + 64, H - 8, 7, rnd)]
+        # 집 앞마당: 문 앞 흙길 + 화단 둘 + 나무·덤불 + 우체통·벤치 (장식만)
+        yt = oy + room.height
+        dirt_path(cv, lambda y: W // 2 + 6 * math.sin((y - yt) / 50.0), yt + 4, H, 16, rnd)
+        objs += [Tree(26, yt + 120, 1.0, rnd, True), Tree(W - 28, yt + 150, 1.05, rnd, True), Tree(40, H - 20, 1.1, rnd, True),
+                 Tree(W - 44, H - 10, 1.0, rnd, True), Tree(W // 2 - 150, H + 4, 0.95, rnd, True)]
+        objs += [Bush(30, yt + 30, 8, rnd), Bush(W - 30, yt + 36, 8, rnd), Bush(W // 2 - 70, yt + 250, 7, rnd), Bush(W // 2 + 76, yt + 300, 7, rnd),
+                 Bush(W // 2 + 140, yt + 200, 8, rnd), Bush(W // 2 - 140, yt + 330, 7, rnd)]
+        extras = [(yt + 70, lambda: flower_bed(cv, W // 2 - 140, yt + 52, 80, 20, rnd)), (yt + 70, lambda: flower_bed(cv, W // 2 + 60, yt + 52, 80, 20, rnd)),
+                  (yt + 40, lambda: mailbox(cv, W // 2 + 40, yt + 40)), (yt + 190, lambda: bench(cv, W // 2 - 90, yt + 190)),
+                  (yt + 160, lambda: lamp(cv, W // 2 + 34, yt + 160)), (yt + 260, lambda: mushrooms(cv, W // 2 + 120, yt + 260))]
 
     # 그림자 먼저, 물건은 아래(앞) 것이 나중에
     for o in objs: o.shadow(cv)

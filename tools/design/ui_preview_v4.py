@@ -113,19 +113,67 @@ def room(dst, top, bottom):
     dst.alpha_composite(crop, (int(W * 0.01), int(top)))
 
 
-def counter(dst, y):
+def fit_text(dst, rect, s_, size, bold=False, color=INK):
+    """GameGui.FitLabel: 칸 폭에 맞을 때까지 12px씩 줄임."""
+    d = ImageDraw.Draw(dst)
+    while size > 12 and d.textlength(s_, font=F(size, bold)) > rect[2]: size -= 12
+    text(dst, (rect[0], rect[1] + rect[3] / 2), s_, size, bold, color)
+
+
+def counter(dst, y, stations=(('station_coffee', 'cook', 'menu_latte', 0.6), ('station_teapot', 'ready', 'menu_tea', 1.0),
+                               ('station_oven', 'idle', None, 0), ('station_topping', 'locked', None, 0)),
+            tickets=('menu_latte', 'menu_tea', 'menu_cookie', 'menu_coffee'), shelf=('menu_fruit_tea',), staff=('staff_server',)):
+    """GameGui.DrawCounter와 같은 배치: 왼쪽 직원 얼굴 줄 · 위 주문표 레일 + 완성 선반 · 아래 조리 기구 4칸."""
     pad = W * 0.03; area = (pad, y, W - pad * 2, H * 0.14)
     nine(dst, 'ui_wood', area, 6)
     inner = (area[0] + 5 * K, area[1] + 5 * K, area[2] - 10 * K, area[3] - 10 * K)
-    railH = inner[3] * 0.42; shelfW = inner[2] * 0.42
-    for i, m in enumerate(('menu_latte', 'menu_tea', 'menu_cookie')):
-        r = (inner[0] + i * railH * 0.95, inner[1], railH * 0.85, railH); nine(dst, 'ui_paper', r, 3); put_icon(dst, m, r, 0.6)
-    sh = (inner[0] + inner[2] - shelfW, inner[1], shelfW, railH); nine(dst, 'ui_paper', sh, 3, K, (1.0, 0.95, 0.8))
-    for i, m in enumerate(('menu_coffee', 'menu_fruit_tea')): put_icon(dst, m, (sh[0] + 8 + i * railH, sh[1], railH, railH), 0.6)
-    sy = inner[1] + railH + 2 * K; sw = inner[2] / 4
-    for i, st in enumerate(('station_coffee', 'station_teapot', 'station_oven', 'station_topping')):
-        s = min(sw, inner[3] - railH - 2 * K) * 0.9
-        rect = (inner[0] + i * sw + (sw - s) / 2, sy, s, s); dst.alpha_composite(ui('ui_round').resize((int(s), int(s)), Image.NEAREST), (int(rect[0]), int(rect[1]))); put_icon(dst, st, rect, 0.5)
+    px = K
+    ownerW = inner[3] * 0.34 if staff else 0
+    sy = inner[1]
+    for sid in staff:
+        im = icon(sid); sk = max(1, int(min(ownerW, inner[3] / 3 - px) // max(im.width, im.height)))
+        im = im.resize((im.width * sk, im.height * sk), Image.NEAREST); dst.alpha_composite(im, (int(inner[0] + ownerW / 2 - im.width / 2), int(sy))); sy += im.height + px
+    gap = 3 * px if ownerW else 0
+    right = (inner[0] + ownerW + gap, inner[1], inner[2] - ownerW - gap, inner[3])
+    railH = right[3] * 0.42; shelfW = right[2] * 0.42
+    rail = (right[0], right[1], right[2] - shelfW - 2 * px, railH)
+    lw = rail[2] * 0.16; text(dst, (rail[0], rail[1] + railH / 2), T['ui.orders'], FS, True)
+    size = railH - 2 * px
+    for i, m in enumerate(tickets):
+        chip = (rail[0] + lw + i * (size + 2 * px), rail[1] + px, size, size)
+        if chip[0] + size > rail[0] + rail[2]: break
+        nine(dst, 'ui_paper', chip, 3, max(1, px - 1)); put_icon(dst, m, chip, 0.75)
+    sh = (right[0] + right[2] - shelfW, right[1], shelfW, railH)
+    slw = sh[2] * 0.26; text(dst, (sh[0], sh[1] + railH / 2), T['ui.shelf'], FS, True)
+    shelf_r = (sh[0] + slw, sh[1], sh[2] - slw, railH); n = 3; g = 2 * px
+    ss = min(shelf_r[3] - 2 * px, (shelf_r[2] - g * (n - 1)) / n)
+    fill(dst, (shelf_r[0], shelf_r[1] + px + ss - px, shelf_r[2], 2 * px), (168, 115, 64))
+    for i in range(n):
+        slot = (shelf_r[0] + i * (ss + g), shelf_r[1] + px, ss, ss - 2 * px)
+        if i < len(shelf): nine(dst, 'ui_paper', slot, 3, max(1, px - 1), GOLD); put_icon(dst, shelf[i], slot, 0.75)
+        else: ImageDraw.Draw(dst).rectangle([slot[0] + px, slot[1] + px, slot[0] + slot[2] - px, slot[1] + slot[3] - px], fill=(0, 0, 0, 30))
+    st_r = (right[0], right[1] + railH + 2 * px, right[2], right[3] - railH - 2 * px)
+    bw = (st_r[2] - 2 * px * 3) / 4
+    names = {'station_coffee': 'station.coffee_machine', 'station_teapot': 'station.teapot', 'station_oven': 'station.oven', 'station_topping': 'station.topping'}
+    for i, (sic, state, menu, prog) in enumerate(stations):
+        box = (st_r[0] + i * (bw + 2 * px), st_r[1], bw, st_r[3])
+        nine(dst, 'ui_paper', box, 3, max(1, px - 1), GOLD if state == 'ready' else (0.85, 0.82, 0.78) if state == 'locked' else None)
+        im = icon(sic); k = max(1, int(box[3] * 0.6 // im.height)); im = im.resize((im.width * k, im.height * k), Image.NEAREST)
+        if state == 'locked': im.putalpha(im.split()[3].point(lambda v: int(v * 0.45)))
+        dst.alpha_composite(im, (int(box[0] + 2 * px), int(box[1] + box[3] / 2 - im.height / 2 - px)))
+        if state == 'locked':
+            lk = icon('lock'); kk = max(1, int(box[3] * 0.32 // lk.height)); lk = lk.resize((lk.width * kk, lk.height * kk), Image.NEAREST)
+            dst.alpha_composite(lk, (int(box[0] + 2 * px + im.width - lk.width * 0.7), int(box[1] + px)))
+            fit_text(dst, (box[0] + im.width + 3 * px, box[1] + px, box[2] - im.width - 4 * px, box[3] * 0.42), '300', SMALL)
+            continue
+        tr = (box[0] + im.width + 3 * px, box[1] + px, box[2] - im.width - 4 * px, box[3] * 0.42)
+        status = T['ui.shelf_full'] if state == 'ready' else T['ui.cooking'] if state == 'cook' else T[names[sic]]
+        fit_text(dst, tr, status, FS if state == 'ready' else SMALL, state == 'ready')
+        if menu:
+            mi = icon(menu); kk = max(1, int(box[3] * 0.36 // mi.height)); mi = mi.resize((mi.width * kk, mi.height * kk), Image.NEAREST)
+            dst.alpha_composite(mi, (int(tr[0]), int(tr[1] + tr[3])))
+        bar = (box[0] + 2 * px, box[1] + box[3] - 4 * px, box[2] - 4 * px, 2 * px)
+        fill(dst, bar, (219, 204, 184)); fill(dst, (bar[0], bar[1], bar[2] * prog, bar[3]), (115, 191, 102) if state == 'ready' else (242, 158, 82))
 
 
 def screen_play():
@@ -364,10 +412,105 @@ def folded(im, ctop):
     bw = inner[2] * 0.3; button(im, (inner[0] + inner[2] - bw, inner[1] + 2, bw, inner[3] - 4), T['ui.counter_open'], WOODL)
 
 
+def screen_roastery():
+    im = screen_play()
+    fr = frame(im, f"{T['ui.roastery_title']}   ({T['ui.coins']} 12,480)")
+    cfg = CONFIG['beans']; grade = 1; rowH = H * 0.07; y = fr[1] + 8
+    G = lambda g: T[cfg['gradeNameKeys'][g]]
+    r = (fr[0], y, fr[2], rowH); nine(im, 'ui_paper', r, 3, K, GOLD); put_icon(im, 'menu_coffee', (r[0] + 8, r[1] + 6, rowH - 12, rowH - 12))
+    text(im, (r[0] + rowH + 4, r[1] + rowH / 2), T['ui.bean_now'].format(G(grade), 12 * grade), FS)
+    y += rowH + 8; n = len(cfg['costs']); cw = (fr[2] - 8 * n) / (n + 1)
+    for g in range(n + 1):
+        c = (fr[0] + g * (cw + 8), y, cw, rowH * 0.9); nine(im, 'ui_paper', c, 3, K, GOLD if g <= grade else (0.8, 0.78, 0.74))
+        text(im, (c[0] + c[2] / 2, c[1] + c[3] / 2), str(g), FS, True, INK, 'mm')
+    y += rowH + 8
+    nr = (fr[0], y, fr[2], rowH); nine(im, 'ui_paper', nr, 3)
+    text(im, (nr[0] + 12, nr[1] + nr[3] * 0.27), T['ui.bean_next'].format(G(grade + 1), 12 * (grade + 1)), FS)
+    text(im, (nr[0] + 12, nr[1] + nr[3] * 0.74), T['ui.premium_cost'].format(f"{cfg['costs'][grade]:,}", cfg['tokenCosts'][grade], T['token.retro']), SMALL)
+    button(im, (nr[0] + nr[2] - W * 0.25, nr[1] + nr[3] * 0.15, W * 0.22, nr[3] * 0.7), T['ui.bean_up'], ORANGE)
+    return im
+
+
+def screen_farm():
+    im = screen_play()
+    fr = frame(im, T['ui.farm_title'])
+    rowH = H * 0.065; y = fr[1] + 8
+    stock = {'strawberry': 7, 'tea_leaf': 0, 'coffee_bean': 3, 'flour': 12}
+    menus = {m['id']: T[m['nameKey']] for m in json.load(open(R + 'Data/menus.json'))['menus']}
+    for ing in CONFIG['garden']['ingredients']:
+        n = stock[ing['id']]
+        r = (fr[0], y, fr[2], rowH); nine(im, 'ui_paper', r, 3, K, GOLD if n else (0.85, 0.83, 0.78)); put_icon(im, ing['icon'], (r[0] + 8, r[1] + 6, rowH - 12, rowH - 12))
+        text(im, (r[0] + rowH + 4, r[1] + rowH * 0.27), T['ui.farm_stock'].format(T[ing['nameKey']], n), FS)
+        fit_text(im, (r[0] + rowH + 4, r[1] + rowH * 0.5, r[2] - rowH - 8, rowH * 0.5), T['ui.farm_menus'].format(T[ing['nameKey']], ', '.join(menus[m] for m in ing['menus'])), SMALL)
+        y += rowH + 6
+    button(im, (fr[0] + fr[2] / 2 - W * 0.2, y + 12, W * 0.4, H * 0.05), T['ui.farm_go'], ORANGE)
+    return im
+
+
+def screen_garden():
+    """정원을 보는 화면: 카운터 접힘 + 놓인 정원 가구(딸기밭)를 누른 정보 카드."""
+    im = Image.new('RGBA', (W, H), (77, 97, 69, 255))
+    r, bg = scene('room_td_7x14')
+    plots = r['plots']
+    for i, gid in enumerate(('strawberry_patch', 'camp_tent', 'swing_tree', 'wheat_field')):
+        place(bg, r, gid, plots[i]['x'], plots[i]['y'])
+    trees(bg, r)
+    top = H * 0.092; ctop = H - H * 0.015 - (0.005 + 0.045) * H
+    mid = bg.height - r['pivotY'] - (plots[0]['y'] + plots[3]['y']) / 2
+    blit_view(im, bg, r, top, ctop - H * 0.005, cy=mid)
+    hud(im)
+    size = W * 0.105; cx = W * 0.99 - size - 6; cy = top + 6
+    for ic, lab in (('btn_shop', T['ui.shop']), ('btn_book', T['ui.notebook']), ('btn_brush', T['ui.decorate']), ('btn_home', T['ui.go_home'])):
+        round_btn(im, (cx, cy, size, size), ic, lab, WOODL); cy += size * 1.5
+    card = (W * 0.03, ctop - (0.005 + 0.064) * H, W * 0.94, 0.064 * H); nine(im, 'ui_paper', card, 3)
+    bw, bh = W * 0.2, min(card[3] - 10, H * 0.036)
+    b2 = (card[0] + card[2] - bw - 6, card[1] + card[3] / 2 - bh / 2, bw, bh); b1 = (b2[0] - bw - 6, b2[1], bw, bh)
+    tw = b1[0] - card[0] - 14
+    fit_text(im, (card[0] + 10, card[1] + 2, tw, card[3] * 0.5), T['furn.strawberry_patch'] + '  ' + T['ui.crop_ripe'], FS, True)
+    fit_text(im, (card[0] + 10, card[1] + card[3] * 0.5, tw, card[3] * 0.5), T['ui.plot_level'].format(2) + ' · ' + T['ui.plot_cost'].format('1,500', 150, T['token.forest']), SMALL)
+    button(im, b1, T['ui.harvest'], ORANGE); button(im, b2, T['ui.recall'], WOODL)
+    folded(im, ctop)
+    return im
+
+
+def screen_home():
+    im = Image.new('RGBA', (W, H), (77, 97, 69, 255))
+    r, bg = scene('home_td')
+    for fid, x, y in (('white_rug', 3, 4), ('bookshelf', 0, 1), ('basic_chair_py', 2, 3), ('table', 2, 4), ('fireplace', 6, 1), ('monstera', 6, 5)):
+        place(bg, r, fid, *cellc(x, y))
+    trees(bg, r)
+    top = H * 0.092; bartop = H - H * 0.015 - (0.075 + 0.005) * H; ctop = bartop - (0.005 + 0.045) * H
+    region_w = W * 0.98; hh = ctop - H * 0.005 - top
+    k = max(region_w / bg.width, hh / bg.height)                          # 짧은 그림은 높이에 맞춰 꽉 (CafeRoomView.PlaceCamera)
+    vw = region_w / k; x0 = (bg.width - vw) / 2
+    crop = bg.crop((int(x0), 0, int(x0 + vw), int(hh / k))).resize((int(region_w), int(hh)), Image.NEAREST)
+    im.alpha_composite(crop, (int(W * 0.01), int(top)))
+    hud(im)
+    size = W * 0.105; cx = W * 0.99 - size - 6; cy = top + 6
+    for ic, lab, c in (('btn_shop', T['ui.shop'], WOODL), ('btn_book', T['ui.notebook'], WOODL), ('btn_brush', T['ui.decorate'], WOODL), ('menu_coffee', T['ui.go_cafe'], ORANGE)):
+        round_btn(im, (cx, cy, size, size), ic, lab, c); cy += size * 1.5
+    card = (W * 0.03, ctop - (0.005 + 0.064) * H, W * 0.94, 0.064 * H); nine(im, 'ui_paper', card, 3)
+    fit_text(im, (card[0] + 10, card[1] + 2, card[2] - 20, card[3] * 0.5), T['ui.home_tip'], FS, True)
+    fit_text(im, (card[0] + 10, card[1] + card[3] * 0.5, card[2] - 20, card[3] * 0.5), T['ui.cozy_chip'].format(42) + ' · ' + T['ui.cozy_effect'].format('0.7'), SMALL)
+    folded(im, ctop)
+    barH = H * 0.075; bar = (W * 0.03, bartop, W * 0.94, barH); nine(im, 'ui_wood', bar, 6)
+    aw = W * 0.075; wk = 5 * K
+    button(im, (bar[0] + wk, bar[1] + wk, aw - wk, barH - wk * 2), '◀', WOODL); button(im, (bar[0] + bar[2] - aw, bar[1] + wk, aw - wk, barH - wk * 2), '▶', WOODL)
+    sw = (bar[2] - aw * 2) / 5
+    for kk_, (fid, badge) in enumerate((('white_rug', '60'), ('bookshelf', '×1'), ('fireplace', '300'), ('monstera', '140'), ('wildflower', '140'))):
+        slot = (bar[0] + aw + kk_ * sw + 4, bar[1] + wk, sw - 8, barH - wk * 2); nine(im, 'ui_paper', slot, 3)
+        sp = Image.open(R + f'Sprites/Furniture/{fid}.png').convert('RGBA'); sp = sp.crop(sp.getbbox())
+        q = max(1, int(min((slot[2] - 8) / sp.width, slot[3] * 0.6 / sp.height))); sp = sp.resize((sp.width * q, sp.height * q), Image.NEAREST)
+        im.alpha_composite(sp, (int(slot[0] + slot[2] / 2 - sp.width / 2), int(slot[1] + slot[3] * 0.68 - sp.height)))
+        text(im, (slot[0] + slot[2] / 2, slot[1] + slot[3] * 0.85), badge, SMALL, False, INK, 'mm')
+    return im
+
+
 if __name__ == '__main__':
     groups = [[screen_play, screen_shop, screen_notebook]]
     outs = [OUT]
     if len(sys.argv) > 2: groups.append([screen_decorate, screen_map]); outs.append(sys.argv[2])
+    if len(sys.argv) > 3: groups.append([screen_roastery, screen_farm, screen_garden, screen_home]); outs.append(sys.argv[3])
     for fns, path in zip(groups, outs):
         shots = [fn() for fn in fns]
         sheet = Image.new('RGBA', (W * len(shots) + 20 * (len(shots) - 1), H), (255, 255, 255, 255))

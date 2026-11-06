@@ -388,6 +388,7 @@ namespace TodayDangol.Game
             var b = _bg.sprite.bounds;
             // 폭에 맞춘 배율 × 확대(2026-11-06 지도 확대·축소: 두 손가락·마우스 휠). 가장 작게 = 장면 전체가 세로로 들어옴
             float fit = Mathf.Max(0.5f, _guiRegion.width / ViewWidth(b));
+            fit = Mathf.Max(fit, _guiRegion.height / b.size.y);   // 그림이 화면보다 짧으면(집) 높이에 맞춰 꽉 채움 — 아래가 빈 숲색으로 남았음 (2026-11-06 미리보기)
             _zoom = Mathf.Clamp(_zoom, MinZoomFor(fit, b), MaxZoom);
             _ppx = fit * _zoom;
             if (_panToTop) { _pan = new Vector2(0f, PanLimit.y); _panToTop = false; }

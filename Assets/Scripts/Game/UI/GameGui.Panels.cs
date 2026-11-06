@@ -408,7 +408,7 @@ namespace TodayDangol.Game
             {
                 var c = new Rect(body.x + g * (cw + 8), y, cw, rowH * 0.9f);
                 PaperPanel(c, g <= S.BeanGrade ? Gold : new Color(0.8f, 0.78f, 0.74f));
-                GUI.Label(new Rect(c.x + 4, c.y + 2, c.width - 8, c.height - 4), Grade(g), _small);
+                GUI.Label(c, $"<b>{g}</b>", _labelCenter);   // 칸엔 숫자만 (이름 6개는 칸이 좁아 글자가 너무 작아졌음 — 이름은 위·아래 줄에)
             }
             y += rowH + 8;
             var nr = new Rect(body.x, y, body.width, rowH); PaperPanel(nr);
