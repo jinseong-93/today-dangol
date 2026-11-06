@@ -141,6 +141,14 @@ namespace TodayDangol.Game
         public Cell? SelectedCell { get; set; }
         /// <summary>초록색으로 표시할 칸 (놓으면 좋은 칸·빈 벽 칸).</summary>
         public List<Cell> HighlightCells { get; } = new List<Cell>();
+
+        /// <summary>꾸미기 끌어서 옮기기 (2026-11-06): 끄는 가구 칸 → 놓일 칸. 놓일 자리에 반투명 미리보기, 원래 자리는 흐리게. 놓을 수 없으면 빨간 칸.</summary>
+        public Cell? DragFrom { get; set; }
+        public Cell? DragTo { get; set; }
+        public bool DragOk { get; set; }
+        private static readonly Color GhostTint = new Color(1f, 1f, 1f, 0.8f), GhostLeft = new Color(1f, 1f, 1f, 0.35f);
+        private static readonly Color DragBadTint = new Color(0.95f, 0.35f, 0.3f, 0.45f);
+        private bool Dragging(Cell c) => DragFrom.HasValue && DragTo.HasValue && DragFrom.Value == c && DragTo.Value != c;
         /// <summary>정원 빈터 표시 (C안): 열린 빈 터 = 초록, 잠긴 터 = 회색, 고른 터 = 노랑.</summary>
         public bool ShowPlots { get; set; }
         public int SelectedPlot { get; set; } = -1;
@@ -462,6 +470,12 @@ namespace TodayDangol.Game
             foreach (var c in HighlightCells)
                 if (IsWallCell(c)) Put(_wallMark, WallAnchor(c) + new Vector2(0f, 20f), -5500, HintTint);
                 else Put(_cellMark, CellCenter(c), -6500, HintTint);
+            if (DragFrom.HasValue && DragTo.HasValue && DragTo.Value != DragFrom.Value)
+            {
+                var d = DragTo.Value;
+                if (IsWallCell(d)) Put(_wallMark, WallAnchor(d) + new Vector2(0f, 20f), -5480, DragOk ? SelectTint : DragBadTint);
+                else Put(_cellMark, CellCenter(d), -6480, DragOk ? SelectTint : DragBadTint);
+            }
             if (!SelectedCell.HasValue) return;
             var s = SelectedCell.Value;
             if (IsWallCell(s)) Put(_wallMark, WallAnchor(s) + new Vector2(0f, 20f), -5490, SelectTint);
@@ -485,6 +499,13 @@ namespace TodayDangol.Game
                 var pos = CellCenter(kv.Key);
                 bool low = S.Db.GetFurniture(kv.Value)?.IsSeat ?? false;   // 의자·스툴은 흐리게 하지 않음
                 var tint = !flat && !low && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
+                if (Dragging(kv.Key))
+                {
+                    var to = DragTo.Value;
+                    var gsp = FurnitureSprite(ChairFacingId(L, to, kv.Value), out _) ?? sp;
+                    Put(gsp, CellCenter(to), flat ? -7000 + to.Y : to.Y * 10 + 1, GhostTint, null, L.IsFlipped(kv.Key));
+                    tint = GhostLeft;
+                }
                 Put(sp, pos, flat ? -7000 + depth : depth * 10, tint, null, L.IsFlipped(kv.Key));
             }
 
@@ -496,7 +517,11 @@ namespace TodayDangol.Game
                 {
                     var def = S.Db.GetFurniture(L.TableIdAt(t) ?? S.TableId);
                     var sp = FurnitureSprite(def != null && def.extraTables != null && def.extraTables.Count > 0 ? "table_wide" : "table", out _);
-                    if (sp != null) Put(sp, pos, t.Y * 10 + 2, Color.white);
+                    if (sp != null)
+                    {
+                        if (Dragging(t)) Put(sp, CellCenter(DragTo.Value), DragTo.Value.Y * 10 + 2, GhostTint);
+                        Put(sp, pos, t.Y * 10 + 2, Dragging(t) ? GhostLeft : Color.white);
+                    }
                 }
                 var top = L.TabletopAt(t);
                 var topSprite = top != null ? FurnitureSprite(top, out _) : null;
@@ -922,16 +947,37 @@ namespace TodayDangol.Game
             return true;
         }
 
-        /// <summary>기본 의자는 붙은 테이블 쪽을 바라보는 그림으로: basic_chair_px(오른쪽을 봄)·py(앞)·mx·my.</summary>
+        /// <summary>기본 의자는 붙은 테이블 쪽을 바라보는 그림으로: basic_chair_px(오른쪽을 봄)·py(앞)·mx·my.
+        /// 테이블에 안 붙었으면 돌리기 방향대로 (2026-11-06: 앞 → 오른쪽 → 뒤 → 왼쪽).</summary>
         private static string ChairFacingId(CafeLayout L, Cell c, string id)
         {
             if (id != "basic_chair") return id;
             Cell? t = null;
             foreach (var n in new[] { new Cell(c.X, c.Y + 1), new Cell(c.X + 1, c.Y), new Cell(c.X - 1, c.Y), new Cell(c.X, c.Y - 1) })
                 if (L.IsTable(n)) { t = n; break; }
-            if (!t.HasValue) return id + "_py";
+            if (!t.HasValue) return id + TurnSuffix[L.TurnOf(c)];
             int dx = t.Value.X - c.X, dy = t.Value.Y - c.Y;
             return id + (dy > 0 ? "_py" : dx > 0 ? "_px" : dx < 0 ? "_mx" : "_my");
+        }
+
+        private static readonly string[] TurnSuffix = { "_py", "_px", "_my", "_mx" };
+
+        /// <summary>
+        /// 돌리기 방식 (2026-11-06): 2 = 4방향 그림으로 돌림(테이블에 안 붙은 기본 의자), 1 = 좌우로 돌림(뒤집기), 0 = 못 돌림
+        /// (테이블·세트 의자·테이블에 붙은 의자는 테이블 쪽을 봐야 하고, 벽·소품은 그림이 한 방향).
+        /// </summary>
+        public int TurnMode(Cell c)
+        {
+            var L = S.EditLayout;
+            var def = S.ItemAt(c);
+            if (def == null || def.IsTable || !def.IsFloor || L.IsSetChair(c)) return 0;
+            if (def.id == "basic_chair")
+            {
+                foreach (var n in new[] { new Cell(c.X, c.Y + 1), new Cell(c.X + 1, c.Y), new Cell(c.X - 1, c.Y), new Cell(c.X, c.Y - 1) })
+                    if (L.IsTable(n)) return 0;
+                return 2;
+            }
+            return 1;
         }
 
         /// <summary>48px 손님 그림의 얼굴 부분 (발 위 22~44px).</summary>
@@ -1003,9 +1049,33 @@ namespace TodayDangol.Game
                 _walkW = S.Layout.Width; _walkH = S.Layout.Height;
                 string key = $"room_td_{_walkW}x{_walkH}";
                 _cafeRoom = _layout.rooms != null ? _layout.rooms.Find(x => x.key == key) : null;
-                _walk = _cafeRoom != null && _cafeRoom.walk != null ? _cafeRoom.walk : new List<Vector2>();
+                _walk = _cafeRoom != null && _cafeRoom.walk != null ? StraightenAtBridge(_cafeRoom) : new List<Vector2>();
             }
             return _walk;
+        }
+
+        /// <summary>
+        /// 다리 위는 다리 가운데로 곧게 (2026-11-06 Unity 확인: 돌길이 다리로 비스듬히 들어가서, 다리 끝에서 손님 몸이 물 위로 삐져나왔음).
+        /// 개울 줄에서 ±BridgeHold는 다리 x 그대로, 그 바깥 BridgeBlend 동안 원래 길로 이어 붙임. 데이터(sprite_layout)는 그대로 둠.
+        /// </summary>
+        private const float BridgeHold = 18f, BridgeBlend = 24f;
+
+        private static List<Vector2> StraightenAtBridge(RoomPivot room)
+        {
+            var w = new List<Vector2>(room.walk);
+            var st = room.stream;
+            if (!room.hasLife || st == null || st.Count < 2) return w;
+            float bx = room.bridgeX, sy = st[0].y;
+            for (int i = 1; i < st.Count; i++)
+                if (st[i].x >= bx) { float u = Mathf.InverseLerp(st[i - 1].x, st[i].x, bx); sy = Mathf.Lerp(st[i - 1].y, st[i].y, u); break; }
+            for (int i = 0; i < w.Count; i++)
+            {
+                float dy = Mathf.Abs(w[i].y - sy);
+                if (dy >= BridgeHold + BridgeBlend) continue;
+                float k = dy <= BridgeHold ? 1f : 1f - (dy - BridgeHold) / BridgeBlend;
+                w[i] = new Vector2(Mathf.Lerp(w[i].x, bx, k), w[i].y);
+            }
+            return w;
         }
 
         /// <summary>지금 바닥 크기의 카페 방 데이터 (정원 길·벤치·화단·개울). 집을 보고 있어도 카페 것.</summary>
@@ -1066,7 +1136,33 @@ namespace TodayDangol.Game
         private const float TuckIn = 17f;
         private static float Tuck(CafeLayout L, Cell seat) => L.IsTable(new Cell(seat.X, seat.Y + 1)) ? TuckIn : 0f;
 
-        private Vector2 SitPos(Cell seat) => CellCenter(seat) + new Vector2(0f, SeatLift(seat) - Tuck(S.Layout, seat));
+        // 앉은 손님이 테이블 쪽을 보게 (2026-11-06 Unity 확인: 테이블 앞·옆 자리 손님이 정면을 봐서 테이블을 등지고 앉은 모습이었음).
+        // 순서는 ChairFacingId와 같음: 뒤 자리(앞에 테이블) → 앞모습, 옆 자리 → 옆모습, 앞 자리(뒤에 테이블) → 뒷모습.
+        private enum SeatFace { Front, Right, Left, Back }
+
+        private static SeatFace FaceOf(CafeLayout L, Cell seat)
+        {
+            if (L.IsTable(new Cell(seat.X, seat.Y + 1))) return SeatFace.Front;
+            if (L.IsTable(new Cell(seat.X + 1, seat.Y))) return SeatFace.Right;
+            if (L.IsTable(new Cell(seat.X - 1, seat.Y))) return SeatFace.Left;
+            if (L.IsTable(new Cell(seat.X, seat.Y - 1))) return SeatFace.Back;
+            return SeatFace.Front;
+        }
+
+        /// <summary>옆·앞 자리 손님도 테이블 쪽으로 조금 당김 (뒤 자리 TuckIn처럼 '테이블에 앉은' 모습).</summary>
+        private const float SideTuck = 6f, BackTuck = 6f;
+
+        private Vector2 SitPos(Cell seat)
+        {
+            var off = new Vector2(0f, SeatLift(seat) - Tuck(S.Layout, seat));
+            switch (FaceOf(S.Layout, seat))
+            {
+                case SeatFace.Right: off.x += SideTuck; break;
+                case SeatFace.Left: off.x -= SideTuck; break;
+                case SeatFace.Back: off.y += BackTuck; break;
+            }
+            return CellCenter(seat) + off;
+        }
 
         private bool IsPresent(Visit v)
         {
@@ -1193,6 +1289,15 @@ namespace TodayDangol.Game
             // 옆으로 걸으면 옆모습(왼쪽을 봄 → 오른쪽이면 뒤집기), 위로 걸으면 뒷모습, 그 밖엔 앞모습. 그림이 없으면 앞모습 (2026-11-05)
             Sprite side = moving && a.Sideways ? GuestSprite(a.GuestId + "_side") : null;
             var g = side ?? (moving && a.FacingAway ? GuestSprite(a.GuestId + "_back") : null) ?? GuestSprite(a.GuestId);
+            bool flip = moving && a.FacingRight;
+            if (!moving && IsSettled(a))
+            {
+                // 자리에 앉으면 테이블 쪽을 봄 (옆모습은 왼쪽을 보는 그림 → 오른쪽 테이블이면 뒤집기)
+                var face = FaceOf(S.Layout, a.Seat);
+                var seated = face == SeatFace.Back ? GuestSprite(a.GuestId + "_back")
+                    : face == SeatFace.Front ? null : GuestSprite(a.GuestId + "_side");
+                if (seated != null) { g = seated; flip = face == SeatFace.Right; }
+            }
             if (g == null || a.Alpha <= 0f) return;
             float phase = (a.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
@@ -1201,7 +1306,7 @@ namespace TodayDangol.Game
             var tint = Color.white;
             tint.a = a.Alpha;
             if (!IsSettled(a) && a.Rest != 2) DrawGroundShadow(a.Pos, lift, ActorDepth(a) * 10 + 4, a.Alpha);   // 걷는 동안만 (앉으면 의자 그림자)
-            Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale, moving && a.FacingRight);   // 오른쪽으로 걸을 땐 뒤집기
+            Put(g, a.Pos + new Vector2(0f, lift), ActorDepth(a) * 10 + 5, tint, scale, flip);   // 오른쪽으로 걸을 땐 뒤집기
         }
 
         private static float Bob(int seed, float speed) =>
@@ -1396,8 +1501,27 @@ namespace TodayDangol.Game
         {
             var a = FindActor(v);
             var feet = a != null ? a.Pos : SitPos(v.Seat);
+            // 테이블 앞 자리(뒷모습) 손님은 말풍선을 머리 옆으로 — 위로 띄우면 테이블 건너 뒤 자리 손님 얼굴을 덮었음 (2026-11-06 Unity 확인)
+            if ((a == null || IsSettled(a)) && FaceOf(S.Layout, v.Seat) == SeatFace.Back)
+                return WorldToGui(feet + new Vector2(24f, 34f));
             return WorldToGui(feet + new Vector2(0f, 46f));
         }
+
+        /// <summary>빈 그릇 자리: 좌석에 붙은 테이블 윗면, 좌석 쪽 가장자리. 테이블이 없으면 좌석 위.</summary>
+        public Vector2 GuiDishNear(Cell seat)
+        {
+            var L = S.Layout;
+            Cell? t = null;
+            foreach (var n in new[] { new Cell(seat.X, seat.Y + 1), new Cell(seat.X + 1, seat.Y), new Cell(seat.X - 1, seat.Y), new Cell(seat.X, seat.Y - 1) })
+                if (L.IsTable(n)) { t = n; break; }
+            if (!t.HasValue) return WorldToGui(CellCenter(seat) + new Vector2(0f, 14f));
+            var tc = CellCenter(t.Value);
+            var toward = (CellCenter(seat) - tc) * 0.3f;
+            return WorldToGui(tc + toward + new Vector2(0f, DishOnTableY));
+        }
+
+        /// <summary>테이블 윗면 높이 (칸 바닥에서 위로, 월드 px). 미리보기 그림으로 맞춤.</summary>
+        private const float DishOnTableY = 14f;
 
         public bool TryGetLeavingHeadGui(Cell seat, out Vector2 gui)
         {

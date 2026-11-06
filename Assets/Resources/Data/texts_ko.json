@@ -1943,7 +1943,7 @@
     },
     {
       "key": "ui.decorate_hint",
-      "value": "오른쪽 위 [꾸미기]에서 가구를 사고 놓아요 · 테이블 옆 의자가 좌석이에요"
+      "value": "오른쪽 [꾸미기] 버튼에서 가구를 사고 놓아요 · 테이블 옆 의자가 좌석이에요"
     },
     {
       "key": "ui.counter_folded",
@@ -2464,6 +2464,26 @@
     {
       "key": "ui.staff_every",
       "value": "{0}초마다"
+    },
+    {
+      "key": "ui.turn",
+      "value": "돌리기"
+    },
+    {
+      "key": "ui.turn_fixed",
+      "value": "테이블 쪽을 보는 의자예요"
+    },
+    {
+      "key": "ui.turn_none",
+      "value": "돌릴 수 없는 가구예요"
+    },
+    {
+      "key": "ui.drag_hint",
+      "value": "끌어서 옮겨요"
+    },
+    {
+      "key": "ui.drag_blocked",
+      "value": "여기엔 놓을 수 없어요"
     }
   ]
 }

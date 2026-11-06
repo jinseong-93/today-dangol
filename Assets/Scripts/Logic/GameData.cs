@@ -21,6 +21,8 @@ namespace TodayDangol.Logic
         public int y;
         /// <summary>좌우 뒤집기 (v3-M5 꾸미기).</summary>
         public bool flip;
+        /// <summary>돌리기 방향 0~3 (2026-11-06, 4방향 그림이 있는 가구만). 없으면 0.</summary>
+        public int turn;
     }
 
     [Serializable]

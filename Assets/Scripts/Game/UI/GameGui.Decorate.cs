@@ -54,11 +54,9 @@ namespace TodayDangol.Game
             var sp = new Rect(cx, top, size, bh);   // 도구 줄 오른쪽 끝 기준
 
             if (!_decorate) return;
-            // 꾸미기 도구 줄: 뒤집기 · 되돌리기 · 사진 · 벽지·바닥 · 완료
-            float x = region.x + pad, w = (sp.x - pad - x - 4 * 4) / 5f;
+            // 꾸미기 도구 줄: 되돌리기 · 사진 · 벽지·바닥 · 완료 (뒤집기는 2026-11-06에 고른 가구 옆 [돌리기]로 옮김 — 맨 위까지 손을 옮겨야 했음)
+            float x = region.x + pad, w = (sp.x - pad - x - 3 * 4) / 4f;
             Rect Next() { var r = new Rect(x, top, w, bh); x += w + 4; return r; }
-            var selDef = _selectedCell.HasValue ? S.ItemAt(_selectedCell.Value) : null;
-            if (Button(Next(), T("ui.flip"), Brown, !modal && selDef != null && selDef.IsFloor && !selDef.IsTable)) S.Flip(_selectedCell.Value);
             if (Button(Next(), T("ui.undo"), Brown, !modal && S.UndoCount > 0))
             {
                 ClearSelection();
@@ -67,6 +65,42 @@ namespace TodayDangol.Game
             if (Button(Next(), T("ui.photo"), Brown, !modal)) { _photoMode = true; _photoFrames = 0; _photoPath = null; ClearSelection(); }
             if (Button(Next(), T("ui.interior"), Brown, !modal)) { _panel = Panel.Interior; _scroll = Vector2.zero; }
             if (Button(Next(), T("ui.decorate_done"), Orange, !modal)) { _decorate = false; ClearSelection(); }
+        }
+
+        /// <summary>고른 바닥 가구에 [돌리기]·[회수]를 띄울지 (벽 장식·테이블 소품은 아래 카드 버튼으로).</summary>
+        private bool HasItemActions => Editing && _selectedCell.HasValue && !_dragMoving
+            && S.ItemAt(_selectedCell.Value) is FurnitureDef d && d.IsFloor && !S.EditLayout.IsWallSlot(_selectedCell.Value);
+
+        /// <summary>
+        /// 고른 가구 바로 옆 작은 버튼 두 개 (2026-11-06, 사용자 "하우징 불편하다 회전 같은 것도 없고"):
+        /// [돌리기] 4방향 그림이 있으면 앞→오른쪽→뒤→왼쪽, 아니면 좌우 / [회수] 보관함으로. 방 누르기보다 먼저 그려야 눌림.
+        /// </summary>
+        private void DrawItemActions(Rect region, bool modal)
+        {
+            if (!HasItemActions) return;
+            var cell = _selectedCell.Value;
+            var r = _room.CellToGuiRect(cell);
+            if (r.width <= 0f) return;
+            float W = Screen.width, H = Screen.height;
+            float bw = Mathf.Round(W * 0.19f), bh = Mathf.Round(H * 0.034f), gap = 6f;
+            float right = region.xMax - W * 0.14f;   // 오른쪽 둥근 버튼 줄은 피함
+            float x = r.xMax + gap;
+            if (x + bw > right) x = r.x - bw - gap;
+            x = Mathf.Clamp(x, region.x + gap, right - bw);
+            float y = Mathf.Clamp(r.y - bh * 1.2f, region.y + gap, region.yMax - bh * 2 - gap * 2);
+            int mode = _room.TurnMode(cell);
+            bool locked = S.IsLocked(cell);
+            if (Button(new Rect(x, y, bw, bh), T("ui.turn"), mode > 0 ? Brown : Gray, !modal))
+            {
+                if (mode == 2) S.Turn(cell);
+                else if (mode == 1) S.Flip(cell);
+                else _c.ShowToast(S.ItemAt(cell)?.IsSeat == true || S.EditLayout.IsSetChair(cell) || S.ItemAt(cell)?.IsTable == true ? "ui.turn_fixed" : "ui.turn_none");
+            }
+            if (Button(new Rect(x, y + bh + gap, bw, bh), T("ui.recall"), Wood, !modal && !locked))
+            {
+                S.Recall(cell);
+                _selectedCell = null;
+            }
         }
 
         /// <summary>꾸미기 모드: 빈 칸 모두를 옅게 (배치 격자).</summary>
@@ -98,6 +132,7 @@ namespace TodayDangol.Game
             DrawFloaters();
             DrawRushBanner(region);
             DrawRoomButtons(region, modal);
+            DrawItemActions(region, modal);
 
             if (!RoomPointer(region, modal, out var m)) return;
             if (hasVisitor && visitorHit.Contains(m))

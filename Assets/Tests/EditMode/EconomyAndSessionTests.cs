@@ -540,6 +540,30 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 의자를_돌리면_네_방향을_돌고_옮겨도_저장해도_그대로이고_되돌릴_수_있다()
+        {
+            var s = RichSession();
+            s.Buy("chair");
+            var c = new Cell(0, 0);
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("chair"), c));
+            for (int i = 1; i <= 3; i++) { Assert.IsTrue(s.Turn(c)); Assert.AreEqual(i, s.Layout.TurnOf(c)); }
+            Assert.IsTrue(s.Turn(c));
+            Assert.AreEqual(0, s.Layout.TurnOf(c), "네 번 돌리면 처음 방향");
+            s.Turn(c); s.Turn(c);
+            Assert.IsTrue(s.Undo());
+            Assert.AreEqual(1, s.Layout.TurnOf(c), "되돌리기는 한 번 돌린 만큼");
+            Assert.IsTrue(s.MoveItem(c, new Cell(0, 5)));
+            Assert.AreEqual(1, s.Layout.TurnOf(new Cell(0, 5)));
+            Assert.AreEqual(0, s.Layout.TurnOf(c));
+            Assert.IsFalse(s.Turn(new Cell(4, 4)), "빈 칸");
+            var t = NewSession();
+            t.Load(s.ToSaveData(0));
+            Assert.AreEqual(1, t.Layout.TurnOf(new Cell(0, 5)));
+            Assert.IsTrue(t.Recall(new Cell(0, 5)));
+            Assert.AreEqual(0, t.Layout.TurnOf(new Cell(0, 5)), "보관하면 방향도 사라짐");
+        }
+
+        [Test]
         public void 되돌리기는_놓기_옮기기_보관_뒤집기를_차례로_되돌리고_구매는_그대로()
         {
             var s = RichSession();

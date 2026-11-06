@@ -179,10 +179,22 @@ namespace TodayDangol.Game
             var dishHits = new List<(Rect r, Cell seat)>();
             foreach (var d in S.Dishes)
             {
-                var cr = _room.CellToGuiRect(d.Seat);
+                // 말풍선이 아니라 테이블 위 그릇으로 (2026-11-06 Unity 확인: 빈 의자 위 말풍선이 '보이지 않는 손님'처럼 보였음).
+                // 누르기 쉬게 누르는 칸은 그림보다 넓게, 살짝 통통 튀어 '치울 수 있음'을 알림
                 var old = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(d.Remaining / 3f) * 0.7f + 0.3f);
-                var br = DrawIconBubble(new Vector2(cr.center.x, cr.y + cr.height * 0.2f), "dish_dirty", k, "…");
+                var dp = _room.GuiDishNear(d.Seat);
+                var dishTex = _sprites.Icon("dish_dirty");
+                Rect br;
+                if (dishTex != null)
+                {
+                    int dk = Mathf.Max(1, k);
+                    float hop = Mathf.FloorToInt(Time.unscaledTime * 2f + d.Seat.X) % 2 == 0 ? 0f : dk;
+                    var ir = new Rect(Mathf.Round(dp.x - dishTex.width * dk / 2f), Mathf.Round(dp.y - dishTex.height * dk - hop), dishTex.width * dk, dishTex.height * dk);
+                    GUI.DrawTexture(ir, dishTex);
+                    br = new Rect(ir.x - ir.width * 0.4f, ir.y - ir.height * 0.4f, ir.width * 1.8f, ir.height * 1.8f);
+                }
+                else br = DrawIconBubble(dp, "dish_dirty", k, "…");
                 GUI.color = old;
                 dishHits.Add((br, d.Seat));
             }
@@ -197,7 +209,7 @@ namespace TodayDangol.Game
             {
                 Vector2 tip;
                 var payer = p.Dish ? null : FindVisitAt(p.Seat, p.GuestId);
-                if (p.Dish) { var cr = _room.CellToGuiRect(p.Seat); tip = new Vector2(cr.center.x, cr.y + cr.height * 0.2f); }
+                if (p.Dish) tip = _room.GuiDishNear(p.Seat);   // 테이블 위 그릇 자리에서 튀어 오름
                 else if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
                 else if (!_room.TryGetLeavingHeadGui(p.Seat, out tip))
                 {
@@ -215,10 +227,11 @@ namespace TodayDangol.Game
                 var extras = new List<(string icon, string n)>();
                 if (p.Hearts > 0) extras.Add(("react_heart", p.Hearts.ToString()));
                 if (p.Tokens > 0) extras.Add(("token_" + p.TokenTheme, p.Tokens.ToString()));
-                float lh = br.height * 0.5f, ih = lh - 4;
+                // 띠 높이는 글자 높이 이상 (2026-11-06 Unity 확인: 말풍선 높이의 반으로만 잡아 "+13 팁"의 위아래 획이 잘렸음)
+                float lh = Mathf.Max(br.height * 0.5f, size.y + 6), ih = Mathf.Min(lh - 4, size.y);
                 float extraW = 0f;
                 foreach (var x in extras) extraW += ih + _bold.CalcSize(new GUIContent(x.n)).x + 6;
-                var label = new Rect(br.xMax + 2, br.y + br.height * 0.15f, size.x + 16 + extraW, lh);
+                var label = new Rect(br.xMax + 2, Mathf.Round(br.center.y - lh / 2f), size.x + 16 + extraW, lh);
                 if (label.xMax > region.xMax) label.x = br.x - label.width - 2;   // 화면 오른쪽 끝이면 말풍선 왼쪽에
                 PaperPanel(label, p.Fast ? Gold : (Color?)null, 1);
                 GUI.Label(new Rect(label.x + 8, label.y, size.x, label.height), text, _bold);
@@ -226,7 +239,7 @@ namespace TodayDangol.Game
                 foreach (var x in extras)
                 {
                     var tex = _sprites.Icon(x.icon);
-                    if (tex != null) GUI.DrawTexture(new Rect(ex, label.y + 2, ih, ih), tex);
+                    if (tex != null) GUI.DrawTexture(new Rect(ex, Mathf.Round(label.center.y - ih / 2f), ih, ih), tex);
                     ex += ih + 1;
                     float nw = _bold.CalcSize(new GUIContent(x.n)).x;
                     GUI.Label(new Rect(ex, label.y, nw + 2, label.height), x.n, _bold);
@@ -237,6 +250,7 @@ namespace TodayDangol.Game
             DrawFloaters();
             DrawRushBanner(region);
             DrawRoomButtons(region, modal);
+            DrawItemActions(region, modal);
 
             // ---- 누르기 (말풍선 → 칸). 누르고 끌면 방을 좌우로, 끌지 않고 떼면 누르기
             DrawFacilityLabels();
@@ -296,6 +310,8 @@ namespace TodayDangol.Game
             if (_room != null && _room.Zoom < 0.8f) S.MarkMapViewed();
             string step = S.GuideStep;
             if (step == null || Event.current.type != EventType.Repaint) return;
+            // 꾸미기·집에선 꾸미기 안내(의자 사기)만 — 다른 안내가 방 윗줄을 가려 고른 가구가 숨었음 (2026-11-06 Unity 확인)
+            if (Editing && step != "decorate") return;
             string key = "guide." + step, target = null;
             switch (step)
             {
@@ -413,14 +429,19 @@ namespace TodayDangol.Game
         private bool _roomPressed, _roomDragging;
         private Vector2 _roomPressPos, _roomLastPos;
         private const float DragThreshold = 14f;
+        // 꾸미기 끌어서 옮기기 (2026-11-06, 사용자 "하우징 불편하다"): 가구 위에서 누르고 끌면 방 대신 가구가 따라옴
+        private Cell? _dragItem;
+        private bool _dragMoving;
+
+        private bool Editing => _decorate || IsHome;
 
         /// <summary>방 영역의 누르기/끌기를 처리. 끌지 않고 손을 떼면 true + 누른 자리(tap).</summary>
         private bool RoomPointer(Rect region, bool modal, out Vector2 tap)
         {
             tap = default;
             var e = Event.current;
-            if (modal) { _roomPressed = false; return false; }
-            if (_room.Pinching) { if (_roomPressed) _roomDragging = true; return false; }   // 두 손가락 확대·축소 중엔 누르기 없음
+            if (modal) { _roomPressed = false; EndItemDrag(); return false; }
+            if (_room.Pinching) { if (_roomPressed) _roomDragging = true; EndItemDrag(); return false; }   // 두 손가락 확대·축소 중엔 누르기 없음
             switch (e.type)
             {
                 case EventType.ScrollWheel:   // 마우스 휠 = 확대·축소 (에디터에서 손가락 대신)
@@ -432,12 +453,29 @@ namespace TodayDangol.Game
                     if (!region.Contains(e.mousePosition)) break;
                     _roomPressed = true; _roomDragging = false;
                     _roomPressPos = _roomLastPos = e.mousePosition;
+                    EndItemDrag();
+                    // 꾸미기·집: 가구(테이블·벽 장식 포함)를 누르면 끌 준비 — 들고 있는 게 없을 때만
+                    if (Editing && _selectedInventory < 0 && TryRoomCell(e.mousePosition, out var pc) && S.ItemAt(pc) != null && !S.IsLocked(S.Norm(pc)))
+                        _dragItem = S.Norm(pc);
                     e.Use();
                     break;
                 case EventType.MouseDrag:
                     if (!_roomPressed) break;
-                    if (!_roomDragging && _room.CanPan && (e.mousePosition - _roomPressPos).magnitude > DragThreshold) _roomDragging = true;
-                    if (_roomDragging) _room.Pan(e.mousePosition.x - _roomLastPos.x, e.mousePosition.y - _roomLastPos.y);
+                    if (_dragItem.HasValue)
+                    {
+                        if (!_dragMoving && (e.mousePosition - _roomPressPos).magnitude > DragThreshold)
+                        {
+                            _dragMoving = true;
+                            ClearSelection();
+                            _selectedCell = _dragItem;
+                        }
+                        if (_dragMoving) UpdateItemDrag(e.mousePosition);
+                    }
+                    else
+                    {
+                        if (!_roomDragging && _room.CanPan && (e.mousePosition - _roomPressPos).magnitude > DragThreshold) _roomDragging = true;
+                        if (_roomDragging) _room.Pan(e.mousePosition.x - _roomLastPos.x, e.mousePosition.y - _roomLastPos.y);
+                    }
                     _roomLastPos = e.mousePosition;
                     e.Use();
                     break;
@@ -445,10 +483,45 @@ namespace TodayDangol.Game
                     if (!_roomPressed) break;
                     _roomPressed = false;
                     e.Use();
+                    if (_dragMoving) { DropItemDrag(); return false; }
+                    EndItemDrag();
                     if (!_roomDragging) { tap = _roomPressPos; return true; }
                     break;
             }
             return false;
+        }
+
+        /// <summary>끄는 중: 손가락 밑 칸을 놓일 자리로 (벽 장식이면 벽 칸만). 놓을 수 있으면 초록, 아니면 빨강.</summary>
+        private void UpdateItemDrag(Vector2 m)
+        {
+            var from = _dragItem.Value;
+            var EL = S.EditLayout;
+            bool wall = EL.IsWallSlot(from);
+            Cell to;
+            bool hit = wall ? _room.TryGuiToWall(m, out to) : _room.TryGuiToCell(m, out to);
+            _room.DragFrom = from;
+            _room.DragTo = hit ? to : (Cell?)null;
+            _room.DragOk = hit && to != from && (wall ? EL.IsWallSlot(to) && EL.WallAt(to) == null
+                : EL.IsEmpty(to) || (EL.IsTable(from) && EL.SetTableOf(to) == from));   // 세트는 자기 의자 칸 쪽으로 한 칸도 됨
+        }
+
+        private void DropItemDrag()
+        {
+            var from = _dragItem.Value;
+            var to = _room.DragTo;
+            bool ok = _room.DragOk;
+            EndItemDrag();
+            if (!to.HasValue || to.Value == from) return;
+            if (!ok) { _c.ShowToast("ui.drag_blocked"); return; }
+            if (!S.MoveItem(from, to.Value)) { _c.ShowToast(S.IsLocked(from) ? "ui.in_use" : "ui.drag_blocked"); return; }
+            ClearSelection();
+            _selectedCell = S.Norm(to.Value);   // 옮긴 가구를 그대로 골라 둠 (바로 돌리기·회수)
+        }
+
+        private void EndItemDrag()
+        {
+            _dragItem = null; _dragMoving = false;
+            if (_room != null) { _room.DragFrom = null; _room.DragTo = null; _room.DragOk = false; }
         }
 
         /// <summary>러시 타임 띠: 방 위쪽 가운데. 예고(곧 러시) → 러시 중(남은 초·팁) — 러시 중엔 방을 살짝 노을빛으로.</summary>

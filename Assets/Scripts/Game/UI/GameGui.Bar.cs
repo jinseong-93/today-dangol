@@ -16,7 +16,8 @@ namespace TodayDangol.Game
         private float _tallestFurnitureForBar = -1f;
 
         /// <summary>고른 게 있거나(가구·빈터·바 칸) 꾸미기·집·처음 시작이면 정보 카드를 띄움 (2026-11-05: 늘 있던 정보 줄 → 필요할 때만 카드).</summary>
-        private bool HasInfoCard => _selectedCell.HasValue || _selectedPlot >= 0 || _barFocusId != null || _decorate || IsHome || S.Metrics.itemsBought == 0;
+        /// 처음 시작(아무것도 안 산 때)은 빼고 처음 안내 화살표에 맡김 (2026-11-06 Unity 확인: 빈 카드 한 줄이 화살표와 겹치고 안내가 둘로 갈렸음).
+        private bool HasInfoCard => _selectedCell.HasValue || _selectedPlot >= 0 || _barFocusId != null || _decorate || IsHome;
 
         private void DrawFurnitureBar(float W, float H, Rect card, float barY, bool showBar, bool modal)
         {
@@ -79,9 +80,10 @@ namespace TodayDangol.Game
             }
             else if (selDef != null)
             {
-                ScrollLabel(text, $"<b>{T(selDef.nameKey)}</b>  {Describe(selDef)}");
+                ScrollLabel(text, $"<b>{T(selDef.nameKey)}</b>  {Describe(selDef)}\n{T("ui.drag_hint")}");
                 bool locked = S.IsLocked(_selectedCell.Value);
-                if (Button(b1, T("ui.recall"), Wood, !modal && !locked)) { S.Recall(_selectedCell.Value); _selectedCell = null; }
+                // 바닥 가구는 [회수]가 가구 옆에 뜸 (DrawItemActions) — 벽 장식·테이블 소품만 여기서
+                if (!HasItemActions && Button(b1, T("ui.recall"), Wood, !modal && !locked)) { S.Recall(_selectedCell.Value); _selectedCell = null; }
                 if (Button(b2, T("ui.cancel"), Gray, !modal)) _selectedCell = null;
             }
             else if (_barFocusId != null && S.Db.GetFurniture(_barFocusId) is FurnitureDef fd)
@@ -167,7 +169,7 @@ namespace TodayDangol.Game
         // ---- 정보 줄 글자 넘기기 (2026-11-04, "가구 설명이 잘려 안 보임")
         private string _scrollText;
         private float _scrollX, _scrollLastTouch, _scrollDir = 1f, _scrollPauseUntil;
-        private GUIStyle _scrollStyle;
+        private GUIStyle _scrollStyle, _wrapStyle;
 
         /// <summary>
         /// 칸보다 긴 글은 잘라서 보여 주고 옆으로 넘김: 휠·끌기로 직접, 가만히 두면 천천히 흘렀다가 끝에서 잠깐 쉬고 돌아옴.
@@ -181,6 +183,10 @@ namespace TodayDangol.Game
             float w = _scrollStyle.CalcSize(new GUIContent(text)).x;
             float max = Mathf.Max(0f, w - r.width + 8f);
             if (max <= 0f) { GUI.Label(r, text, _scrollStyle); return; }
+            // 줄을 바꿔서 칸 안에 들어가면 흐르게 하지 않고 줄바꿈 (2026-11-06 Unity 확인: 가구 설명이 흐르며 잘려 읽기 어려웠음)
+            if (_wrapStyle == null || _wrapStyle.fontSize != _small.fontSize)
+                _wrapStyle = new GUIStyle(_small) { wordWrap = true, clipping = TextClipping.Clip };
+            if (_wrapStyle.CalcHeight(new GUIContent(text), r.width) <= r.height) { GUI.Label(r, text, _wrapStyle); return; }
 
             var e = Event.current;
             if (r.Contains(e.mousePosition))

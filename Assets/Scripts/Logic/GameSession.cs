@@ -458,6 +458,7 @@ namespace TodayDangol.Logic
             var c = new Cell(p.x, p.y);
             if (!layout.Place(p.id, c)) { Inventory.Add(p.id); return; }
             if (p.flip) layout.Flip(c);
+            if (p.turn != 0) layout.SetTurn(c, p.turn);
         }
 
         public SaveData ToSaveData(long nowUnix)
@@ -471,8 +472,8 @@ namespace TodayDangol.Logic
                 metrics = Metrics
             };
             // 세트 의자는 테이블(tableIds)에서 다시 만들어지므로 따로 저장하지 않음
-            foreach (var kv in Layout.Furniture) if (!Layout.IsSetChair(kv.Key)) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Layout.IsFlipped(kv.Key) });
-            foreach (var kv in Home.Furniture) if (!Home.IsSetChair(kv.Key)) s.homePlaced.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Home.IsFlipped(kv.Key) });
+            foreach (var kv in Layout.Furniture) if (!Layout.IsSetChair(kv.Key)) s.placed.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Layout.IsFlipped(kv.Key), turn = Layout.TurnOf(kv.Key) });
+            foreach (var kv in Home.Furniture) if (!Home.IsSetChair(kv.Key)) s.homePlaced.Add(new PlacedData { id = kv.Value, x = kv.Key.X, y = kv.Key.Y, flip = Home.IsFlipped(kv.Key), turn = Home.TurnOf(kv.Key) });
             // 세트가 더 차지한 테이블 칸은 세트에서 다시 만들어지므로 빼고 저장
             foreach (var t in Layout.Tables) if (!Layout.IsSetExtraTable(t)) s.tableIds.Add(new PlacedData { id = Layout.TableIdAt(t) ?? TableId, x = t.X, y = t.Y });
             foreach (var t in Home.Tables) if (!Home.IsSetExtraTable(t)) s.homeTableIds.Add(new PlacedData { id = Home.TableIdAt(t) ?? TableId, x = t.X, y = t.Y });
@@ -1363,6 +1364,16 @@ namespace TodayDangol.Logic
             if (EditLayout.FurnitureAt(c) == null || EditLayout.IsSetChair(c)) return false;   // 세트 의자는 테이블을 바라보는 방향이 정해져 있음
             PushUndo();
             EditLayout.Flip(c);
+            Metrics.flips++;
+            return true;
+        }
+
+        /// <summary>4방향 가구 돌리기 (2026-11-06). 그림만 바뀌고 규칙과 무관. 세트 의자는 테이블을 보는 방향이 정해져 있음.</summary>
+        public bool Turn(Cell c)
+        {
+            if (EditLayout.FurnitureAt(c) == null || EditLayout.IsSetChair(c)) return false;
+            PushUndo();
+            EditLayout.Turn(c);
             Metrics.flips++;
             return true;
         }

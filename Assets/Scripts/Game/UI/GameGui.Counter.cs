@@ -144,7 +144,8 @@ namespace TodayDangol.Game
                 if (lockTex != null)
                 {
                     float lk = Mathf.Max(1f, Mathf.Floor(box.height * 0.32f / lockTex.height));
-                    GUI.DrawTexture(new Rect(box.x + 2 * px + iconSize - lockTex.width * lk * 0.7f, box.y + px, lockTex.width * lk, lockTex.height * lk), lockTex);
+                    // 기구 그림 오른쪽 위 안쪽에 — 글자 칸으로 30% 삐져나가 '토핑대' 글자를 덮었음 (2026-11-06 Unity 확인)
+                    GUI.DrawTexture(new Rect(Mathf.Round(box.x + 2 * px + iconSize - lockTex.width * lk), box.y + px, lockTex.width * lk, lockTex.height * lk), lockTex);
                 }
             }
             var text = new Rect(box.x + iconSize + 3 * px, box.y + px, box.width - iconSize - 4 * px, box.height * 0.42f);

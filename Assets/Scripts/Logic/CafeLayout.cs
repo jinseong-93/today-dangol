@@ -35,6 +35,8 @@ namespace TodayDangol.Logic
         private readonly List<Cell> _tables = new List<Cell>();
         private readonly Dictionary<Cell, string> _furniture = new Dictionary<Cell, string>();
         private readonly HashSet<Cell> _flipped = new HashSet<Cell>();
+        // 돌리기 (2026-11-06): 4방향 그림이 있는 가구(기본 의자)만 쓰는 방향 0~3 (앞·오른쪽·뒤·왼쪽). 그림만, 규칙과 무관
+        private readonly Dictionary<Cell, int> _turns = new Dictionary<Cell, int>();
         // 벽 장식: 왼쪽 벽 칸 = (-1, y), 오른쪽 벽 칸 = (x, -1). 테이블 소품: 테이블 칸 → 소품 id (v3-M5)
         private readonly Dictionary<Cell, string> _walls = new Dictionary<Cell, string>();
         private readonly Dictionary<Cell, string> _tabletops = new Dictionary<Cell, string>();
@@ -80,6 +82,24 @@ namespace TodayDangol.Logic
 
         public bool IsFlipped(Cell c) => _flipped.Contains(c);
 
+        /// <summary>방향을 한 칸 돌림 (0 앞 → 1 오른쪽 → 2 뒤 → 3 왼쪽 → 0).</summary>
+        public bool Turn(Cell c)
+        {
+            if (!_furniture.ContainsKey(c)) return false;
+            int t = (TurnOf(c) + 1) % 4;
+            if (t == 0) _turns.Remove(c); else _turns[c] = t;
+            return true;
+        }
+
+        public int TurnOf(Cell c) => _turns.TryGetValue(c, out var t) ? t : 0;
+
+        /// <summary>불러오기용: 방향을 바로 정함.</summary>
+        public void SetTurn(Cell c, int t)
+        {
+            t = ((t % 4) + 4) % 4;
+            if (!_furniture.ContainsKey(c) || t == 0) _turns.Remove(c); else _turns[c] = t;
+        }
+
         public CafeLayout Clone()
         {
             var l = new CafeLayout(Width, Height, ZoneRadius);
@@ -94,6 +114,7 @@ namespace TodayDangol.Logic
             _tables.Clear(); _tables.AddRange(o._tables);
             _furniture.Clear(); foreach (var kv in o._furniture) _furniture[kv.Key] = kv.Value;
             _flipped.Clear(); foreach (var c in o._flipped) _flipped.Add(c);
+            _turns.Clear(); foreach (var kv in o._turns) _turns[kv.Key] = kv.Value;
             _walls.Clear(); foreach (var kv in o._walls) _walls[kv.Key] = kv.Value;
             _tabletops.Clear(); foreach (var kv in o._tabletops) _tabletops[kv.Key] = kv.Value;
             _tableIds.Clear(); foreach (var kv in o._tableIds) _tableIds[kv.Key] = kv.Value;
@@ -224,7 +245,7 @@ namespace TodayDangol.Logic
         {
             if (!InBounds(c) || IsTable(c)) return null;
             string displaced = FurnitureAt(c);
-            if (displaced != null) { _furniture.Remove(c); _flipped.Remove(c); }
+            if (displaced != null) { _furniture.Remove(c); _flipped.Remove(c); _turns.Remove(c); }
             _tables.Add(c);
             if (tableId != null) _tableIds[c] = tableId;
             return displaced;
@@ -247,7 +268,7 @@ namespace TodayDangol.Logic
             var extraTops = new List<string>();
             foreach (var ex in extras) { extraTops.Add(TabletopAt(ex)); _tabletops.Remove(ex); _tables.Remove(ex); _setTables.Remove(ex); }
             var ids = new List<string>();
-            foreach (var ch in chairs) { ids.Add(_furniture[ch]); _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); }
+            foreach (var ch in chairs) { ids.Add(_furniture[ch]); _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); _turns.Remove(ch); }
             _tables[_tables.IndexOf(from)] = to;   // 더 차지한 칸을 빼서 순서가 바뀌었을 수 있음
             if (_tableIds.TryGetValue(from, out var tid)) { _tableIds.Remove(from); _tableIds[to] = tid; }
             if (_tabletops.TryGetValue(from, out var top)) { _tabletops.Remove(from); _tabletops[to] = top; }   // 소품도 같이
@@ -274,7 +295,7 @@ namespace TodayDangol.Logic
             if (i >= 0) _tables.RemoveAt(i);
             _tabletops.Remove(c);   // 소품은 부르는 쪽(GameSession)이 먼저 보관함으로
             _tableIds.Remove(c);
-            foreach (var ch in SetChairsOf(c)) { _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); }   // 세트 의자는 같이 사라짐
+            foreach (var ch in SetChairsOf(c)) { _furniture.Remove(ch); _setChairs.Remove(ch); _flipped.Remove(ch); _turns.Remove(ch); }   // 세트 의자는 같이 사라짐
             foreach (var ex in SetExtraTablesOf(c)) { _tables.Remove(ex); _setTables.Remove(ex); _tabletops.Remove(ex); }
             return i;
         }
@@ -293,7 +314,7 @@ namespace TodayDangol.Logic
         {
             if (_setChairs.ContainsKey(c)) return null;   // 세트 의자는 따로 못 치움 (테이블째)
             string id = FurnitureAt(c);
-            if (id != null) { _furniture.Remove(c); _flipped.Remove(c); }
+            if (id != null) { _furniture.Remove(c); _flipped.Remove(c); _turns.Remove(c); }
             return id;
         }
 
@@ -304,6 +325,7 @@ namespace TodayDangol.Logic
             _furniture.Remove(from);
             _furniture[to] = id;
             if (_flipped.Remove(from)) _flipped.Add(to);   // 뒤집은 채로 옮김
+            if (_turns.TryGetValue(from, out var turn)) { _turns.Remove(from); _turns[to] = turn; }
             return true;
         }
 
