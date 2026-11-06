@@ -59,6 +59,7 @@ namespace TodayDangol.Tests
         {
             _db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
                 Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
+            if (int.TryParse(Environment.GetEnvironmentVariable("SIM_TOKEN_EVERY"), out var te)) _db.Config.affection.tokenEveryVisits = te;   // 비교용 (2026-11-06)
             _s = new GameSession(_db, 42);
             _maxStationsAt = _maxStaffAt = _villageFirstAt = _villageDoneAt = _beanFirstAt = _beanMaxAt = -1;
             const float dt = 0.1f, handGap = 0.7f;

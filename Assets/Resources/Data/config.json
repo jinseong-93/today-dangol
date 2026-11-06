@@ -172,6 +172,8 @@
       1,
       1
     ],
+    "tokenEveryVisits": 2,
+    "_tokenNote": "재화는 친구·단짝 방문 2번에 1개(2026-11-06, 시뮬: 매번 주면 240분에 3,500개 남고 계속 쌓임, 3번마다는 재화 정원 가구 하나를 못 삼 → 2번)",
     "heartBase": 1,
     "heartFast": 1,
     "heartFavorite": 1

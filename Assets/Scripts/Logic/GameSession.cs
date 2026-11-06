@@ -853,6 +853,7 @@ namespace TodayDangol.Logic
             pay.Hearts = hearts;
 
             int tokens = before - 1 < cfg.tokensPerVisit.Count ? cfg.tokensPerVisit[before - 1] : 0;
+            if (cfg.tokenEveryVisits > 1 && a.visits % cfg.tokenEveryVisits != 0) tokens = 0;
             if (tokens > 0 && !string.IsNullOrEmpty(v.Guest.theme))
             {
                 _tokens[v.Guest.theme] = Tokens(v.Guest.theme) + tokens;

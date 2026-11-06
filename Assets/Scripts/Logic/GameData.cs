@@ -101,6 +101,8 @@ namespace TodayDangol.Logic
         public List<int> levelHearts = new List<int> { 0, 20, 180 };
         /// <summary>그 단계에서 방문(서빙)마다 주는 테마 재화 수. 1단계 0, 2단계 1, 3단계 2.</summary>
         public List<int> tokensPerVisit = new List<int> { 0, 1, 2 };
+        /// <summary>재화는 N번 방문마다 한 번 (2026-11-06, 재화가 남아돎 → 구조는 그대로 두고 양만 줄임). 1 = 매번.</summary>
+        public int tokenEveryVisits = 1;
         public int heartBase = 1;
         public int heartFast = 1;
         public int heartFavorite = 1;
