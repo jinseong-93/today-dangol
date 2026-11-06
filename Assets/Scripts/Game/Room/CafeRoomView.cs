@@ -79,6 +79,16 @@ namespace TodayDangol.Game
         /// <summary>마을 가꾸기 (2026-11-05): 공사터 가운데 아래 (월드, 짓는 순서), 마을 띠 위쪽 y (이보다 아래 = 마을 길).</summary>
         public List<Vector2> village = new List<Vector2>();
         public float villageTop;
+        /// <summary>지도 넓히기 (2026-11-06): 처음 화면 폭에 맞추는 가운데 띠 폭(0 = 그림 전체), 시설 자리(건물 가운데 아래, 월드).</summary>
+        public float viewW;
+        public List<FacilitySpot> facilities = new List<FacilitySpot>();
+    }
+
+    [Serializable]
+    public class FacilitySpot
+    {
+        public string id;
+        public float x, y;
     }
 
     [Serializable]
@@ -193,10 +203,42 @@ namespace TodayDangol.Game
         private Vector2 _pan;          // 월드 단위, (0,0) = 방 가운데
         private float _zoom = 1f;      // 1 = 폭에 맞춤, 작으면 지도 전체, 크면 가까이 (2026-11-06)
         private const float MaxZoom = 2.4f;
-        /// <summary>가장 작게: 폭의 60% (미리보기 시뮬: 장면 전체가 들어가게 줄이면 9:16 화면 양옆이 2/3나 비어 지도가 가는 띠로 보였음).</summary>
+        /// <summary>좁은 그림(집)의 가장 작은 배율: 폭의 60% (미리보기 시뮬: 장면 전체가 들어가게 줄이면 9:16 화면 양옆이 2/3나 비어 지도가 가는 띠로 보였음 → 2026-11-06 지도를 좌우로 넓힘).</summary>
         private const float MinZoom = 0.6f;
         /// <summary>두 손가락으로 확대·축소하는 중 — GameGui가 이때는 누르기·끌기를 무시.</summary>
         public bool Pinching { get; private set; }
+
+        /// <summary>처음(배율 1) 화면 폭에 맞추는 폭: 카페 = 가운데 띠(카페·정원·마을), 넓힌 양옆은 끌거나 줄여서 봄.</summary>
+        private float ViewWidth(Bounds b)
+        {
+            var cr = S.EditSpace == CafeSpace.Cafe ? CafeRoom : null;
+            return cr != null && cr.viewW > 1f ? cr.viewW : b.size.x;
+        }
+
+        /// <summary>가장 작게: 지도 폭 전체가 들어오는 데까지(넓힌 카페 ≈ 0.49), 집처럼 좁은 그림은 0.6. 0.45 아래로는 안 감.</summary>
+        private float MinZoomFor(float fit, Bounds b) =>
+            Mathf.Min(1f, Mathf.Max(0.45f, Mathf.Min(_guiRegion.width / (b.size.x * fit), MinZoom)));
+
+        /// <summary>월드 점이 화면 가운데 오도록 이동 (재료 창고의 '정원 보러 가기' 등).</summary>
+        public void ScrollToWorld(Vector2 w)
+        {
+            if (_bg == null || _bg.sprite == null || _ppx <= 0f) return;
+            var b = _bg.sprite.bounds;
+            var sc = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            var target = new Vector2(_guiRegion.center.x, Screen.height - _guiRegion.center.y);
+            _pan = w - ((Vector2)b.center - (target - sc) / _ppx);
+            _panToTop = false;
+            ClampPan();
+        }
+
+        /// <summary>정원 빈터들 가운데로.</summary>
+        public void ScrollToGarden()
+        {
+            var cr = CafeRoom;
+            if (cr == null || cr.plots == null || cr.plots.Count == 0) return;
+            Vector2 sum = Vector2.zero; foreach (var p in cr.plots) sum += p;
+            ScrollToWorld(sum / cr.plots.Count);
+        }
 
         /// <summary>gui 점을 중심으로 확대(factor &gt; 1)·축소. 그 점 아래의 땅이 손가락 밑에 그대로 남음.</summary>
         public void ZoomAt(Vector2 gui, float factor)
@@ -204,8 +246,7 @@ namespace TodayDangol.Game
             if (_cam == null || _bg == null || _bg.sprite == null || _ppx <= 0f) return;
             var b = _bg.sprite.bounds;
             float fit = _ppx / _zoom;
-            float minZoom = Mathf.Min(1f, Mathf.Max(MinZoom, _guiRegion.height / (b.size.y * fit)));
-            float z = Mathf.Clamp(_zoom * factor, minZoom, MaxZoom);
+            float z = Mathf.Clamp(_zoom * factor, MinZoomFor(fit, b), MaxZoom);
             if (Mathf.Approximately(z, _zoom)) return;
             var sc = new Vector2(Screen.width / 2f, Screen.height / 2f);
             var gs = new Vector2(gui.x, Screen.height - gui.y);
@@ -344,9 +385,8 @@ namespace TodayDangol.Game
             if (_bg.sprite == null) return;
             var b = _bg.sprite.bounds;
             // 폭에 맞춘 배율 × 확대(2026-11-06 지도 확대·축소: 두 손가락·마우스 휠). 가장 작게 = 장면 전체가 세로로 들어옴
-            float fit = Mathf.Max(0.5f, _guiRegion.width / b.size.x);
-            float minZoom = Mathf.Min(1f, Mathf.Max(MinZoom, _guiRegion.height / (b.size.y * fit)));
-            _zoom = Mathf.Clamp(_zoom, minZoom, MaxZoom);
+            float fit = Mathf.Max(0.5f, _guiRegion.width / ViewWidth(b));
+            _zoom = Mathf.Clamp(_zoom, MinZoomFor(fit, b), MaxZoom);
             _ppx = fit * _zoom;
             if (_panToTop) { _pan = new Vector2(0f, PanLimit.y); _panToTop = false; }
             ClampPan();
@@ -464,7 +504,7 @@ namespace TodayDangol.Game
             DrawLights(L);
             DrawAmbient(home);
 
-            if (!home) { DrawGardenItems(); DrawVillage(); }
+            if (!home) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
             DrawOwner();
@@ -724,6 +764,52 @@ namespace TodayDangol.Game
                     if (ing != null) Put(ing, plots[i] + new Vector2(0f, _layout.plotH + 14f + Mathf.Round(bob)), order + 8, Color.white);
                 }
             }
+        }
+
+        // ---------------------------------------------------------------- 지도 시설 (2026-11-06)
+        private const float FacilityHalfW = 44f, FacilityH = 78f;
+
+        /// <summary>시설 건물: 열렸으면 색, 아니면 회색(f_{id}_ghost). 카페 장면에서만.</summary>
+        private void DrawFacilities()
+        {
+            if (S.EditSpace != CafeSpace.Cafe) return;
+            var cr = CafeRoom;
+            if (cr == null || cr.facilities == null) return;
+            foreach (var f in cr.facilities)
+            {
+                bool open = S.IsFacilityOpen(S.FacilityDefOf(f.id));
+                var sp = FurnitureSprite("f_" + f.id + (open ? "" : "_ghost"), out _);
+                var p = new Vector2(f.x, f.y);
+                if (sp != null) Put(sp, p, Mathf.FloorToInt(-p.y / CD) * 10, open ? Color.white : new Color(1f, 1f, 1f, 0.85f));
+            }
+        }
+
+        /// <summary>누른 곳이 시설 건물인지 (건물 그림 대략의 사각형).</summary>
+        public bool TryGuiToFacility(Vector2 gui, out string id)
+        {
+            id = null;
+            if (_cam == null || !Active || S.EditSpace != CafeSpace.Cafe) return false;
+            var cr = CafeRoom;
+            if (cr == null || cr.facilities == null) return false;
+            var w = GuiToWorld(gui);
+            foreach (var f in cr.facilities)
+                if (Mathf.Abs(w.x - f.x) <= FacilityHalfW && w.y >= f.y - 6f && w.y <= f.y + FacilityH) { id = f.id; return true; }
+            return false;
+        }
+
+        /// <summary>시설 이름표 자리 (건물 아래, IMGUI 좌표) — 화면 밖이면 건너뜀.</summary>
+        public List<(string id, Vector2 gui)> FacilityLabels()
+        {
+            var list = new List<(string, Vector2)>();
+            if (_cam == null || !Active || S.EditSpace != CafeSpace.Cafe) return list;
+            var cr = CafeRoom;
+            if (cr == null || cr.facilities == null) return list;
+            foreach (var f in cr.facilities)
+            {
+                var g = WorldToGui(new Vector2(f.x, f.y - 8f));
+                if (_guiRegion.Contains(g)) list.Add((f.id, g));
+            }
+            return list;
         }
 
         /// <summary>마을 가꾸기: 지은 건물 + 아직 안 지은 건물은 회색 미리보기({id}_ghost). 카페 장면에서만.

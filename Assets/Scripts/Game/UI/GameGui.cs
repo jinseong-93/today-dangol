@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug, Notebook, Interior }
+        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -79,6 +79,8 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Debug) DrawDebug(W, H);
             else if (_panel == Panel.Notebook) DrawNotebook(W, H);
             else if (_panel == Panel.Interior) DrawInterior(W, H);
+            else if (_panel == Panel.Roastery) DrawRoastery(W, H);
+            else if (_panel == Panel.Farm) DrawFarm(W, H);
         }
 
         // ================================================================== 상단
@@ -219,6 +221,8 @@ namespace TodayDangol.Game
             DrawRoomButtons(region, modal);
 
             // ---- 누르기 (말풍선 → 칸). 누르고 끌면 방을 좌우로, 끌지 않고 떼면 누르기
+            DrawFacilityLabels();
+            CheckFacilitiesOpened();
             if (!RoomPointer(region, modal, out var m)) return;
             foreach (var h in dishHits)
             {
@@ -232,6 +236,7 @@ namespace TodayDangol.Game
                 ToggleBalloon(h.v);
                 return;
             }
+            if (!_decorate && !IsHome && _room.TryGuiToFacility(m, out var fid)) { OpenFacility(fid); return; }   // 지도 시설 (2026-11-06)
             if (_room.TryGuiToPlot(m, out int plot)) { OnPlotClicked(plot); return; }
             bool idle = !_decorate && !IsHome && _selectedInventory < 0 && !_selectedCell.HasValue && _selectedPlot < 0;
             if (TryRoomCell(m, out var cell))
@@ -244,6 +249,60 @@ namespace TodayDangol.Game
             {
                 ClearSelection();
                 _room.WalkOwnerTo(m);          // 정원·마을 등 바깥 땅
+            }
+        }
+
+        // ---- 지도 시설 (2026-11-06): 건물 아래 이름표, 열리면 알림, 누르면 그 기능으로
+        private HashSet<string> _openFacilities;
+
+        private string FacilityCondition(FacilityDef f)
+        {
+            int v = f.unlock == "guestStage" && f.unlockValue < S.Config.guestStages.heartsNeeded.Count ? S.Config.guestStages.heartsNeeded[f.unlockValue] : f.unlockValue;
+            return string.Format(T("unlock." + f.unlock), v);
+        }
+
+        private void DrawFacilityLabels()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            foreach (var (id, g) in _room.FacilityLabels())
+            {
+                var f = S.FacilityDefOf(id);
+                if (f == null) continue;
+                bool open = S.IsFacilityOpen(f);
+                string text = open ? $"<b>{T(f.nameKey)}</b>" : string.Format(T("ui.facility_locked"), T(f.nameKey), FacilityCondition(f));
+                var style = open ? _small : _small;
+                var size = style.CalcSize(new GUIContent(text));
+                var r = new Rect(g.x - size.x / 2f - 8, g.y + 2, size.x + 16, size.y + 6);
+                PaperPanel(r, open ? Gold : new Color(0.75f, 0.75f, 0.72f));
+                GUI.Label(new Rect(r.x + 8, r.y + 3, size.x, size.y), text, style);
+            }
+        }
+
+        private void CheckFacilitiesOpened()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            bool first = _openFacilities == null;
+            if (first) _openFacilities = new HashSet<string>();
+            foreach (var f in S.Config.map.facilities)
+            {
+                if (!S.IsFacilityOpen(f) || !_openFacilities.Add(f.id)) continue;
+                if (!first) _c.ShowToastText(string.Format(T("toast.facility_open"), T(f.nameKey)));
+            }
+        }
+
+        private void OpenFacility(string id)
+        {
+            var f = S.FacilityDefOf(id);
+            if (f == null) return;
+            if (!S.IsFacilityOpen(f)) { _c.ShowToastText(FacilityCondition(f)); return; }
+            ClearSelection();
+            switch (f.action)
+            {
+                case "home": if (!S.SetEditSpace(CafeSpace.Home)) _c.ShowToast("ui.home_locked"); _balloonVisit = null; break;
+                case "workshop": _decorate = true; break;
+                case "staff": _panel = Panel.Shop; _scroll = Vector2.zero; break;
+                case "roastery": _panel = Panel.Roastery; _scroll = Vector2.zero; break;
+                case "farm": _panel = Panel.Farm; _scroll = Vector2.zero; break;
             }
         }
 

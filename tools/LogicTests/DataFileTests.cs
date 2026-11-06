@@ -277,6 +277,41 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 지도_시설은_조건이_되면_열리고_원두_등급은_커피머신_메뉴_가격을_올린다()
+        {
+            var db = LoadDb();
+            var s = new GameSession(db, 1);
+            Assert.GreaterOrEqual(db.Config.map.facilities.Count, 5);
+            foreach (var f in db.Config.map.facilities) Assert.IsTrue(db.Texts.Has(f.nameKey), f.nameKey);
+            Assert.IsTrue(s.IsFacilityOpen(s.FacilityDefOf("workshop")), "가구 공방은 처음부터");
+            Assert.IsFalse(s.IsFacilityOpen(s.FacilityDefOf("owner_house")), "사장님 집은 넓힌 뒤");
+            Assert.IsFalse(s.IsFacilityOpen(s.FacilityDefOf("roastery")), "원두 가게는 소문 1단계부터");
+            Assert.IsFalse(s.UpgradeBeans(), "원두 가게가 닫혀 있으면 못 바꿈");
+            s.DebugAddCoins(1_000_000);
+            s.Expand();
+            Assert.IsTrue(s.IsFacilityOpen(s.FacilityDefOf("owner_house")));
+            Assert.AreEqual(s.IsHomeUnlocked, s.IsFacilityOpen(s.FacilityDefOf("owner_house")), "사장님 집 = 집이 열리는 조건과 같음");
+            s.UpgradeGarden();
+            Assert.IsTrue(s.IsFacilityOpen(s.FacilityDefOf("farm_shed")));
+            // 소문 1단계까지 하트 모으기 → 원두 가게
+            var g = db.Guests.Find(x => x.unlockStage == 0);
+            while (!s.RoasteryOpen) s.DebugAddHearts(g.id, 5);
+            var coffee = db.Menus.Find(m => m.station == db.Config.beans.station);
+            var tea = db.Menus.Find(m => m.station != db.Config.beans.station);
+            float c0 = s.PriceMultiplierFor(coffee), t0 = s.PriceMultiplierFor(tea);
+            Assert.IsTrue(s.UpgradeBeans());
+            Assert.AreEqual(1, s.BeanGrade);
+            Assert.AreEqual(c0 * (1f + db.Config.beans.priceBonusPerGrade), s.PriceMultiplierFor(coffee), 1e-4);
+            Assert.AreEqual(t0, s.PriceMultiplierFor(tea), 1e-6, "다른 기구 메뉴는 그대로");
+            s.DebugAddTokens(db.Config.beans.tokenTheme, 10000);
+            while (s.UpgradeBeans()) { }
+            Assert.AreEqual(s.MaxBeanGrade, s.BeanGrade);
+            Assert.AreEqual(db.Config.beans.gradeNameKeys.Count, s.MaxBeanGrade + 1, "등급 이름 = 0 ~ 최고");
+            var t = new GameSession(db, 2); t.Load(s.ToSaveData(0));
+            Assert.AreEqual(s.BeanGrade, t.BeanGrade, "저장");
+        }
+
+        [Test]
         public void 마을_건물은_그림_이름_자리가_있고_비용이_점점_오른다()
         {
             var db = LoadDb();

@@ -264,6 +264,11 @@ import village_px as vp
 for vid in vp.ORDER:
     im, px, py = vp.village_sprite(vid); save_sprite('v_' + vid, im, px, py, pivots)
     save_sprite('v_' + vid + '_ghost', vp.ghost(im), px, py, pivots)   # 아직 안 지은 건물 = 회색 미리보기 (2026-11-06)
+# 지도 시설 5종 (2026-11-06): f_{id} + 잠김 회색 f_{id}_ghost
+import map_px as mp
+for fid in mp.FACILITIES:
+    im, px, py = mp.facility_sprite(fid); save_sprite('f_' + fid, im, px, py, pivots)
+    save_sprite('f_' + fid + '_ghost', vp.ghost(im), px, py, pivots)
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)
 CAFE_W, DEPTHS, HOME = 7, (10, 14, 18), (7, 7)
@@ -297,9 +302,10 @@ def motion_info(info, atlas, ox, oy):
 def life_info(life, px0, py0):
     """정원 생기(2026-11-05 B안): 벤치·물 주는 자리·개울 선·다리 x (월드). 없으면 빈 값."""
     W_ = lambda p: {'x': round(p[0] - px0, 1), 'y': round(py0 - p[1], 1)}
-    if not life: return {'bench': {'x': 0, 'y': 0}, 'bed': {'x': 0, 'y': 0}, 'stream': [], 'bridgeX': 0, 'hasLife': False, 'plots': [], 'village': [], 'villageTop': 0}
+    if not life: return {'bench': {'x': 0, 'y': 0}, 'bed': {'x': 0, 'y': 0}, 'stream': [], 'bridgeX': 0, 'hasLife': False, 'plots': [], 'village': [], 'villageTop': 0, 'facilities': []}
     return {'bench': W_(life['bench']), 'bed': W_(life['bed']), 'stream': [W_(p) for p in life['stream']],
             'bridgeX': round(life['bridgeX'] - px0, 1), 'hasLife': True, 'plots': [W_(p) for p in life.get('plots', [])],
+            'facilities': [dict(id=k, **W_((x, y))) for k, x, y in life.get('facilities', [])],
             'village': [W_(p) for p in life.get('village', [])], 'villageTop': round(py0 - life['villageTop'], 1) if 'villageTop' in life else 0}
 
 
@@ -311,8 +317,10 @@ for style in STYLES:
         # 바깥(숲·지붕·테라스·정원)으로 감싸기 — 2026-11-04 야외 방향
         im, ox, oy, garden_px, info = op.wrap(room, WALL_H, mat_x=SIDE + (CAFE_W // 2) * CW + CW // 2,
                                               porch_bottom=WALL_H + D * CD + PORCH, seed=7, chairs=CHAIRS, winding=True, village=True)
+        strip_w = im.width
+        im = mp.widen(im, info); ox += mp.SIDE        # 지도 좌우 넓히기 (2026-11-06): 양옆 시골 땅 + 시설 자리
         im.save(os.path.join(SPR, 'Room', key + '.png'))
-        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H),
+        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H), 'viewW': strip_w,
                       **motion_info(info, f'trees_td_{CAFE_W}x{D}', ox, oy)})   # 나무는 인테리어와 무관 → 크기마다 한 장
     key = f'home_td{suffix}'
     room, _, _ = build(HOME[0], HOME[1], style, porch=False)

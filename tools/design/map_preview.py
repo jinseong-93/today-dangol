@@ -4,7 +4,8 @@
 사용: python3 tools/design/map_preview.py <out.gif>
 """
 import json, math, sys
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
+FONT = ImageFont.truetype('/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf', 10)
 
 R = 'Assets/Resources/'
 OUT = sys.argv[1]
@@ -35,6 +36,13 @@ items = []
 for i, (p, pos) in enumerate(zip(order, r['village'])):
     if i < BUILT: items.append((pos['y'], 'v_' + p['id'], pos, 1.0))
     else: items.append((pos['y'], 'v_' + p['id'] + '_ghost', pos, 0.95 if i == BUILT else 0.7))
+T = {e['key']: e['value'] for e in json.load(open(R + 'Data/texts_ko.json'))['entries']}
+NAMES = {k: T['facility.' + k] for k in ('workshop', 'staff_office', 'owner_house', 'farm_shed', 'roastery')}
+LOCK = {'roastery': '소문 600'}
+OPEN = {'workshop', 'staff_office', 'owner_house', 'farm_shed'}     # 원두 가게는 아직 잠김 (소문 1단계 전)
+for fpos in r.get('facilities', []):
+    o = fpos['id'] in OPEN
+    items.append((fpos['y'], 'f_' + fpos['id'] + ('' if o else '_ghost'), fpos, 1.0 if o else 0.85))
 for _, vid, pos, a in sorted(items, key=lambda t: -t[0]):
     q = pv[vid]; put(scene, spr('Sprites/Furniture/' + vid), pos['x'], pos['y'], q['x'], q['y'], a)
 for p in r['trees']:
@@ -68,7 +76,7 @@ def owner_at(d):
 
 
 VW, VH = 360, 640                    # 폰 화면 (9:16)
-fitk = VW / SW                       # 폭 맞춤 배율
+fitk = VW / (r.get('viewW') or SW)    # 폭 맞춤 배율 = 가운데 띠(카페·정원·마을) 폭
 def view(cx, cy, zoom):
     """장면 좌표 (cx, cy)를 가운데로, 폭 맞춤 × zoom 배율로 자른 화면."""
     k = fitk * zoom; w, h = VW / k, VH / k
@@ -80,10 +88,11 @@ def view(cx, cy, zoom):
 
 def frame(t):
     # 타임라인: 0~1.2 카페 / 1.2~2.6 축소 / 2.6 누르기 / 2.6~ 걸어감 / 마지막 확대
-    zmin = max(0.6, VH / (SH * fitk))   # CafeRoomView.MinZoom
+    zmin = max(0.45, min(VW / (SW * fitk), 0.6))   # CafeRoomView.MinZoomFor: 지도 폭 전체
     top = (SW / 2, VH / fitk / 2)
     whole = (SW / 2, SH / 2)
-    vill = (SW / 2, w2i(0, r['villageTop'])[1] + 150)
+    fl = {f['id']: f for f in r['facilities']}
+    vill = (w2i(fl['owner_house']['x'], 0)[0] + 60, (w2i(0, fl['owner_house']['y'])[1] + w2i(0, fl['farm_shed']['y'])[1]) / 2)
     ease = lambda u: 0.5 - 0.5 * math.cos(math.pi * max(0, min(1, u)))
     walk_t0 = 2.8; speed = 130 * 1.6
     walk_d = max(0, (t - walk_t0)) * speed
@@ -92,7 +101,7 @@ def frame(t):
     elif t < 2.6: u = ease((t - 1.2) / 1.4); c = (top[0], top[1] + (whole[1] - top[1]) * u); z = 1 + (zmin - 1) * u
     elif t < t_end_walk - 1.2: c, z = whole, zmin
     else:
-        u = ease((t - (t_end_walk - 1.2)) / 1.4); c = (whole[0], whole[1] + (vill[1] - whole[1]) * u); z = zmin + (1.5 - zmin) * u
+        u = ease((t - (t_end_walk - 1.2)) / 1.4); c = (whole[0] + (vill[0] - whole[0]) * u, whole[1] + (vill[1] - whole[1]) * u); z = zmin + (1.3 - zmin) * u
     im = scene.copy()
     pos, sp, flip, hop = owner_at(walk_d)
     put(im, sp, pos[0], pos[1] + hop, sp.width / 2, 1, flip=flip)
@@ -105,6 +114,15 @@ def frame(t):
     canvas.alpha_composite(im.crop((int(max(0, x0)), int(max(0, y0)), int(min(SW, x0 + w)), int(min(SH, y0 + h)))),
                            (int(max(0, -x0)), int(max(0, -y0))))
     f = canvas.resize((VW, VH), Image.NEAREST).convert('RGB')
+    d = ImageDraw.Draw(f); k = VW / w
+    for fp in r['facilities']:                                            # 이름표 (GameGui.DrawFacilityLabels와 같은 모양)
+        sx, sy = w2i(fp['x'], fp['y'] - 8); gx, gy = (sx - x0) * k, (sy - y0) * k
+        if not (0 <= gx < VW and 0 <= gy < VH): continue
+        o = fp['id'] in OPEN
+        text = NAMES[fp['id']] if o else NAMES[fp['id']] + ' · ' + LOCK[fp['id']]
+        tw = d.textlength(text, font=FONT)
+        d.rounded_rectangle([gx - tw / 2 - 5, gy + 2, gx + tw / 2 + 5, gy + 17], radius=4, fill=(244, 222, 160) if o else (196, 194, 186), outline=(91, 64, 44))
+        d.text((gx - tw / 2, gy + 3), text, font=FONT, fill=(59, 42, 32))
     return f, t_end_walk + 1.6
 
 

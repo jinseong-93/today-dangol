@@ -2016,6 +2016,126 @@
     {
       "key": "toast.village",
       "value": "마을에 {0}이(가) 생겼어요! 정원 아래로 내려가 보세요"
+    },
+    {
+      "key": "facility.workshop",
+      "value": "가구 공방"
+    },
+    {
+      "key": "facility.staff_office",
+      "value": "일꾼 사무소"
+    },
+    {
+      "key": "facility.owner_house",
+      "value": "사장님 집"
+    },
+    {
+      "key": "facility.farm_shed",
+      "value": "재료 창고"
+    },
+    {
+      "key": "facility.roastery",
+      "value": "원두 가게"
+    },
+    {
+      "key": "unlock.always",
+      "value": ""
+    },
+    {
+      "key": "unlock.floor",
+      "value": "카페를 {0}번 넓히면 열려요"
+    },
+    {
+      "key": "unlock.garden",
+      "value": "정원을 가꾸면 열려요"
+    },
+    {
+      "key": "unlock.guestStage",
+      "value": "소문이 {0} 모이면 열려요"
+    },
+    {
+      "key": "unlock.served",
+      "value": "손님 {0}명을 대접하면 열려요"
+    },
+    {
+      "key": "toast.facility_open",
+      "value": "지도에 {0}이(가) 문을 열었어요!"
+    },
+    {
+      "key": "ui.facility_locked",
+      "value": "{0} · {1}"
+    },
+    {
+      "key": "bean.0",
+      "value": "기본 원두"
+    },
+    {
+      "key": "bean.1",
+      "value": "고소한 원두"
+    },
+    {
+      "key": "bean.2",
+      "value": "향긋한 원두"
+    },
+    {
+      "key": "bean.3",
+      "value": "싱글 오리진"
+    },
+    {
+      "key": "bean.4",
+      "value": "숲속 로스팅"
+    },
+    {
+      "key": "bean.5",
+      "value": "전설의 원두"
+    },
+    {
+      "key": "ui.roastery_title",
+      "value": "원두 가게"
+    },
+    {
+      "key": "ui.bean_now",
+      "value": "지금: {0} · 커피·라떼 +{1}%"
+    },
+    {
+      "key": "ui.bean_next",
+      "value": "다음: {0} · +{1}%"
+    },
+    {
+      "key": "ui.bean_max",
+      "value": "가장 좋은 원두를 쓰고 있어요"
+    },
+    {
+      "key": "ui.bean_up",
+      "value": "바꾸기"
+    },
+    {
+      "key": "toast.bean_up",
+      "value": "{0}(으)로 바꿨어요! 커피·라떼가 더 비싸게 팔려요"
+    },
+    {
+      "key": "ui.farm_title",
+      "value": "재료 창고"
+    },
+    {
+      "key": "ui.farm_stock",
+      "value": "{0} {1}개"
+    },
+    {
+      "key": "ui.farm_empty",
+      "value": "아직 재료가 없어요 · 정원 빈터에 재배 밭을 놓고 심어 보세요"
+    },
+    {
+      "key": "ui.farm_go",
+      "value": "정원 보러 가기"
+    },
+    {
+      "key": "ui.farm_menus",
+      "value": "{0} → {1}"
+    },
+    {
+      "key": "ui.map_tip",
+      "value": "두 손가락으로 지도를 넓혀 보세요 · 건물을 누르면 들어가요"
     }
   ]
 }

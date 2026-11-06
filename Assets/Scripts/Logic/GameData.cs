@@ -248,6 +248,41 @@ namespace TodayDangol.Logic
         public float offlineMultiplier = 2f;
     }
 
+    /// <summary>지도 시설 (2026-11-06, 사용자 "참고 게임처럼 단계가 되면 사장님 집·원두집·재료집이 열리고 누르면 들어감").
+    /// 카페 양옆 지도에 서 있고, 조건이 되면 열림 → 누르면 그 기능(action)으로. 잠겨 있으면 회색 + 조건 표시.</summary>
+    [Serializable]
+    public class MapConfig
+    {
+        public List<FacilityDef> facilities = new List<FacilityDef>();
+    }
+
+    [Serializable]
+    public class FacilityDef
+    {
+        public string id;
+        public string nameKey;
+        /// <summary>누르면: home(사장님 집) / roastery(원두 가게) / farm(재료 창고) / workshop(가구 공방 = 꾸미기) / staff(일꾼 사무소)</summary>
+        public string action;
+        /// <summary>열리는 조건: always / floor(바닥 확장 단계) / garden(정원 가꾸기 단계) / guestStage(소문 단계) / served(누적 서빙 손님 수)</summary>
+        public string unlock = "always";
+        public int unlockValue;
+    }
+
+    /// <summary>원두 가게 (2026-11-06): 원두 등급을 올리면 그 기구(커피머신) 메뉴 가격이 오름. 등급 0 = 기본 원두.</summary>
+    [Serializable]
+    public class BeanConfig
+    {
+        public string station = "coffee_machine";
+        /// <summary>등급 1, 2, 3 …으로 올리는 코인.</summary>
+        public List<int> costs = new List<int>();
+        /// <summary>등급 1, 2, 3 …으로 올릴 때 드는 재화(tokenTheme) — 0이면 코인만.</summary>
+        public List<int> tokenCosts = new List<int>();
+        public string tokenTheme = "retro";
+        /// <summary>등급마다 그 기구 메뉴 가격 +이만큼 (0.12 = +12%).</summary>
+        public float priceBonusPerGrade = 0.12f;
+        public List<string> gradeNameKeys = new List<string>();
+    }
+
     /// <summary>마을 가꾸기 (2026-11-05, 사용자 "후반 코인 쓸 곳"): 정원 아래 마을의 공사터에 건물을 차례로 지음. 코인만, 분위기 조금.</summary>
     [Serializable]
     public class VillageConfig
@@ -326,6 +361,8 @@ namespace TodayDangol.Logic
         public HomeConfig home = new HomeConfig();
         public GardenConfig garden = new GardenConfig();
         public VillageConfig village = new VillageConfig();
+        public MapConfig map = new MapConfig();
+        public BeanConfig beans = new BeanConfig();
         public RushConfig rush = new RushConfig();
         public AffectionConfig affection = new AffectionConfig();
         public GuestStageConfig guestStages = new GuestStageConfig();

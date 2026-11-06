@@ -316,5 +316,62 @@ namespace TodayDangol.Game
             catch (System.Exception e) { Debug.LogWarning("[지표] 파일 저장 실패: " + e.Message); }
             _c.ShowToast("ui.metrics_copied");
         }
+
+        // ================================================================== 원두 가게 · 재료 창고 (2026-11-06, 지도 시설)
+
+        private void DrawRoastery(float W, float H)
+        {
+            var body = PanelFrame(W, H, $"{T("ui.roastery_title")}   ({T("ui.coins")} {S.Coins:N0})");
+            var cfg = S.Config.beans;
+            float rowH = H * 0.07f, y = body.y + 8;
+            string Grade(int g) => g < cfg.gradeNameKeys.Count ? T(cfg.gradeNameKeys[g]) : g.ToString();
+            int pct = Mathf.RoundToInt(cfg.priceBonusPerGrade * 100 * S.BeanGrade);
+            var r = new Rect(body.x, y, body.width, rowH); PaperPanel(r, Gold);
+            DrawIconIn("menu_coffee", new Rect(r.x + 8, r.y + 6, rowH - 12, rowH - 12));
+            GUI.Label(new Rect(r.x + rowH + 4, r.y, r.width - rowH - 8, r.height), string.Format(T("ui.bean_now"), Grade(S.BeanGrade), pct), _label);
+            y += rowH + 8;
+            // 등급 칸 (지금까지 = 금색)
+            float cw = (body.width - 8 * S.MaxBeanGrade) / (S.MaxBeanGrade + 1);
+            for (int g = 0; g <= S.MaxBeanGrade; g++)
+            {
+                var c = new Rect(body.x + g * (cw + 8), y, cw, rowH * 0.9f);
+                PaperPanel(c, g <= S.BeanGrade ? Gold : new Color(0.8f, 0.78f, 0.74f));
+                GUI.Label(new Rect(c.x + 4, c.y + 2, c.width - 8, c.height - 4), Grade(g), _small);
+            }
+            y += rowH + 8;
+            var nr = new Rect(body.x, y, body.width, rowH); PaperPanel(nr);
+            if (S.NextBeanCost < 0) GUI.Label(new Rect(nr.x + 12, nr.y, nr.width - 24, nr.height), T("ui.bean_max"), _label);
+            else
+            {
+                int tk = S.NextBeanTokens;
+                string cost = tk > 0 ? string.Format(T("ui.premium_cost"), S.NextBeanCost.ToString("N0"), tk, T("token." + cfg.tokenTheme)) : $"{S.NextBeanCost:N0} {T("ui.coins")}";
+                GUI.Label(new Rect(nr.x + 12, nr.y, nr.width * 0.65f, nr.height * 0.5f), string.Format(T("ui.bean_next"), Grade(S.BeanGrade + 1), Mathf.RoundToInt(cfg.priceBonusPerGrade * 100 * (S.BeanGrade + 1))), _label);
+                GUI.Label(new Rect(nr.x + 12, nr.y + nr.height * 0.5f, nr.width * 0.65f, nr.height * 0.5f), cost, _small);
+                var bb = new Rect(nr.xMax - W * 0.25f, nr.y + nr.height * 0.15f, W * 0.22f, nr.height * 0.7f);
+                if (Button(bb, T("ui.bean_up"), Orange, S.CanUpgradeBeans) && S.UpgradeBeans())
+                    _c.ShowToastText(string.Format(T("toast.bean_up"), Grade(S.BeanGrade)));
+            }
+        }
+
+        private void DrawFarm(float W, float H)
+        {
+            var body = PanelFrame(W, H, T("ui.farm_title"));
+            float rowH = H * 0.065f, y = body.y + 8;
+            bool any = false;
+            foreach (var ing in S.Config.garden.ingredients)
+            {
+                int n = S.Ingredient(ing.id);
+                var r = new Rect(body.x, y, body.width, rowH); PaperPanel(r, n > 0 ? Gold : new Color(0.85f, 0.83f, 0.78f));
+                DrawIconIn(ing.icon, new Rect(r.x + 8, r.y + 6, rowH - 12, rowH - 12));
+                var menus = new List<string>();
+                foreach (var mid in ing.menus) { var md = S.Db.Menus.Find(x => x.id == mid); if (md != null) menus.Add(T(md.nameKey)); }
+                GUI.Label(new Rect(r.x + rowH + 4, r.y, r.width - rowH - 8, r.height * 0.5f), string.Format(T("ui.farm_stock"), T(ing.nameKey), n), _label);
+                GUI.Label(new Rect(r.x + rowH + 4, r.y + r.height * 0.5f, r.width - rowH - 8, r.height * 0.5f), string.Format(T("ui.farm_menus"), T(ing.nameKey), string.Join(", ", menus)), _small);
+                y += rowH + 6; any |= n > 0;
+            }
+            if (!any) { GUI.Label(new Rect(body.x + 8, y, body.width - 16, rowH), T("ui.farm_empty"), _small); y += rowH; }
+            var go = new Rect(body.center.x - W * 0.2f, y + 12, W * 0.4f, H * 0.05f);
+            if (Button(go, T("ui.farm_go"), Orange)) { _panel = Panel.None; _room.ScrollToGarden(); }
+        }
     }
 }

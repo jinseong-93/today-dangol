@@ -22,7 +22,7 @@ namespace TodayDangol.Tests
         private GameSession _s;
         private GameDatabase _db;
 
-        private double _maxStationsAt = -1, _maxStaffAt = -1, _villageFirstAt = -1, _villageDoneAt = -1;
+        private double _maxStationsAt = -1, _maxStaffAt = -1, _villageFirstAt = -1, _villageDoneAt = -1, _beanFirstAt = -1, _beanMaxAt = -1;
         private int W => _s.Layout.Width;    // 탑다운(2026-11-04): 가로 7 고정
         private int H => _s.Layout.Height;   // 깊이 10 → 14 → 18
         private Cell Entrance => new Cell(W / 2, H);
@@ -60,7 +60,7 @@ namespace TodayDangol.Tests
             _db = new GameDatabase(Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
                 Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(null));
             _s = new GameSession(_db, 42);
-            _maxStationsAt = _maxStaffAt = _villageFirstAt = _villageDoneAt = -1;
+            _maxStationsAt = _maxStaffAt = _villageFirstAt = _villageDoneAt = _beanFirstAt = _beanMaxAt = -1;
             const float dt = 0.1f, handGap = 0.7f;
             float hand = 0f;
             int taps = 0, tapsThisMin = 0, idleTicksThisMin = 0, waitingSum = 0, waitingTicks = 0, maxWaiting = 0;
@@ -115,7 +115,7 @@ namespace TodayDangol.Tests
             string Mm(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             TestContext.WriteLine($"[성장] 손님 2무리 {Mm(mm.guestStage1At)} · 3무리 {Mm(mm.guestStage2At)} · 기구 전부 Lv{_s.MaxStationLevel} {Mm(_maxStationsAt)} · 직원 전부 최고 {Mm(_maxStaffAt)} · 최고 단계 손님 {_db.Guests.Count(g => _s.IsGuestUnlocked(g))}/24");
             TestContext.WriteLine($"[M4] 첫 확장 {mm.firstExpandAt / 60:0.0}분 · 바닥 {W}×{H} · 첫 직원 {(mm.firstStaffAt < 0 ? "-" : (mm.firstStaffAt / 60).ToString("0.0") + "분")} · 기구 Lv {string.Join("/", _db.Stations.Select(st => _s.StationLevel(st.id)))} · 직원 일 {mm.staffActions} · 남은 코인 {_s.Coins} · 오프라인 1시간 {_s.CalculateOffline(3600)}");
-            TestContext.WriteLine($"[마을] 첫 건물 {Mm(_villageFirstAt)} · 다 지음 {Mm(_villageDoneAt)} · {_s.VillageLevel}/{_s.VillageCount}");
+            TestContext.WriteLine($"[마을] 첫 건물 {Mm(_villageFirstAt)} · 다 지음 {Mm(_villageDoneAt)} · {_s.VillageLevel}/{_s.VillageCount} · 원두 1등급 {Mm(_beanFirstAt)} · 최고 {Mm(_beanMaxAt)} ({_s.BeanGrade}/{_s.MaxBeanGrade})");
             string Mn(double sec) => sec < 0 ? "-" : $"{sec / 60:0.0}분";
             int friends = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 2), besties = _db.Guests.Count(g => _s.AffectionLevel(g.id) >= 3);
             TestContext.WriteLine($"[M3] 첫 친구 {Mn(mm.firstFriendAt)} · 첫 레시피 서빙 {Mn(mm.firstRecipeAt)} · 첫 상위 가구 {Mn(mm.firstPremiumAt)} · 친구 {friends}/24 · 단짝 {besties}/24 · 하트 {mm.heartsEarned} · 재화 번 것 {mm.tokensEarned} (남은 도토리 {_s.Tokens("forest")} 조개 {_s.Tokens("ocean")} 티켓 {_s.Tokens("retro")})");
@@ -198,6 +198,9 @@ namespace TodayDangol.Tests
             bool noPlots = Environment.GetEnvironmentVariable("SIM_NO_PLOTS") == "1";   // 비교용: 빈터 다듬기 끄기
             var plotUp = noPlots ? -1 : Enumerable.Range(0, _s.OpenPlots).Where(i => _s.GardenAt(i) != null && _s.CanUpgradePlot(i)).OrderBy(i => _s.PlotLevel(i)).DefaultIfEmpty(-1).First();
             if (plotUp >= 0 && _s.UpgradePlot(plotUp)) { buys.Add($"빈터{plotUp}Lv{_s.PlotLevel(plotUp)}({M()})"); return true; }
+            // 11) 원두 가게 (2026-11-06): 열리면, 코인이 다음 등급 값의 1.5배 넘게 있을 때 (SIM_NO_BEANS=1이면 안 함 — 비교용)
+            if (Environment.GetEnvironmentVariable("SIM_NO_BEANS") != "1" && _s.NextBeanCost >= 0 && _s.Coins >= _s.NextBeanCost * 1.5 && _s.UpgradeBeans())
+            { buys.Add($"☕원두{_s.BeanGrade}({M()})"); if (_s.BeanGrade == 1) _beanFirstAt = _s.PlaySeconds; if (_s.NextBeanCost < 0) _beanMaxAt = _s.PlaySeconds; return true; }
             // 10) 마을 가꾸기 (2026-11-05, 후반 코인 쓸 곳): 직원을 다 올린 뒤, 또는 코인이 다음 건물 값의 2배 넘게 쌓이면
             var nv = _s.NextVillage;
             if (nv != null && _s.VillageUnlocked && (_maxStaffAt >= 0 || _s.Coins >= nv.cost * 2) && _s.BuildVillage())

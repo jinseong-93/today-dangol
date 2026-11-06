@@ -913,6 +913,7 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         terrace(cv, ox - 30, ox + room.width + 29, terr_y, TERRACE, mx, rnd, chairs)
     items = [(o.by, o.draw) for o in front] + [(by, (lambda f: lambda c: f())(f)) for by, f in extras]
     for _, f in sorted(items, key=lambda t: t[0]): f(cv)
-    info = {'trees': Tree.sway_out, 'pond': pond_info, 'walk': walk, 'life': life}   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
+    info = {'trees': Tree.sway_out, 'pond': pond_info, 'walk': walk, 'life': life}
+    info['frame'] = {'oy': oy, 'terr_y': terr_y, 'P': path_top, 'GE': H - VB, 'H': H, 'mx': mx, 'W': W}   # 지도 넓히기(map_px.widen)용 기준선   # 움직임용: 흔들리는 잎(그림, 왼쪽 위 x·y, 나무 밑동 y), 연못 (x, y, rx, ry) — 장면 좌표
     Tree.sway_out = None
     return cv.im, ox, oy, (H - (oy + porch_bottom)) if garden else 0, info

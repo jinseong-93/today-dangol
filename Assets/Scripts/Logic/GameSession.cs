@@ -106,6 +106,8 @@ namespace TodayDangol.Logic
         public List<CountData> ingredients = new List<CountData>();
         /// <summary>마을 가꾸기: 지은 건물 수 (순서대로). 없으면 0.</summary>
         public int villageLevel;
+        /// <summary>원두 등급 (2026-11-06). 없으면 0.</summary>
+        public int beanGrade;
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -327,6 +329,7 @@ namespace TodayDangol.Logic
             for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; _cropLeft[i] = -1f; }
             _ingredients.Clear();
             VillageLevel = 0;
+            BeanGrade = 0;
             _visits.Clear();
             _tickets.Clear();
             Payments.Clear();
@@ -381,6 +384,7 @@ namespace TodayDangol.Logic
                         if (Db.GetFurniture(_garden[i])?.IsCrop == true) _cropLeft[i] = save.cropLeft[i];
                 if (save.ingredients != null) foreach (var c in save.ingredients) if (!string.IsNullOrEmpty(c.id) && c.n > 0) _ingredients[c.id] = c.n;
                 VillageLevel = Math.Max(0, Math.Min(save.villageLevel, Config.village.projects.Count));
+                BeanGrade = Math.Max(0, Math.Min(save.beanGrade, MaxBeanGrade));
                 LoadDecor(Layout, save.walls, save.tabletops);
                 LoadDecor(Home, save.homeWalls, save.homeTabletops);
                 if (!save.wallsInit) PlaceStartWalls();   // 벽 장식이 그림에서 가구로 바뀌기 전 저장
@@ -486,6 +490,7 @@ namespace TodayDangol.Logic
             foreach (var c in _cropLeft) s.cropLeft.Add(c);
             foreach (var kv in _ingredients) s.ingredients.Add(new CountData { id = kv.Key, n = kv.Value });
             s.villageLevel = VillageLevel;
+            s.beanGrade = BeanGrade;
             return s;
         }
 
@@ -1052,7 +1057,8 @@ namespace TodayDangol.Logic
 
         /// <summary>메뉴 가격 배율 = 1 + 레벨당 증가 × (첫 기구 레벨 − 1).</summary>
         public float PriceMultiplierFor(MenuDef m) =>
-            m == null ? 1f : 1f + Config.stationUpgrade.priceBonusPerLevel * Math.Max(0, StationLevel(m.station) - 1);
+            m == null ? 1f : (1f + Config.stationUpgrade.priceBonusPerLevel * Math.Max(0, StationLevel(m.station) - 1))
+                             * (m.station == Config.beans.station ? 1f + Config.beans.priceBonusPerGrade * BeanGrade : 1f);   // 원두 등급 (2026-11-06)
 
         public StaffDef StaffDefOf(string id) => Config.staff.Find(x => x.id == id);
 
@@ -1524,6 +1530,44 @@ namespace TodayDangol.Logic
             if (cost < 0 || Coins < cost) return false;
             Coins -= cost;
             GardenLevel++;
+            return true;
+        }
+
+        // ------------------------------------------------------------------ 지도 시설 (2026-11-06)
+        // 카페 양옆 지도의 건물. 조건이 되면 열리고, 누르면 그 기능으로 (화면이 action을 보고 엶). 규칙 자체는 각 기능이 가짐.
+
+        public FacilityDef FacilityDefOf(string id) => Config.map.facilities.Find(x => x.id == id);
+
+        public bool IsFacilityOpen(FacilityDef f)
+        {
+            if (f == null) return false;
+            switch (f.unlock)
+            {
+                case "floor": return FloorLevel >= f.unlockValue;
+                case "garden": return GardenLevel >= f.unlockValue;
+                case "guestStage": return GuestStage >= f.unlockValue;
+                case "served": return Metrics.guestsServed >= f.unlockValue;
+                default: return true;
+            }
+        }
+
+        // ------------------------------------------------------------------ 원두 가게 (2026-11-06)
+        public int BeanGrade { get; private set; }
+        public int MaxBeanGrade => Config.beans.costs.Count;
+        /// <summary>다음 등급 코인 (-1 = 최고 등급).</summary>
+        public int NextBeanCost => BeanGrade >= MaxBeanGrade ? -1 : Config.beans.costs[BeanGrade];
+        public int NextBeanTokens => BeanGrade >= MaxBeanGrade || BeanGrade >= Config.beans.tokenCosts.Count ? 0 : Config.beans.tokenCosts[BeanGrade];
+        public bool RoasteryOpen { get { foreach (var f in Config.map.facilities) if (f.action == "roastery") return IsFacilityOpen(f); return true; } }
+
+        public bool CanUpgradeBeans => NextBeanCost >= 0 && RoasteryOpen && Coins >= NextBeanCost && Tokens(Config.beans.tokenTheme) >= NextBeanTokens;
+
+        public bool UpgradeBeans()
+        {
+            if (!CanUpgradeBeans) return false;
+            Coins -= NextBeanCost;
+            int tk = NextBeanTokens;
+            if (tk > 0) _tokens[Config.beans.tokenTheme] = Tokens(Config.beans.tokenTheme) - tk;
+            BeanGrade++;
             return true;
         }
 

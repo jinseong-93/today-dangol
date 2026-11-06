@@ -491,6 +491,74 @@
       }
     ]
   },
+  "map": {
+    "_note": "지도 시설(2026-11-06, 사용자 \"참고 게임처럼 단계가 되면 사장님 집·원두집·재료집이 열려서 누르면 들어감\"): 카페 양옆 지도에 서 있고 조건이 되면 열림. 잠겨 있으면 회색 + 조건. 위 버튼(가게·꾸미기·집)도 그대로 둠(찾기 쉬움)",
+    "facilities": [
+      {
+        "id": "workshop",
+        "nameKey": "facility.workshop",
+        "action": "workshop",
+        "unlock": "always",
+        "unlockValue": 0
+      },
+      {
+        "id": "staff_office",
+        "nameKey": "facility.staff_office",
+        "action": "staff",
+        "unlock": "served",
+        "unlockValue": 30
+      },
+      {
+        "id": "owner_house",
+        "nameKey": "facility.owner_house",
+        "action": "home",
+        "unlock": "floor",
+        "unlockValue": 1
+      },
+      {
+        "id": "farm_shed",
+        "nameKey": "facility.farm_shed",
+        "action": "farm",
+        "unlock": "garden",
+        "unlockValue": 1
+      },
+      {
+        "id": "roastery",
+        "nameKey": "facility.roastery",
+        "action": "roastery",
+        "unlock": "guestStage",
+        "unlockValue": 1
+      }
+    ]
+  },
+  "beans": {
+    "_note": "원두 가게(2026-11-06): 원두 등급마다 커피머신 메뉴(커피·라떼) 가격 +12%. 2등급부터 레트로 티켓도 듦(커피 = 레트로 테마, 재화 쓸 곳 — 시뮬 240분에 티켓 1,700개가 남아 50/250/600/1000으로). 값은 시뮬로 맞춤",
+    "station": "coffee_machine",
+    "costs": [
+      3000,
+      10000,
+      30000,
+      80000,
+      200000
+    ],
+    "tokenCosts": [
+      0,
+      50,
+      250,
+      600,
+      1000
+    ],
+    "tokenTheme": "retro",
+    "priceBonusPerGrade": 0.12,
+    "gradeNameKeys": [
+      "bean.0",
+      "bean.1",
+      "bean.2",
+      "bean.3",
+      "bean.4",
+      "bean.5"
+    ]
+  },
   "offline": {
     "efficiency": 0.1,
     "capHours": 4,

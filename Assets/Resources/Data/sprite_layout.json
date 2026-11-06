@@ -745,6 +745,76 @@
       "y": 6,
       "flat": false,
       "seatLift": 0
+    },
+    {
+      "id": "f_workshop",
+      "x": 48,
+      "y": 5,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_workshop_ghost",
+      "x": 48,
+      "y": 3,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_staff_office",
+      "x": 58,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_staff_office_ghost",
+      "x": 58,
+      "y": 5,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_owner_house",
+      "x": 46,
+      "y": 14,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_owner_house_ghost",
+      "x": 46,
+      "y": 14,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_farm_shed",
+      "x": 50,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_farm_shed_ghost",
+      "x": 50,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_roastery",
+      "x": 45,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "f_roastery_ghost",
+      "x": 45,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
     }
   ],
   "rooms": [
@@ -752,8 +822,9 @@
       "key": "room_td_7x10",
       "width": 7,
       "depth": 10,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 946,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x10",
       "trees": [
         {
@@ -1447,6 +1518,33 @@
           "y": -658
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -544
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -344
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -612
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -1495,8 +1593,9 @@
       "key": "room_td_7x14",
       "width": 7,
       "depth": 14,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1042,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x14",
       "trees": [
         {
@@ -2208,6 +2307,33 @@
           "y": -754
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -640
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -440
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -708
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -2256,8 +2382,9 @@
       "key": "room_td_7x18",
       "width": 7,
       "depth": 18,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1138,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x18",
       "trees": [
         {
@@ -3003,6 +3130,33 @@
         {
           "x": 280,
           "y": -850
+        }
+      ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -736
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -536
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -804
         }
       ],
       "village": [
@@ -3163,14 +3317,16 @@
       "hasLife": false,
       "plots": [],
       "village": [],
-      "villageTop": 0
+      "villageTop": 0,
+      "facilities": []
     },
     {
       "key": "room_td_7x10_forest",
       "width": 7,
       "depth": 10,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 946,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x10",
       "trees": [
         {
@@ -3864,6 +4020,33 @@
           "y": -658
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -544
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -344
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -612
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -3912,8 +4095,9 @@
       "key": "room_td_7x14_forest",
       "width": 7,
       "depth": 14,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1042,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x14",
       "trees": [
         {
@@ -4625,6 +4809,33 @@
           "y": -754
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -640
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -440
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -708
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -4673,8 +4884,9 @@
       "key": "room_td_7x18_forest",
       "width": 7,
       "depth": 18,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1138,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x18",
       "trees": [
         {
@@ -5420,6 +5632,33 @@
         {
           "x": 280,
           "y": -850
+        }
+      ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -736
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -536
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -804
         }
       ],
       "village": [
@@ -5580,14 +5819,16 @@
       "hasLife": false,
       "plots": [],
       "village": [],
-      "villageTop": 0
+      "villageTop": 0,
+      "facilities": []
     },
     {
       "key": "room_td_7x10_ocean",
       "width": 7,
       "depth": 10,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 946,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x10",
       "trees": [
         {
@@ -6281,6 +6522,33 @@
           "y": -658
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -544
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -344
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -612
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -6329,8 +6597,9 @@
       "key": "room_td_7x14_ocean",
       "width": 7,
       "depth": 14,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1042,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x14",
       "trees": [
         {
@@ -7042,6 +7311,33 @@
           "y": -754
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -640
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -440
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -708
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -7090,8 +7386,9 @@
       "key": "room_td_7x18_ocean",
       "width": 7,
       "depth": 18,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1138,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x18",
       "trees": [
         {
@@ -7837,6 +8134,33 @@
         {
           "x": 280,
           "y": -850
+        }
+      ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -736
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -536
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -804
         }
       ],
       "village": [
@@ -7997,14 +8321,16 @@
       "hasLife": false,
       "plots": [],
       "village": [],
-      "villageTop": 0
+      "villageTop": 0,
+      "facilities": []
     },
     {
       "key": "room_td_7x10_retro",
       "width": 7,
       "depth": 10,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 946,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x10",
       "trees": [
         {
@@ -8698,6 +9024,33 @@
           "y": -658
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -544
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -344
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -612
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -8746,8 +9099,9 @@
       "key": "room_td_7x14_retro",
       "width": 7,
       "depth": 14,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1042,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x14",
       "trees": [
         {
@@ -9459,6 +9813,33 @@
           "y": -754
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -640
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -440
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -708
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -9507,8 +9888,9 @@
       "key": "room_td_7x18_retro",
       "width": 7,
       "depth": 18,
-      "pivotX": 54,
+      "pivotX": 290,
       "pivotY": 1138,
+      "viewW": 444,
       "treeAtlas": "trees_td_7x18",
       "trees": [
         {
@@ -10256,6 +10638,33 @@
           "y": -850
         }
       ],
+      "facilities": [
+        {
+          "id": "owner_house",
+          "x": -168,
+          "y": -64
+        },
+        {
+          "id": "farm_shed",
+          "x": -168,
+          "y": -736
+        },
+        {
+          "id": "workshop",
+          "x": 504,
+          "y": -64
+        },
+        {
+          "id": "roastery",
+          "x": 504,
+          "y": -536
+        },
+        {
+          "id": "staff_office",
+          "x": 504,
+          "y": -804
+        }
+      ],
       "village": [
         {
           "x": 94,
@@ -10414,7 +10823,8 @@
       "hasLife": false,
       "plots": [],
       "village": [],
-      "villageTop": 0
+      "villageTop": 0,
+      "facilities": []
     }
   ],
   "sunPivotX": 30,
