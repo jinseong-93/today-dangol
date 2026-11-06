@@ -858,14 +858,10 @@ def wrap(room, wall_h, mat_x=None, porch_bottom=None, seed=7, chairs=None, windi
         if VB:
             # 마을 띠: 돌길 + 공사터 10곳 + 사이사이 나무 (건물은 게임이 지은 것만 위에 그림)
             vrnd = random.Random(seed + 101)
-            vp.street(cv, mx, GE - 4, H, vrnd)
+            vobjs, vextras = vp.ground(cv, W, mx, GE, H, vrnd)   # 2026-11-06 다시 그림: 흙 큰길 + 골목, 공사터는 굽지 않음(게임이 다음 자리만 그림)
+            objs += vobjs; extras += vextras
             lots = vp.lot_positions(W, mx, GE)
-            for (lx, ly) in lots: vp.empty_lot(cv, lx, ly, vrnd)
-            objs += [Tree(mx - 160, H - 4, 1.05, rnd, True), Tree(mx + 160, H + 2, 1.1, rnd, True), Tree(10, GE + 120, 0.9, rnd, True),
-                     Tree(W - 10, GE + 128, 0.9, rnd, True), Tree(8, GE + 214, 0.85, rnd, True), Tree(W - 8, GE + 30, 0.85, rnd, True)]
-            objs += [Bush(mx - 40, GE + 120, 7, rnd), Bush(mx + 42, GE + 206, 7, rnd), Bush(mx - 42, GE + 36, 6, rnd), Bush(mx + 40, GE + 40, 6, rnd)]
-            extras += [(GE + 126, lambda: lamp(cv, mx - 34, GE + 126)), (GE + 212, lambda: lamp(cv, mx + 34, GE + 212))]
-            walk = [(mx, y) for y in range(H + 6, GE, -12)] + walk
+            walk = [(mx + 3 * math.sin((y - GE) / 40.0), y) for y in range(H + 6, GE, -12)] + walk
             life['village'] = lots
             life['villageTop'] = GE
     elif garden:

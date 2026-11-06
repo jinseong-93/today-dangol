@@ -261,7 +261,7 @@ im, px, py = op.crop_stage_sprite('wheat_field', -1); save_sprite('crop_soil', i
 # 마을 건물 10종 (2026-11-05, 후반 코인 쓸 곳): v_{id}, 기준점 = 공사터 가운데 아래
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import village_px as vp
-for vid in vp.ORDER:
+for vid in vp.ORDER + ['lot']:
     im, px, py = vp.village_sprite(vid); save_sprite('v_' + vid, im, px, py, pivots)
 rooms = []
 os.makedirs(os.path.join(SPR, 'Room'), exist_ok=True)

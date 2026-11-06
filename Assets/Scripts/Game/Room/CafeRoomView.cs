@@ -660,7 +660,8 @@ namespace TodayDangol.Game
             }
         }
 
-        /// <summary>마을 가꾸기: 지은 건물만 공사터 위에 (마당이 공사터를 덮음). 카페 장면에서만.</summary>
+        /// <summary>마을 가꾸기: 지은 건물 + 다음에 지을 자리 하나(공사터 v_lot, 마을이 열렸을 때만). 카페 장면에서만.
+        /// 2026-11-06: 빈 공사터 10곳을 방 그림에 굽던 것을 없앰(휑하고 반복돼 보임) → 다음 자리만 보여 줌.</summary>
         private void DrawVillage()
         {
             if (S.EditSpace != CafeSpace.Cafe) return;
@@ -671,6 +672,12 @@ namespace TodayDangol.Game
             {
                 var sp = FurnitureSprite("v_" + projects[i].id, out _);
                 if (sp != null) Put(sp, cr.village[i], Mathf.FloorToInt(-cr.village[i].y / CD) * 10, Color.white);
+            }
+            int next = S.VillageLevel;
+            if (S.NextVillage != null && S.VillageUnlocked && next < cr.village.Count)
+            {
+                var lot = FurnitureSprite("v_lot", out _);
+                if (lot != null) Put(lot, cr.village[next], Mathf.FloorToInt(-cr.village[next].y / CD) * 10, Color.white);
             }
         }
 
