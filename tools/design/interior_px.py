@@ -1202,13 +1202,13 @@ ROOM_STYLES = {
                    fl=[hx('#CDB78A'), hx('#E6D3AA'), hx('#EEDDB8'), hx('#F6E8C8')]),
     'retro':  dict(wall=[hx('#E8C2AE'), hx('#F2D7C5'), hx('#FAE8DC')], pattern='stripe', trim=[hx('#4E2420'), hx('#6B2E2A'), hx('#8E443C'), hx('#B0625A')],
                    wains=[hx('#6E2C28'), hx('#8E3B36'), hx('#A8504A'), hx('#C46C64')], floor='checker',
-                   fl=[hx('#5A4E54'), hx('#7A6A70'), hx('#EFE6D6'), hx('#FBF5EA')]),
+                   fl=[hx('#A08488'), hx('#B89CA0'), hx('#EFE6D6'), hx('#FBF5EA')]),
 }
 
 
 def _rnd2(a, b, seed=0):
     """칸·줄마다 늘 같은 난수 (방 크기가 바뀌어도 같은 자리는 같은 무늬)."""
-    return random.Random(a * 7919 + b * 104729 + seed * 31)
+    return random.Random(f'{seed}:{a}:{b}:dangol')
 
 
 def draw_wall(im, x0, x1, wall_h, style, bulb_cols=None):
@@ -1219,16 +1219,19 @@ def draw_wall(im, x0, x1, wall_h, style, bulb_cols=None):
         for x in range(x0, x1 + 1):
             c = wc[1]
             pat = st['pattern']
-            if pat == 'dots' and (y % 12 == 6 and x % 12 == 3 or y % 12 == 0 and x % 12 == 9): c = wc[0]
+            gx, gy = x // 24, y // 24; jr = _rnd2(gx, gy, 9); jx, jy = jr.randrange(4, 20), jr.randrange(4, 20); on = jr.random() < .5
+            if pat == 'dots' and on and (x % 24, y % 24) in ((jx, jy), (jx + 1, jy)): c = wc[0]
             elif pat == 'stripe':
                 k = x % 16
                 if k in (0, 1, 2): c = wc[2]
                 elif k == 8: c = wc[0]
             elif pat == 'wave' and (y + round(1.5 * math.sin(x / 4))) % 14 == 0: c = wc[2] if (x // 4) % 3 else wc[0]
             elif pat == 'sprig':
-                gx, gy = (x + (y // 20) * 10) % 20, y % 20
-                if (gx, gy) in ((10, 8), (10, 9), (10, 10), (9, 8), (11, 9), (9, 10)): c = mix(wc[0], hx('#7E9E6A'), .45)
-            if y < 22 and op.bayer(x, y) < (22 - y) / 60: c = mix(c, wc[0], .5)          # 천장 가까이 살짝 어둡게
+                lx, ly = x % 24 - jx, y % 24 - jy
+                if on and (lx, ly) in ((0, 0), (0, 1), (0, 2), (-1, 0), (1, 1), (-1, 2)): c = mix(wc[0], hx('#7E9E6A'), .45)
+            if y < 14 and op.bayer(x, y) < (14 - y) / 14: c = mix(c, wc[0], .7)          # 천장 밑 그늘 띠
+            if (x - x0) > (x1 - x0) * 2 / 3 and op.bayer(x, y) < ((x - x0) / (x1 - x0) - 2 / 3) * 1.2: c = mix(c, wc[0], .5)   # 오른쪽 1/3 어둡게 (빛은 왼쪽 위)
+            if wall_h - 22 - 3 <= y < wall_h - 22 and op.bayer(x, y) < .6: c = mix(c, wc[0], .8)   # 판벽 위 그림자 줄
             p[x, y] = c + (255,)
     for y in range(0, 7):                                                               # 위 몰딩 (계단 2단)
         for x in range(x0, x1 + 1):
@@ -1257,9 +1260,9 @@ def draw_floor(im, x0, y0, w, h, style):
     if st['floor'] == 'plank':
         BH = 6
         for row in range(0, h // BH + 1):
-            rr = _rnd2(row, 0, 1); x = -rr.randrange(0, 60)
+            rr = _rnd2(row, 0, 1); x = -rr.randrange(8, 41) - rr.choice((0, 30))
             while x < w:
-                ln = rr.randrange(34, 96); tone = rr.choice((1, 2, 2, 2, 3)); knot = rr.random() < .25
+                ln = rr.choice((36, 48, 54, 72, 72, 90)) + rr.randrange(-4, 5); tone = rr.choice((2, 2, 2, 2, 1, 3)); knot = rr.random() < .2
                 kx = x + rr.randrange(6, max(7, ln - 6)); grain_ph = rr.randrange(0, 9)
                 for xx in range(max(0, x), min(w, x + ln)):
                     for j in range(BH):
@@ -1284,24 +1287,26 @@ def draw_floor(im, x0, y0, w, h, style):
                         xx, yy = tx * TW + i, ty * TH + j
                         if xx >= w or yy >= h: continue
                         c = fl[tone]
-                        if i == TW - 1 or j == TH - 1: c = fl[0]                                # 줄눈
+                        if i == TW - 1 or j == TH - 1: c = mix(fl[tone], fl[0], .5)             # 줄눈 (바닥색보다 한 단계만)
                         elif i == 0 or j == 0: c = mix(fl[tone], (255, 255, 255), .25)          # 모서리 빛
                         elif (i + j * 2) % 11 == 0 and op.bayer(xx, yy) > .6: c = mix(fl[tone], fl[0], .25)
-                        if chip and i > TW - 4 and j < 3 and j < TH - 1 and i < TW - 1: c = fl[0]
                         p[x0 + xx, y0 + yy] = c + (255,)
-    else:                                                                                    # 체커: 칸 하나에 2×2, 광택 줄
-        TW, TH = 24, 12
+    else:                                                                                    # 체커: 화면에서 정사각(24×24), 대비 낮게, 칸 위 1px 빛
+        T = 24
         for yy in range(h):
             for xx in range(w):
-                tx, ty = xx // TW, yy // TH; i, j = xx % TW, yy % TH
+                tx, ty = xx // T, yy // T; j = yy % T
                 dark = (tx + ty) % 2 == 1
                 c = fl[1] if dark else fl[2]
-                if (i - j * 2) % 23 in (5, 6) and not dark: c = fl[3]                           # 광택
-                elif (i - j * 2) % 23 == 5 and dark: c = mix(fl[1], fl[2], .2)
-                if j == TH - 1: c = mix(c, fl[0], .35)
-                if _rnd2(tx, ty, 3).random() < .1 and (i + j) % 7 == 0: c = mix(c, (128, 116, 104), .3)   # 닳은 자국
+                if j == 0: c = mix(c, (255, 255, 255), .3)
+                elif j == T - 1: c = mix(c, fl[0], .4)
                 p[x0 + xx, y0 + yy] = c + (255,)
-
+    # 가장자리 깊이: 좌우 12px를 한 단계 어둡게 디더링 (가구가 바닥 위에 떠 보이게)
+    for yy in range(h):
+        for k in range(12):
+            if op.bayer(k, yy) < (12 - k) / 24:
+                for xx in (k, w - 1 - k):
+                    c = p[x0 + xx, y0 + yy][:3]; p[x0 + xx, y0 + yy] = mix(c, (90, 60, 40), .18) + (255,)
 
 def draw_porch(im, x0, y0, iw, ph, mat_x, counter_w):
     """앞 데크: 세로 판자(못 자국) + 입구 발매트(테두리·무늬) + 왼쪽 카운터(윗면 빛·앞판·작은 계산대)."""
