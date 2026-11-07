@@ -229,6 +229,22 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 쉬는_손님을_누르면_머무는_동안_한_번_하트를_받는다()
+        {
+            var s = Town();
+            PlacePlant(s);
+            ServeUntil(s, "cat_a");
+            Assert.IsTrue(s.DebugSpawnStayer());
+            var st = s.Stayers[0];
+            int h = s.Hearts("cat_a");
+            Assert.IsTrue(s.PetStayer(st));
+            Assert.AreEqual(h + 1, s.Hearts("cat_a"));
+            Assert.AreEqual(1, st.HeartsGiven, "화면이 하트를 띄울 수 있게");
+            Assert.IsFalse(s.PetStayer(st), "두 번째는 하트 없음");
+            Assert.AreEqual(h + 1, s.Hearts("cat_a"));
+        }
+
+        [Test]
         public void 좋아하는_가구가_없으면_아무도_쉬러_오지_않는다()
         {
             var s = Town();

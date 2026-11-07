@@ -2568,6 +2568,14 @@
     {
       "key": "ui.to_workshop",
       "value": "공방에서 만들기"
+    },
+    {
+      "key": "toast.stay_pet",
+      "value": "{0}: {1} 옆이 좋아요!"
+    },
+    {
+      "key": "toast.stay_again",
+      "value": "{0}이(가) 쉬고 있어요"
     }
   ]
 }

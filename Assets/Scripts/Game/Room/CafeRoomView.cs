@@ -1147,7 +1147,7 @@ namespace TodayDangol.Game
 
         // 테이블 바로 뒤(앞에 테이블) 자리는 손님을 테이블 쪽으로 당겨 그림 (2026-11-06, 사용자 "손님·가구 크기 안 맞음"):
         // 테이블 윗면(높이 16px)이 손님 아랫몸을 가려 '테이블에 앉은' 모습. 그리기 순서는 그대로(테이블이 손님보다 앞).
-        private const float TuckIn = 17f;
+        private const float TuckIn = 17f, V4TuckIn = 2f;
         private static float Tuck(CafeLayout L, Cell seat) => L.IsTable(new Cell(seat.X, seat.Y + 1)) ? TuckIn : 0f;
 
         // 앉은 손님이 테이블 쪽을 보게 (2026-11-06 Unity 확인: 테이블 앞·옆 자리 손님이 정면을 봐서 테이블을 등지고 앉은 모습이었음).
@@ -1168,7 +1168,10 @@ namespace TodayDangol.Game
 
         private Vector2 SitPos(Cell seat)
         {
-            var off = new Vector2(0f, SeatLift(seat) - Tuck(S.Layout, seat));
+            // v4 방(Gemini 테이블)은 윗면이 두껍고 의자 판이 높아 17px 당기면 손님이 테이블에 묻혀 머리 윗부분만 보였음 (2026-11-07 다시 확인)
+            float tuck = Tuck(S.Layout, seat);
+            if (V4Room && tuck > 0f) tuck = V4TuckIn;
+            var off = new Vector2(0f, SeatLift(seat) - tuck);
             switch (FaceOf(S.Layout, seat))
             {
                 case SeatFace.Right: off.x += SideTuck; break;

@@ -283,7 +283,14 @@ namespace TodayDangol.Game
             // ---- 누르기 (말풍선 → 칸). 누르고 끌면 방을 좌우로, 끌지 않고 떼면 누르기
             DrawFacilityLabels();
             CheckFacilitiesOpened();
+            var stayHits = DrawStayers(modal);
             if (!RoomPointer(region, modal, out var m)) return;
+            foreach (var h in stayHits)
+            {
+                if (!h.r.Contains(m)) continue;
+                TapStayer(h.st);
+                return;
+            }
             foreach (var h in dishHits)
             {
                 if (!h.r.Contains(m)) continue;

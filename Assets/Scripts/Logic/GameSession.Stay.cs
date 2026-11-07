@@ -17,6 +17,8 @@ namespace TodayDangol.Logic
         public float HeartTimer;
         /// <summary>쉬는 동안 받은 하트 수 (화면이 늘어난 걸 보고 하트를 띄움).</summary>
         public int HeartsGiven;
+        /// <summary>쉬는 동안 플레이어가 눌러 하트를 줬는지 (머무는 동안 한 번만).</summary>
+        public bool Petted;
     }
 
     /// <summary>
@@ -93,6 +95,19 @@ namespace TodayDangol.Logic
                 Id = _nextId++, Guest = chosen.g, Furniture = chosen.cell, FurnitureId = chosen.id, Favorite = chosen.fav,
                 Remaining = Math.Max(1f, cfg.staySeconds),
             });
+            return true;
+        }
+
+        /// <summary>
+        /// 쉬는 손님을 누름 (2026-11-07, 사용자 "카페 안 손님은 그냥 구경하러 오는 건가" → 누르면 반응): 하트 +1, 머무는 동안 한 번만.
+        /// 반환 = 이번에 하트를 줬는지 (이미 줬으면 false — 화면은 말풍선만).
+        /// </summary>
+        public bool PetStayer(StayVisitor st)
+        {
+            if (st == null || st.Petted || !_stayers.Contains(st)) return false;
+            st.Petted = true;
+            AddHearts(st.Guest.id, 1);
+            st.HeartsGiven++;
             return true;
         }
 
