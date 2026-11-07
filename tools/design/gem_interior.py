@@ -109,6 +109,55 @@ def redraw_floor(out, y0, h, pal):
     return out
 
 
+# ---- 벽에 그려진 장식 떼기 (2026-11-07, 사용자 "벽 장식 걸 자리 늘려 줘"): v4 배경은 창 양옆 벽판 두 개에 메뉴판·선반·화분이
+# 그려져 있어 새 벽 장식을 걸 데가 x=1 한 칸뿐이었음 → 그림에서 지우고(위아래 깨끗한 줄 사이를 세로로 이어 칠함 — 벽판 가장자리 음영 유지)
+# 메뉴판·선반은 같은 그림을 잘라 v4용 벽 장식 그림(menu_board_W4·mug_shelf_W4)으로 씀 → 처음엔 지금과 같아 보이고 옮기거나 치울 수 있음.
+# 좌표 = room_base 348폭, (x0, y0, x1, y1). 화분 둘은 가구 데이터에 없어서 지우기만.
+WALL_DECOR = {'menu_board': (32, 91, 85, 161), 'mug_shelf': (261, 79, 320, 153)}
+WALL_ERASE = [(261, 79, 320, 190)]      # 오른쪽 벽판은 선반+화분을 한 번에 (두 상자를 따로 칠하니 경계에서 화분 색이 섞여 세로 얼룩)
+
+
+def _fill_vertical(im, box):
+    x0, y0, x1, y1 = box; p = im.load()
+    def avg(xc, ys):   # 위·아래 끝 색: 5칸 × 3줄 평균 (1회차: 한 점만 쓰니 세로 줄무늬가 생김)
+        cs = [p[x_, y_] for x_ in range(xc - 2, xc + 3) for y_ in ys if 0 <= x_ < im.width]
+        return tuple(sum(c[i] for c in cs) / len(cs) for i in range(3))
+    for x in range(x0, x1):
+        a, b = avg(x, (y0 - 3, y0 - 2, y0 - 1)), avg(x, (y1, y1 + 1, y1 + 2))
+        for y in range(y0, y1):
+            t = (y - y0 + 1) / (y1 - y0 + 1)
+            p[x, y] = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
+
+
+def strip_wall(wall):
+    """벽(0~FLOOR_TOP) 그림에서 WALL_DECOR·WALL_ERASE를 지움."""
+    out = wall.copy()
+    covered = lambda b: any(e[0] <= b[0] and e[1] <= b[1] and e[2] >= b[2] and e[3] >= b[3] for e in WALL_ERASE)
+    for box in [b for b in WALL_DECOR.values() if not covered(b)] + WALL_ERASE: _fill_vertical(out, box)
+    return out
+
+
+def wall_cutouts():
+    """{id: (그림, 그림 아래변의 바닥 위 높이)} — 원래 그림에서 지운 칠과 색이 다른 점만 남김."""
+    im = Image.open(BASE).convert('RGBA') if os.path.exists(BASE) else base()
+    bare = strip_wall(im.crop((0, 0, W, FLOOR_TOP))); res = {}
+    for fid, box in WALL_DECOR.items():
+        a, b = im.crop(box), bare.crop(box); pa, pb = a.load(), b.load()
+        for y in range(a.height):
+            for x in range(a.width):
+                if sum(abs(pa[x, y][i] - pb[x, y][i]) for i in range(3)) < 24: pa[x, y] = (0, 0, 0, 0)
+        # 가장자리의 밝은 번짐(벽보다 밝은 점)은 벽에 녹아 있던 것이라 뺌 (1회차: 흰 테두리 점이 떠 보임)
+        for y in range(a.height):
+            for x in range(a.width):
+                c = pa[x, y]
+                if c[3] and sum(c[:3]) > sum(pb[x, y][:3]) + 10: pa[x, y] = (0, 0, 0, 0)
+        import gem_furniture_cut as gfc
+        a = gfc.trim_bumps(gfc.drop_specks(a, keep=12))
+        bb = a.getbbox(); a = a.crop(bb)
+        res[fid] = (a, FLOOR_TOP - (box[1] + bb[3]))
+    return res
+
+
 def room(D):
     im = Image.open(BASE).convert('RGBA') if os.path.exists(BASE) else base()
     need = D * CD
@@ -126,7 +175,7 @@ def room(D):
     floor = Image.new('RGBA', (W, fh)); y = 0
     for p in parts: floor.alpha_composite(p, (0, y)); y += p.height
     if fh != need: floor = floor.resize((W, need), Image.NEAREST)
-    wall = im.crop((0, 0, W, FLOOR_TOP)); front = im.crop((0, FLOOR_BOT, W, im.height))
+    wall = strip_wall(im.crop((0, 0, W, FLOOR_TOP))); front = im.crop((0, FLOOR_BOT, W, im.height))
     out = Image.new('RGBA', (W, FLOOR_TOP + need + front.height))
     out.alpha_composite(wall, (0, 0)); out.alpha_composite(floor, (0, FLOOR_TOP)); out.alpha_composite(front, (0, FLOOR_TOP + need))
     redraw_floor(out, FLOOR_TOP + 4, need - 4, floor_palette(im))   # 걸레받이 아래 4줄(그늘)부터

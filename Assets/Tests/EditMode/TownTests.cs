@@ -392,5 +392,19 @@ namespace TodayDangol.Tests
             Assert.AreEqual(4, c.IngredientCount, "원래 가격 140 / 35");
             Assert.AreEqual(560f, c.Seconds, 0.01f, "원래 가격 140 × 4초");
         }
+        [Test]
+        public void 창_앞_벽_칸에는_새_벽_장식을_걸지도_옮기지도_못한다()
+        {
+            var s = Town();
+            s.Layout.BlockedWallX.Add(2);
+            s.Inventory.Add("frame");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(2, -1)), "창 앞 칸");
+            Assert.IsTrue(s.Layout.IsWallSlot(new Cell(2, -1)), "벽 칸이긴 함 (이미 걸린 것 불러오기용)");
+            int free = -1;
+            for (int x = 0; x < s.Layout.Width && free < 0; x++) if (x != 2 && s.Layout.WallAt(new Cell(x, -1)) == null) free = x;
+            Assert.GreaterOrEqual(free, 0);
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(free, -1)), "다른 빈 벽 칸은 됨");
+            Assert.IsFalse(s.MoveItem(new Cell(free, -1), new Cell(2, -1)), "창 앞 칸으로 옮기기도 막음");
+        }
     }
 }

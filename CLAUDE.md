@@ -103,7 +103,7 @@
 - v4 봇 시뮬(마을 순환, 하루 30분 × 14일): Unity MCP에서 `V4PlaySim.Run(14, 30, 42)`(`Assets/Editor/V4PlaySim.cs`, 약 30초) → `tools/economy/sim/v4_days.csv`·`v4_summary.txt`. 이 맥에는 dotnet이 없어 v4 수치는 이걸로 잰다.
 - Unity 없이 컴파일 확인: `dotnet build tools/UnityCompileCheck`. 새 Input System은 빠져 있다.
 - 그림 다시 만들기: `python3 tools/design/export_topdown.py .`
-  - 방 그림은 픽셀이 같아도 다시 저장되니, 바뀐 게 없으면 `git checkout -- Assets/Resources/Sprites/Room`으로 되돌린다.
+  - 방 그림은 픽셀이 같아도 다시 저장된다. `python3 tools/design/revert_same_rooms.py`로 보이는 점이 같은 것만 되돌린다. — 이유: RGBA `getbbox()`는 알파만 봐서 색이 바뀐 방까지 되돌린 적이 있다.
   - 그림 검사: `python3 tools/design/check_sprites.py`
 - 데이터: `python3 tools/data/build_v3_data.py`. 경제 엑셀: `python3 tools/economy/build_econ_v3.py`.
 - 실행 환경: Python 3 + Pillow, 한글 라벨은 NanumGothic(apt fonts-nanum).

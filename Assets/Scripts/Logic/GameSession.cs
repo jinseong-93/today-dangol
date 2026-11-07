@@ -326,6 +326,7 @@ namespace TodayDangol.Logic
             FloorLevel = save == null ? 0 : save.floorLevel > 0 ? save.floorLevel - 1 : LevelFitting(save);
             FloorLevel = Math.Max(0, Math.Min(FloorLevel, MaxFloorLevel));
             Layout = new CafeLayout(FloorWidth(FloorLevel), FloorDepth(FloorLevel), Config.favoriteRadius) { SideWalls = Config.sideWalls };
+            if (TownEnabled && Config.town.windowWallSlots != null) foreach (var x in Config.town.windowWallSlots) Layout.BlockedWallX.Add(x);   // v4 카페 배경의 큰 창 앞 벽 칸
             _stationLevels.Clear();
             _staffLevels.Clear();
             _staffTimers.Clear();
@@ -1273,7 +1274,7 @@ namespace TodayDangol.Logic
             var L = EditLayout;
             if (def == null || def.IsGarden) return false;   // 정원 가구는 PlaceGarden으로 빈터에만
             // 벽 장식은 빈 벽 칸, 테이블 소품은 소품이 없는 테이블, 나머지는 빈 바닥 (v3-M5)
-            bool ok = def.IsWall ? L.IsWallSlot(cell) && L.WallAt(cell) == null
+            bool ok = def.IsWall ? L.CanHang(cell) && L.WallAt(cell) == null
                 : def.IsTabletop ? L.IsTable(cell) && L.TabletopAt(cell) == null
                 : L.IsEmpty(cell);
             if (!ok) return false;
@@ -1311,7 +1312,7 @@ namespace TodayDangol.Logic
             from = Norm(from);
             if (L.IsWallSlot(from))   // 벽 장식은 다른 빈 벽 칸으로
             {
-                if (!L.IsWallSlot(to) || L.WallAt(to) != null || L.WallAt(from) == null) return false;
+                if (!L.CanHang(to) || L.WallAt(to) != null || L.WallAt(from) == null) return false;
                 PushUndo();
                 L.MoveWall(from, to);
                 Metrics.furnitureMoves++;

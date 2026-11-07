@@ -116,5 +116,70 @@ def cut(sheet, PX, out_dir, ids):
     return res
 
 
+def polish(path, warm_grey=0.0, green_sat=1.0, colors=0):
+    """2차 검토(2026-11-07, 6/10) 고침: ① 회색 돌이 방에서 혼자 차가움 → 채도 낮은 색을 따뜻한 회갈색으로(warm_grey 0~1)
+    ② 거의 검은 외곽선 → 같은 계열 진한 갈색 ③ 이끼 초록이 마을 잔디보다 진함 → 초록 채도 ×green_sat
+    ④ 축소 흔적(돌·통나무 결 잡음) → 색 수를 colors로 줄임(0 = 그대로)."""
+    import colorsys
+    im = Image.open(path).convert('RGBA'); p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = p[x, y]
+            if not a: continue
+            h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if warm_grey and s_ < 0.18:
+                r, g, b = r + 18 * warm_grey, g + 6 * warm_grey, b - 14 * warm_grey
+            if green_sat != 1.0 and 0.17 < h < 0.45 and s_ > 0.15:
+                r2, g2, b2 = colorsys.hls_to_rgb(h, l, s_ * green_sat); r, g, b = r2 * 255, g2 * 255, b2 * 255
+            if 0.3 * r + 0.59 * g + 0.11 * b < 64: r, g, b = 78, 50, 36
+            p[x, y] = (max(0, min(255, round(r))), max(0, min(255, round(g))), max(0, min(255, round(b))), 255)
+    if colors: im = reduce(im, colors)
+    im.save(path)
+
+
+def find_blobs(im, n, scale=8, pad=12):
+    """칸에 안 맞게 그려진 시트(2026-11-07 2차: 3줄째가 칸 경계를 넘음) → 마젠타가 아닌 덩어리 n개를 읽는 순서(위→아래 줄, 왼→오)로.
+    줄 나누기: 덩어리 가운데 y로 정렬해 큰 틈에서 자름. 워터마크 같은 작은 덩어리는 크기 순으로 버림."""
+    W, H = im.size
+    sm = im.resize((W // scale, H // scale), Image.NEAREST); p = sm.load(); w, h = sm.size
+    seen = set(); boxes = []
+    for y in range(h):
+        for x in range(w):
+            if (x, y) in seen or is_bg(p[x, y]): continue
+            st = [(x, y)]; seen.add((x, y)); xs = []; ys = []
+            while st:
+                a, b = st.pop(); xs.append(a); ys.append(b)
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        q = (a + dx, b + dy)
+                        if 0 <= q[0] < w and 0 <= q[1] < h and q not in seen and not is_bg(p[q]):
+                            seen.add(q); st.append(q)
+            boxes.append((len(xs), min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    boxes = sorted(boxes, reverse=True)[:n]
+    boxes = [(max(0, x0 * scale - pad), max(0, y0 * scale - pad), min(W, x1 * scale + pad), min(H, y1 * scale + pad)) for _, x0, y0, x1, y1 in boxes]
+    boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
+    rows, cur = [], [boxes[0]]
+    for b in boxes[1:]:
+        if (b[1] + b[3]) / 2 - (cur[-1][1] + cur[-1][3]) / 2 > H * 0.12: rows.append(cur); cur = [b]
+        else: cur.append(b)
+    rows.append(cur)
+    return [b for r in rows for b in sorted(r, key=lambda b: b[0])]
+
+
+def cut_blobs(sheet, PX, out_dir, ids):
+    im = Image.open(sheet).convert('RGB')
+    os.makedirs(out_dir, exist_ok=True); res = {}
+    for fid, box in zip(ids, find_blobs(im, len(ids))):
+        small = drop_specks(grid_sample(im.crop(box), PX))
+        bb = small.getbbox()
+        if not bb: continue
+        small = trim_bumps(warm_outline(reduce(small.crop(bb))))
+        small = grade(small)
+        small.save(os.path.join(out_dir, fid + '.png')); res[fid] = small.size
+    return res
+
+
 if __name__ == '__main__':
-    print(cut(sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4].split(',')))
+    # 6번째 인자 'blobs' = 칸 대신 덩어리로 자름
+    fn = cut_blobs if len(sys.argv) > 5 and sys.argv[5] == 'blobs' else cut
+    print(fn(sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4].split(',')))

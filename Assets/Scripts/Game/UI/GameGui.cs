@@ -538,7 +538,7 @@ namespace TodayDangol.Game
             bool hit = wall ? _room.TryGuiToWall(m, out to) : _room.TryGuiToCell(m, out to);
             _room.DragFrom = from;
             _room.DragTo = hit ? to : (Cell?)null;
-            _room.DragOk = hit && to != from && (wall ? EL.IsWallSlot(to) && EL.WallAt(to) == null
+            _room.DragOk = hit && to != from && (wall ? EL.CanHang(to) && EL.WallAt(to) == null
                 : EL.IsEmpty(to) || (EL.IsTable(from) && EL.SetTableOf(to) == from));   // 세트는 자기 의자 칸 쪽으로 한 칸도 됨
         }
 
@@ -706,7 +706,7 @@ namespace TodayDangol.Game
                 var from = _selectedCell.Value;
                 if (cell == from) { _selectedCell = null; return; }
                 var EL = S.EditLayout;
-                if (EL.IsEmpty(cell) || (EL.IsWallSlot(cell) && EL.WallAt(cell) == null && EL.IsWallSlot(from)))
+                if (EL.IsEmpty(cell) || (EL.CanHang(cell) && EL.WallAt(cell) == null && EL.IsWallSlot(from)))
                 {
                     if (!S.MoveItem(from, cell)) _c.ShowToast("ui.in_use");
                     _selectedCell = null;
@@ -774,8 +774,8 @@ namespace TodayDangol.Game
             bool movingWall = def == null && _selectedCell.HasValue && EL.IsWallSlot(_selectedCell.Value);
             if (def != null && def.IsWall || movingWall)
             {
-                for (int i = 0; i < EL.Height; i++) { var c = new Cell(-1, i); if (EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
-                for (int i = 0; i < EL.Width; i++) { var c = new Cell(i, -1); if (EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
+                for (int i = 0; i < EL.Height; i++) { var c = new Cell(-1, i); if (EL.CanHang(c) && EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
+                for (int i = 0; i < EL.Width; i++) { var c = new Cell(i, -1); if (EL.CanHang(c) && EL.WallAt(c) == null) _room.HighlightCells.Add(c); }   // 창 앞 칸은 빛내지 않음
                 return;
             }
             if (def != null && def.IsTabletop)

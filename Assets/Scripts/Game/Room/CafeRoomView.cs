@@ -423,7 +423,16 @@ namespace TodayDangol.Game
         // ---------------------------------------------------------------- 좌표
 
         private Vector2 CellCenter(Cell c) => new Vector2((c.X + 0.5f) * CW, -(c.Y + 0.5f) * CD);
-        private Vector2 WallAnchor(Cell slot) => new Vector2((slot.X + 0.5f) * CW, 0f);
+        private Vector2 WallAnchor(Cell slot)
+        {
+            // v4 카페(2026-11-07): 벽판 위·아래 자리 (config.town.wallAnchors) — 배경에 그려진 장식을 떼고 벽판 두 개에 네 자리
+            if (V4Room && slot.Y == -1)
+                foreach (var a in S.Config.town.wallAnchors) if (a.slot == slot.X) return new Vector2(a.x, a.y);
+            return new Vector2((slot.X + 0.5f) * CW, 0f);
+        }
+
+        /// <summary>벽 장식 그림: v4 카페에선 배경에서 잘라 낸 그림(_W4)이 있으면 그것 (메뉴판·컵 선반).</summary>
+        private Sprite WallSprite(string id) => (V4Room ? FurnitureSprite(id + "_W4", out _) : null) ?? FurnitureSprite(id + "_W", out _);
         private static bool IsWallCell(Cell c) => c.Y == -1 || c.X == -1;
 
         private Vector2 GuiToWorld(Vector2 gui) => _cam.ScreenToWorldPoint(new Vector3(gui.x, Screen.height - gui.y, 0f));
@@ -444,8 +453,20 @@ namespace TodayDangol.Game
             slot = default;
             if (_cam == null || !Active) return false;
             var w = GuiToWorld(gui);
-            if (w.y < 0f || w.y > _layout.wallH) return false;
+            if (w.y < 0f || w.y > (V4Room ? 200f : _layout.wallH)) return false;   // v4 벽판 위 자리는 바닥선 위 90~160 (기본 벽 띠 112보다 높음)
             slot = new Cell(Mathf.FloorToInt(w.x / CW), -1);
+            if (V4Room && S.Config.town.wallAnchors.Count > 0)
+            {
+                // 벽판 위·아래 자리 중 누른 곳에서 가장 가까운 자리 (그림 가운데 = 자리 + 위로 30쯤)
+                float best = 60f * 60f; int found = -1;
+                foreach (var a in S.Config.town.wallAnchors)
+                {
+                    float d = (new Vector2(a.x, a.y + 62f) - (Vector2)w).sqrMagnitude;
+                    if (d < best) { best = d; found = a.slot; }
+                }
+                if (found < 0) return false;
+                slot = new Cell(found, -1);
+            }
             return S.EditLayout.IsWallSlot(slot);
         }
 
@@ -536,7 +557,7 @@ namespace TodayDangol.Game
             foreach (var kv in L.Walls)
             {
                 if (V4Room && S.Config.town.builtInWall.Contains(kv.Value)) continue;   // v4 배경에 이미 그려짐 (메뉴판·창·컵 선반)
-                var sp = FurnitureSprite(kv.Value + "_W", out _);
+                var sp = WallSprite(kv.Value);
                 if (sp != null) Put(sp, WallAnchor(kv.Key), -6000 + kv.Key.X, Color.white);
             }
 

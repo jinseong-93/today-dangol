@@ -19,13 +19,6 @@
       "seatLift": 0
     },
     {
-      "id": "bookshelf",
-      "x": 20,
-      "y": 7,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
       "id": "magazine_rack",
       "x": 15,
       "y": 6,
@@ -64,13 +57,6 @@
       "id": "cookie_stand",
       "x": 16,
       "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "fruit_basket",
-      "x": 15,
-      "y": 7,
       "flat": false,
       "seatLift": 0
     },
@@ -117,32 +103,11 @@
       "seatLift": 0
     },
     {
-      "id": "fireplace",
-      "x": 24,
-      "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
       "id": "candle_shelf",
       "x": 17,
       "y": 6,
       "flat": false,
       "seatLift": 0
-    },
-    {
-      "id": "log_deco",
-      "x": 18,
-      "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mushroom_stool",
-      "x": 13,
-      "y": 7,
-      "flat": false,
-      "seatLift": 12
     },
     {
       "id": "lifebuoy_deco",
@@ -222,20 +187,6 @@
       "seatLift": 0
     },
     {
-      "id": "frame_hill_W",
-      "x": 23,
-      "y": -33,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "plant_shelf_W",
-      "x": 19,
-      "y": -26,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
       "id": "frame_sea_W",
       "x": 23,
       "y": -33,
@@ -280,20 +231,6 @@
     {
       "id": "cake_stand",
       "x": 10,
-      "y": -26,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mini_cactus",
-      "x": 6,
-      "y": -26,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "book_stack",
-      "x": 11,
       "y": -26,
       "flat": false,
       "seatLift": 0
@@ -383,6 +320,83 @@
       "seatLift": 8
     },
     {
+      "id": "bookshelf",
+      "x": 21.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "fruit_basket",
+      "x": 19.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "fireplace",
+      "x": 24.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "log_deco",
+      "x": 25.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mushroom_stool",
+      "x": 14.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "mini_cactus",
+      "x": 6.5,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "book_stack",
+      "x": 10.5,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "plant_shelf_W",
+      "x": 21.5,
+      "y": -24,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "frame_hill_W",
+      "x": 23.5,
+      "y": -30,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "menu_board_W4",
+      "x": 25.5,
+      "y": -27,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mug_shelf_W4",
+      "x": 27.5,
+      "y": -27,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "acorn_cookie_jar",
       "x": 10,
       "y": -26,
@@ -391,15 +405,15 @@
     },
     {
       "id": "hanging_fern_W",
-      "x": 19,
-      "y": -26,
+      "x": 21.5,
+      "y": -24,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "herbarium_shelf",
-      "x": 20,
-      "y": 7,
+      "x": 21.5,
+      "y": 4,
       "flat": false,
       "seatLift": 0
     },
@@ -412,8 +426,8 @@
     },
     {
       "id": "moss_bench",
-      "x": 13,
-      "y": 7,
+      "x": 14.0,
+      "y": 4,
       "flat": false,
       "seatLift": 12
     },
@@ -426,15 +440,15 @@
     },
     {
       "id": "treehouse_bookcase",
-      "x": 20,
-      "y": 7,
+      "x": 21.5,
+      "y": 4,
       "flat": false,
       "seatLift": 0
     },
     {
       "id": "mushroom_lamps",
-      "x": 13,
-      "y": 7,
+      "x": 14.0,
+      "y": 4,
       "flat": false,
       "seatLift": 12
     },

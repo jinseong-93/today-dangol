@@ -168,8 +168,13 @@ GEM_DIR = os.path.join(ROOT, 'docs/design/gem_refs/furniture')
 GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_chair_py': 'cut1b/basic_chair_front',
        'basic_chair_my': 'cut1b/basic_chair_back', 'basic_chair_mx': 'cut1b/basic_chair_side', 'basic_chair_px': 'cut1b/basic_chair_side|flip',
        'table_wide': 'cut1/table|wide',
-       'wood_stool': 'cut1/wood_stool', 'monstera': 'cut1/monstera', 'wildflower': 'cut1/wildflower', 'beanbag': 'cut1b/beanbag'}
-GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8}
+       'wood_stool': 'cut1/wood_stool', 'monstera': 'cut1/monstera', 'wildflower': 'cut1/wildflower', 'beanbag': 'cut1b/beanbag',
+       # 2차 숲(2026-11-07, 칸이 안 맞아 덩어리로 자름 — gem_furniture_cut.py blobs). 작은 것은 거친 격자로 잘라 크기 맞춤(소품 13·15, 스툴·벽 선반 12)
+       'bookshelf': 'cut2/bookshelf', 'fruit_basket': 'cut2/fruit_basket', 'fireplace': 'cut2/fireplace', 'log_deco': 'cut2/log_deco',
+       'mushroom_stool': 'cut2/mushroom_stool', 'mini_cactus': 'cut2/mini_cactus', 'book_stack': 'cut2/book_stack',
+       'plant_shelf_W': 'cut2/plant_shelf', 'frame_hill_W': 'cut2/frame_hill'}
+GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12}
+_GEM_TABLETOP = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}
 # 테이블: 크림 윗면(1b)은 실제 화면에서 음영 없는 '흰 알약'처럼 보여(검토 4/10, 2026-11-07) 1차 나무 테이블(나뭇결·음영)로 되돌림 — 색은 민트 의자가 맡음
 def _table_top(path):
     t = Image.open(path).convert('RGBA'); a_ = t.split()[3].load()
@@ -198,7 +203,16 @@ for fid, rel in GEM.items():
         wide.alpha_composite(top.crop((mid, 0, im.width, TOP_ROWS)), (mid + 48, 0))
         wide.alpha_composite(im.crop((0, TOP_ROWS, im.width, im.height)), (24, TOP_ROWS))
         im = wide
+    old = next((q for q in pivots if q['id'] == fid), None)
     pivots[:] = [q for q in pivots if q['id'] != fid]
+    if old is not None and (fid.endswith('_W') or fid in _GEM_TABLETOP):
+        # 벽 장식·테이블 소품(2차, 2026-11-07): 손그림과 같은 높이(그림 아랫변 ~ 기준점 거리)에 둠. 바닥 그림자 대신
+        # 벽 장식은 손그림처럼 벽에 드리운 그림자(오른쪽 아래 2·3px), 소품은 그림자 없음
+        if fid.endswith('_W'):
+            sh = Image.new('RGBA', (im.width + 3, im.height + 3)); a_ = im.split()[3]
+            sh.paste(Image.new('RGBA', im.size, SHADOW_IN), (2, 3), a_); sh.alpha_composite(im); im = sh
+        save_sprite(fid, im, (im.width - (3 if fid.endswith('_W') else 0)) / 2, im.height - (old['y'] + (3 if fid.endswith('_W') else 0)), pivots, look=False)   # 그림자 3줄만큼 아래로 커졌으니 기준점도 3 위로
+        gem_used.add(fid); continue
     # 바닥 그림자(오른쪽 아래, 반투명 갈색 타원) — Gemini 그림엔 그림자가 없어 '바닥에 붙인 스티커' 같았음(검토 2026-11-07).
     # 그림 아래로 4px 늘려 그리고 기준점은 원래 바닥(아래에서 4px 위)에 둠. 알파 60이라 그림 검사(외곽선·잡티, 알파 100 초과만 봄)에 안 걸림.
     sh = Image.new('RGBA', (im.width + 4, im.height + 4)); ImageDraw.Draw(sh).ellipse([3, im.height - 4, im.width + 2, im.height + 3], fill=(110, 70, 40, 60))
@@ -212,6 +226,14 @@ if 'table' in gem_used:
     tabletop_ids = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}
     for q in pivots:
         if q['id'] in tabletop_ids: q['y'] -= GEM_TABLE_TOP - ip.TABLE_TOP
+
+# ---- v4 카페 배경에서 떼어 낸 벽 장식(2026-11-07, gem_interior.wall_cutouts): 메뉴판·컵 선반 → {id}_W4 (CafeRoomView가 v4 방에서 먼저 씀)
+# 기준점 = 그림 아래 가운데에서 30 아래(다른 벽 장식과 비슷한 높이) — 실제 높이는 config.town.wallAnchors 자리가 정함. 벽 그림자도 손그림처럼.
+if os.path.exists(gi.BASE):
+    for fid, (cim, _) in gi.wall_cutouts().items():
+        sh = Image.new('RGBA', (cim.width + 3, cim.height + 3)); sh.paste(Image.new('RGBA', cim.size, SHADOW_IN), (2, 3), cim.split()[3]); sh.alpha_composite(cim)
+        pivots[:] = [q for q in pivots if q['id'] != fid + '_W4']
+        save_sprite(fid + '_W4', sh, cim.width / 2, sh.height + 30 - 3, pivots, look=False)
 
 # ---- v4 새 가구 27개(2026-11-07) 임시 그림: 비슷한 가구 그림(base)을 그대로 쓰고 색만 돌림 (tools/design/new_furniture_v4.py)
 # Gemini 묶음 7~9를 받으면 GEM처럼 덮어씀. 기준점·앉는 높이는 base 것을 그대로.

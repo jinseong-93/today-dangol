@@ -121,6 +121,7 @@ namespace TodayDangol.Logic
             _setChairs.Clear(); foreach (var kv in o._setChairs) _setChairs[kv.Key] = kv.Value;
             _setTables.Clear(); foreach (var kv in o._setTables) _setTables[kv.Key] = kv.Value;
             SideWalls = o.SideWalls;
+            BlockedWallX.Clear(); foreach (var x in o.BlockedWallX) BlockedWallX.Add(x);
         }
 
         // ---- 테이블 세트: 테이블 + 의자를 한 덩어리로 놓고·옮기고·치움
@@ -179,6 +180,15 @@ namespace TodayDangol.Logic
 
         /// <summary>벽 칸: 왼쪽 벽 (-1, 0..H-1), 오른쪽 벽 (0..W-1, -1). 모서리 (-1,-1)은 없음.</summary>
         public bool IsWallSlot(Cell c) => (SideWalls && c.X == -1 && c.Y >= 0 && c.Y < Height) || (c.Y == -1 && c.X >= 0 && c.X < Width);
+
+        /// <summary>
+        /// 새 벽 장식을 걸 수 없는 뒷벽 칸 x (2026-11-07 가구 2차 검토: v4 배경의 큰 창 앞 칸에 액자를 걸면 창틀을 덮음).
+        /// IsWallSlot은 그대로(이미 걸린 것 불러오기·고르기), 새로 걸기·옮기기만 CanHang으로 막음.
+        /// </summary>
+        public HashSet<int> BlockedWallX { get; } = new HashSet<int>();
+
+        /// <summary>벽 장식을 새로 걸 수 있는 칸인지 (벽 칸이면서 막힌 칸이 아님).</summary>
+        public bool CanHang(Cell c) => IsWallSlot(c) && !(c.Y == -1 && BlockedWallX.Contains(c.X));
 
         public string WallAt(Cell c) => _walls.TryGetValue(c, out var id) ? id : null;
 

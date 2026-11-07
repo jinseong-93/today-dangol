@@ -362,6 +362,13 @@ namespace TodayDangol.Logic
 
     /// <summary>v4 마을 손님·주방 (game-design-v4.md 3·5장). 'village'(v3 마을 짓기)와 다른 것.</summary>
     [Serializable]
+    public class WallAnchorDef
+    {
+        public int slot;
+        public float x, y;
+    }
+
+    [Serializable]
     public class TownConfig
     {
         public bool enabled = false;
@@ -387,6 +394,13 @@ namespace TodayDangol.Logic
         public StayConfig stay = new StayConfig();
         /// <summary>v4 카페 안 배경 그림에 이미 그려진 벽 장식 id — 화면에서 겹쳐 그리지 않음 (2026-11-07).</summary>
         public List<string> builtInWall = new List<string>();
+        /// <summary>v4 카페 배경의 큰 창 앞 뒷벽 칸 x — 새 벽 장식을 걸 수 없음 (2026-11-07, 액자가 창틀을 덮었음).</summary>
+        public List<int> windowWallSlots = new List<int>();
+        /// <summary>
+        /// v4 카페 벽 장식 자리 (2026-11-07, 사용자 "벽 장식 걸 자리 늘려 줘"): 뒷벽 칸 x마다 실제로 거는 곳(월드 x, 바닥선에서 위로 y).
+        /// v4 배경은 창 양옆 벽판 두 개뿐이라 벽판마다 위·아래 두 자리. 없는 칸은 기본(칸 가운데, 0).
+        /// </summary>
+        public List<WallAnchorDef> wallAnchors = new List<WallAnchorDef>();
         public float kitchenSecondsFactor = 2.5f;
         /// <summary>
         /// 기구 레벨의 메뉴 값 보너스를 마을 건네기에 얼마나 쓸지 (1 = v3 그대로, 0 = 안 씀). 2026-11-07 v4 봇 시뮬: 남는 코인 60%가
