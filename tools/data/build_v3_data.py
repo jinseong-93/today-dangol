@@ -259,7 +259,7 @@ for g in gv1:
             if f'hint.{g["id"]}.{axis}.{kind}' not in have: put(f'hint.{g["id"]}.{axis}.{kind}', line)
 for k, v in names.items(): put(k, v)
 # 마을 넓히기와 손님 무리가 같은 소문에서 열릴 때 (2026-11-07) — 위 한 줄이 너무 길어져 파이썬이 못 읽어 따로 둠
-put('toast.town_stage_guests', '마을이 넓어졌어요! 새로 열린 곳: {0} · 새 손님 {1}명이 찾아와요')
+put('toast.town_stage_guests', '마을이 넓어졌어요! {0} · 새 손님 {1}명')   # 길면 알림이 '손/님'처럼 끊김 (Unity 확인)
 for k, v in {
     'station.coffee_machine': '커피머신', 'station.teapot': '티포트', 'station.oven': '오븐',
     'ui.orders': '주문', 'ui.no_order': '주문 없음', 'ui.serve': '서빙', 'ui.cooking': '만드는 중', 'ui.shelf': '완성', 'ui.shelf_full': '선반 가득', 'ui.rush': '러시 타임!', 'ui.rush_left': '손님이 몰려와요 · {0}초 · 팁 +{1}%', 'ui.rush_soon': '곧 러시 타임! {0}초', 'ui.station_busy': '{0}가 쉬지 않고 일하는 중이에요',
