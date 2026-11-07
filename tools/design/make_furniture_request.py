@@ -36,7 +36,8 @@ BATCHES = {
     5: ['thick curtains\n(standing, 1 tile)', 'sound-proof\nfolding screen', 'dartboard\non a stand',
         'skylight window\nframe (low)', 'shelf with candles', 'white fluffy rug\n(FLAT on the floor)',
         'simple wooden shelf\nwith jars', 'small flower vase\n(SMALL, table)', 'candle in a holder\n(SMALL, table)'],
-    6: ['cake on a stand\n(SMALL, table)', 'round wall clock\n(wall)', 'standing chalkboard\nmenu sign'],
+    6: ['cake on a stand\n(SMALL, table)', 'round wall clock\n(wall)', 'standing chalkboard\nmenu sign',
+        'STANDING wooden cabinet\nwith candles on top\n(on the floor, not on wall)', 'STANDING wooden shelf\nwith glass jars\n(on the floor, not on wall)'],   # 4·5: 묶음 5에서 벽 선반으로 그려져 다시 (2026-11-08)
     # 새 가구 27개 (2026-11-07, new_furniture_v4.py) — 지금은 비슷한 가구 색만 돌린 임시 그림. 칸 순서 = NEW 순서
     7: ['cookie jar shaped like\nan acorn (SMALL, table)', 'hanging fern in a pot\n(hangs on wall)', 'herbarium bookshelf\nwith pressed plants',
         'bluebell flowers\nin a tin bucket', 'mossy log bench\n(seat, 1 tile)', 'little lantern\nshaped like a bunny',
@@ -56,7 +57,7 @@ SIZE_NOTE = {
     3: 'everything fits in 1 tile width\naquarium & lamp = 1.2x guest tall\ncushion = 1 tile wide, 0.5x guest tall\ndish (9) = 1/3 tile, wall items (7, 8) = 2/3 tile',
     4: 'everything fits in 1 tile width\nclock & neon = 1.2x guest tall\nrug (6) = 1 tile wide, very flat\nwall items (8, 9) = 2/3 tile wide',
     5: 'everything fits in 1 tile width\ncurtain & screen = 1.1x guest tall\nrug (6) = 1 tile wide, very flat\ntable items (8, 9) = 1/3 tile, tiny',
-    6: 'cake (1) = 1/3 tile, tiny\nclock (2) = 2/3 tile wide\nchalkboard (3) = 0.8x guest tall',
+    6: 'cake (1) = 1/3 tile, tiny\nclock (2) = 2/3 tile wide\nchalkboard (3) = 0.8x guest tall\ncabinet & shelf (4, 5) = 0.9x guest tall,\n  stand on the floor line',
     7: 'everything fits in 1 tile width\nbookcases & lamps = 1.3x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall items (2, 9) = 2/3 tile wide',
     8: 'everything fits in 1 tile width\nsofa = 1 tile wide, 0.7x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall item (6) = 2/3 tile wide',
     '8b': 'everything fits in 1 tile width\nstool seat = guest knee\nsofa = 1 tile wide, 0.7x guest tall\nlamp = 1.3x guest tall',

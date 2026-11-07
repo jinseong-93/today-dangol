@@ -12,45 +12,10 @@
   "guestPivotY": 1,
   "furniture": [
     {
-      "id": "curtain",
-      "x": 22,
-      "y": 5,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "sound_panel",
-      "x": 16,
-      "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "dartboard",
-      "x": 13,
-      "y": 5,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "skylight",
-      "x": 19,
-      "y": 10,
-      "flat": true,
-      "seatLift": 0
-    },
-    {
       "id": "candle_shelf",
       "x": 17,
       "y": 6,
       "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "white_rug",
-      "x": 24,
-      "y": 9,
-      "flat": true,
       "seatLift": 0
     },
     {
@@ -92,20 +57,6 @@
       "id": "mug_shelf_W",
       "x": 23,
       "y": -22,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "flower_vase",
-      "x": 7,
-      "y": -26,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "candle",
-      "x": 6,
-      "y": -26,
       "flat": false,
       "seatLift": 0
     },
@@ -540,6 +491,55 @@
       "id": "wall_lamp_W",
       "x": 12.0,
       "y": -45,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "curtain",
+      "x": 12.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "sound_panel",
+      "x": 16.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "dartboard",
+      "x": 12.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "skylight",
+      "x": 20.0,
+      "y": 10.0,
+      "flat": true,
+      "seatLift": 0
+    },
+    {
+      "id": "white_rug",
+      "x": 23.0,
+      "y": 10.0,
+      "flat": true,
+      "seatLift": 0
+    },
+    {
+      "id": "flower_vase",
+      "x": 7.0,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "candle",
+      "x": 10.0,
+      "y": -26,
       "flat": false,
       "seatLift": 0
     },

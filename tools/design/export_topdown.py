@@ -189,7 +189,11 @@ GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_c
        # 옛 손그림 레트로 가구 9개 (묶음 4, 2026-11-07) — 체크 러그는 Gemini 색으로 코드 손그림(cut_new_furniture.checker_rug)
        'magazine_rack': 'cut4/magazine_rack', 'rose_vase': 'cut4/rose_vase', 'gramophone': 'cut4/gramophone',
        'cookie_stand': 'cut4/cookie_stand', 'neon_sign': 'cut4/neon_sign', 'check_rug': 'cut4/check_rug',
-       'retro_clock': 'cut4/retro_clock', 'retro_poster_W': 'cut4/retro_poster', 'wall_lamp_W': 'cut4/wall_lamp'}
+       'retro_clock': 'cut4/retro_clock', 'retro_poster_W': 'cut4/retro_poster', 'wall_lamp_W': 'cut4/wall_lamp',
+       # 옛 손그림 공용 가구 (묶음 5, 2026-11-08) — 흰 러그·다트판은 Gemini 색으로 코드 손그림. 초 선반·심플 선반은
+       # Gemini가 벽 선반으로 그려 바닥에 놓으면 판자만 뜸 → 묶음 6에 '서 있는 선반'으로 다시 요청, 그때까지 옛 손그림
+       'curtain': 'cut5/curtain', 'sound_panel': 'cut5/sound_panel', 'dartboard': 'cut5/dartboard', 'skylight': 'cut5/skylight',
+       'white_rug': 'cut5/white_rug', 'flower_vase': 'cut5/flower_vase', 'candle': 'cut5/candle'}
 GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12, 'shell_cushion': 8}
 import new_furniture_v4 as _nfv
 _NEW_BASE = {_nfv.sprite_name(n[0], n[2]): _nfv.sprite_name(n[8], n[2]) for n in _nfv.NEW}   # 새 가구 → 임시 그림 바탕 (높이 기준을 빌림)
@@ -233,7 +237,7 @@ for fid, rel in GEM.items():
             sh.paste(Image.new('RGBA', im.size, SHADOW_IN), (2, 3), a_); sh.alpha_composite(im); im = sh
         save_sprite(fid, im, (im.width - (3 if fid.endswith('_W') else 0)) / 2, im.height - (old['y'] + (3 if fid.endswith('_W') else 0)), pivots, look=False)   # 그림자 3줄만큼 아래로 커졌으니 기준점도 3 위로
         gem_used.add(fid); continue
-    if fid.endswith('rug'):      # 러그: 바닥에 납작(그림자 없음), 기준점 = 가운데
+    if fid.endswith('rug') or fid in ip.FLAT:      # 러그·채광창: 바닥에 납작(그림자 없음), 기준점 = 가운데
         save_sprite(fid, im, im.width / 2, im.height / 2, pivots, flat=True, look=False); gem_used.add(fid); continue
     # 바닥 그림자(오른쪽 아래, 반투명 갈색 타원) — Gemini 그림엔 그림자가 없어 '바닥에 붙인 스티커' 같았음(검토 2026-11-07).
     # 그림 아래로 4px 늘려 그리고 기준점은 원래 바닥(아래에서 4px 위)에 둠. 알파 60이라 그림 검사(외곽선·잡티, 알파 100 초과만 봄)에 안 걸림.
