@@ -77,6 +77,8 @@ namespace TodayDangol.Game
             if (_room != null && _room.TakeArrivedFacility(out var arrived) && _panel == Panel.None) OpenFacility(arrived);   // 사장님이 시설 앞에 도착
             bool modal = _panel != Panel.None || _c.ShowOfflinePopup;
 
+            // v4: 마을 위·아래 띠 = 카페 안 둘레와 같은 짙은 나무색 (예전엔 카메라가 없어 기본 파랑이 비쳤음, 2026-11-07)
+            if (TownMode && Event.current.type == EventType.Repaint) Fill(new Rect(0, 0, W, H), CafeRoomView.FrameColor);
             DrawHud(W, H, modal);
             // v4 마을 화면 (2026-11-06): 마을이 기본 화면. 카페 방 스프라이트는 숨기고 마을 그림·손님·말풍선·주방 줄만.
             bool town = TownMode;
@@ -86,6 +88,7 @@ namespace TodayDangol.Game
                 DrawTown(W, H, modal);
                 DrawToast(W, H);
                 DrawPanels(W, H);
+                DrawDoorFade(W, H);
                 return;
             }
             float counterTop = CounterTop(H);
@@ -98,6 +101,7 @@ namespace TodayDangol.Game
             DrawFurnitureBar(W, H, card, BarTop(H), ShowBar, modal);
             DrawToast(W, H);
             DrawPanels(W, H);
+            DrawDoorFade(W, H);
         }
 
         private void DrawPanels(float W, float H)
@@ -140,7 +144,9 @@ namespace TodayDangol.Game
             int from = st < need.Count ? need[st] : 0;
             float u = next < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, next - from));
             // 마을에서는 마을 손님 수 / 바람 자리 수 (카페 좌석 수를 보이면 '손님 0/4'로 틀려 보였음, 2026-11-07 Unity 확인)
+            // 마을이 켜진 카페 안에서는 쉬러 온 손님 수 / 자리 (v3 좌석 수는 이제 안 씀, 2026-11-07)
             string guests = TownMode ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.Config.town.spots)
+                          : S.TownEnabled && !IsHome ? string.Format(T("ui.guests_now"), S.Stayers.Count, S.Config.town.stay.maxStayers)
                                      : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));
             var label = string.Format(T(next < 0 ? "ui.reputation_max" : "ui.reputation"), rep, next);
@@ -552,6 +558,7 @@ namespace TodayDangol.Game
         {
             bool rush = S.IsRush, soon = S.IsRushSoon;
             if (!rush && !soon) return;
+            if (S.TownEnabled) return;   // v4: 러시 타임은 보류(game-design-v4 8장), 카페 안에 v3 손님이 안 오니 띠도 숨김 (2026-11-07 Unity 확인)
             if (rush) Fill(region, new Color(1f, 0.62f, 0.25f, 0.06f + 0.03f * Mathf.Sin(Time.unscaledTime * 4f)));
             string text = rush
                 ? $"<b>{T("ui.rush")}</b>  " + string.Format(T("ui.rush_left"), Mathf.CeilToInt(S.RushRemaining), Mathf.RoundToInt(S.Config.rush.tipBonus * 100))

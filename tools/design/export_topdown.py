@@ -16,6 +16,8 @@ import furniture_px as fp
 import decor_px as dp
 import outdoor_px as op
 import interior_px as ip
+from village_grade import village_look
+import gem_interior as gi
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 SPR = os.path.join(ROOT, 'Assets/Resources/Sprites')
@@ -95,7 +97,8 @@ def render_td(vox, cells_x=1, shadow=True):
     return im, 4 + 4 * C, oy + FRONT - 4 * TOP
 
 
-def save_sprite(name, im, px, py, pivots, flat=False, seat_lift=0):
+def save_sprite(name, im, px, py, pivots, flat=False, seat_lift=0, look=True):
+    if look: im = village_look(im)   # v4 1단계(2026-11-07): 마을 색·부드러운 음영으로 (village_grade.py — '카페 안이 다른 게임 같다')
     bb = im.getbbox()
     if bb:
         l, t, r, b = bb; im = im.crop(bb); px -= l; py -= t
@@ -158,6 +161,57 @@ for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
         save_sprite(f'{fid}_W', im, px, py, pivots)
     else:
         im, px, py = floor_sprite(fid, f); save_sprite(fid, im, px, py, pivots, seat_lift=SEAT_LIFT.get(fid, 0))
+
+# ---- v4 3단계(2026-11-07): Gemini 가구 (gem_refs/furniture/cut1·cut1b, tools/design/gem_furniture_cut.py) — 있으면 손그림을 덮어씀
+# 사용자가 이 폴더의 그림을 손으로 고치면 그대로 쓰임(여기서는 읽기만). 기준점 = 아래 가운데. 긴 테이블은 둥근 테이블을 늘려 만듦(아래 'wide').
+GEM_DIR = os.path.join(ROOT, 'docs/design/gem_refs/furniture')
+GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_chair_py': 'cut1b/basic_chair_front',
+       'basic_chair_my': 'cut1b/basic_chair_back', 'basic_chair_mx': 'cut1b/basic_chair_side', 'basic_chair_px': 'cut1b/basic_chair_side|flip',
+       'table_wide': 'cut1/table|wide',
+       'wood_stool': 'cut1/wood_stool', 'monstera': 'cut1/monstera', 'wildflower': 'cut1/wildflower', 'beanbag': 'cut1b/beanbag'}
+GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8}
+# 테이블: 크림 윗면(1b)은 실제 화면에서 음영 없는 '흰 알약'처럼 보여(검토 4/10, 2026-11-07) 1차 나무 테이블(나뭇결·음영)로 되돌림 — 색은 민트 의자가 맡음
+def _table_top(path):
+    t = Image.open(path).convert('RGBA'); a_ = t.split()[3].load()
+    end = next((y for y in range(t.height // 3, t.height) if sum(1 for x in range(t.width) if a_[x, y]) < t.width * 0.4), t.height // 2)
+    return t.height - end // 2          # 윗면 가운데 높이(바닥에서)
+GEM_TABLE_TOP = _table_top(os.path.join(ROOT, 'docs/design/gem_refs/furniture/cut1/table.png'))   # 손그림 TABLE_TOP 16
+gem_used = set()
+for fid, rel in GEM.items():
+    path, _, opt = rel.partition('|')
+    fp_ = os.path.join(GEM_DIR, path + '.png')
+    if not os.path.exists(fp_): continue
+    im = Image.open(fp_).convert('RGBA')
+    if opt == 'flip': im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if opt == 'wide':
+        # 긴 테이블(칸 2개): Gemini가 두 번 다 비스듬하게 그려서(2026-11-07) 둥근 나무 테이블로 만듦 —
+        # 윗면(TOP_ROWS 줄까지)은 가운데 한 열을 48px 늘려 긴 타원으로, 기둥·받침은 원래 것을 가운데에 하나.
+        # 윗면이 끝나는 줄 = 불투명 폭이 그림 폭의 40% 아래로 처음 떨어지는 줄(기둥 시작)
+        a_ = im.split()[3].load()
+        TOP_ROWS = next((y for y in range(im.height // 3, im.height) if sum(1 for x in range(im.width) if a_[x, y]) < im.width * 0.4), im.height // 2)
+        mid = im.width // 2
+        wide = Image.new('RGBA', (im.width + 48, im.height))
+        top = im.crop((0, 0, im.width, TOP_ROWS))
+        wide.alpha_composite(top.crop((0, 0, mid, TOP_ROWS)), (0, 0))
+        col = top.crop((mid, 0, mid + 1, TOP_ROWS))
+        for k in range(48): wide.alpha_composite(col, (mid + k, 0))
+        wide.alpha_composite(top.crop((mid, 0, im.width, TOP_ROWS)), (mid + 48, 0))
+        wide.alpha_composite(im.crop((0, TOP_ROWS, im.width, im.height)), (24, TOP_ROWS))
+        im = wide
+    pivots[:] = [q for q in pivots if q['id'] != fid]
+    # 바닥 그림자(오른쪽 아래, 반투명 갈색 타원) — Gemini 그림엔 그림자가 없어 '바닥에 붙인 스티커' 같았음(검토 2026-11-07).
+    # 그림 아래로 4px 늘려 그리고 기준점은 원래 바닥(아래에서 4px 위)에 둠. 알파 60이라 그림 검사(외곽선·잡티, 알파 100 초과만 봄)에 안 걸림.
+    sh = Image.new('RGBA', (im.width + 4, im.height + 4)); ImageDraw.Draw(sh).ellipse([3, im.height - 4, im.width + 2, im.height + 3], fill=(110, 70, 40, 60))
+    sh.alpha_composite(im, (0, 0)); im = sh
+    # 긴 테이블은 왼쪽(주) 칸 가운데에 그려짐(CafeRoomView) → 기준점을 가운데에서 반 칸(24) 왼쪽으로
+    pvx = (im.width - 4) / 2 - 24 if opt == 'wide' else (im.width - 4) / 2
+    save_sprite(fid, im, pvx, im.height - 4, pivots, seat_lift=GEM_SEAT.get(fid, 0), look=False)
+    gem_used.add(fid)
+if 'table' in gem_used:
+    # 테이블 소품(꽃병·선인장…)은 테이블 윗면 높이에 맞춰 그려져 있음 → 새 테이블이 높아진 만큼 올림
+    tabletop_ids = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}
+    for q in pivots:
+        if q['id'] in tabletop_ids: q['y'] -= GEM_TABLE_TOP - ip.TABLE_TOP
 
 # ---- 세트 아이콘 (가구 바·가게용)
 def compose(parts, cells_w):
@@ -356,6 +410,21 @@ for style in STYLES:
     im.save(os.path.join(SPR, 'Room', key + '.png'))
     rooms.append({'key': key, 'width': HOME[0], 'depth': HOME[1], 'pivotX': ox + SIDE, 'pivotY': im.height - (oy + WALL_H),
                   **motion_info(info, 'trees_home', ox, oy)})
+# v4 카페 안 (2026-11-07, '마을 보다 카페 들어가니 완전 다른 게임'): 바깥(숲·정원·마을 길) 없이 방 + 앞 데크만, 마을 색으로.
+# 둘레는 투명 → Unity 카메라 배경(마을과 같은 짙은 나무색)이 틀이 됨. viewW = 처음 화면 폭에 맞출 폭(마을과 비슷한 도트 크기, 방이 화면 약 80%).
+for style in STYLES:
+    suffix = '' if style == 'basic' else f'_{style}'
+    for D in DEPTHS:
+        key = f'room_v4_{CAFE_W}x{D}{suffix}'
+        if os.path.exists(gi.BASE):
+            # 2단계(2026-11-07): Gemini 실내 배경(마을 그림체) — gem_interior.py. 인테리어 테마는 아직 같은 그림
+            room, pvx, pvy = gi.room(D)
+        else:
+            room, _, _ = build(CAFE_W, D, style)
+            room = village_look(room); pvx, pvy = SIDE, room.height - WALL_H
+        room.save(os.path.join(SPR, 'Room', key + '.png'))
+        rooms.append({'key': key, 'width': CAFE_W, 'depth': D, 'pivotX': pvx, 'pivotY': pvy,
+                      'viewW': room.width, 'imgH': room.height})   # 화면 폭을 꽉 채움 (2026-11-07 검토: 둘레 갈색 여백이 '상자 속 미니어처', 아래 60% 빈 바닥 → 넓게 보이게 하고 처음엔 위쪽만)
 # 예전 쿼터뷰 방 그림 정리
 for f in os.listdir(os.path.join(SPR, 'Room')):
     if f.startswith(('room_bg_', 'home_bg_')): os.remove(os.path.join(SPR, 'Room', f))

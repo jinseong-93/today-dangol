@@ -191,6 +191,7 @@ namespace TodayDangol.Game
         {
             string Suffix(string it) => string.IsNullOrEmpty(it) || it == "basic" ? "" : "_" + it;
             if (S.EditSpace == CafeSpace.Home) return "home_td" + Suffix(S.HomeInterior);
+            if (V4Room) return $"room_v4_{S.Layout.Width}x{S.Layout.Height}" + Suffix(S.CafeInterior);   // v4: 방만 (바깥 숲·정원 없음)
             return $"room_td_{S.Layout.Width}x{S.Layout.Height}" + Suffix(S.CafeInterior);
         }
 
@@ -333,6 +334,7 @@ namespace TodayDangol.Game
         {
             if (_root == null) return;
             _root.SetActive(Active);
+            if (_cam != null) _cam.backgroundColor = S.TownEnabled ? FrameColor : Bg;   // v4: 마을·카페 안 둘레를 같은 색으로
             S.ViewDrivesArrival = Active && _hasRegion;   // 방을 그리는 동안은 손님이 실제로 앉을 때 주문
             if (!Active || !_hasRegion) return;
             LoadRoomBackground();
@@ -342,6 +344,7 @@ namespace TodayDangol.Game
             _used = 0;
             float dt = Time.unscaledDeltaTime * Mathf.Clamp(_c.Time.Speed, 1f, 8f);
             UpdateActors(dt);
+            UpdateResters(dt);   // v4 머무는 손님 (2026-11-07)
             UpdateOwner(dt);
             DrawMarks();
             DrawObjects();
@@ -392,7 +395,7 @@ namespace TodayDangol.Game
             }
             _cam.orthographic = true;
             _cam.clearFlags = CameraClearFlags.SolidColor;
-            _cam.backgroundColor = Bg;
+            _cam.backgroundColor = S.TownEnabled ? FrameColor : Bg;
         }
 
         private void PlaceCamera()
@@ -401,7 +404,9 @@ namespace TodayDangol.Game
             var b = _bg.sprite.bounds;
             // 폭에 맞춘 배율 × 확대(2026-11-06 지도 확대·축소: 두 손가락·마우스 휠). 가장 작게 = 장면 전체가 세로로 들어옴
             float fit = Mathf.Max(0.5f, _guiRegion.width / ViewWidth(b));
-            fit = Mathf.Max(fit, _guiRegion.height / b.size.y);   // 그림이 화면보다 짧으면(집) 높이에 맞춰 꽉 채움 — 아래가 빈 숲색으로 남았음 (2026-11-06 미리보기)
+            // 그림이 화면보다 짧으면(집) 높이에 맞춰 꽉 채움 — 아래가 빈 숲색으로 남았음 (2026-11-06 미리보기).
+            // v4 카페 안은 방만 그려서 높이에 맞추면 4배로 커져 양옆이 잘림 → 둘레(짙은 나무색 틀)를 남김 (2026-11-07)
+            if (!V4Room) fit = Mathf.Max(fit, _guiRegion.height / b.size.y);
             _zoom = Mathf.Clamp(_zoom, MinZoomFor(fit, b), MaxZoom);
             _ppx = fit * _zoom;
             if (_panToTop) { _pan = new Vector2(0f, PanLimit.y); _panToTop = false; }
@@ -530,6 +535,7 @@ namespace TodayDangol.Game
 
             foreach (var kv in L.Walls)
             {
+                if (V4Room && S.Config.town.builtInWall.Contains(kv.Value)) continue;   // v4 배경에 이미 그려짐 (메뉴판·창·컵 선반)
                 var sp = FurnitureSprite(kv.Value + "_W", out _);
                 if (sp != null) Put(sp, WallAnchor(kv.Key), -6000 + kv.Key.X, Color.white);
             }
@@ -537,9 +543,10 @@ namespace TodayDangol.Game
             DrawLights(L);
             DrawAmbient(home);
 
-            if (!home) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
+            if (!home && !V4Room) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
+            foreach (var r in _resters) DrawRester(r);
             DrawOwner();
         }
 
@@ -604,6 +611,7 @@ namespace TodayDangol.Game
             }
             foreach (var kv in L.Walls)
             {
+                if (V4Room && S.Config.town.builtInWall.Contains(kv.Value)) continue;   // v4: 배경에 그려진 창 — 빛도 그림에 있음
                 var d = LightOf(kv.Value + "_W");
                 if (d == null) continue;
                 var c = LightColor(d, kv.Key.X * 5);
@@ -1038,18 +1046,24 @@ namespace TodayDangol.Game
         private Vector2 MatPos => CellCenter(EntranceCell);
         private List<Vector2> _walk;
         private int _walkW = -1, _walkH = -1;
+        private bool _walkV4;
+        /// <summary>v4 (마을이 켜져 있음): 카페 안은 방만 그림 — 바깥은 마을 화면이 맡음 (2026-11-07 '카페 안이 다른 게임 같다').</summary>
+        private bool V4Room => S.TownEnabled && S.EditSpace == CafeSpace.Cafe;
+        /// <summary>v4 카페 안 둘레 색 = 마을 화면 위·아래 띠와 같은 짙은 나무색.</summary>
+        public static readonly Color FrameColor = new Color(0.25f, 0.20f, 0.17f);
 
         /// <summary>카페 정원 길 (아래 끝 → 계단). 인테리어와 무관하게 바닥 크기마다 같음. 없으면 빈 목록.</summary>
         private RoomPivot _cafeRoom;
 
         private List<Vector2> GardenWalk()
         {
-            if (_walkW != S.Layout.Width || _walkH != S.Layout.Height)
+            if (_walkW != S.Layout.Width || _walkH != S.Layout.Height || _walkV4 != V4Room)
             {
-                _walkW = S.Layout.Width; _walkH = S.Layout.Height;
-                string key = $"room_td_{_walkW}x{_walkH}";
+                _walkW = S.Layout.Width; _walkH = S.Layout.Height; _walkV4 = V4Room;
+                // v4는 방만 있는 그림 → 정원 길·나무·시설·마을 자리 데이터가 비어 있어 바깥 연출이 모두 꺼짐
+                string key = V4Room ? $"room_v4_{_walkW}x{_walkH}" : $"room_td_{_walkW}x{_walkH}";
                 _cafeRoom = _layout.rooms != null ? _layout.rooms.Find(x => x.key == key) : null;
-                _walk = _cafeRoom != null && _cafeRoom.walk != null ? StraightenAtBridge(_cafeRoom) : new List<Vector2>();
+                _walk = _cafeRoom != null && _cafeRoom.walk != null && _cafeRoom.walk.Count > 0 ? StraightenAtBridge(_cafeRoom) : new List<Vector2>();
             }
             return _walk;
         }

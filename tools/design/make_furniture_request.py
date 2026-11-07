@@ -1,0 +1,64 @@
+"""Gemini 가구 시트 요청용 안내 그림 (2026-11-07, 화풍 맞추기 3단계).
+
+안내 그림 = 3×3 칸(칸마다 무엇을 그릴지 영어 이름) + 아래 '크기 기준' 띠(우리 고양이 손님 48px과 바닥 칸 1개).
+배경은 단색 마젠타(#FF00FF) — 잘라 낼 때 배경을 지우기 쉬움(초록 식물·흰 러그·크림 가구와 안 겹침).
+크기: 바닥 칸 하나(가로 48 월드 px) = 안내 그림 TILE px, 손님 키 48 = TILE px. 긴 테이블은 칸 두 개 폭.
+사용: python3 tools/design/make_furniture_request.py  → docs/design/gem_refs/furniture/guide_batch1.png
+"""
+import os
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+OUT = os.path.join(ROOT, 'docs/design/gem_refs/furniture')
+os.makedirs(OUT, exist_ok=True)
+MAGENTA = (255, 0, 255)
+TILE = 150          # 바닥 칸 하나 폭 = 손님 키
+CELL = 440
+
+BATCHES = {
+    1: ['round cafe table', 'long table for two\n(2 tiles wide)', 'wooden chair\nFRONT view',
+        'wooden chair\nBACK view', 'wooden chair\nSIDE view (facing left)', 'small wooden stool',
+        'monstera in a clay pot', 'wildflowers in\na wooden planter box', 'beanbag cushion'],
+    # 1차 다시(2026-11-07): 각도가 섞인 것(긴 테이블 비스듬·의자 옆/뒤 대각)과 '전부 갈색' 문제만
+    '1b': ['long table for two\nFRONT view, 2 tiles wide', 'wooden chair FRONT view\nmint seat cushion', 'wooden chair BACK view\n(straight from behind)',
+           'wooden chair SIDE view\npure profile, facing left', 'round cafe table\ncream painted top', 'beanbag cushion\ncream / mint fabric'],
+}
+
+
+def font(size):
+    for p in ('/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+        if os.path.exists(p): return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+def guide(batch):
+    names = BATCHES[batch]
+    rows = (len(names) + 2) // 3
+    pad, foot = 20, 300
+    W = pad * 2 + CELL * 3; H = pad * 2 + CELL * rows + foot
+    im = Image.new('RGB', (W, H), MAGENTA); d = ImageDraw.Draw(im)
+    f, fs = font(26), font(22)
+    for i, name in enumerate(names):
+        cx, cy = pad + (i % 3) * CELL, pad + (i // 3) * CELL
+        d.rectangle([cx + 4, cy + 4, cx + CELL - 4, cy + CELL - 4], outline=(255, 170, 255), width=3)
+        d.multiline_text((cx + 16, cy + 12), f'{i + 1}. {name}', font=f, fill=(255, 255, 255), spacing=4)
+        # 바닥선(물건이 서는 줄) — 칸 아래쪽
+        d.line([cx + 30, cy + CELL - 60, cx + CELL - 30, cy + CELL - 60], fill=(255, 200, 255), width=2)
+    # 크기 기준 띠
+    y0 = pad + CELL * rows + 20
+    d.rectangle([pad, y0, W - pad, H - pad], fill=(250, 240, 250))
+    d.text((pad + 16, y0 + 10), 'SIZE REFERENCE ONLY - do not draw this strip', font=f, fill=(120, 60, 120))
+    base = H - pad - 40
+    cat = Image.open(os.path.join(ROOT, 'Assets/Resources/Sprites/Guests/cat_a.png')).convert('RGBA').resize((TILE, TILE), Image.NEAREST)
+    im.paste(cat, (pad + 40, base - TILE), cat)
+    d.text((pad + 40, base + 4), 'guest (cat)', font=fs, fill=(80, 60, 80))
+    tx = pad + 40 + TILE + 60
+    d.rectangle([tx, base - TILE // 2, tx + TILE, base], outline=(120, 90, 70), width=3)
+    d.text((tx, base + 4), '1 floor tile', font=fs, fill=(80, 60, 80))
+    d.text((tx + TILE + 40, base - 150), 'table / chair / stool width = about 1 tile\nchair seat = guest knee, table top = guest chest\nmonstera = 1.3x guest tall, planter box = 1 tile wide\nbeanbag = 1 tile wide, 0.6x guest tall',
+           font=fs, fill=(80, 60, 80), spacing=8)
+    path = os.path.join(OUT, f'guide_batch{batch}.png'); im.save(path); return path
+
+
+if __name__ == '__main__':
+    print(guide(1)); print(guide('1b'))

@@ -233,7 +233,7 @@ namespace TodayDangol.Game
 
             DrawKitchenStrip(new Rect(W * 0.03f, bottom + H * 0.005f, W * 0.94f, kitchenH - H * 0.01f));
             DrawRoomButtons(region, modal);                                 // 가게·손님·꾸미기·집·설정 (꾸미기·집을 누르면 카페 안으로)
-            if (_decorate || IsHome) _inTown = false;
+            if (_decorate || IsHome) GoTown(false);
 
             // 누르기: 끌면 위아래로 보기, 떼면 말풍선 → 카페 문 순서
             if (TownPointer(region, modal, out var tap))
@@ -253,7 +253,7 @@ namespace TodayDangol.Game
                 }
                 var door = _town.cafeDoor;
                 var dr = new Rect(ToScreen(new Vector2(door.x, door.y)), new Vector2(door.w * s, door.h * s));
-                if (dr.Contains(tap)) { _inTown = false; ClearSelection(); }
+                if (dr.Contains(tap)) { GoTown(false); ClearSelection(); }
             }
         }
 
@@ -441,11 +441,32 @@ namespace TodayDangol.Game
         {
             if (!S.TownEnabled || _inTown || _decorate || IsHome) return;
             var r = new Rect(W * 0.03f, RoomTop(H) + 10, W * 0.26f, H * 0.04f);
-            if (Button(r, "◀ " + T("ui.to_town"), Orange, !modal)) { _inTown = true; ClearSelection(); }
+            if (Button(r, "◀ " + T("ui.to_town"), Orange, !modal)) { GoTown(true); ClearSelection(); }
         }
 
         /// <summary>디버그: 마을 ↔ 카페 안 (MCP 확인용).</summary>
-        public void DebugSetTown(bool on) { _inTown = on; ClearSelection(); _decorate = false; }
+        public void DebugSetTown(bool on) { GoTown(on); ClearSelection(); _decorate = false; }
+
+        // ---------------------------------------------------------------- 마을 ↔ 카페 안 전환 (2026-11-07, 같은 건물에 들어가는 느낌)
+        private float _doorFadeAt = -10f;
+        private const float DoorFade = 0.35f;
+
+        private void GoTown(bool on)
+        {
+            if (_inTown == on) return;
+            _inTown = on;
+            _doorFadeAt = Time.unscaledTime;
+            if (!on && _room != null) _room.ScrollToCafe();   // 카페에 들어가면 늘 뒷벽·손님 자리(위쪽)부터 — 아래 빈 바닥이 먼저 보이지 않게
+        }
+
+        /// <summary>문을 지나면 짙은 나무색에서 서서히 밝아짐 (OnGUI 맨 끝에서 그림).</summary>
+        private void DrawDoorFade(float W, float H)
+        {
+            float t = (Time.unscaledTime - _doorFadeAt) / DoorFade;
+            if (t >= 1f || Event.current.type != EventType.Repaint) return;
+            var c = CafeRoomView.FrameColor; c.a = 1f - t * t;
+            Fill(new Rect(0, 0, W, H), c);
+        }
 
         /// <summary>디버그: 마을 손님 i번째 말풍선을 누른 것과 같음 (MCP 확인용).</summary>
         public void DebugTapTownWish(int i) { if (i >= 0 && i < S.TownVisitors.Count) TapWish(S.TownVisitors[i]); }

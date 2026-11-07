@@ -317,6 +317,21 @@ namespace TodayDangol.Logic
         public string defaultIngredient = "flour";
     }
 
+    /// <summary>
+    /// v4 머무는 손님 (game-design-v4 6장, 꾸미기의 보상): checkSeconds마다 자리(maxStayers)가 남으면 한 명이 옴.
+    /// 후보 = 한 번이라도 건네받은(visits>0) 손님 중 카페에 좋아하는 소품(favorite 태그) 또는 테마 가구가 놓인 손님 (소품이 맞으면 favoriteWeight배).
+    /// staySeconds 동안 그 가구 옆에서 쉬며 heartSeconds마다 하트 +1. 저장하지 않음(다시 찾아옴).
+    /// </summary>
+    [Serializable]
+    public class StayConfig
+    {
+        public int maxStayers = 3;
+        public float checkSeconds = 20f;
+        public float staySeconds = 90f;
+        public float heartSeconds = 30f;
+        public float favoriteWeight = 3f;
+    }
+
     [Serializable]
     public class ThemeIngredient { public string theme; public string ingredient; }
 
@@ -341,6 +356,10 @@ namespace TodayDangol.Logic
         public List<TownBedDef> beds = new List<TownBedDef>();
         /// <summary>v4 공방 (2026-11-07): 가구 사기 → 만들기(코인 + 재료 + 시간).</summary>
         public WorkshopConfig workshop = new WorkshopConfig();
+        /// <summary>v4 머무는 손님 (2026-11-07): 카페에 좋아하는 가구가 있으면 그 손님이 들어와 곁에서 쉼.</summary>
+        public StayConfig stay = new StayConfig();
+        /// <summary>v4 카페 안 배경 그림에 이미 그려진 벽 장식 id — 화면에서 겹쳐 그리지 않음 (2026-11-07).</summary>
+        public List<string> builtInWall = new List<string>();
         public float kitchenSecondsFactor = 2.5f;
     }
 

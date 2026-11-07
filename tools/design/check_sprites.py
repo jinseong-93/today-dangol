@@ -21,7 +21,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 R = os.path.join(ROOT, 'Assets/Resources')
 FURN = os.path.join(R, 'Sprites/Furniture')
 
-MAX_DECOR_H, MAX_ONE_CELL_W, MAX_SEAT_LIFT = 56, 52, 12
+# 2026-11-07 v4 3단계: Gemini 가구(방·마을 그림체)는 손그림보다 큼 — 처음 보는 검토자 "가구가 1.3~1.5배 커야 손님·방과 맞음".
+# 키 56 → 66(몬스테라 64 = 손님 1.33배), 한 칸 폭 52 → 58(크림 둥근 테이블 55). 앉는 높이 12는 그대로(목업에서 12가 자연스러웠음).
+MAX_DECOR_H, MAX_ONE_CELL_W, MAX_SEAT_LIFT = 66, 58, 12
 WIDE = {'table_wide', 'table_set2', 'table_set4'}       # 두 칸짜리 (폭 검사 제외)
 FLAT_OK = {'check_rug', 'white_rug', 'skylight'}         # 바닥에 까는 것 (외곽선 검사 제외)
 

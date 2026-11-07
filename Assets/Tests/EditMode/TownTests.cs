@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using TodayDangol.Logic;
@@ -184,6 +185,78 @@ namespace TodayDangol.Tests
             Assert.IsFalse(t.CraftReady);
             t.CalculateOffline(60);
             Assert.IsTrue(t.CraftReady);
+        }
+
+        /// <summary>마을 손님에게 계속 건네서 그 손님이 한 번은 건네받게 (visits>0).</summary>
+        private static void ServeUntil(GameSession s, string guestId)
+        {
+            for (int i = 0; i < 3000 && s.Hearts(guestId) == 0; i++)
+            {
+                s.DebugFillKitchen();
+                s.Tick(0.1f);
+                foreach (var v in new List<TownVisitor>(s.TownVisitors)) s.Deliver(v);
+            }
+            Assert.Greater(s.Hearts(guestId), 0, guestId + "가 한 번은 와야 함");
+        }
+
+        /// <summary>숲·식물 소품(plant)을 카페 빈 칸에 놓음 → 고양이(숲, 좋아하는 것 plant)만 맞음.</summary>
+        private static Cell PlacePlant(GameSession s)
+        {
+            s.DebugAddCoins(1000);
+            Assert.IsTrue(s.Buy("plant"));
+            var empty = FindEmpty(s);
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.Count - 1, empty));
+            return empty;
+        }
+
+        [Test]
+        public void 좋아하는_가구가_카페에_있으면_건네받은_손님이_와서_쉬고_하트를_받는다()
+        {
+            var s = Town();
+            var cell = PlacePlant(s);
+            Assert.IsFalse(s.DebugSpawnStayer(), "아직 건네받은 손님이 없음");
+            ServeUntil(s, "cat_a");
+            Assert.IsTrue(s.DebugSpawnStayer());
+            var st = s.Stayers[0];
+            Assert.AreEqual("cat_a", st.Guest.id);
+            Assert.AreEqual(cell, st.Furniture);
+            Assert.IsTrue(st.Favorite, "좋아하는 소품(plant)이라서 옴");
+            int hearts = s.Hearts("cat_a");
+            for (float t = 0; t < s.Config.town.stay.heartSeconds + 0.2f; t += 0.1f) s.Tick(0.1f);
+            Assert.GreaterOrEqual(s.Hearts("cat_a"), hearts + 1, "쉬는 동안 하트 +1");
+            Assert.AreEqual(1, st.HeartsGiven);
+            Assert.IsFalse(s.TownVisitors.Any(v => v.Guest.id == "cat_a"), "쉬는 동안은 마을에 같이 안 나옴");
+        }
+
+        [Test]
+        public void 좋아하는_가구가_없으면_아무도_쉬러_오지_않는다()
+        {
+            var s = Town();
+            ServeUntil(s, "cat_a");
+            Assert.IsFalse(s.DebugSpawnStayer());
+        }
+
+        [Test]
+        public void 가구를_치우면_쉬던_손님은_간다()
+        {
+            var s = Town();
+            var cell = PlacePlant(s);
+            ServeUntil(s, "cat_a");
+            Assert.IsTrue(s.DebugSpawnStayer());
+            Assert.IsTrue(s.Recall(cell));
+            s.Tick(0.1f);
+            Assert.AreEqual(0, s.Stayers.Count);
+        }
+
+        private static Cell FindEmpty(GameSession s)
+        {
+            for (int y = 0; y < s.Layout.Height; y++)
+                for (int x = 0; x < s.Layout.Width; x++)
+                {
+                    var c = new Cell(x, y);
+                    if (s.Layout.IsEmpty(c)) return c;
+                }
+            throw new System.Exception("빈 칸 없음");
         }
 
         [Test]

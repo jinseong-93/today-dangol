@@ -75,6 +75,7 @@ namespace TodayDangol.Logic
 
             GrowTownBeds(dt);
             TickWorkshop(dt);
+            TickStay(dt);
 
             // 손님: 오래 못 받으면 그냥 돌아감
             for (int i = _town.Count - 1; i >= 0; i--)
@@ -101,7 +102,7 @@ namespace TodayDangol.Logic
         private void SpawnTownVisitor()
         {
             var cfg = Config.town;
-            var candidates = Db.Guests.FindAll(g => IsGuestUnlocked(g) && !IsPresent(g.id) && !_town.Exists(t => t.Guest.id == g.id));
+            var candidates = Db.Guests.FindAll(g => IsGuestUnlocked(g) && !IsPresent(g.id) && !_town.Exists(t => t.Guest.id == g.id) && !IsStaying(g.id));
             if (candidates.Count == 0) return;
             var freeSpots = new List<int>();
             for (int i = 0; i < cfg.spots; i++) if (!_town.Exists(t => t.Spot == i)) freeSpots.Add(i);
@@ -157,7 +158,7 @@ namespace TodayDangol.Logic
 
         private void LoadKitchen(List<CountData> saved, List<float> beds = null)
         {
-            _kitchen.Clear(); _kitchenProgress.Clear(); _town.Clear(); _townTimer = 0f; _craftId = null; _craftLeft = -1f;
+            _kitchen.Clear(); _kitchenProgress.Clear(); _town.Clear(); _townTimer = 0f; _craftId = null; _craftLeft = -1f; _stayers.Clear(); _stayTimer = 0f;
             int nb = Config.town?.beds?.Count ?? 0;
             _bedLeft = new float[nb];
             for (int i = 0; i < nb; i++) _bedLeft[i] = beds != null && i < beds.Count ? beds[i] : -1f;
