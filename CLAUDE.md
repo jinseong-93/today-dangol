@@ -101,6 +101,7 @@
 - 240분 봇 시뮬(Explicit): `SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"`.
   - 봇이 해냈다고 사람에게 쉬운 건 아니다. "할 수 있다" 확인용으로만 쓴다.
 - v4 봇 시뮬(마을 순환, 하루 30분 × 14일): Unity MCP에서 `V4PlaySim.Run(14, 30, 42)`(`Assets/Editor/V4PlaySim.cs`, 약 30초) → `tools/economy/sim/v4_days.csv`·`v4_summary.txt`. 이 맥에는 dotnet이 없어 v4 수치는 이걸로 잰다.
+- 둘러보기 찍기: V4PlaySim에 `snapshotDays`를 주고 → Play 중 `TourCapture.Step(snapDir, outDir)`를 "done"까지 되풀이(`Assets/Editor/TourCapture.cs`, 1·3·8·14일째 마을·카페 + 꾸미기·공방). 내 저장은 먼저 백업.
 - Unity 없이 컴파일 확인: `dotnet build tools/UnityCompileCheck`. 새 Input System은 빠져 있다.
 - 그림 다시 만들기: `python3 tools/design/export_topdown.py .`
   - 방 그림은 픽셀이 같아도 다시 저장된다. `python3 tools/design/revert_same_rooms.py`로 보이는 점이 같은 것만 되돌린다. — 이유: RGBA `getbbox()`는 알파만 봐서 색이 바뀐 방까지 되돌린 적이 있다.
