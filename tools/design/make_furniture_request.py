@@ -33,6 +33,9 @@ BATCHES = {
     8: ['tray of shell cookies\n(SMALL, table)', "captain's logbook\non a wooden stand", 'pink coral in a pot',
         'sea-glass vase\nwith flowers', 'stool shaped like\nan anchor (seat)', "ship's wheel\n(wall decoration)",
         'whale-shaped cushion\nsofa (seat, fancy)', 'little lighthouse\nfloor lamp (fancy)', 'jellyfish aquarium\n(fancy)'],
+    # 8 다시(2026-11-07): 1회 결과에서 다른 묶음 것이 섞인 4개 (일지에 고사리 화분·닻 스툴에 이끼 벤치·고래에 지붕·등대에 버섯과 번짐)
+    '8b': ["captain's logbook\non a wooden stand\n(no plants, no hook)", 'stool shaped like\nan anchor (seat)\n(metal + rope only)',
+           'whale-shaped cushion\nsofa (seat)\n(nothing on its back)', 'little lighthouse\nfloor lamp\n(no mushrooms, no glow)'],
     9: ['crate of vinyl records', 'velvet armchair\n(seat, 1 tile)', 'donut display stand',
         'desk with a typewriter', 'floral-shade lamp', 'retro box TV\non legs',
         'jukebox (fancy)', 'pinball machine\n(fancy, 1 tile)', 'rotary dial phone\n(SMALL, table, fancy)'],
@@ -41,6 +44,7 @@ SIZE_NOTE = {
     1: 'table / chair / stool width = about 1 tile\nchair seat = guest knee, table top = guest chest\nmonstera = 1.3x guest tall, planter box = 1 tile wide\nbeanbag = 1 tile wide, 0.6x guest tall',
     7: 'everything fits in 1 tile width\nbookcases & lamps = 1.3x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall items (2, 9) = 2/3 tile wide',
     8: 'everything fits in 1 tile width\nsofa = 1 tile wide, 0.7x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall item (6) = 2/3 tile wide',
+    '8b': 'everything fits in 1 tile width\nstool seat = guest knee\nsofa = 1 tile wide, 0.7x guest tall\nlamp = 1.3x guest tall',
     9: 'everything fits in 1 tile width\njukebox & pinball = 1.3x guest tall\narmchair seat = guest knee\nphone (9) = 1/3 tile, tiny',
     2: 'everything fits in 1 tile width\nbookshelf & fireplace = 1.3x guest tall\ntable-top items (6, 7) = 1/3 tile, tiny\nwall items (8, 9) = 2/3 tile wide',
 }
@@ -81,4 +85,4 @@ def guide(batch):
 
 
 if __name__ == '__main__':
-    print(guide(1)); print(guide('1b')); print(guide(2)); print(guide(7)); print(guide(8)); print(guide(9))
+    print(guide(1)); print(guide('1b')); print(guide(2)); print(guide(7)); print(guide(8)); print(guide(9)); print(guide('8b'))

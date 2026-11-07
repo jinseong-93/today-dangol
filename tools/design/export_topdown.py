@@ -172,8 +172,19 @@ GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_c
        # 2차 숲(2026-11-07, 칸이 안 맞아 덩어리로 자름 — gem_furniture_cut.py blobs). 작은 것은 거친 격자로 잘라 크기 맞춤(소품 13·15, 스툴·벽 선반 12)
        'bookshelf': 'cut2/bookshelf', 'fruit_basket': 'cut2/fruit_basket', 'fireplace': 'cut2/fireplace', 'log_deco': 'cut2/log_deco',
        'mushroom_stool': 'cut2/mushroom_stool', 'mini_cactus': 'cut2/mini_cactus', 'book_stack': 'cut2/book_stack',
-       'plant_shelf_W': 'cut2/plant_shelf', 'frame_hill_W': 'cut2/frame_hill'}
-GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12}
+       'plant_shelf_W': 'cut2/plant_shelf', 'frame_hill_W': 'cut2/frame_hill',
+       # 새 가구 묶음 7·8 (2026-11-07, tools/design/cut_new_furniture.py) — 임시 그림(색 돌린 것)을 덮어씀
+       'acorn_cookie_jar': 'cut7/acorn_cookie_jar', 'hanging_fern_W': 'cut7/hanging_fern', 'herbarium_shelf': 'cut7/herbarium_shelf',
+       'bluebell_bucket': 'cut7/bluebell_bucket', 'moss_bench': 'cut7/moss_bench', 'bunny_lantern': 'cut7/bunny_lantern',
+       'treehouse_bookcase': 'cut7/treehouse_bookcase', 'mushroom_lamps': 'cut7/mushroom_lamps', 'owl_cuckoo_clock_W': 'cut7/owl_cuckoo_clock',
+       'shell_cookie_tray': 'cut8/shell_cookie_tray', 'coral_pot': 'cut8/coral_pot', 'seaglass_vase': 'cut8/seaglass_vase',
+       'ship_wheel_W': 'cut8/ship_wheel', 'jellyfish_tank': 'cut8/jellyfish_tank',
+       'record_crate': 'cut9/record_crate', 'velvet_armchair': 'cut9/velvet_armchair', 'donut_display': 'cut9/donut_display',
+       'typewriter_desk': 'cut9/typewriter_desk', 'floral_lamp': 'cut9/floral_lamp', 'retro_tv': 'cut9/retro_tv',
+       'jukebox': 'cut9/jukebox', 'pinball': 'cut9/pinball', 'rotary_phone': 'cut9/rotary_phone'}
+GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12}
+import new_furniture_v4 as _nfv
+_NEW_BASE = {_nfv.sprite_name(n[0], n[2]): _nfv.sprite_name(n[8], n[2]) for n in _nfv.NEW}   # 새 가구 → 임시 그림 바탕 (높이 기준을 빌림)
 _GEM_TABLETOP = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}
 # 테이블: 크림 윗면(1b)은 실제 화면에서 음영 없는 '흰 알약'처럼 보여(검토 4/10, 2026-11-07) 1차 나무 테이블(나뭇결·음영)로 되돌림 — 색은 민트 의자가 맡음
 def _table_top(path):
@@ -204,6 +215,7 @@ for fid, rel in GEM.items():
         wide.alpha_composite(im.crop((0, TOP_ROWS, im.width, im.height)), (24, TOP_ROWS))
         im = wide
     old = next((q for q in pivots if q['id'] == fid), None)
+    if old is None and fid in _NEW_BASE: old = next((q for q in pivots if q['id'] == _NEW_BASE[fid]), None)   # 새 가구는 손그림이 없어 바탕 가구 높이
     pivots[:] = [q for q in pivots if q['id'] != fid]
     if old is not None and (fid.endswith('_W') or fid in _GEM_TABLETOP):
         # 벽 장식·테이블 소품(2차, 2026-11-07): 손그림과 같은 높이(그림 아랫변 ~ 기준점 거리)에 둠. 바닥 그림자 대신
@@ -253,6 +265,7 @@ def _recolor(im, hue_deg, sat_mul):
     return im
 for fid, _, kind, _, _, _, _, _, base, hue, sat in nfv.NEW:
     bname, name = nfv.sprite_name(base, kind), nfv.sprite_name(fid, kind)
+    if name in gem_used: continue                       # Gemini 그림을 받은 것은 임시 그림을 만들지 않음
     bp = next((q for q in pivots if q['id'] == bname), None)
     if bp is None: continue
     src = Image.open(os.path.join(SPR, 'Furniture', bname + '.png')).convert('RGBA')

@@ -26,7 +26,14 @@ def is_bg(c):
     return (r > 170 and b > 170 and g < 140) or (r - g > 35 and b - g > 35)
 
 
-def grid_sample(im, PX):
+def is_bg_strict(c):
+    """진분홍 자체만 배경 (2026-11-07 묶음 9: 보라 핀볼 몸통이 '마젠타 섞인 가장자리' 규칙에 걸려 통째로 지워짐)."""
+    r, g, b = c[:3]
+    return r > 170 and b > 170 and g < 140
+
+
+def grid_sample(im, PX, bg=None):
+    bg = bg or is_bg
     W, H = im.size; p = im.load()
     def score(ox, oy):
         s = 0
@@ -42,7 +49,7 @@ def grid_sample(im, PX):
         for gx in range(gw):
             cs = [p[ox + gx * PX + i, oy + gy * PX + j] for i in range(1, PX - 1) for j in range(1, PX - 1)]
             c = Counter(cs).most_common(1)[0][0]
-            q[gx, gy] = (0, 0, 0, 0) if is_bg(c) else c + (255,)
+            q[gx, gy] = (0, 0, 0, 0) if bg(c) else c + (255,)
     return out
 
 
