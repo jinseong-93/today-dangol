@@ -174,6 +174,124 @@ def neon_sign(W=38):
     return im
 
 
+# ------------------------------------------------------------------ 검토에서 남은 것 다듬기 (2026-11-07 밤, 사용자 "남은 그림 다듬기")
+def _hls(c):
+    import colorsys
+    return colorsys.rgb_to_hls(c[0] / 255, c[1] / 255, c[2] / 255)
+
+
+def _by_light(l, ramp):
+    """밝기 l(0~1)로 ramp(어두운 → 밝은 색 목록)에서 고름."""
+    return ramp[min(len(ramp) - 1, int(l * len(ramp) * 1.15))]
+
+
+COOKIE = [(120, 78, 48), (168, 116, 68), (206, 158, 98), (234, 198, 138)]
+
+
+def cookie_tones(im, sat_min=0.22, hues=None, ramp=COOKIE):
+    """채도 있는 점(색종이처럼 보이는 파스텔·주황)을 밝기 그대로 쿠키 갈색 단계로. hues=(lo, hi) 범위만."""
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = p[x, y]
+            if not c[3]: continue
+            h, l, s_ = _hls(c)
+            if s_ < sat_min or l > 0.93: continue
+            if hues and not (hues[0] <= h <= hues[1]): continue
+            if 0.04 < h < 0.11 and s_ < 0.45 and l < 0.5: continue        # 나무 갈색은 그대로
+            p[x, y] = _by_light(l, ramp) + (c[3],)
+    return im
+
+
+def jukebox_warm(im):
+    """주크박스 무지개 관: 초록·하늘·파랑·보라 → 호박색·장미색 (따뜻한 레트로 두 색)."""
+    amber = [(150, 90, 50), (206, 140, 70), (238, 186, 108), (252, 222, 160)]
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = p[x, y]
+            if not c[3]: continue
+            h, l, s_ = _hls(c)
+            if s_ > 0.25 and 0.18 < h < 0.92 and l > 0.3: p[x, y] = _by_light(l, amber) + (c[3],)
+    return im
+
+
+def typewriter_paper(im):
+    """타자기 종이: 위쪽 흰 점 덩어리(구멍 난 종이) → 반듯한 크림 종이 한 장(외곽선 + 글줄 2개)."""
+    p = im.load(); W, H = im.size
+    pts = [(x, y) for y in range(H // 3) for x in range(W) if p[x, y][3] and min(p[x, y][:3]) > 200]
+    if len(pts) < 6: return im
+    xs = sorted(x for x, _ in pts); ys = [y for _, y in pts]
+    x0, x1 = xs[len(xs) // 10], xs[-1 - len(xs) // 10]; y0, y1 = min(ys), max(ys)
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if x in (x0, x1) or y == y0: p[x, y] = (168, 146, 120, 255)
+            else: p[x, y] = (242, 234, 216, 255) if x < x1 - 1 else (222, 210, 188, 255)
+    for y in range(H // 3):                                   # 종이 밖 흰 찌꺼기 지움
+        for x in range(W):
+            if p[x, y][3] and min(p[x, y][:3]) > 200 and not (x0 <= x <= x1 and y0 <= y <= y1): p[x, y] = (0, 0, 0, 0)
+    for k, yy in enumerate((y0 + 2, y0 + 4)):
+        for x in range(x0 + 2, x1 - 2 - 2 * k): 
+            if yy < y1: p[x, yy] = (176, 160, 140, 255)
+    return im
+
+
+def conch_shape(im):
+    """소라 오르골: Gemini 소라가 '상자 위 크루아상'처럼 읽힘(검토 2026-11-07) → 상자 위 밝은 덩어리(소라)를 지우고
+    코드로 소라를 그림: 왼쪽으로 뾰족한 나선 끝, 둥근 몸통에 나선 띠 셋, 오른쪽에 분홍 입구. 외곽선은 같은 계열 진한 갈색, 빛은 왼쪽 위."""
+    p = im.load(); W, H = im.size
+    rows = [sum(1 for x in range(W) if p[x, y][3]) for y in range(H)]
+    yb = next(y for y in range(H) if rows[y] > W * 0.8)                # 상자 윗면이 시작하는 줄 (폭이 그림 폭의 80% 넘는 첫 줄)
+    pts = [(x, y) for y in range(yb) for x in range(W) if p[x, y][3]]
+    if len(pts) < 20: return im
+    xs = [x for x, _ in pts]
+    bx0, bx1, by0, by1 = min(xs), max(xs), min(y for _, y in pts), yb + 3
+    for x, y in pts: p[x, y] = (0, 0, 0, 0)                            # 소라 자리 비우기 (상자 윗면 위)
+    line, base, mid, hi, band = (128, 86, 60), (236, 210, 172), (214, 180, 138), (250, 238, 214), (190, 150, 110)
+    w, h = bx1 - bx0 + 1, by1 - by0 + 1
+    L = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(L)
+    d.polygon([(0, h * 0.55), (w * 0.4, h * 0.18), (w * 0.45, h * 0.9)], fill=base, outline=line)          # 나선 끝
+    d.ellipse([w * 0.25, 0, w * 0.85, h - 1], fill=base, outline=line)                                      # 몸통
+    for k in range(3):                                                                                         # 나선 띠
+        x = w * (0.18 + 0.15 * k)
+        d.line([(x, h * (0.45 - 0.08 * k)), (x + w * 0.1, h * (0.75 - 0.05 * k))], fill=band)
+    d.ellipse([w * 0.68, h * 0.28, w * 0.97, h - 1], fill=(238, 180, 164), outline=line)                    # 입구 (세로로 긴 타원)
+    d.ellipse([w * 0.75, h * 0.45, w * 0.9, h - 3], fill=(206, 128, 122))
+    lp = L.load()
+    for y in range(h):                                                                                         # 빛: 위쪽 밝게, 아래쪽 어둡게
+        for x in range(w):
+            c = lp[x, y]
+            if c[3] and c[:3] == base: lp[x, y] = (hi if y < h * 0.3 else mid if y > h * 0.72 else base) + (255,)
+    im.alpha_composite(L, (bx0, by0))
+    return im
+
+
+SHELL_COOKIE = ['.#.#.#.', '#######', '#######', '.#####.', '..###..', '...#...']
+
+
+def shell_cookie_tray(im=None):
+    """조개 쿠키 접시를 손그림으로 (검토 2026-11-07 밤: Gemini 그림은 색종이 → 갈색으로 바꾸니 '피자 한 판'으로 읽혀 4/10).
+    크림색 접시 위에 부채꼴 조개 쿠키 4개(7×6, 홈 2줄, 진한 갈색 외곽선), 쿠키 사이 1px 틈."""
+    W, H = 25, 14
+    out = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(out)
+    d.ellipse([0, 4, W - 1, H - 1], fill=(150, 130, 110)); d.ellipse([1, 5, W - 2, H - 2], fill=(236, 228, 212))
+    d.ellipse([3, 6, W - 4, H - 3], fill=(246, 240, 228)); d.line([5, H - 2, W - 6, H - 2], fill=(206, 196, 178))
+    p = out.load(); line, fill, top, ridge = (122, 78, 48), (220, 174, 112), (242, 208, 150), (188, 140, 88)
+    for ox, oy in ((1, 2), (9, 1), (17, 2), (9, 7)):
+        for y, row in enumerate(SHELL_COOKIE):
+            for x, c in enumerate(row):
+                if c != '#' or not (0 <= ox + x < W and 0 <= oy + y < H): continue
+                edge = y == 0 or x in (0, 6) or y >= 3 and (x == y - 2 or x == 8 - y) or y == 5
+                col = line if edge else top if y == 1 else ridge if x in (2, 4) else fill
+                p[ox + x, oy + y] = col + (255,)
+    return out
+
+
+POLISH = {'shell_cookie_tray': shell_cookie_tray, 'jukebox': jukebox_warm,
+          'typewriter_desk': lambda im: g.drop_specks(typewriter_paper(im), keep=8), 'conch_music_box': conch_shape,
+          'cookie_stand': lambda im: cookie_tones(im, 0.35, (0.0, 0.14))}
+
+
 def _pad(im, pad=12):
     bg = Image.new('RGB', (im.width + pad * 2, im.height + pad * 2), (255, 0, 255)); bg.paste(im, (pad, pad)); return bg
 
@@ -209,6 +327,7 @@ def finish(small, fid=None):
                 if a and 0.3 * r + 0.59 * g_ + 0.11 * b < 80 and max(r, g_, b) - min(r, g_, b) < 40: p[x, y] = (78, 50, 36, a)
     if fid in TONE: im = tone(im, *TONE[fid], hue=HUE.get(fid, 0), lighten=LIGHTEN.get(fid, 1.0))
     if fid in LONE: im = lone_dots(lone_dots(im))
+    if fid in POLISH: im = POLISH[fid](im)
     return edge_ink(im) if fid in EDGE_INK else im
 
 
