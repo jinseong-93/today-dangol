@@ -213,6 +213,30 @@ if 'table' in gem_used:
     for q in pivots:
         if q['id'] in tabletop_ids: q['y'] -= GEM_TABLE_TOP - ip.TABLE_TOP
 
+# ---- v4 새 가구 27개(2026-11-07) 임시 그림: 비슷한 가구 그림(base)을 그대로 쓰고 색만 돌림 (tools/design/new_furniture_v4.py)
+# Gemini 묶음 7~9를 받으면 GEM처럼 덮어씀. 기준점·앉는 높이는 base 것을 그대로.
+import colorsys
+import new_furniture_v4 as nfv
+def _recolor(im, hue_deg, sat_mul):
+    im = im.copy(); px_ = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px_[x, y]
+            if not a: continue
+            h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if s_ < 0.12: continue                       # 외곽선·회색은 그대로 (같은 계열 진한 색 유지)
+            h = (h + hue_deg / 360) % 1.0; s_ = min(1.0, s_ * sat_mul)
+            r2, g2, b2 = colorsys.hls_to_rgb(h, l, s_)
+            px_[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+    return im
+for fid, _, kind, _, _, _, _, _, base, hue, sat in nfv.NEW:
+    bname, name = nfv.sprite_name(base, kind), nfv.sprite_name(fid, kind)
+    bp = next((q for q in pivots if q['id'] == bname), None)
+    if bp is None: continue
+    src = Image.open(os.path.join(SPR, 'Furniture', bname + '.png')).convert('RGBA')
+    pivots[:] = [q for q in pivots if q['id'] != name]
+    save_sprite(name, _recolor(src, hue, sat), bp['x'], src.height - bp['y'], pivots, flat=bp.get('flat', False), seat_lift=bp.get('seatLift', 0), look=False)
+
 # ---- 세트 아이콘 (가구 바·가게용)
 def compose(parts, cells_w):
     canvas = Image.new('RGBA', (cells_w * CW + 120, 200), (0, 0, 0, 0)); ox, oy = 60, 150

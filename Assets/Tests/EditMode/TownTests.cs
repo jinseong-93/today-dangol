@@ -386,6 +386,9 @@ namespace TodayDangol.Tests
             var c = s.CostOf(new FurnitureDef { id = "x", price = 140, tokenCost = 20, theme = "forest" });
             Assert.AreEqual(980, c.Coins, "140 × 7");
             Assert.AreEqual(100, c.Tokens, "20 × 5");
+            w.premiumCoinMultiplier = 3f;
+            Assert.AreEqual(420, s.CostOf(new FurnitureDef { id = "x", price = 140, tokenCost = 20, theme = "forest" }).Coins, "상위 가구는 140 × 3");
+            Assert.AreEqual(980, s.CostOf(new FurnitureDef { id = "y", price = 140, theme = "forest" }).Coins, "보통 가구는 그대로 × 7");
             Assert.AreEqual(4, c.IngredientCount, "원래 가격 140 / 35");
             Assert.AreEqual(560f, c.Seconds, 0.01f, "원래 가격 140 × 4초");
         }

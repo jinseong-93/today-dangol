@@ -338,6 +338,8 @@ namespace TodayDangol.Logic
         /// </summary>
         public float coinMultiplier = 1f;
         public float tokenMultiplier = 1f;
+        /// <summary>상위 가구(재화가 드는 것)의 코인 배수. 0 이하면 coinMultiplier. 2026-11-07 시뮬: ×7이면 코인이 막혀 첫 상위 가구가 8일째·재화 800이 쌓임 → 상위 가구는 재화가 주 값이 되게 낮춤.</summary>
+        public float premiumCoinMultiplier = 0f;
     }
 
     /// <summary>
@@ -386,6 +388,11 @@ namespace TodayDangol.Logic
         /// <summary>v4 카페 안 배경 그림에 이미 그려진 벽 장식 id — 화면에서 겹쳐 그리지 않음 (2026-11-07).</summary>
         public List<string> builtInWall = new List<string>();
         public float kitchenSecondsFactor = 2.5f;
+        /// <summary>
+        /// 기구 레벨의 메뉴 값 보너스를 마을 건네기에 얼마나 쓸지 (1 = v3 그대로, 0 = 안 씀). 2026-11-07 v4 봇 시뮬: 남는 코인 60%가
+        /// 기구 올리기 → 메뉴 값↑ → 수입↑ 순환으로 감. 기획 v4 '기구는 메뉴 해금과 만드는 속도로만'에 맞춰 v4는 0, 대신 주방이 빨라짐.
+        /// </summary>
+        public float stationPriceBonusScale = 1f;
     }
 
     /// <summary>마을 가꾸기 (2026-11-05, 사용자 "후반 코인 쓸 곳"): 정원 아래 마을의 공사터에 건물을 차례로 지음. 코인만, 분위기 조금.</summary>

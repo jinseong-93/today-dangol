@@ -44,8 +44,16 @@ namespace TodayDangol.Logic
         public float KitchenSeconds(MenuDef m)
         {
             float t = 0f;
-            for (int i = 0; i < m.StepCount; i++) t += m.SecondsAt(i);
+            for (int i = 0; i < m.StepCount; i++) t += m.SecondsAt(i) * StationCookMultiplier(m.StationAt(i));   // 기구 레벨이 오르면 주방이 빨라짐 (v4: 기구 = 메뉴 해금·속도)
             return Math.Max(0.5f, t * Config.town.kitchenSecondsFactor);
+        }
+
+        /// <summary>마을 건네기 메뉴 값 배율: 기구 레벨 보너스 × stationPriceBonusScale (v4 = 0), 원두 등급은 그대로.</summary>
+        private float TownPriceMultiplier(MenuDef m)
+        {
+            if (m == null) return 1f;
+            float lv = 1f + Config.stationUpgrade.priceBonusPerLevel * Config.town.stationPriceBonusScale * Math.Max(0, StationLevel(m.station) - 1);
+            return lv * (m.station == Config.beans.station ? 1f + Config.beans.priceBonusPerGrade * BeanGrade : 1f);
         }
 
         /// <summary>지금 만들고 있는 메뉴의 진행 0..1 (화면용, 꽉 찼으면 1).</summary>
@@ -137,7 +145,7 @@ namespace TodayDangol.Logic
             if (v.WishMenu != null)
             {
                 _kitchen[v.WishMenu.id] = KitchenStock(v.WishMenu.id) - 1;
-                coins = Economy.CoinsForServing(v.WishMenu.price, PriceMultiplierFor(v.WishMenu), false, 0f, AtmosphereTip);
+                coins = Economy.CoinsForServing(v.WishMenu.price, TownPriceMultiplier(v.WishMenu), false, 0f, AtmosphereTip);
             }
             else
             {

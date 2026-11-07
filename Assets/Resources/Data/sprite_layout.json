@@ -383,6 +383,195 @@
       "seatLift": 8
     },
     {
+      "id": "acorn_cookie_jar",
+      "x": 10,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "hanging_fern_W",
+      "x": 19,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "herbarium_shelf",
+      "x": 20,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "bluebell_bucket",
+      "x": 28.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "moss_bench",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "bunny_lantern",
+      "x": 14,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "treehouse_bookcase",
+      "x": 20,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mushroom_lamps",
+      "x": 13,
+      "y": 7,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "owl_cuckoo_clock_W",
+      "x": 17,
+      "y": -51,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "shell_cookie_tray",
+      "x": 10,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "logbook_stand",
+      "x": 15,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "coral_pot",
+      "x": 26.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "seaglass_vase",
+      "x": 10,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "anchor_stool",
+      "x": 17.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 12
+    },
+    {
+      "id": "ship_wheel_W",
+      "x": 17,
+      "y": -51,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "whale_sofa",
+      "x": 28.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 8
+    },
+    {
+      "id": "lighthouse_lamp",
+      "x": 14,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "jellyfish_tank",
+      "x": 21,
+      "y": 7,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "record_crate",
+      "x": 15,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "velvet_armchair",
+      "x": 28.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 8
+    },
+    {
+      "id": "donut_display",
+      "x": 16,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "typewriter_desk",
+      "x": 18,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "floral_lamp",
+      "x": 14,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "retro_tv",
+      "x": 15,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "jukebox",
+      "x": 15,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "pinball",
+      "x": 16,
+      "y": 6,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "rotary_phone",
+      "x": 6,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
       "id": "table_set2",
       "x": 25.0,
       "y": 4.0,

@@ -2612,6 +2612,114 @@
     {
       "key": "toast.town_stage_guests",
       "value": "마을이 넓어졌어요! {0} · 새 손님 {1}명"
+    },
+    {
+      "key": "furn.acorn_cookie_jar",
+      "value": "도토리 쿠키 단지"
+    },
+    {
+      "key": "furn.hanging_fern",
+      "value": "걸이 고사리"
+    },
+    {
+      "key": "furn.herbarium_shelf",
+      "value": "식물 도감 책꽂이"
+    },
+    {
+      "key": "furn.bluebell_bucket",
+      "value": "블루벨 양동이"
+    },
+    {
+      "key": "furn.moss_bench",
+      "value": "이끼 통나무 벤치"
+    },
+    {
+      "key": "furn.bunny_lantern",
+      "value": "토끼 등불"
+    },
+    {
+      "key": "furn.treehouse_bookcase",
+      "value": "나무집 책장"
+    },
+    {
+      "key": "furn.mushroom_lamps",
+      "value": "버섯 등 무리"
+    },
+    {
+      "key": "furn.owl_cuckoo_clock",
+      "value": "부엉이 뻐꾸기시계"
+    },
+    {
+      "key": "furn.shell_cookie_tray",
+      "value": "조개 쿠키 쟁반"
+    },
+    {
+      "key": "furn.logbook_stand",
+      "value": "항해 일지 받침대"
+    },
+    {
+      "key": "furn.coral_pot",
+      "value": "산호 화분"
+    },
+    {
+      "key": "furn.seaglass_vase",
+      "value": "바다 유리 꽃병"
+    },
+    {
+      "key": "furn.anchor_stool",
+      "value": "닻 스툴"
+    },
+    {
+      "key": "furn.ship_wheel",
+      "value": "배 키 장식"
+    },
+    {
+      "key": "furn.whale_sofa",
+      "value": "고래 쿠션 소파"
+    },
+    {
+      "key": "furn.lighthouse_lamp",
+      "value": "등대 스탠드"
+    },
+    {
+      "key": "furn.jellyfish_tank",
+      "value": "해파리 수조"
+    },
+    {
+      "key": "furn.record_crate",
+      "value": "레코드 상자"
+    },
+    {
+      "key": "furn.velvet_armchair",
+      "value": "벨벳 안락의자"
+    },
+    {
+      "key": "furn.donut_display",
+      "value": "도넛 진열대"
+    },
+    {
+      "key": "furn.typewriter_desk",
+      "value": "타자기 책상"
+    },
+    {
+      "key": "furn.floral_lamp",
+      "value": "꽃무늬 램프"
+    },
+    {
+      "key": "furn.retro_tv",
+      "value": "레트로 TV"
+    },
+    {
+      "key": "furn.jukebox",
+      "value": "주크박스"
+    },
+    {
+      "key": "furn.pinball",
+      "value": "핀볼 기계"
+    },
+    {
+      "key": "furn.rotary_phone",
+      "value": "다이얼 전화기"
     }
   ]
 }

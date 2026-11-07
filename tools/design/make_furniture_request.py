@@ -22,6 +22,27 @@ BATCHES = {
     # 1차 다시(2026-11-07): 각도가 섞인 것(긴 테이블 비스듬·의자 옆/뒤 대각)과 '전부 갈색' 문제만
     '1b': ['long table for two\nFRONT view, 2 tiles wide', 'wooden chair FRONT view\nmint seat cushion', 'wooden chair BACK view\n(straight from behind)',
            'wooden chair SIDE view\npure profile, facing left', 'round cafe table\ncream painted top', 'beanbag cushion\ncream / mint fabric'],
+    # 2차 숲 (2026-11-07): 지금 있는 숲 가구를 새 그림체로. 7·8은 테이블 위 소품(작게), 9·10은 벽에 거는 것 → 3×3이라 9개
+    2: ['wooden bookshelf\n(1 tile wide, tall)', 'fruit basket\non a small crate', 'stone fireplace\n(1 tile, cozy fire)',
+        'decorative log pile\nwith moss', 'mushroom stool\n(red cap)', 'tiny potted cactus\n(SMALL, on a table)',
+        'stack of books\n(SMALL, on a table)', 'wall shelf with plants\n(hangs on wall)', 'framed painting\nof green hills (wall)'],
+    # 새 가구 27개 (2026-11-07, new_furniture_v4.py) — 지금은 비슷한 가구 색만 돌린 임시 그림. 칸 순서 = NEW 순서
+    7: ['cookie jar shaped like\nan acorn (SMALL, table)', 'hanging fern in a pot\n(hangs on wall)', 'herbarium bookshelf\nwith pressed plants',
+        'bluebell flowers\nin a tin bucket', 'mossy log bench\n(seat, 1 tile)', 'little lantern\nshaped like a bunny',
+        'big treehouse-style\nbookcase (fancy)', 'cluster of glowing\nmushroom lamps (fancy)', 'owl cuckoo clock\n(wall, fancy)'],
+    8: ['tray of shell cookies\n(SMALL, table)', "captain's logbook\non a wooden stand", 'pink coral in a pot',
+        'sea-glass vase\nwith flowers', 'stool shaped like\nan anchor (seat)', "ship's wheel\n(wall decoration)",
+        'whale-shaped cushion\nsofa (seat, fancy)', 'little lighthouse\nfloor lamp (fancy)', 'jellyfish aquarium\n(fancy)'],
+    9: ['crate of vinyl records', 'velvet armchair\n(seat, 1 tile)', 'donut display stand',
+        'desk with a typewriter', 'floral-shade lamp', 'retro box TV\non legs',
+        'jukebox (fancy)', 'pinball machine\n(fancy, 1 tile)', 'rotary dial phone\n(SMALL, table, fancy)'],
+}
+SIZE_NOTE = {
+    1: 'table / chair / stool width = about 1 tile\nchair seat = guest knee, table top = guest chest\nmonstera = 1.3x guest tall, planter box = 1 tile wide\nbeanbag = 1 tile wide, 0.6x guest tall',
+    7: 'everything fits in 1 tile width\nbookcases & lamps = 1.3x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall items (2, 9) = 2/3 tile wide',
+    8: 'everything fits in 1 tile width\nsofa = 1 tile wide, 0.7x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall item (6) = 2/3 tile wide',
+    9: 'everything fits in 1 tile width\njukebox & pinball = 1.3x guest tall\narmchair seat = guest knee\nphone (9) = 1/3 tile, tiny',
+    2: 'everything fits in 1 tile width\nbookshelf & fireplace = 1.3x guest tall\ntable-top items (6, 7) = 1/3 tile, tiny\nwall items (8, 9) = 2/3 tile wide',
 }
 
 
@@ -55,10 +76,9 @@ def guide(batch):
     tx = pad + 40 + TILE + 60
     d.rectangle([tx, base - TILE // 2, tx + TILE, base], outline=(120, 90, 70), width=3)
     d.text((tx, base + 4), '1 floor tile', font=fs, fill=(80, 60, 80))
-    d.text((tx + TILE + 40, base - 150), 'table / chair / stool width = about 1 tile\nchair seat = guest knee, table top = guest chest\nmonstera = 1.3x guest tall, planter box = 1 tile wide\nbeanbag = 1 tile wide, 0.6x guest tall',
-           font=fs, fill=(80, 60, 80), spacing=8)
+    d.text((tx + TILE + 40, base - 150), SIZE_NOTE.get(batch, SIZE_NOTE[1]), font=fs, fill=(80, 60, 80), spacing=8)
     path = os.path.join(OUT, f'guide_batch{batch}.png'); im.save(path); return path
 
 
 if __name__ == '__main__':
-    print(guide(1)); print(guide('1b'))
+    print(guide(1)); print(guide('1b')); print(guide(2)); print(guide(7)); print(guide(8)); print(guide(9))

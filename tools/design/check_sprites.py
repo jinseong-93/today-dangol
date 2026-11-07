@@ -72,9 +72,11 @@ def main():
     furn = json.load(open(os.path.join(R, 'Data/furniture.json')))['furniture']
     layout = {p['id']: p for p in json.load(open(os.path.join(R, 'Data/sprite_layout.json')))['furniture']}
 
-    # interior_all_hand_drawn
+    # interior_all_hand_drawn — v4 새 가구 27개는 임시로 손그림 가구를 색만 돌려 씀(복셀 아님, new_furniture_v4.py) → 이 검사에서 뺌
+    import new_furniture_v4 as nfv
     for f in furn:
         k = f['kind']
+        if f['id'] in nfv.IDS: continue
         if k in ('decor', 'seat', 'tabletop') and f['id'] not in ip.DRAW:
             fails.append(f"interior_all_hand_drawn: {f['id']} ({k})가 interior_px.DRAW에 없음 → 복셀로 그려짐")
         if k == 'wall' and f['id'] not in ip.WALL_DRAW:

@@ -438,7 +438,9 @@
     "ingredientWishChance": 0.3,
     "ingredientWishCoins": 18,
     "kitchenCap": 3,
-    "kitchenSecondsFactor": 2.5,
+    "kitchenSecondsFactor": 6,
+    "stationPriceBonusScale": 0,
+    "_kitchenNote": "2026-11-07 v4 봇 시뮬: 기구 레벨이 메뉴 값을 올리면(+15%/레벨) 남는 코인 60%가 기구 올리기 → 수입↑ 순환 → v4는 값 보너스 0(stationPriceBonusScale), 기구 레벨은 주방 속도로(레벨마다 7% 빨리). 주방이 2.5배수면 늘 넉넉해(올 때 바로 건넬 수 있음 96%) 속도가 의미 없어 6배수로",
     "_bedsNote": "거두기(v4 2단계, 2026-11-07): 마을 밭 2칸·과수원 2칸. 작물은 v3 텃밭 가구(crop·growSeconds 120~210초)를 그대로, 씨앗은 코인(재화 씨앗은 초반에 못 심어서). 수확 = garden.harvestBase(2). 재료 바람 18코인 × 2 > 씨앗 값. 과수원을 소문으로 여는 건 마을 넓히기 단계에서",
     "beds": [
       {
@@ -491,6 +493,7 @@
       "_note": "공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 × coinMultiplier) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 원래 가격 ingredientPerCoins마다 1개·최대 maxIngredients) + 상위 가구는 재화(× tokenMultiplier) + 시간(원래 가격 × secondsPerCoin초). 한 번에 하나, 꺼 둔 동안에도 진행. 2026-11-07 v4 봇 시뮬로 다시 맞춤: 가격 그대로(×1, 200마다 재료 1, ×0.25초)는 공방이 쓴 코인이 전체 4%, 가구 42종을 4일째에 다 만듦, 재화 1,250 벌고 150 씀",
       "coinMultiplier": 7,
       "tokenMultiplier": 5,
+      "premiumCoinMultiplier": 3,
       "secondsPerCoin": 4,
       "minSeconds": 60,
       "maxSeconds": 3600,

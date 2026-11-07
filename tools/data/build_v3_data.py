@@ -59,6 +59,12 @@ for fid, name, kind, tag, theme, price, atmos, _ in dpx.DECOR:
     furniture.append({'id': fid, 'nameKey': 'furn.' + fid, 'kind': kind, 'tag': tag, 'theme': theme, 'price': price,
                       'atmosphere': atmos, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
     names['furn.' + fid] = name
+# v4 새 가구 27개 (2026-11-07, tools/design/new_furniture_v4.py — 임시 그림은 비슷한 가구 색 돌린 것, Gemini 묶음 7~9로 바꿈)
+import new_furniture_v4 as nfv
+for fid, name, kind, tag, theme, price, tok, atmos, *_ in nfv.NEW:
+    furniture.append({'id': fid, 'nameKey': 'furn.' + fid, 'kind': kind, 'tag': tag, 'theme': theme, 'price': price,
+                      'atmosphere': atmos, 'tokenCost': tok, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
+    names['furn.' + fid] = name
 furniture.insert(0, {'id': 'table', 'nameKey': 'furn.table', 'kind': 'table', 'tag': '', 'theme': '', 'price': 120, 'atmosphere': 1, 'tokenCost': 0, 'effect': '', 'effectValue': 0, 'unlockStage': 0})
 names['furn.table'] = '카페 테이블'
 # 테이블 세트 (2026-11-04, 사용자 제안): 테이블 + 의자를 한 덩어리로. 2인 = 뒤쪽 의자 2개(테이블·화면 쪽을 봄 → 앞을 보는 손님 그림과 맞음),
@@ -211,7 +217,8 @@ cfg = {
                    {'id': 'flour', 'nameKey': 'ing.flour', 'icon': 'ing_flour', 'menus': ['cookie', 'strawberry_cake']}]},
     'town': {'_note': 'v4 마을(2026-11-06, docs/game-design-v4.md): 손님이 마을 바람 자리에 와서 메뉴·재료 하나를 바람 → 건네면 코인·하트. 메뉴는 주방이 알아서 만들어 둠(메뉴마다 kitchenCap개, 레시피 시간 × kitchenSecondsFactor). enabled=true면 v3 카페 손님(주문표 흐름)은 오지 않음 — 마을이 기본 화면(2026-11-06). 수치는 초안 — v4 봇 시뮬로 다시 맞춤',
              'enabled': True, 'spots': 6, 'arriveSeconds': 8, 'staySeconds': 150, 'ingredientWishChance': 0.3,
-             'ingredientWishCoins': 18, 'kitchenCap': 3, 'kitchenSecondsFactor': 2.5,
+             'ingredientWishCoins': 18, 'kitchenCap': 3, 'kitchenSecondsFactor': 6, 'stationPriceBonusScale': 0,
+             '_kitchenNote': '2026-11-07 v4 봇 시뮬: 기구 레벨이 메뉴 값을 올리면(+15%/레벨) 남는 코인 60%가 기구 올리기 → 수입↑ 순환 → v4는 값 보너스 0(stationPriceBonusScale), 기구 레벨은 주방 속도로(레벨마다 7% 빨리). 주방이 2.5배수면 늘 넉넉해(올 때 바로 건넬 수 있음 96%) 속도가 의미 없어 6배수로',
              '_bedsNote': '거두기(v4 2단계, 2026-11-07): 마을 밭 2칸·과수원 2칸. 작물은 v3 텃밭 가구(crop·growSeconds 120~210초)를 그대로, 씨앗은 코인(재화 씨앗은 초반에 못 심어서). 수확 = garden.harvestBase(2). 재료 바람 18코인 × 2 > 씨앗 값. 과수원을 소문으로 여는 건 마을 넓히기 단계에서',
              'beds': [{'crop': c, 'area': a, 'seedCoins': n, 'stage': st} for c, a, n, st in (
                  ('wheat_field', 'field', 10, 0), ('strawberry_patch', 'field', 15, 0), ('coffee_tree', 'orchard', 20, 1), ('tea_field', 'orchard', 15, 1))],
@@ -219,7 +226,7 @@ cfg = {
              'stages': [{'heartsNeeded': h, 'spots': n, 'background': bg, 'nameKey': 'town.stage' + str(i)} for i, (h, n, bg) in enumerate((
                  (0, 3, 'Sprites/Town/town_bg_s0'), (600, 4, 'Sprites/Town/town_bg_s1'), (1800, 6, 'Sprites/Town/town_bg')))],
              'workshop': {'_note': '공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 × coinMultiplier) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 원래 가격 ingredientPerCoins마다 1개·최대 maxIngredients) + 상위 가구는 재화(× tokenMultiplier) + 시간(원래 가격 × secondsPerCoin초). 한 번에 하나, 꺼 둔 동안에도 진행. 2026-11-07 v4 봇 시뮬로 다시 맞춤: 가격 그대로(×1, 200마다 재료 1, ×0.25초)는 공방이 쓴 코인이 전체 4%, 가구 42종을 4일째에 다 만듦, 재화 1,250 벌고 150 씀',
-                          'coinMultiplier': 7, 'tokenMultiplier': 5, 'secondsPerCoin': 4, 'minSeconds': 60, 'maxSeconds': 3600, 'ingredientPerCoins': 35, 'maxIngredients': 8,
+                          'coinMultiplier': 7, 'tokenMultiplier': 5, 'premiumCoinMultiplier': 3, 'secondsPerCoin': 4, 'minSeconds': 60, 'maxSeconds': 3600, 'ingredientPerCoins': 35, 'maxIngredients': 8,
                           'themeIngredients': [{'theme': t, 'ingredient': i} for t, i in (('forest', 'strawberry'), ('ocean', 'tea_leaf'), ('retro', 'coffee_bean'))],
                           'defaultIngredient': 'flour'},
              'stay': {'_note': '머무는 손님(v4 4단계, 2026-11-07): 20초마다 자리(3)가 남으면, 마을에서 한 번이라도 건네받은 손님 중 카페에 좋아하는 소품(태그) 또는 같은 테마 가구가 놓인 손님이 와서 그 곁에서 90초 쉼, 30초마다 하트 +1(한 번에 3). 소품이 맞으면 3배 잘 옴. 꾸미기의 보상을 숫자보다 손님이 가구를 쓰는 모습으로',

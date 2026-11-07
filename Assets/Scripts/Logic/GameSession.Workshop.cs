@@ -43,7 +43,7 @@ namespace TodayDangol.Logic
             int per = Math.Max(1, w.ingredientPerCoins);
             return new CraftCost
             {
-                Coins = (int)Math.Round(d.price * Math.Max(0f, w.coinMultiplier)),
+                Coins = (int)Math.Round(d.price * Math.Max(0f, d.IsPremium && w.premiumCoinMultiplier > 0f ? w.premiumCoinMultiplier : w.coinMultiplier)),
                 Ingredient = ing,
                 IngredientCount = Math.Min(Math.Max(1, w.maxIngredients), Math.Max(1, (d.price + per - 1) / per)),
                 TokenTheme = d.IsPremium ? d.theme : null,
