@@ -19,7 +19,7 @@ public static class V4PlaySim
 {
     private const float Dt = 0.1f;
 
-    public static string Run(int days = 14, int minutesPerDay = 30, int seed = 42, string outDir = "tools/economy/sim")
+    public static string Run(int days = 14, int minutesPerDay = 30, int seed = 42, string outDir = "tools/economy/sim", int[] snapshotDays = null)
     {
         var db = GameDataLoader.Load();
         var s = new GameSession(db, seed);
@@ -30,6 +30,12 @@ public static class V4PlaySim
             bot.BeginDay();
             for (int step = 0; step < minutesPerDay * 600; step++) { s.Tick(Dt); bot.Step(Dt); }
             rows.Add(bot.DayRow(day));
+            // 날짜별 저장 (Unity에서 불러와 화면을 찍으려고, 2026-11-07) — snap_dayN.json = SaveData
+            if (snapshotDays != null && Array.IndexOf(snapshotDays, day) >= 0)
+            {
+                Directory.CreateDirectory(outDir);
+                File.WriteAllText(Path.Combine(outDir, $"snap_day{day}.json"), UnityEngine.JsonUtility.ToJson(s.ToSaveData(0)));
+            }
             if (day < days)
             {
                 double off = 24 * 3600 - minutesPerDay * 60;
@@ -212,10 +218,24 @@ public static class V4PlaySim
                 if (d == null || d.IsGarden) continue;
                 var cells = new List<Cell>();
                 if (d.IsWall) for (int x = 0; x < L.Width; x++) cells.Add(new Cell(x, -1));
-                else for (int y = 0; y < L.Height; y++) for (int x = 0; x < L.Width; x++) cells.Add(new Cell(x, y));
+                else cells = FloorOrder(L);
                 foreach (var c in cells) if (S.PlaceFromInventory(i, c)) { _placed++; return true; }
             }
             return false;
+        }
+
+        /// <summary>
+        /// 사람처럼 놓는 순서 (2026-11-07, 사용자 '여러 상황 스크린샷' — 왼쪽 위부터 채우면 가구 더미처럼 보였음):
+        /// 뒷벽 줄 → 옆벽 두 줄 → 앞쪽은 한 칸씩 띄워서(체크무늬), 가운데 통로(x = 가운데)는 비움.
+        /// </summary>
+        private static List<Cell> FloorOrder(CafeLayout L)
+        {
+            int mid = L.Width / 2; var list = new List<Cell>();
+            for (int x = 0; x < L.Width; x++) list.Add(new Cell(x, 0));
+            for (int y = 1; y < L.Height; y++) { list.Add(new Cell(0, y)); list.Add(new Cell(L.Width - 1, y)); }
+            for (int y = 5; y < L.Height; y++) for (int x = 1; x < L.Width - 1; x++) if (x != mid && (x + y) % 2 == 0) list.Add(new Cell(x, y));
+            for (int y = 5; y < L.Height; y++) for (int x = 1; x < L.Width - 1; x++) if (x != mid && (x + y) % 2 == 1) list.Add(new Cell(x, y));
+            return list;
         }
 
         public const string CsvHeader = "day,playMin,coins,earnedDay,menuDay,ingDay,offlineDay,spentDay,seedsDay,craftDay,stationDay,expandDay,delivered,leftUnserved,reputation,townStage,guestStage,unlockedGuests,friends,besties,tokForest,tokOcean,tokRetro,crafted,placed,atmosphere,menus,stationLvAvg,floor,stayerVisits,idlePct,ingFlour,ingStraw,ingCoffee,ingTea";

@@ -435,7 +435,8 @@ namespace TodayDangol.Game
 
         private void CheckFacilitiesOpened()
         {
-            if (Event.current.type != EventType.Repaint) return;
+            // v4(마을 켜짐)에선 지도 시설(원두 가게 등)이 보류라 '문을 열었어요' 알림을 띄우지 않음 (2026-11-07 둘러보기에서 v4 카페에 v3 알림이 뜸)
+            if (S.TownEnabled || Event.current.type != EventType.Repaint) return;
             bool first = _openFacilities == null;
             if (first) _openFacilities = new HashSet<string>();
             foreach (var f in S.Config.map.facilities)

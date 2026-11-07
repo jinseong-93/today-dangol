@@ -54,7 +54,9 @@ namespace TodayDangol.Game
             var small = Slot(); small = new Rect(small.x + size * 0.2f, small.y, size * 0.6f, size * 0.6f);
             if (RoundButton(small, "btn_gear", null, new Color(0.85f, 0.83f, 0.8f), !modal)) { _panel = Panel.Debug; _scroll = Vector2.zero; }
             GUI.color = oldColor;
-            var sp = new Rect(cx, top, size, bh);   // 도구 줄 오른쪽 끝 기준
+            // 도구 줄 오른쪽 끝 기준 — 가로 줄(v4 카페)이면 둥근 버튼은 도구 줄 아래 줄이라 화면 폭을 다 씀
+            // (2026-11-07 둘러보기: 가장 왼쪽 둥근 버튼까지만 써서 도구 줄 네 칸이 왼쪽 위에 겹쳐 찌그러졌음)
+            var sp = new Rect(row ? region.xMax - pad + 4 : cx, top, size, bh);
 
             if (!_decorate) return;
             // 꾸미기 도구 줄: 되돌리기 · 사진 · 벽지·바닥 · 완료 (뒤집기는 2026-11-06에 고른 가구 옆 [돌리기]로 옮김 — 맨 위까지 손을 옮겨야 했음)
