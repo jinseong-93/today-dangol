@@ -183,11 +183,11 @@
   "minEatSeconds": 4,
   "maxFastServeSeconds": 30,
   "guestStages": {
-    "_note": "손님 단계적 등장: 처음 8명 → 카페 소문(누적 하트) 600이면 +8명 → 2000이면 +8명 (guests.json unlockStage). 친구 수 4/10으로는 3분·8분 만에 열려서 누적 하트로 (부지런 봇 약 13분·37분)",
+    "_note": "손님 단계적 등장: 처음 8명 → 카페 소문(누적 하트) 1800이면 +8명 → 3300이면 +8명 (guests.json unlockStage). 친구 수 4/10으로는 3분·8분 만에 열려서 누적 하트로. 2026-11-07 v4 봇 시뮬: 600/2000은 2일째·5일째(소문 하루 약 480) → 2주 템포로 4일째·7일째",
     "heartsNeeded": [
       0,
-      600,
-      2000
+      1800,
+      3300
     ]
   },
   "rush": {
@@ -466,7 +466,7 @@
         "stage": 1
       }
     ],
-    "_stagesNote": "마을 넓히기(v4 5단계, 2026-11-07): 소문(누적 하트)이 차면 마을 그림의 가려진 땅이 열림. 0 = 카페·밭·공방(손님 자리 3), 1 = 과수원(소문 300, 원두·찻잎 칸 → 바다·레트로 가구 재료, 자리 4), 2 = 다리·장터(소문 600 — 두 번째 손님 무리와 같이, 자리 6). 그림은 tools/design/town_stages.py. 수치는 초안 — v4 봇 시뮬로 다시 맞춤",
+    "_stagesNote": "마을 넓히기(v4 5단계, 2026-11-07): 소문(누적 하트)이 차면 마을 그림의 가려진 땅이 열림. 0 = 카페·밭·공방(손님 자리 3), 1 = 과수원(소문 600, 원두·찻잎 칸 → 바다·레트로 가구 재료, 자리 4), 2 = 다리·장터(소문 1800 — 두 번째 손님 무리와 같이, 자리 6). 300/600은 v4 봇 시뮬에서 25분·45분(2026-11-07) → 2일째·4일째로. 그림은 tools/design/town_stages.py. 수치는 초안 — v4 봇 시뮬로 다시 맞춤",
     "stages": [
       {
         "heartsNeeded": 0,
@@ -475,25 +475,27 @@
         "nameKey": "town.stage0"
       },
       {
-        "heartsNeeded": 300,
+        "heartsNeeded": 600,
         "spots": 4,
         "background": "Sprites/Town/town_bg_s1",
         "nameKey": "town.stage1"
       },
       {
-        "heartsNeeded": 600,
+        "heartsNeeded": 1800,
         "spots": 6,
         "background": "Sprites/Town/town_bg",
         "nameKey": "town.stage2"
       }
     ],
     "workshop": {
-      "_note": "공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 그대로) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 가격 200마다 1개·최대 5) + 상위 가구는 재화 + 시간(가격×0.25초, 20초~10분 — 싼 소품 20초, 1200코인 트럭 5분). 한 번에 하나, 꺼 둔 동안에도 진행",
-      "secondsPerCoin": 0.25,
-      "minSeconds": 20,
-      "maxSeconds": 600,
-      "ingredientPerCoins": 200,
-      "maxIngredients": 5,
+      "_note": "공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 × coinMultiplier) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 원래 가격 ingredientPerCoins마다 1개·최대 maxIngredients) + 상위 가구는 재화(× tokenMultiplier) + 시간(원래 가격 × secondsPerCoin초). 한 번에 하나, 꺼 둔 동안에도 진행. 2026-11-07 v4 봇 시뮬로 다시 맞춤: 가격 그대로(×1, 200마다 재료 1, ×0.25초)는 공방이 쓴 코인이 전체 4%, 가구 42종을 4일째에 다 만듦, 재화 1,250 벌고 150 씀",
+      "coinMultiplier": 7,
+      "tokenMultiplier": 5,
+      "secondsPerCoin": 4,
+      "minSeconds": 60,
+      "maxSeconds": 3600,
+      "ingredientPerCoins": 35,
+      "maxIngredients": 8,
       "themeIngredients": [
         {
           "theme": "forest",

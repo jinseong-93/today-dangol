@@ -1,0 +1,12 @@
+v4 봇 시뮬: 하루 30분 × 14일 (플레이 420분), 2026-11-07
+끝: 코인 15,265 · 소문 6658 · 마을 2단계 · 손님 무리 2 · 친구 24 · 단짝 20 / 열린 손님 24
+재화: 숲 513 · 바다 309 · 레트로 430 (쓴 것 forest 50 retro 50 ocean 50)
+만든 가구 42 · 놓은 가구 39 · 창고에 남음 3 · 분위기 210 · 카페 넓이 단계 2
+손님 도착 3045(메뉴 2131 · 재료 914) · 올 때 바로 건넬 수 있었던 비율 96% · 못 받고 간 손님 19
+머무는 손님 방문 685 · 쓰다듬기 685 · 수확 623 · 심기 627
+들어온 코인: 메뉴 바람 108,255 · 재료 바람 16,110
+쓴 코인: 기구 올리기 76,200 · 카페 넓히기 19,000 · 씨앗 8,950 · 공방 가구 4,680 · 기구 사기 300
+재료 얻음: flour 418 · strawberry 278 · tea_leaf 314 · coffee_bean 236
+재료 씀(공방): flour 14 · strawberry 10 · coffee_bean 12 · tea_leaf 10 / (재료 바람): flour 249 · strawberry 208 · tea_leaf 237 · coffee_bean 201
+이정표(플레이 분): 첫 친구 9 · 토핑대 22 · 마을 1단계(과수원) 25 · 첫 상위 가구 33 · 마을 2단계(다리·장터) 45 · 손님 무리 2 45 · 첫 단짝 91 · 손님 무리 3 132 · 카페 첫 넓히기 138
+만든 가구 순서: beanbag@2, wood_stool@4, flower_vase@5, book_stack@7, mini_cactus@13, frame_hill@16, mushroom_stool@16, plant_shelf@19, bookshelf@20, curtain@22, sound_panel@24, dartboard@26, skylight@28, fruit_basket@29, candle_shelf@30, retro_poster@31, candle@31, white_rug@33, simple_shelf@33, log_deco@34, shell_dish@36, frame_sea@36, cake_stand@38, porthole@39, table@39, shell_cushion@41, retro_clock@42, shell_lamp@43, table_set2@44, wall_lamp@45, table_set4@48, fireplace@50, check_rug@52, magazine_rack@53, lifebuoy_deco@55, rose_vase@56, gramophone@60, cookie_stand@60, seaweed_tank@77, conch_music_box@78, neon_sign@80, sailboat_model@111

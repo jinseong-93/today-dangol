@@ -100,6 +100,7 @@
 - 로직 테스트: `dotnet test tools/LogicTests` (85개, 약 1분).
 - 240분 봇 시뮬(Explicit): `SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"`.
   - 봇이 해냈다고 사람에게 쉬운 건 아니다. "할 수 있다" 확인용으로만 쓴다.
+- v4 봇 시뮬(마을 순환, 하루 30분 × 14일): Unity MCP에서 `V4PlaySim.Run(14, 30, 42)`(`Assets/Editor/V4PlaySim.cs`, 약 30초) → `tools/economy/sim/v4_days.csv`·`v4_summary.txt`. 이 맥에는 dotnet이 없어 v4 수치는 이걸로 잰다.
 - Unity 없이 컴파일 확인: `dotnet build tools/UnityCompileCheck`. 새 Input System은 빠져 있다.
 - 그림 다시 만들기: `python3 tools/design/export_topdown.py .`
   - 방 그림은 픽셀이 같아도 다시 저장되니, 바뀐 게 없으면 `git checkout -- Assets/Resources/Sprites/Room`으로 되돌린다.

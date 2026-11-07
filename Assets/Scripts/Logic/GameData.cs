@@ -331,6 +331,13 @@ namespace TodayDangol.Logic
         /// <summary>테마 → 재료 id. 테마가 없거나 목록에 없으면 defaultIngredient.</summary>
         public List<ThemeIngredient> themeIngredients = new List<ThemeIngredient>();
         public string defaultIngredient = "flour";
+        /// <summary>
+        /// 공방 코인 = 가구 가격 × coinMultiplier, 상위 가구 재화 = tokenCost × tokenMultiplier (2026-11-07 v4 봇 시뮬:
+        /// 가격 그대로면 공방이 쓴 코인이 전체의 4%·가구 42종을 4일째에 다 만듦, 재화는 1,250 벌고 150 씀).
+        /// 가구 가격은 v3와 같이 쓰는 데이터라 그대로 두고 v4 공방에서만 곱함. 재료 개수·시간은 원래 가격 기준.
+        /// </summary>
+        public float coinMultiplier = 1f;
+        public float tokenMultiplier = 1f;
     }
 
     /// <summary>

@@ -377,5 +377,17 @@ namespace TodayDangol.Tests
             t.DebugAddHearts(t.Db.Guests[0].id, 1);
             Assert.AreEqual(0, ups);
         }
+        [Test]
+        public void 공방_배수는_코인과_상위_재화에만_곱하고_재료_시간은_원래_가격_기준이다()
+        {
+            var s = Town();
+            var w = s.Config.town.workshop;
+            w.coinMultiplier = 7f; w.tokenMultiplier = 5f; w.ingredientPerCoins = 35; w.maxIngredients = 8; w.secondsPerCoin = 4f; w.maxSeconds = 3600f;
+            var c = s.CostOf(new FurnitureDef { id = "x", price = 140, tokenCost = 20, theme = "forest" });
+            Assert.AreEqual(980, c.Coins, "140 × 7");
+            Assert.AreEqual(100, c.Tokens, "20 × 5");
+            Assert.AreEqual(4, c.IngredientCount, "원래 가격 140 / 35");
+            Assert.AreEqual(560f, c.Seconds, 0.01f, "원래 가격 140 × 4초");
+        }
     }
 }
