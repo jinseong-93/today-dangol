@@ -692,6 +692,9 @@ namespace TodayDangol.Game
             {
                 var placing = S.Db.GetFurniture(S.Inventory[_selectedInventory]);
                 if (placing != null && placing.IsGarden) { _c.ShowToast("ui.garden_need"); return; }   // 정원 가구는 정원 빈터에만
+                // 걸린 벽 장식 자리를 누르면 바꿔 걸기 (걸려 있던 것은 창고로, 2026-11-07)
+                if (placing != null && placing.IsWall && S.EditLayout.WallAt(cell) != null && S.SwapWall(_selectedInventory, cell))
+                { _selectedInventory = -1; _c.ShowToast("ui.wall_swapped"); return; }
                 if (!S.PlaceFromInventory(_selectedInventory, cell)) { _selectedInventory = -1; SelectOrInspect(cell); }
                 else
                 {
@@ -775,7 +778,7 @@ namespace TodayDangol.Game
             if (def != null && def.IsWall || movingWall)
             {
                 for (int i = 0; i < EL.Height; i++) { var c = new Cell(-1, i); if (EL.CanHang(c) && EL.WallAt(c) == null) _room.HighlightCells.Add(c); }
-                for (int i = 0; i < EL.Width; i++) { var c = new Cell(i, -1); if (EL.CanHang(c) && EL.WallAt(c) == null) _room.HighlightCells.Add(c); }   // 창 앞 칸은 빛내지 않음
+                for (int i = 0; i < EL.Width; i++) { var c = new Cell(i, -1); if (EL.CanHang(c) && (EL.WallAt(c) == null || _selectedInventory >= 0)) _room.HighlightCells.Add(c); }   // 창 앞 칸은 빛내지 않음, 창고의 새 장식을 들면 걸린 자리도(바꿔 걸기)
                 return;
             }
             if (def != null && def.IsTabletop)

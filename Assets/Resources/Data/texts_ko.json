@@ -1703,7 +1703,7 @@
     },
     {
       "key": "ui.wall_kind",
-      "value": "벽 장식 · 벽을 눌러 걸어요"
+      "value": "벽 장식 · 벽을 눌러 걸어요(걸린 자리면 바꿔 걸기)"
     },
     {
       "key": "ui.tabletop_kind",
@@ -2720,6 +2720,10 @@
     {
       "key": "furn.rotary_phone",
       "value": "다이얼 전화기"
+    },
+    {
+      "key": "ui.wall_swapped",
+      "value": "바꿔 걸었어요 · 걸려 있던 장식은 창고로"
     }
   ]
 }

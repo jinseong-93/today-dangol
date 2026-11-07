@@ -1290,6 +1290,23 @@ namespace TodayDangol.Logic
             return true;
         }
 
+        /// <summary>
+        /// 벽 장식 바꿔 걸기 (2026-11-07 전체 확인: v4 카페 벽 자리가 4곳뿐인데 벽 장식은 16종 — 만든 장식이 창고에 쌓임).
+        /// 들고 있는 벽 장식을 이미 걸린 자리에 걸면, 걸려 있던 것은 창고로 가고 새것이 걸림. 반환 = 바꿨는지.
+        /// </summary>
+        public bool SwapWall(int inventoryIndex, Cell cell)
+        {
+            if (inventoryIndex < 0 || inventoryIndex >= Inventory.Count) return false;
+            var def = Db.GetFurniture(Inventory[inventoryIndex]);
+            var L = EditLayout;
+            if (def == null || !def.IsWall || !L.CanHang(cell) || L.WallAt(cell) == null) return false;
+            string id = Inventory[inventoryIndex];
+            Inventory.RemoveAt(inventoryIndex);
+            if (!Recall(cell)) { Inventory.Insert(inventoryIndex, id); return false; }
+            Inventory.Add(id);
+            return PlaceFromInventory(Inventory.Count - 1, cell);
+        }
+
         /// <summary>손님이 앉아 있는 좌석, 또는 손님이 앉은 좌석을 살리고 있는 테이블은 옮기거나 치울 수 없다.</summary>
         public bool IsLocked(Cell c)
         {

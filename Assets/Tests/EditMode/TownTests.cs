@@ -11,6 +11,7 @@ namespace TodayDangol.Tests
         private static GameSession Town(float ingredientChance = 0f, int spots = 3, float stay = 150f, bool beds = false)
         {
             var furniture = TestData.Furniture();
+            furniture.Add(new FurnitureDef { id = "frame2", nameKey = "furn.frame2", kind = FurnitureKind.Wall, price = 20, atmosphere = 1 });
             furniture.Add(new FurnitureDef { id = "strawberry_patch", kind = FurnitureKind.Garden, crop = "strawberry", growSeconds = 10f });
             var db = new GameDatabase(TestData.Config(), TestData.Menus(), TestData.Stations(), furniture, TestData.Guests(), new TextTable(null));
             var t = db.Config.town;
@@ -405,6 +406,22 @@ namespace TodayDangol.Tests
             Assert.GreaterOrEqual(free, 0);
             Assert.IsTrue(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(free, -1)), "다른 빈 벽 칸은 됨");
             Assert.IsFalse(s.MoveItem(new Cell(free, -1), new Cell(2, -1)), "창 앞 칸으로 옮기기도 막음");
+        }
+        [Test]
+        public void 걸린_벽_장식_자리에_새_장식을_걸면_바꿔_걸고_예전_것은_창고로_간다()
+        {
+            var s = Town();
+            int x = -1;
+            for (int i = 0; i < s.Layout.Width && x < 0; i++) if (s.Layout.WallAt(new Cell(i, -1)) == null) x = i;
+            var slot = new Cell(x, -1);
+            s.Inventory.Add("frame");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.Count - 1, slot));
+            s.Inventory.Add("frame2");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.Count - 1, slot), "걸린 자리엔 그냥 못 걺");
+            Assert.IsTrue(s.SwapWall(s.Inventory.IndexOf("frame2"), slot));
+            Assert.AreEqual("frame2", s.Layout.WallAt(slot));
+            Assert.Contains("frame", s.Inventory, "예전 장식은 창고로");
+            Assert.IsFalse(s.Inventory.Contains("frame2"));
         }
     }
 }

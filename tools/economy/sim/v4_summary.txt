@@ -1,12 +1,12 @@
 v4 봇 시뮬: 하루 30분 × 14일 (플레이 420분), 2026-11-07
-끝: 코인 3,525 · 소문 6482 · 마을 2단계 · 손님 무리 2 · 친구 24 · 단짝 13 / 열린 손님 24
-재화: 숲 253 · 바다 85 · 레트로 270 (쓴 것 forest 300 ocean 350 retro 100)
-만든 가구 56 · 놓은 가구 50 · 창고에 남음 6 · 분위기 240 · 카페 넓이 단계 1
-손님 도착 3003(메뉴 2117 · 재료 886) · 올 때 바로 건넬 수 있었던 비율 91% · 못 받고 간 손님 50
-머무는 손님 방문 675 · 쓰다듬기 674 · 수확 607 · 심기 611
-들어온 코인: 메뉴 바람 55,882 · 재료 바람 15,048
-쓴 코인: 공방 가구 35,860 · 기구 올리기 18,600 · 씨앗 8,675 · 카페 넓히기 4,000 · 기구 사기 300
+끝: 코인 4,278 · 소문 6531 · 마을 2단계 · 손님 무리 2 · 친구 24 · 단짝 15 / 열린 손님 24
+재화: 숲 183 · 바다 39 · 레트로 337 (쓴 것 ocean 350 forest 450)
+만든 가구 56 · 놓은 가구 48 · 창고에 남음 8 · 분위기 238 · 카페 넓이 단계 1
+손님 도착 2996(메뉴 2079 · 재료 917) · 올 때 바로 건넬 수 있었던 비율 91% · 못 받고 간 손님 38
+머무는 손님 방문 675 · 쓰다듬기 675 · 수확 607 · 심기 611
+들어온 코인: 메뉴 바람 55,181 · 재료 바람 15,822
+쓴 코인: 공방 가구 35,180 · 기구 올리기 18,600 · 씨앗 8,675 · 카페 넓히기 4,000 · 기구 사기 300
 재료 얻음: flour 418 · strawberry 278 · tea_leaf 296 · coffee_bean 222
-재료 씀(공방): flour 38 · strawberry 53 · coffee_bean 37 · tea_leaf 58 / (재료 바람): flour 248 · strawberry 224 · tea_leaf 179 · coffee_bean 185
-이정표(플레이 분): 첫 친구 9 · 토핑대 30 · 마을 1단계(과수원) 49 · 첫 단짝 73 · 첫 상위 가구 115 · 마을 2단계(다리·장터) 125 · 손님 무리 2 125 · 손님 무리 3 219 · 카페 첫 넓히기 393
-만든 가구 순서: wood_stool@8, flower_vase@13, book_stack@19, mini_cactus@22, curtain@42, sound_panel@51, retro_poster@57, shell_dish@60, shell_cushion@60, candle@63, shell_cookie_tray@67, cake_stand@71, frame_sea@75, acorn_cookie_jar@79, dartboard@83, porthole@88, frame_hill@90, skylight@96, anchor_stool@101, candle_shelf@105, ship_wheel@110, white_rug@115, log_deco@120, mushroom_stool@125, shell_lamp@131, wall_lamp@136, simple_shelf@141, plant_shelf@146, lifebuoy_deco@150, retro_clock@164, hanging_fern@169, beanbag@176, check_rug@180, table@188, seaweed_tank@198, velvet_armchair@204, moss_bench@209, conch_music_box@210, bunny_lantern@217, floral_lamp@224, retro_tv@230, logbook_stand@239, coral_pot@240, jellyfish_tank@254, bookshelf@264, mushroom_lamps@270, fruit_basket@280, seaglass_vase@289, herbarium_shelf@300, table_set2@313, owl_cuckoo_clock@326, bluebell_bucket@330, table_set4@351, sailboat_model@360, magazine_rack@377, rose_vase@387
+재료 씀(공방): flour 38 · strawberry 61 · coffee_bean 27 · tea_leaf 58 / (재료 바람): flour 251 · strawberry 212 · tea_leaf 222 · coffee_bean 194
+이정표(플레이 분): 첫 친구 9 · 토핑대 30 · 마을 1단계(과수원) 49 · 첫 단짝 73 · 마을 2단계(다리·장터) 125 · 손님 무리 2 125 · 첫 상위 가구 161 · 손님 무리 3 219 · 카페 첫 넓히기 396
+만든 가구 순서: wood_stool@8, flower_vase@13, book_stack@19, mini_cactus@22, curtain@42, sound_panel@51, retro_poster@57, shell_dish@60, shell_cushion@60, candle@63, shell_cookie_tray@67, cake_stand@71, frame_sea@75, acorn_cookie_jar@79, dartboard@83, porthole@88, frame_hill@90, skylight@96, anchor_stool@101, candle_shelf@106, mushroom_stool@110, ship_wheel@115, plant_shelf@120, white_rug@125, hanging_fern@129, moss_bench@134, shell_lamp@140, bunny_lantern@146, simple_shelf@150, wall_lamp@155, beanbag@161, lifebuoy_deco@175, check_rug@180, table@192, log_deco@205, bookshelf@210, seaweed_tank@220, conch_music_box@229, velvet_armchair@238, floral_lamp@240, mushroom_lamps@254, fruit_basket@263, jellyfish_tank@270, herbarium_shelf@280, bluebell_bucket@289, retro_tv@295, logbook_stand@300, coral_pot@315, magazine_rack@324, owl_cuckoo_clock@330, seaglass_vase@340, table_set2@357, table_set4@360, rose_vase@371, fireplace@390, sailboat_model@410

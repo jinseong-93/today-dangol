@@ -32,7 +32,10 @@ namespace TodayDangol.Game
             GUI.color = new Color(oldColor.r, oldColor.g, oldColor.b, oldColor.a * Mathf.Lerp(1f, 0.55f, u));
             float cx = region.xMax - size - pad;
             float cy = top + (_decorate ? bh + 10 : 0);
-            Rect Slot() { var r = new Rect(cx, cy, size, size); cy += step; return r; }
+            // v4 카페 안(2026-11-07 전체 확인): 세로 줄이 오른쪽 벽판(시계·컵 선반)을 가림 → 위쪽 들보(전구 줄) 따라 가로로, 오른쪽에서 왼쪽으로
+            bool row = S.TownEnabled && !TownMode && !IsHome;
+            if (row) step = size * 1.22f;
+            Rect Slot() { var r = new Rect(cx, cy, size, size); if (row) cx -= step; else cy += step; return r; }
             string L(string key) => names ? T(key) : null;
             var shopR = Slot(); Mark("shop", shopR);
             if (RoundButton(shopR, "btn_shop", L("ui.shop"), WoodLight, !modal)) { _panel = Panel.Shop; _scroll = Vector2.zero; }

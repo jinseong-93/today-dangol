@@ -270,6 +270,7 @@ for g in gv1:
             if f'hint.{g["id"]}.{axis}.{kind}' not in have: put(f'hint.{g["id"]}.{axis}.{kind}', line)
 for k, v in names.items(): put(k, v)
 # 마을 넓히기와 손님 무리가 같은 소문에서 열릴 때 (2026-11-07) — 위 한 줄이 너무 길어져 파이썬이 못 읽어 따로 둠
+put('ui.wall_swapped', '바꿔 걸었어요 · 걸려 있던 장식은 창고로')
 put('toast.town_stage_guests', '마을이 넓어졌어요! {0} · 새 손님 {1}명')   # 길면 알림이 '손/님'처럼 끊김 (Unity 확인)
 for k, v in {
     'station.coffee_machine': '커피머신', 'station.teapot': '티포트', 'station.oven': '오븐',
@@ -300,7 +301,7 @@ for k, v in {
     'ui.hire': '고용', 'ui.staff_row': 'Lv {0} · {1}초', 'ui.staff_requires': '{0}부터 고용해요',
     'staff_desc.serve': '완성품 서빙 · 빈 그릇 치우기', 'staff_desc.start': '주문표를 기구에 넣어요 · 오프라인 수입',
     'toast.hired': '{0}을(를) 고용했어요!',
-    'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 테이블 뒤에 앉아요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
+    'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 테이블 뒤에 앉아요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요(걸린 자리면 바꿔 걸기)', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
     'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.to_town': '마을로', 'ui.to_cafe': '카페 안', 'ui.kitchen': '주방', 'toast.town_wait': '{0}이(가) 아직 없어요', 'toast.town_thanks': '{0}: 고마워요!', 'ui.town_plant': '심기 {0}', 'toast.town_harvest': '{0} +{1}! 손님이 바라면 건네요', 'toast.town_planted': '{0}을(를) 심었어요', 'toast.town_need_coins': '코인이 모자라요', 'toast.stay_pet': '{0}: {1} 옆이 좋아요!', 'toast.stay_again': '{0}이(가) 쉬고 있어요', 'town.stage0': '숲속 카페', 'town.stage1': '과수원', 'town.stage2': '다리와 장터', 'toast.town_stage': '마을이 넓어졌어요! 새로 열린 곳: {0}', 'toast.town_stage_more': '마을이 넓어졌어요! 새로 열린 곳: {0} · 밭 칸 +{1}', 'ui.town_locked': '소문 {0}', 'toast.town_locked': '소문 {0}이 되면 열려요: {1}', 'ui.workshop': '공방', 'ui.workshop_title': '가구 공방', 'ui.craft': '만들기', 'ui.craft_collect': '받기', 'ui.craft_busy': '만드는 중', 'ui.craft_idle': '만들 가구를 골라요', 'ui.craft_now': '{0} 만드는 중 · {1}', 'ui.craft_done': '{0} 다 됐어요!', 'ui.craft_cost': '{0}코인 · {1} {2}개 · {3}', 'ui.craft_tokens': ' · {0} {1}', 'toast.craft_start': '{0} 만들기 시작!', 'toast.craft_got': '{0}을(를) 받았어요! 꾸미기에서 놓아요', 'ui.to_workshop': '공방에서 만들기', 'ui.flip': '뒤집기', 'ui.turn': '돌리기', 'ui.turn_fixed': '테이블 쪽을 보는 의자예요', 'ui.turn_none': '돌릴 수 없는 가구예요', 'ui.drag_hint': '끌어서 옮겨요', 'ui.drag_blocked': '여기엔 놓을 수 없어요', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',

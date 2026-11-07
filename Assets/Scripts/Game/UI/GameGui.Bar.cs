@@ -147,7 +147,7 @@ namespace TodayDangol.Game
                 // 모든 칸을 같은 배율로 (가장 키 큰 가구 기준) → 가구끼리 크기 비교가 됨
                 float iconScale = Mathf.Max(1f, icon.height / TallestForBar());
                 DrawSprite(_sprites.Furniture(IconId(f)), icon, 1f, null, iconScale);
-                string badge = spare > 0 ? $"×{spare}" : $"{f.price:N0}";
+                string badge = spare > 0 ? $"×{spare}" : $"{CoinCost(f):N0}";
                 GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
                 // 상위 가구: 왼쪽 위에 재화 아이콘 + 개수
                 if (f.IsPremium && spare == 0)
@@ -155,7 +155,7 @@ namespace TodayDangol.Game
                     var tok = _sprites.Icon("token_" + f.theme);
                     float ts = slot.height * 0.26f;
                     if (tok != null) GUI.DrawTexture(new Rect(slot.x + 3, slot.y + 3, ts, ts), tok);
-                    GUI.Label(new Rect(slot.x + ts + 3, slot.y + 1, slot.width - ts - 4, ts + 2), f.tokenCost.ToString(), _small);
+                    GUI.Label(new Rect(slot.x + ts + 3, slot.y + 1, slot.width - ts - 4, ts + 2), TokenCost(f).ToString(), _small);
                 }
 
                 if (!modal && GUI.Button(slot, GUIContent.none, GUIStyle.none))

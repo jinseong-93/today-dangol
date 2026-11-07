@@ -193,7 +193,12 @@ namespace TodayDangol.Game
 
         /// <summary>가격 글자: 기본 가구는 코인, 상위 가구는 '코인 + 재화 N 도토리'.</summary>
         private string PriceText(FurnitureDef f) =>
-            f.IsPremium ? string.Format(T("ui.premium_cost"), f.price.ToString("N0"), f.tokenCost, T("token." + f.theme)) : f.price.ToString("N0");
+            f.IsPremium ? string.Format(T("ui.premium_cost"), CoinCost(f).ToString("N0"), TokenCost(f), T("token." + f.theme)) : CoinCost(f).ToString("N0");
+
+        // 보이는 가구 값 (2026-11-07 전체 확인: 마을이 켜지면 가구는 공방에서 만드는데 꾸미기 줄은 v3 가격(테이블 120)을 보여
+        // 공방 값(840)과 달랐음) → 마을이 켜져 있으면 공방 값(코인 × 배수, 상위 재화 × 배수)
+        private int CoinCost(FurnitureDef f) => S.TownEnabled ? S.CostOf(f).Coins : f.price;
+        private int TokenCost(FurnitureDef f) => S.TownEnabled ? S.CostOf(f).Tokens : f.tokenCost;
 
         // ================================================================== 손님 수첩 (호감도)
 
