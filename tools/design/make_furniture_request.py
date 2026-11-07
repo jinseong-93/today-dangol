@@ -26,6 +26,17 @@ BATCHES = {
     2: ['wooden bookshelf\n(1 tile wide, tall)', 'fruit basket\non a small crate', 'stone fireplace\n(1 tile, cozy fire)',
         'decorative log pile\nwith moss', 'mushroom stool\n(red cap)', 'tiny potted cactus\n(SMALL, on a table)',
         'stack of books\n(SMALL, on a table)', 'wall shelf with plants\n(hangs on wall)', 'framed painting\nof green hills (wall)'],
+    # 옛 손그림 가구 30개를 새 그림체로 (2026-11-07 둘러보기: 커튼·다트판·러그 등이 새 가구 옆에서 따로 놂). 칸 순서 = OLD_BATCHES 순서
+    3: ['seaweed aquarium\n(glass tank)', 'shell-shaped cushion\n(seat, 1 tile)', 'conch shell\nmusic box',
+        'shell lamp\n(floor lamp)', 'life buoy ring\ndecoration (standing)', 'sailboat model\non a stand (fancy)',
+        'framed painting\nof the sea (wall)', 'round porthole\nwindow (wall)', 'small dish of shells\n(SMALL, table)'],
+    4: ['magazine rack\nwith magazines', 'roses in a vase\n(floor vase)', 'gramophone\nwith a horn',
+        'cookie display stand', 'retro neon sign\non a stand (fancy)', 'checkered rug\n(FLAT on the floor)',
+        'retro standing clock\n(fancy)', 'record poster\n(wall)', 'brass wall lamp\n(wall)'],
+    5: ['thick curtains\n(standing, 1 tile)', 'sound-proof\nfolding screen', 'dartboard\non a stand',
+        'skylight window\nframe (low)', 'shelf with candles', 'white fluffy rug\n(FLAT on the floor)',
+        'simple wooden shelf\nwith jars', 'small flower vase\n(SMALL, table)', 'candle in a holder\n(SMALL, table)'],
+    6: ['cake on a stand\n(SMALL, table)', 'round wall clock\n(wall)', 'standing chalkboard\nmenu sign'],
     # 새 가구 27개 (2026-11-07, new_furniture_v4.py) — 지금은 비슷한 가구 색만 돌린 임시 그림. 칸 순서 = NEW 순서
     7: ['cookie jar shaped like\nan acorn (SMALL, table)', 'hanging fern in a pot\n(hangs on wall)', 'herbarium bookshelf\nwith pressed plants',
         'bluebell flowers\nin a tin bucket', 'mossy log bench\n(seat, 1 tile)', 'little lantern\nshaped like a bunny',
@@ -42,6 +53,10 @@ BATCHES = {
 }
 SIZE_NOTE = {
     1: 'table / chair / stool width = about 1 tile\nchair seat = guest knee, table top = guest chest\nmonstera = 1.3x guest tall, planter box = 1 tile wide\nbeanbag = 1 tile wide, 0.6x guest tall',
+    3: 'everything fits in 1 tile width\naquarium & lamp = 1.2x guest tall\ncushion = 1 tile wide, 0.5x guest tall\ndish (9) = 1/3 tile, wall items (7, 8) = 2/3 tile',
+    4: 'everything fits in 1 tile width\nclock & neon = 1.2x guest tall\nrug (6) = 1 tile wide, very flat\nwall items (8, 9) = 2/3 tile wide',
+    5: 'everything fits in 1 tile width\ncurtain & screen = 1.1x guest tall\nrug (6) = 1 tile wide, very flat\ntable items (8, 9) = 1/3 tile, tiny',
+    6: 'cake (1) = 1/3 tile, tiny\nclock (2) = 2/3 tile wide\nchalkboard (3) = 0.8x guest tall',
     7: 'everything fits in 1 tile width\nbookcases & lamps = 1.3x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall items (2, 9) = 2/3 tile wide',
     8: 'everything fits in 1 tile width\nsofa = 1 tile wide, 0.7x guest tall\ntable-top items (1) = 1/3 tile, tiny\nwall item (6) = 2/3 tile wide',
     '8b': 'everything fits in 1 tile width\nstool seat = guest knee\nsofa = 1 tile wide, 0.7x guest tall\nlamp = 1.3x guest tall',
@@ -85,4 +100,4 @@ def guide(batch):
 
 
 if __name__ == '__main__':
-    print(guide(1)); print(guide('1b')); print(guide(2)); print(guide(7)); print(guide(8)); print(guide(9)); print(guide('8b'))
+    print(guide(1)); print(guide('1b')); print(guide(2)); print(guide(7)); print(guide(8)); print(guide(9)); print(guide('8b')); [print(guide(n)) for n in (3, 4, 5, 6)]

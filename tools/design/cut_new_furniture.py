@@ -1,4 +1,4 @@
-"""새 가구(묶음 7·8·9) Gemini 시트 → 게임 그림 원본 (2026-11-07). 다시 만들 수 있게 자르기 설정을 한 곳에.
+"""새 가구(묶음 7·8·9)·옛 가구 다시 그리기(묶음 3) Gemini 시트 → 게임 그림 원본 (2026-11-07). 다시 만들 수 있게 자르기 설정을 한 곳에.
 
 원본: docs/design/gem_refs/furniture/results/batch{7,8}_original.webp (사용자 Gemini, 2400×1792, 도트 격자 약 7.5px)
 자르기: gem_furniture_cut — 덩어리(blobs) 또는 손으로 정한 상자. 격자(PX)는 가구마다 게임 크기에 맞춰:
@@ -8,7 +8,7 @@
 """
 import os
 import sys
-from PIL import Image
+from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gem_furniture_cut as g
 
@@ -23,23 +23,41 @@ BATCH7 = [('acorn_cookie_jar', 18), ('hanging_fern', 12), ('herbarium_shelf', 10
 BATCH8 = [('shell_cookie_tray', 18, (164, 180, 636, 460)), (None, 0, None), ('coral_pot', 10, (1804, 36, 2180, 556)),
           ('seaglass_vase', 10, (200, 556, 600, 1135)), (None, 0, None), ('ship_wheel', 14, (1716, 604, 2276, 1164)),
           (None, 0, None), (None, 0, None), ('jellyfish_tank', 11, (1764, 1172, 2220, 1780))]
+# 03: 옛 손그림 바다 가구 9개를 새 그림체로 (2026-11-07, 시트 1856폭이라 격자는 숲 2차와 같게)
+BATCH3 = [('seaweed_tank', 11), ('shell_cushion', 12), ('conch_music_box', 11), ('shell_lamp', 10), ('lifebuoy_deco', 10),
+          ('sailboat_model', 10), ('frame_sea', 13), ('porthole', 12), ('shell_dish', 11)]
+# 03 검토 1회(5/10): 바다 액자가 비스듬한 평행사변형(Gemini가 벽에 비스듬히 그림) → 네 모서리를 펴서 정면 직사각형(DESKEW),
+# 쿠션·튜브·램프·범선 외곽선이 끊긴 점선 → 홀로 튄 점 지우고 가장자리 진하게(EDGE_INK), 조개 접시 19px라 안 보임 → 격자 18 → 11로 키움
+DESKEW = {'frame_sea'}
+DIAMOND = {'check_rug': 0.5}   # 마름모 러그 → 직사각형으로 펴고 위아래를 이만큼 눌러 3/4 시점 바닥처럼
+LONE = {'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea'}   # 홀로 튄 점 지우기 (다른 묶음 그림은 그대로)
+# 04: 옛 손그림 레트로 9개 (2026-11-07). 채팅에 붙인 765×1024 그림이라 격자가 작음(Gemini 점 약 3px)
+# 쿠키 진열장: 유리 너머로 진분홍 배경이 비쳐 그려짐 → 바깥과 이어지지 않은 진분홍(유리 안)을 옅은 유리색으로 (GLASS)
+# 체크 러그: 마름모(비스듬히 놓인 러그)로 그려짐 → 바 액자처럼 네 모서리를 펴서 직사각형 (DESKEW)
+GLASS = {'cookie_stand'}
+SHEET4_W = 765           # 아래 격자는 이 폭 기준 — 원본(더 큰 그림)을 받으면 폭 비율로 늘림
+BATCH4 = [('magazine_rack', 7), ('rose_vase', 5), ('gramophone', 5), ('cookie_stand', 6), ('neon_sign', 5),
+          ('check_rug', 4), ('retro_clock', 5), ('retro_poster', 6), ('wall_lamp', 6)]
 # 09: 1회는 안내 그림이 뭉개진 그림 → 사용자가 다시 받음(2026-11-07). 덩어리 9개가 칸 순서대로 잘 나뉨
 BATCH9 = [('record_crate', 10), ('velvet_armchair', 12), ('donut_display', 11), ('typewriter_desk', 12), ('floral_lamp', 10),
           ('retro_tv', 10), ('jukebox', 10), ('pinball', 10), ('rotary_phone', 18)]
 
 
 # 그림 검사 sprite_has_outline(가장자리가 안쪽보다 어두운 비율 0.7)에 걸린 것: 유리 꽃병(밝은 유리 테두리)·이끼 벤치 → 가장자리를 진하게
-STRICT_BG = {'pinball'}      # 보라 몸통이 배경으로 지워져서 진분홍만 배경으로 봄
-EDGE_INK = {'seaglass_vase', 'moss_bench', 'jellyfish_tank', 'shell_cookie_tray', 'floral_lamp'}
+STRICT_BG = {'pinball', 'magazine_rack', 'neon_sign'}   # 04: 보라 잡지·네온 분홍 빛도 지워져서      # 보라 몸통이 배경으로 지워져서 진분홍만 배경으로 봄
+EDGE_INK = {'seaglass_vase', 'moss_bench', 'jellyfish_tank', 'shell_cookie_tray', 'floral_lamp', 'seaweed_tank', 'shell_dish',
+            'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea',
+            'magazine_rack', 'neon_sign', 'retro_clock', 'cookie_stand', 'rose_vase'}
 # 처음 보는 검토 1회(6/10, 2026-11-07): 해파리 수조 '혼자 차가운 형광 파랑·끊긴 외곽선', 버섯 등 '원색이 가장 시끄러움', 산호 '형광 분홍',
 # 테이블 소품 '갈색 덩어리라 무엇인지 모름' → 채도 낮추기·색 수 줄이기·조금 작게, 소품은 격자 22 → 18로 조금 크게
 TONE = {'jellyfish_tank': (0.62, 14), 'mushroom_lamps': (0.82, 18), 'coral_pot': (0.72, 0),
+        'shell_dish': (0.75, 0),
         'jukebox': (0.7, 0), 'pinball': (0.6, 0), 'typewriter_desk': (0.9, 16), 'record_crate': (0.9, 0), 'donut_display': (1.0, 18)}
 # 09 검토 1회(6/10): 주크박스 네온 무지개·검은 외곽선, 핀볼 혼자 차가운 보라, 책상·상자 작은 흰 점 잡음, 도넛장 어두움, 램프 아래 분홍 번짐
 HUE = {'pinball': 40}             # 보라 → 자두·와인 쪽으로 (도) — 2회: −45는 파랑으로 가서 반대로
 LIGHTEN = {'donut_display': 1.12}
 WARM_LINE = {'jukebox'}           # 거의 검은 외곽선(밝기 58~80)도 진갈색으로
-PINK_FRINGE = {'floral_lamp'}     # 램프 갓 아래 분홍 번짐(빛 번짐이 진분홍 배경과 섞인 것) 지움   # 09 무지개 주크박스·보라 핀볼은 처음부터 한 단계 낮춤 (07·08 검토 '원색이 시끄러움' 교훈)   # 2회(7/10): 버섯이 너무 탁해 '빛나는 등'이 안 읽힘 → 0.82, 수조 10색은 물이 보라로 변하고 빛 자국이 구멍처럼 보여 14색 그대로   # (채도 배수, 색 수 0=그대로)
+PINK_FRINGE = {'floral_lamp', 'shell_lamp'}     # 램프 갓 아래 분홍 번짐(빛 번짐이 진분홍 배경과 섞인 것) 지움   # 09 무지개 주크박스·보라 핀볼은 처음부터 한 단계 낮춤 (07·08 검토 '원색이 시끄러움' 교훈)   # 2회(7/10): 버섯이 너무 탁해 '빛나는 등'이 안 읽힘 → 0.82, 수조 10색은 물이 보라로 변하고 빛 자국이 구멍처럼 보여 14색 그대로   # (채도 배수, 색 수 0=그대로)
 
 
 def tone(im, sat, colors, hue=0, lighten=1.0):
@@ -71,6 +89,107 @@ def edge_ink(im):
     return im
 
 
+def deskew(crop):
+    """비스듬히 그려진 사각 벽 장식 → 네 모서리(x+y·y−x 극값)를 펴서 정면 직사각형으로. 배경은 진분홍 그대로."""
+    p = crop.load(); pts = [(x, y) for y in range(crop.height) for x in range(crop.width) if not g.is_bg(p[x, y])]
+    tl = min(pts, key=lambda q: q[0] + q[1]); br = max(pts, key=lambda q: q[0] + q[1])
+    tr = min(pts, key=lambda q: q[1] - q[0]); bl = max(pts, key=lambda q: q[1] - q[0])
+    w = round(((tr[0] - tl[0]) ** 2 + (tr[1] - tl[1]) ** 2) ** 0.5); h = round(((bl[0] - tl[0]) ** 2 + (bl[1] - tl[1]) ** 2) ** 0.5)
+    out = crop.transform((w, h), Image.QUAD, (*tl, *bl, *br, *tr), Image.NEAREST)
+    return _pad(out)
+
+
+def glass(crop):
+    """바깥 테두리에서 닿지 않는 배경색 점 = 유리 너머 → 옅은 청회색 유리 (밝기는 초록 채널로)."""
+    W, H = crop.size; p = crop.load(); out = set(); st = []
+    for x in range(W): st += [(x, 0), (x, H - 1)]
+    for y in range(H): st += [(0, y), (W - 1, y)]
+    while st:
+        q = st.pop()
+        if q in out or not (0 <= q[0] < W and 0 <= q[1] < H) or not g.is_bg(p[q]): continue
+        out.add(q); x, y = q; st += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    for y in range(H):
+        for x in range(W):
+            if (x, y) not in out and g.is_bg(p[x, y]):
+                gg = p[x, y][1]; p[x, y] = (min(255, 196 + gg // 4), min(255, 210 + gg // 5), min(255, 214 + gg // 5))
+    return crop
+
+
+def undiamond(crop, squash):
+    """마름모(돌려 놓은) 러그 → 왼·위·오른·아래 끝점을 직사각형 네 모서리로 펴고 세로를 squash배."""
+    p = crop.load(); pts = [(x, y) for y in range(crop.height) for x in range(crop.width) if not g.is_bg(p[x, y])]
+    l = min(pts, key=lambda q: q[0]); t = min(pts, key=lambda q: q[1]); r = max(pts, key=lambda q: q[0]); b = max(pts, key=lambda q: q[1])
+    w = round(((t[0] - l[0]) ** 2 + (t[1] - l[1]) ** 2) ** 0.5); h = round(((b[0] - l[0]) ** 2 + (b[1] - l[1]) ** 2) ** 0.5)
+    if h > w: w, h, l, t, r, b = h, w, b, l, t, r     # 긴 변을 가로로
+    out = crop.transform((w, round(h * squash)), Image.QUAD, (*l, *b, *r, *t), Image.NEAREST)
+    return _pad(out)
+
+
+def checker_rug(W=44, H=22, n=6, m=3):
+    """체크 러그를 손그림으로 (Gemini 마름모 러그를 펴면 칸이 뭉개짐, 2026-11-07). 색은 Gemini 러그에서: 크림·와인,
+    양 끝 술 장식, 외곽선은 같은 계열 진한 와인, 빛은 왼쪽 위(위 줄 밝게·아래 줄 어둡게)."""
+    cream, wine, line, fringe = (222, 196, 160), (128, 58, 62), (86, 38, 42), (232, 214, 186)
+    im = Image.new('RGBA', (W + 4, H), (0, 0, 0, 0)); p = im.load()
+    for y in range(H):
+        for x in range(2, W + 2):
+            cx, cy = (x - 2) * n // W, y * m // H
+            c = cream if (cx + cy) % 2 == 0 else wine
+            if (cx + cy) % 2 and ((x - 2) % (W // n) == (W // n) // 2): c = tuple(int(v * 0.88) for v in c)   # 와인 칸 가운데 줄무늬
+            if y <= 1: c = tuple(min(255, int(v * 1.08)) for v in c)
+            if y >= H - 2: c = tuple(int(v * 0.8) for v in c)
+            if x in (2, W + 1) or y in (0, H - 1): c = line
+            p[x, y] = c + (255,)
+    return im.crop((2, 0, W + 2, H))   # 2회 검토: 양 끝 술이 '잘라 낸 흔적 점선'으로 보여 뺌, 세로 18 → 22(바닥 한 칸 24에 맞게)
+
+
+NEON_FONT = {'C': ['.###.', '##.##', '##...', '##...', '##...', '##.##', '.###.'],
+             'A': ['.###.', '##.##', '##.##', '#####', '##.##', '##.##', '##.##'],
+             'F': ['#####', '##...', '##...', '####.', '##...', '##...', '##...'],
+             'E': ['#####', '##...', '##...', '####.', '##...', '##...', '#####']}
+
+
+def neon_sign(W=38):
+    """네온 간판을 손그림으로 (2026-11-07 검토: Gemini 'CAFE'가 38px로 줄이면 분홍 낙서처럼 뭉개짐).
+    색은 Gemini 네온에서: 빨강·주황 관(테두리), 노란 글자, 어두운 자두색 판. 기둥·받침은 진갈색, 빛은 왼쪽 위."""
+    H = 56; im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    line, tube, tube_hi, board = (120, 44, 40), (226, 96, 66), (255, 168, 112), (74, 42, 46)
+    glyph, glyph_lo = (255, 222, 150), (214, 132, 70)
+    d.rounded_rectangle([0, 3, W - 1, 21], radius=4, fill=line)
+    d.rounded_rectangle([1, 4, W - 2, 20], radius=3, fill=tube)
+    d.rounded_rectangle([3, 6, W - 4, 18], radius=2, fill=board)
+    for x in range(3, W - 6): im.putpixel((x, 4), tube_hi + (255,))          # 위쪽 관이 밝게 (빛 왼쪽 위)
+    for y in range(7, 17): im.putpixel((1, y), tube_hi + (255,))
+    x0 = (W - (4 * 5 + 3)) // 2
+    for i, ch in enumerate('CAFE'):
+        for yy, row in enumerate(NEON_FONT[ch]):
+            for xx, c in enumerate(row):
+                if c == '#':
+                    px, py = x0 + i * 6 + xx, 8 + yy
+                    if im.getpixel((px + 1, py + 1))[:3] == board: im.putpixel((px + 1, py + 1), glyph_lo + (255,))
+                    im.putpixel((px, py), glyph + (255,))
+    cx = W // 2
+    d.rectangle([cx - 5, 22, cx + 5, 23], fill=(96, 62, 44)); d.line([cx - 5, 23, cx + 5, 23], fill=(64, 40, 30))
+    d.rectangle([cx - 2, 24, cx, H - 5], fill=(82, 52, 38)); d.line([cx - 2, 24, cx - 2, H - 5], fill=(116, 76, 52))   # 2회 검토: 기둥 3px·받침 넓게, 별 지움
+    d.ellipse([cx - 9, H - 7, cx + 8, H - 1], fill=(64, 40, 30)); d.ellipse([cx - 8, H - 7, cx + 7, H - 3], fill=(110, 72, 50))
+    return im
+
+
+def _pad(im, pad=12):
+    bg = Image.new('RGB', (im.width + pad * 2, im.height + pad * 2), (255, 0, 255)); bg.paste(im, (pad, pad)); return bg
+
+
+def lone_dots(im):
+    """바깥 테두리에서 이웃 불투명 점이 1개 이하인 점(점선처럼 흩뿌려진 찌꺼기)을 지움."""
+    p = im.load(); W, H = im.size; kill = []
+    for y in range(H):
+        for x in range(W):
+            if not p[x, y][3]: continue
+            n = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= y + dy < H and p[x + dx, y + dy][3])
+            if n <= 1: kill.append((x, y))
+    for x, y in kill: p[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def finish(small, fid=None):
     bb = small.getbbox()
     if not bb: return None
@@ -89,6 +208,7 @@ def finish(small, fid=None):
                 r, g_, b, a = p[x, y]
                 if a and 0.3 * r + 0.59 * g_ + 0.11 * b < 80 and max(r, g_, b) - min(r, g_, b) < 40: p[x, y] = (78, 50, 36, a)
     if fid in TONE: im = tone(im, *TONE[fid], hue=HUE.get(fid, 0), lighten=LIGHTEN.get(fid, 1.0))
+    if fid in LONE: im = lone_dots(lone_dots(im))
     return edge_ink(im) if fid in EDGE_INK else im
 
 
@@ -99,6 +219,28 @@ def main():
     for (fid, px), box in zip(BATCH7, g.find_blobs(im, 9)):
         s = finish(g.drop_specks(g.grid_sample(im.crop(box), px)), fid)
         if s: s.save(os.path.join(OUT, 'cut7', fid + '.png')); res[fid] = s.size
+    im = Image.open(os.path.join(RES, 'batch3_original.webp')).convert('RGB')
+    os.makedirs(os.path.join(OUT, 'cut3'), exist_ok=True)
+    for (fid, px), box in zip(BATCH3, g.find_blobs(im, 9)):
+        crop = deskew(im.crop(box)) if fid in DESKEW else im.crop(box)
+        s = finish(g.drop_specks(g.grid_sample(crop, px)), fid)
+        if s: s.save(os.path.join(OUT, 'cut3', fid + '.png')); res[fid] = s.size
+    # 04: 위 두 줄 6개는 원본(batch4_full, 1792×2400), 아래 줄 3개(시계·포스터·벽등)는 원본이 흐리고 분홍빛이라 채팅 그림(batch4_original)에서
+    os.makedirs(os.path.join(OUT, 'cut4'), exist_ok=True)
+    for src, pick in (('batch4_original.webp', range(6, 9)), ('batch4_full.webp', range(0, 6))):
+        im = Image.open(os.path.join(RES, src)).convert('RGB')
+        k = im.width / SHEET4_W
+        boxes = g.find_blobs(im, 9, scale=max(2, round(4 * k)), pad=round(6 * k))
+        for i in pick:
+            (fid, px), box = BATCH4[i], boxes[i]
+            crop = im.crop(box)
+            if fid in GLASS: crop = glass(crop)
+            if fid in DESKEW: crop = deskew(crop)
+            if fid in DIAMOND: crop = undiamond(crop, DIAMOND[fid])
+            s = finish(g.drop_specks(g.grid_sample(crop, max(2, round(px * k)), g.is_bg_strict if fid in STRICT_BG else None)), fid)
+            if fid == 'check_rug': s = checker_rug()
+            if fid == 'neon_sign': s = neon_sign()
+            if s: s.save(os.path.join(OUT, 'cut4', fid + '.png')); res[fid] = s.size
     im = Image.open(os.path.join(RES, 'batch9_original.webp')).convert('RGB')
     os.makedirs(os.path.join(OUT, 'cut9'), exist_ok=True)
     for (fid, px), box in zip(BATCH9, g.find_blobs(im, 9)):

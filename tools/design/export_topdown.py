@@ -181,8 +181,16 @@ GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_c
        'ship_wheel_W': 'cut8/ship_wheel', 'jellyfish_tank': 'cut8/jellyfish_tank',
        'record_crate': 'cut9/record_crate', 'velvet_armchair': 'cut9/velvet_armchair', 'donut_display': 'cut9/donut_display',
        'typewriter_desk': 'cut9/typewriter_desk', 'floral_lamp': 'cut9/floral_lamp', 'retro_tv': 'cut9/retro_tv',
-       'jukebox': 'cut9/jukebox', 'pinball': 'cut9/pinball', 'rotary_phone': 'cut9/rotary_phone'}
-GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12}
+       'jukebox': 'cut9/jukebox', 'pinball': 'cut9/pinball', 'rotary_phone': 'cut9/rotary_phone',
+       # 옛 손그림 바다 가구 9개 (묶음 3, 2026-11-07)
+       'seaweed_tank': 'cut3/seaweed_tank', 'shell_cushion': 'cut3/shell_cushion', 'conch_music_box': 'cut3/conch_music_box',
+       'shell_lamp': 'cut3/shell_lamp', 'lifebuoy_deco': 'cut3/lifebuoy_deco', 'sailboat_model': 'cut3/sailboat_model',
+       'frame_sea_W': 'cut3/frame_sea', 'porthole_W': 'cut3/porthole', 'shell_dish': 'cut3/shell_dish',
+       # 옛 손그림 레트로 가구 9개 (묶음 4, 2026-11-07) — 체크 러그는 Gemini 색으로 코드 손그림(cut_new_furniture.checker_rug)
+       'magazine_rack': 'cut4/magazine_rack', 'rose_vase': 'cut4/rose_vase', 'gramophone': 'cut4/gramophone',
+       'cookie_stand': 'cut4/cookie_stand', 'neon_sign': 'cut4/neon_sign', 'check_rug': 'cut4/check_rug',
+       'retro_clock': 'cut4/retro_clock', 'retro_poster_W': 'cut4/retro_poster', 'wall_lamp_W': 'cut4/wall_lamp'}
+GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12, 'shell_cushion': 8}
 import new_furniture_v4 as _nfv
 _NEW_BASE = {_nfv.sprite_name(n[0], n[2]): _nfv.sprite_name(n[8], n[2]) for n in _nfv.NEW}   # 새 가구 → 임시 그림 바탕 (높이 기준을 빌림)
 _GEM_TABLETOP = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}
@@ -225,6 +233,8 @@ for fid, rel in GEM.items():
             sh.paste(Image.new('RGBA', im.size, SHADOW_IN), (2, 3), a_); sh.alpha_composite(im); im = sh
         save_sprite(fid, im, (im.width - (3 if fid.endswith('_W') else 0)) / 2, im.height - (old['y'] + (3 if fid.endswith('_W') else 0)), pivots, look=False)   # 그림자 3줄만큼 아래로 커졌으니 기준점도 3 위로
         gem_used.add(fid); continue
+    if fid.endswith('rug'):      # 러그: 바닥에 납작(그림자 없음), 기준점 = 가운데
+        save_sprite(fid, im, im.width / 2, im.height / 2, pivots, flat=True, look=False); gem_used.add(fid); continue
     # 바닥 그림자(오른쪽 아래, 반투명 갈색 타원) — Gemini 그림엔 그림자가 없어 '바닥에 붙인 스티커' 같았음(검토 2026-11-07).
     # 그림 아래로 4px 늘려 그리고 기준점은 원래 바닥(아래에서 4px 위)에 둠. 알파 60이라 그림 검사(외곽선·잡티, 알파 100 초과만 봄)에 안 걸림.
     sh = Image.new('RGBA', (im.width + 4, im.height + 4)); ImageDraw.Draw(sh).ellipse([3, im.height - 4, im.width + 2, im.height + 3], fill=(110, 70, 40, 60))
@@ -560,7 +570,7 @@ LIGHTS = [
     dict(id='candle_shelf', kind='pool', color='#FFA040', alpha=0.70, scale=1.0, flicker=0.25, dy=-6),
     dict(id='candle', kind='pool', color='#FFA040', alpha=0.65, scale=0.8, flicker=0.3, dy=-4),
     dict(id='fireplace', kind='pool', color='#FF8A3A', alpha=0.80, scale=1.5, flicker=0.3, dy=-16),
-    dict(id='neon_sign', kind='pool', color='#FF5AB8', alpha=0.65, scale=1.2, flicker=0.08, dy=-6),
+    dict(id='neon_sign', kind='pool', color='#FF9A60', alpha=0.55, scale=1.2, flicker=0.08, dy=-6),
     dict(id='seaweed_tank', kind='pool', color='#5AD8F0', alpha=0.60, scale=1.0, flicker=0.1, dy=-6),
     dict(id='campfire', kind='pool', color='#FF8A3A', alpha=0.70, scale=1.3, flicker=0.35, dy=6),      # 정원 (C안)
     dict(id='lighthouse', kind='pool', color='#FFE48A', alpha=0.55, scale=1.0, flicker=0.1, dy=0),
