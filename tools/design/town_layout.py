@@ -24,6 +24,10 @@ BEDS = [    # 거두기 칸 (2026-11-07) — config.town.beds 순서와 같음. 
     {'x': 468, 'y': 505},   # 찻잎 (과수원 오른쪽 배나무 밑동)
 ]
 
+# 마을 넓히기 (2026-11-07): 단계 i가 여는 땅의 가운데 (config.town.stages 순서). 열리기 전엔 잠긴 팻말, 열릴 때 화면이 이곳으로 감.
+# 0 = 처음부터 있는 카페 앞(쓰지 않음) / 1 = 과수원 풀밭(town_bg_s0에서 덤불·바위 자리) / 2 = 강 건너 장터 빈 땅(town_bg_s1)
+STAGE_SIGNS = [{'x': 262, 'y': 300}, {'x': 425, 'y': 470}, {'x': 300, 'y': 815}]
+
 DATA = {
     '_note': 'v4 마을 화면 배치 (tools/design/town_layout.py가 만듦). 좌표 = 배경 그림 월드 px, 왼쪽 위 (0,0).',
     'background': 'Sprites/Town/town_bg',
@@ -37,6 +41,7 @@ DATA = {
     'ownerHome': {'x': 262, 'y': 318},
     'workshop': {'x': 452, 'y': 262},   # 공방 팻말 (오른쪽 위 공방 건물 앞, 오른쪽 둥근 버튼 줄을 피해 조금 왼쪽) — 누르면 공방 창   # 사장님이 서 있는 곳 (카페 문 앞)
     'ownerSpeed': 140,
+    'stageSigns': STAGE_SIGNS,
 }
 
 json.dump(DATA, open('Assets/Resources/Data/town_layout.json', 'w'), ensure_ascii=False, indent=1)

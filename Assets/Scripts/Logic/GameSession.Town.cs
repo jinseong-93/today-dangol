@@ -85,7 +85,7 @@ namespace TodayDangol.Logic
             }
 
             // 새 손님: 빈 바람 자리가 있으면 일정 간격으로
-            if (_town.Count < cfg.spots)
+            if (_town.Count < TownSpots)                     // 마을 넓히기: 단계마다 자리가 늘어남
             {
                 _townTimer += dt;
                 if (_townTimer >= cfg.arriveSeconds) { _townTimer = 0f; SpawnTownVisitor(); }
@@ -105,7 +105,7 @@ namespace TodayDangol.Logic
             var candidates = Db.Guests.FindAll(g => IsGuestUnlocked(g) && !IsPresent(g.id) && !_town.Exists(t => t.Guest.id == g.id) && !IsStaying(g.id));
             if (candidates.Count == 0) return;
             var freeSpots = new List<int>();
-            for (int i = 0; i < cfg.spots; i++) if (!_town.Exists(t => t.Spot == i)) freeSpots.Add(i);
+            for (int i = 0; i < TownSpots; i++) if (!_town.Exists(t => t.Spot == i)) freeSpots.Add(i);
             if (freeSpots.Count == 0) return;
 
             var v = new TownVisitor
@@ -192,11 +192,11 @@ namespace TodayDangol.Logic
 
         public bool CanGrowInTown(string ingredient)
         {
-            for (int i = 0; i < TownBedCount; i++) if (TownBedCrop(i)?.crop == ingredient) return true;
+            for (int i = 0; i < TownBedCount; i++) if (TownBedOpen(i) && TownBedCrop(i)?.crop == ingredient) return true;   // 안 열린 과수원 재료는 바라지 않음
             return false;
         }
 
-        public bool CanPlantTownBed(int i) => TownBedCrop(i) != null && TownBedLeft(i) < 0f && Coins >= TownBed(i).seedCoins;
+        public bool CanPlantTownBed(int i) => TownBedOpen(i) && TownBedCrop(i) != null && TownBedLeft(i) < 0f && Coins >= TownBed(i).seedCoins;
 
         public bool PlantTownBed(int i)
         {

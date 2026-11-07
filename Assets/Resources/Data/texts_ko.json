@@ -2576,6 +2576,42 @@
     {
       "key": "toast.stay_again",
       "value": "{0}이(가) 쉬고 있어요"
+    },
+    {
+      "key": "town.stage0",
+      "value": "숲속 카페"
+    },
+    {
+      "key": "town.stage1",
+      "value": "과수원"
+    },
+    {
+      "key": "town.stage2",
+      "value": "다리와 장터"
+    },
+    {
+      "key": "toast.town_stage",
+      "value": "마을이 넓어졌어요! 새로 열린 곳: {0}"
+    },
+    {
+      "key": "toast.town_stage_more",
+      "value": "마을이 넓어졌어요! 새로 열린 곳: {0} · 밭 칸 +{1}"
+    },
+    {
+      "key": "ui.town_locked",
+      "value": "소문 {0}"
+    },
+    {
+      "key": "toast.town_locked",
+      "value": "소문 {0}이 되면 열려요: {1}"
+    },
+    {
+      "key": "ui.debug_town_stage",
+      "value": "마을 넓히기"
+    },
+    {
+      "key": "toast.town_stage_guests",
+      "value": "마을이 넓어졌어요! 새로 열린 곳: {0} · 새 손님 {1}명이 찾아와요"
     }
   ]
 }

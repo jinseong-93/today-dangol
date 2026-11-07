@@ -417,6 +417,7 @@ namespace TodayDangol.Logic
                 if (save.stationLevels != null) foreach (var c in save.stationLevels) if (Db.GetStation(c.id) != null) _stationLevels[c.id] = Math.Max(1, c.n);
                 if (save.staffLevels != null) foreach (var c in save.staffLevels) if (StaffDefOf(c.id) != null && c.n > 0) _staffLevels[c.id] = c.n;
             }
+            _townStageSeen = TownStage;      // 불러온 마을 단계는 알림 없이 (마을 넓히기, 2026-11-07)
         }
 
         private void LoadDecor(CafeLayout layout, List<PlacedData> walls, List<PlacedData> tops)
@@ -859,6 +860,7 @@ namespace TodayDangol.Logic
 
         private void CheckGuestStage(int before)
         {
+            CheckTownStage();                                // 마을 넓히기도 소문으로 열림 (2026-11-07)
             int after = GuestStage;
             if (after <= before) return;
             int n = Db.Guests.FindAll(g => g.unlockStage > before && g.unlockStage <= after).Count;

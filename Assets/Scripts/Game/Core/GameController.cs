@@ -32,6 +32,8 @@ namespace TodayDangol.Game
 
         /// <summary>화면 상단에 잠깐 띄울 알림 (키, 남은 시간).</summary>
         public string ToastKey { get; private set; }
+        private string _townStageName;     // 같은 프레임에 손님 무리도 열리면 알림을 합치려고
+        private int _townStageFrame = -1;
         public float ToastRemaining { get; private set; }
         public bool ShowOfflinePopup { get; set; }
 
@@ -50,7 +52,20 @@ namespace TodayDangol.Game
             Session.OnSetCompleted += HandleSetCompleted;
             Session.OnGuestStageUp += (stage, n) =>
             {
-                ShowToastText(string.Format(Session.Db.Texts.Get("toast.guest_stage"), n));
+                // 소문 600처럼 마을 넓히기와 같은 때 열리면 알림 하나로 (알림 칸이 하나라 뒤 알림이 앞을 덮었음, 2026-11-07 Unity 확인)
+                if (_townStageName != null && UnityEngine.Time.frameCount == _townStageFrame)
+                    ShowToastText(string.Format(Session.Db.Texts.Get("toast.town_stage_guests"), _townStageName, n));
+                else ShowToastText(string.Format(Session.Db.Texts.Get("toast.guest_stage"), n));
+                Save();
+            };
+            // 마을 넓히기 (2026-11-07): 그림이 바뀌는 연출은 GameGui.Town이 단계를 보고 띄움, 여기선 알림·저장만
+            Session.OnTownStageUp += (stage, beds) =>
+            {
+                var d = Session.TownStageDef(stage);
+                string name = d != null ? Session.Db.Texts.Get(d.nameKey) : "";
+                _townStageName = name; _townStageFrame = UnityEngine.Time.frameCount;
+                ShowToastText(beds > 0 ? string.Format(Session.Db.Texts.Get("toast.town_stage_more"), name, beds)
+                                       : string.Format(Session.Db.Texts.Get("toast.town_stage"), name));
                 Save();
             };
 

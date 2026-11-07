@@ -321,5 +321,61 @@ namespace TodayDangol.Tests
             Assert.AreEqual(3, t.KitchenStock("coffee"));
             Assert.AreEqual(0, t.TownVisitors.Count, "손님은 저장하지 않음 (다시 찾아옴)");
         }
+        // ---- 마을 넓히기 (2026-11-07)
+
+        private static GameSession StagedTown()
+        {
+            var s = Town(spots: 6, beds: true);
+            var t = s.Config.town;
+            t.beds[0].stage = 1;                                           // 딸기 칸 = 과수원처럼 1단계에 열림
+            t.stages.Add(new TownStageDef { heartsNeeded = 0, spots = 2, nameKey = "town.stage0" });
+            t.stages.Add(new TownStageDef { heartsNeeded = 30, spots = 4, nameKey = "town.stage1" });
+            s.Config.guestStages.heartsNeeded = new List<int> { 0, 50 };
+            return s;
+        }
+
+        [Test]
+        public void 마을은_소문이_차면_넓어져_손님_자리와_칸이_열리고_한_번만_알린다()
+        {
+            var s = StagedTown();
+            var ups = new List<(int stage, int beds)>();
+            s.OnTownStageUp += (st, b) => ups.Add((st, b));
+            Assert.AreEqual(0, s.TownStage);
+            Assert.AreEqual(2, s.TownSpots);
+            Run(s, 30f);
+            Assert.AreEqual(2, s.TownVisitors.Count, "0단계는 자리 2개만");
+            s.DebugAddCoins(100);
+            Assert.IsFalse(s.TownBedOpen(0));
+            Assert.IsFalse(s.PlantTownBed(0), "안 열린 칸은 못 심음");
+            Assert.IsFalse(s.CanGrowInTown("strawberry"), "안 열린 칸 재료는 바람에 안 나옴");
+            Assert.AreEqual((0, 30), s.ReputationGoal, "소문 막대 다음 목표 = 가까운 마을 단계");
+
+            Assert.IsTrue(s.DebugNextTownStage());
+            Assert.AreEqual(1, s.TownStage);
+            Assert.AreEqual(4, s.TownSpots);
+            Assert.AreEqual(1, ups.Count); Assert.AreEqual((1, 1), ups[0], "1단계 + 새 칸 1개");
+            Assert.IsTrue(s.PlantTownBed(0));
+            Assert.IsTrue(s.CanGrowInTown("strawberry"));
+            Assert.AreEqual((30, 50), s.ReputationGoal, "다음은 손님 무리");
+            Run(s, 30f);
+            Assert.AreEqual(3, s.TownVisitors.Count, "자리가 4개로 늘어 2명보다 많이 옴 (시험 손님이 3명뿐이라 3)");
+            s.DebugAddHearts(s.Db.Guests[0].id, 5);
+            Assert.AreEqual(1, ups.Count, "같은 단계는 다시 알리지 않음");
+            Assert.IsFalse(s.DebugNextTownStage(), "마지막 단계");
+        }
+
+        [Test]
+        public void 불러온_마을_단계는_알리지_않고_그대로다()
+        {
+            var s = StagedTown();
+            s.DebugNextTownStage();
+            var data = s.ToSaveData(0);
+            var t = StagedTown();
+            int ups = 0; t.OnTownStageUp += (a, b) => ups++;
+            t.Load(data);
+            Assert.AreEqual(1, t.TownStage);
+            t.DebugAddHearts(t.Db.Guests[0].id, 1);
+            Assert.AreEqual(0, ups);
+        }
     }
 }

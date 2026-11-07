@@ -298,6 +298,22 @@ namespace TodayDangol.Logic
         public string crop;
         public string area;
         public int seedCoins;
+        /// <summary>이 칸이 열리는 마을 단계 (마을 넓히기, 2026-11-07 — 과수원 칸은 1).</summary>
+        public int stage;
+    }
+
+    /// <summary>
+    /// v4 마을 넓히기 (game-design-v4 10장 5번, 2026-11-07): 소문(누적 하트)이 heartsNeeded가 되면 마을 그림의 가려진 땅이 열림.
+    /// 단계마다 배경 그림이 바뀌고 손님 자리 수가 늘고, 그 단계 칸(TownBedDef.stage)이 열림.
+    /// </summary>
+    [Serializable]
+    public class TownStageDef
+    {
+        public int heartsNeeded;
+        /// <summary>이 단계의 마을 손님 자리 수 (town_layout 자리 순서대로 앞에서부터).</summary>
+        public int spots;
+        public string background;
+        public string nameKey;
     }
 
     /// <summary>
@@ -354,6 +370,8 @@ namespace TodayDangol.Logic
         public int kitchenCap = 3;
         /// <summary>v4 거두기 (2026-11-07): 마을 밭·과수원의 고정 밭 칸. 작물은 기존 텃밭 가구(crop·growSeconds)를 그대로 씀, 씨앗은 코인.</summary>
         public List<TownBedDef> beds = new List<TownBedDef>();
+        /// <summary>v4 마을 넓히기 (2026-11-07). 비어 있으면 처음부터 다 열린 마을(spots 그대로).</summary>
+        public List<TownStageDef> stages = new List<TownStageDef>();
         /// <summary>v4 공방 (2026-11-07): 가구 사기 → 만들기(코인 + 재료 + 시간).</summary>
         public WorkshopConfig workshop = new WorkshopConfig();
         /// <summary>v4 머무는 손님 (2026-11-07): 카페에 좋아하는 가구가 있으면 그 손님이 들어와 곁에서 쉼.</summary>

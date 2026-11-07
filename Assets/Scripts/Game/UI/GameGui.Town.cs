@@ -23,6 +23,8 @@ namespace TodayDangol.Game
         public TownPoint ownerHome = new TownPoint();
         /// <summary>공방 팻말 위치 (누르면 공방 창).</summary>
         public TownPoint workshop = new TownPoint();
+        /// <summary>마을 넓히기 (2026-11-07): 단계 i가 여는 땅의 가운데 — 열리기 전엔 잠긴 팻말, 열릴 때 화면이 이곳으로 감.</summary>
+        public List<TownPoint> stageSigns = new List<TownPoint>();
     }
 
     /// <summary>
@@ -43,6 +45,12 @@ namespace TodayDangol.Game
 
         private TownLayoutData _town;
         private Texture2D _townBg;
+        private readonly Dictionary<string, Texture2D> _townBgs = new Dictionary<string, Texture2D>();
+        // 마을 넓히기 연출 (2026-11-07): 단계가 오르면 그 땅으로 화면을 옮긴 뒤 옛 그림이 서서히 사라지며 새 땅이 드러남
+        private int _townShownStage = -1;
+        private Texture2D _revealFrom;
+        private float _revealAt = -10f, _townScrollGoal = -1f;
+        private const float RevealMove = 0.7f, RevealFade = 2.2f;
         private bool _inTown = true;
         private float _townScroll;                       // 화면 px, 아래로 끈 만큼
         private readonly Dictionary<int, TownWalker> _townWalkers = new Dictionary<int, TownWalker>();
@@ -68,6 +76,23 @@ namespace TodayDangol.Game
             _ownerPos = new Vector2(_town.ownerHome.x, _town.ownerHome.y);
             return _townBg != null;
         }
+
+        /// <summary>단계별 배경 (config.town.stages[i].background, 없으면 완성본).</summary>
+        private Texture2D TownBg(int stage)
+        {
+            var path = S.TownStageDef(stage)?.background;
+            if (string.IsNullOrEmpty(path)) return _townBg;
+            if (!_townBgs.TryGetValue(path, out var tex))
+            {
+                tex = Resources.Load<Texture2D>(path);
+                if (tex != null) tex.filterMode = FilterMode.Point;
+                _townBgs[path] = tex;
+            }
+            return tex != null ? tex : _townBg;
+        }
+
+        private Vector2? StageSign(int stage) =>
+            _town.stageSigns != null && stage >= 0 && stage < _town.stageSigns.Count ? new Vector2(_town.stageSigns[stage].x, _town.stageSigns[stage].y) : (Vector2?)null;
 
         private Vector2 SpotPos(int spot)
         {
@@ -183,9 +208,37 @@ namespace TodayDangol.Game
             _townScroll = Mathf.Clamp(_townScroll, 0f, maxScroll);
             Vector2 ToScreen(Vector2 wpt) => new Vector2(region.x + wpt.x * s, region.y + wpt.y * s - _townScroll);
 
+            // 마을 넓히기: 단계가 오르면 (카페 안에 있었어도 돌아왔을 때) 그 땅으로 옮겨 가 옛 그림을 서서히 걷어냄
+            int stage = S.TownStage;
+            if (_townShownStage < 0) _townShownStage = stage;
+            else if (stage > _townShownStage)
+            {
+                _revealFrom = TownBg(_townShownStage); _revealAt = Time.unscaledTime; _townShownStage = stage;
+                var sign = StageSign(stage);
+                if (sign.HasValue)
+                {
+                    _townScrollGoal = Mathf.Clamp(sign.Value.y * s - region.height * 0.5f, 0f, maxScroll);
+                    var d = S.TownStageDef(stage);
+                    _townFloaters.Add((sign.Value, d != null ? T(d.nameKey) + "!" : "", Time.unscaledTime + RevealMove + RevealFade * 0.5f));   // 긴 문장은 알림에, 여기선 땅 이름만
+                }
+            }
+            if (_townScrollGoal >= 0f)
+            {
+                _townScroll = Mathf.Lerp(_townScroll, _townScrollGoal, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
+                if (Mathf.Abs(_townScroll - _townScrollGoal) < 1f) { _townScroll = _townScrollGoal; _townScrollGoal = -1f; }
+            }
+
             GUI.BeginGroup(region);
             var bgRect = new Rect(0, -_townScroll, _town.worldW * s, _town.worldH * s);
-            GUI.DrawTexture(bgRect, _townBg);
+            GUI.DrawTexture(bgRect, TownBg(stage));
+            float fade = (Time.unscaledTime - _revealAt - RevealMove) / RevealFade;
+            if (_revealFrom != null && fade < 1f)
+            {
+                var oldC = GUI.color; GUI.color = new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(fade)));
+                GUI.DrawTexture(bgRect, _revealFrom);
+                GUI.color = oldC;
+            }
+            else _revealFrom = null;
             GUI.EndGroup();
 
             // 손님 (아래쪽에 있을수록 앞) + 사장님
@@ -199,6 +252,7 @@ namespace TodayDangol.Game
             int k = Mathf.Max(2, Mathf.RoundToInt(s * 1.5f));
             var bedHits = DrawTownBeds(ToScreen, s, k, region);
             var workshopHit = DrawTownWorkshop(ToScreen, s, k, region);
+            var lockHit = DrawTownLockSign(ToScreen, s, k, region, stage);
 
             // 바람 말풍선 (도착한 손님만) — 건넬 수 있으면 금테
             var hits = new List<(Rect r, TownVisitor v)>();
@@ -223,6 +277,8 @@ namespace TodayDangol.Game
             {
                 float age = Time.unscaledTime - _townFloaters[i].t0;
                 if (age > 1.6f) { _townFloaters.RemoveAt(i); continue; }
+                if (age < 0f) continue;                                    // 마을 넓히기 글자는 그림이 반쯤 걷힌 뒤에
+
                 var p = ToScreen(_townFloaters[i].world) - new Vector2(0f, _town.guestHeight * s + 40f + age * 40f);
                 var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, 1f - age / 1.6f);
                 var size = _bold.CalcSize(new GUIContent(_townFloaters[i].text));
@@ -245,6 +301,7 @@ namespace TodayDangol.Game
                     return;
                 }
                 if (workshopHit.Contains(tap)) { TapTownWorkshop(); return; }
+                if (lockHit.Contains(tap)) { TapTownLock(stage + 1); return; }
                 foreach (var b in bedHits)
                 {
                     if (!b.r.Contains(tap)) continue;
@@ -268,7 +325,8 @@ namespace TodayDangol.Game
             for (int i = 0; i < n; i++)
             {
                 var crop = S.TownBedCrop(i);
-                if (crop == null) continue;
+                if (crop == null || !S.TownBedOpen(i)) continue;              // 안 열린 땅(과수원 등)의 칸은 그리지 않음
+                if (_revealFrom != null && S.Config.town.beds[i].stage == _townShownStage) continue;   // 넓히는 연출 중엔 새 칸을 그림이 바뀐 뒤에 (Unity 확인: 풀밭 위에 먼저 뜸)
                 var world = new Vector2(_town.beds[i].x, _town.beds[i].y);
                 float prog = S.TownBedProgress01(i);
                 bool ripe = prog >= 1f, empty = prog < 0f;
@@ -301,6 +359,35 @@ namespace TodayDangol.Game
                 hits.Add((empty ? Rect.MinMaxRect(Mathf.Min(br.x, under.x), br.y, Mathf.Max(br.xMax, under.xMax), under.yMax) : br, i, world));
             }
             return hits;
+        }
+
+        /// <summary>
+        /// 다음에 열릴 땅 가운데의 잠긴 팻말 (2026-11-07 마을 넓히기): '과수원 · 소문 300'. 누르면 언제 열리는지 알림.
+        /// 연출 중(옛 그림이 걷히는 동안)엔 숨김.
+        /// </summary>
+        private Rect DrawTownLockSign(Func<Vector2, Vector2> toScreen, float s, int k, Rect region, int stage)
+        {
+            var d = S.TownStageDef(stage + 1);
+            var sign = StageSign(stage + 1);
+            if (d == null || !sign.HasValue || _revealFrom != null) return Rect.zero;
+            var tip = toScreen(sign.Value);
+            if (!region.Contains(tip)) return Rect.zero;
+            var content = new GUIContent($"{T(d.nameKey)}\n{string.Format(T("ui.town_locked"), d.heartsNeeded)}");
+            var size = _smallCenter.CalcSize(content);
+            float icon = 16f * Mathf.Max(2, k - 1);                        // 자물쇠 16px 그림의 정수배 (Unity 확인: 글자만이면 이름표 같았고, 10k 칸은 1배로 작게 그려짐)
+            var r = new Rect(Mathf.Round(tip.x - (size.x + icon) / 2f - 6 * k), Mathf.Round(tip.y - size.y - 6 * k), size.x + icon + 14 * k, size.y + 6 * k);
+            var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, 0.9f);
+            PaperPanel(r, new Color(0.86f, 0.80f, 0.70f), 1);
+            GUI.color = old;
+            DrawIconIn("lock", new Rect(r.x + 4 * k, r.center.y - icon / 2f, icon, icon));
+            GUI.Label(new Rect(r.x + icon + 6 * k, r.y, size.x + 4 * k, r.height), content, _smallCenter);
+            return r;
+        }
+
+        private void TapTownLock(int stage)
+        {
+            var d = S.TownStageDef(stage);
+            if (d != null) _c.ShowToastText(string.Format(T("toast.town_locked"), d.heartsNeeded, T(d.nameKey)));
         }
 
         /// <summary>칸을 누름: 다 자랐으면 수확, 빈 흙이면 심기(코인), 자라는 중이면 남은 시간.</summary>
@@ -418,9 +505,10 @@ namespace TodayDangol.Game
             {
                 case EventType.ScrollWheel:
                     if (!region.Contains(e.mousePosition)) break;
-                    _townScroll += e.delta.y * 20f; e.Use(); break;
+                    _townScrollGoal = -1f; _townScroll += e.delta.y * 20f; e.Use(); break;
                 case EventType.MouseDown:
                     if (!region.Contains(e.mousePosition)) break;
+                    _townScrollGoal = -1f;                                 // 누르면 넓히기 연출의 화면 이동을 멈춤
                     _townPressed = true; _townDragging = false; _townPressPos = _townLastPos = e.mousePosition; e.Use(); break;
                 case EventType.MouseDrag:
                     if (!_townPressed) break;

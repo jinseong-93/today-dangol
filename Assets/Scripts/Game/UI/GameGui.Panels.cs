@@ -372,7 +372,9 @@ namespace TodayDangol.Game
             // 하우징 시험 (v3-M5): 집에서 단짝 방문 바로 (단짝이 없으면 아무 일 없음 → 하트 버튼으로 먼저)
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_visit"), Brown))
             { S.SetEditSpace(CafeSpace.Home); S.DebugHomeVisit(); _panel = Panel.None; }
-            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_grow"), Brown)) S.DebugGrowCrops();   // 텃밭 시험
+            if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_grow"), Brown)) { S.DebugGrowCrops(); S.DebugGrowTownBeds(); }   // 텃밭·마을 밭 시험
+            if (S.TownEnabled && Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.debug_town_stage"), Brown))   // 마을 넓히기 시험 (2026-11-07)
+            { if (S.DebugNextTownStage()) { GoTown(true); _panel = Panel.None; } }
             y += lh * 1.2f;
             // 빠른 상태 (2026-11-06): 처음부터 몇 시간 하지 않고 중반·후반 화면을 바로 확인
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_mid"), new Color(0.35f, 0.5f, 0.65f)))

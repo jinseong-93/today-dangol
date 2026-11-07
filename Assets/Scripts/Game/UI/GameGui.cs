@@ -142,10 +142,11 @@ namespace TodayDangol.Game
             int rep = S.Reputation, next = S.ReputationForNextStage;
             var need = S.Config.guestStages.heartsNeeded; int st = S.GuestStage;
             int from = st < need.Count ? need[st] : 0;
+            if (S.TownEnabled) (from, next) = S.ReputationGoal;            // 마을 넓히기도 소문으로 열림 → 가까운 목표까지 (2026-11-07)
             float u = next < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, next - from));
             // 마을에서는 마을 손님 수 / 바람 자리 수 (카페 좌석 수를 보이면 '손님 0/4'로 틀려 보였음, 2026-11-07 Unity 확인)
             // 마을이 켜진 카페 안에서는 쉬러 온 손님 수 / 자리 (v3 좌석 수는 이제 안 씀, 2026-11-07)
-            string guests = TownMode ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.Config.town.spots)
+            string guests = TownMode ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.TownSpots)
                           : S.TownEnabled && !IsHome ? string.Format(T("ui.guests_now"), S.Stayers.Count, S.Config.town.stay.maxStayers)
                                      : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));

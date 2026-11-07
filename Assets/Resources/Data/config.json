@@ -444,22 +444,47 @@
       {
         "crop": "wheat_field",
         "area": "field",
-        "seedCoins": 10
+        "seedCoins": 10,
+        "stage": 0
       },
       {
         "crop": "strawberry_patch",
         "area": "field",
-        "seedCoins": 15
+        "seedCoins": 15,
+        "stage": 0
       },
       {
         "crop": "coffee_tree",
         "area": "orchard",
-        "seedCoins": 20
+        "seedCoins": 20,
+        "stage": 1
       },
       {
         "crop": "tea_field",
         "area": "orchard",
-        "seedCoins": 15
+        "seedCoins": 15,
+        "stage": 1
+      }
+    ],
+    "_stagesNote": "마을 넓히기(v4 5단계, 2026-11-07): 소문(누적 하트)이 차면 마을 그림의 가려진 땅이 열림. 0 = 카페·밭·공방(손님 자리 3), 1 = 과수원(소문 300, 원두·찻잎 칸 → 바다·레트로 가구 재료, 자리 4), 2 = 다리·장터(소문 600 — 두 번째 손님 무리와 같이, 자리 6). 그림은 tools/design/town_stages.py. 수치는 초안 — v4 봇 시뮬로 다시 맞춤",
+    "stages": [
+      {
+        "heartsNeeded": 0,
+        "spots": 3,
+        "background": "Sprites/Town/town_bg_s0",
+        "nameKey": "town.stage0"
+      },
+      {
+        "heartsNeeded": 300,
+        "spots": 4,
+        "background": "Sprites/Town/town_bg_s1",
+        "nameKey": "town.stage1"
+      },
+      {
+        "heartsNeeded": 600,
+        "spots": 6,
+        "background": "Sprites/Town/town_bg",
+        "nameKey": "town.stage2"
       }
     ],
     "workshop": {
