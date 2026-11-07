@@ -30,7 +30,7 @@ BATCH3 = [('seaweed_tank', 11), ('shell_cushion', 12), ('conch_music_box', 11), 
 # 쿠션·튜브·램프·범선 외곽선이 끊긴 점선 → 홀로 튄 점 지우고 가장자리 진하게(EDGE_INK), 조개 접시 19px라 안 보임 → 격자 18 → 11로 키움
 DESKEW = {'frame_sea'}
 DIAMOND = {'check_rug': 0.5, 'skylight': 0.55}   # 마름모 러그 → 직사각형으로 펴고 위아래를 이만큼 눌러 3/4 시점 바닥처럼
-LONE = {'curtain', 'sound_panel', 'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea'}   # 홀로 튄 점 지우기 (다른 묶음 그림은 그대로)
+LONE = {'simple_shelf6', 'candle_shelf6', 'menu_board6', 'cake_stand6', 'curtain', 'sound_panel', 'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea'}   # 홀로 튄 점 지우기 (다른 묶음 그림은 그대로)
 # 04: 옛 손그림 레트로 9개 (2026-11-07). 채팅에 붙인 765×1024 그림이라 격자가 작음(Gemini 점 약 3px)
 # 쿠키 진열장: 유리 너머로 진분홍 배경이 비쳐 그려짐 → 바깥과 이어지지 않은 진분홍(유리 안)을 옅은 유리색으로 (GLASS)
 # 체크 러그: 마름모(비스듬히 놓인 러그)로 그려짐 → 바 액자처럼 네 모서리를 펴서 직사각형 (DESKEW)
@@ -46,7 +46,13 @@ BATCH5 = [('curtain', 10), ('sound_panel', 9), ('dartboard', 8), ('skylight', 5)
 # 05 1회 보기: 선반 두 개가 비스듬(아이소메트릭)하게 그려짐 → 세로 밀기로 판을 수평으로(병·초는 곧게 남음, UNSHEAR=기울기),
 # 채광창은 마름모 틀 → 러그처럼 펴서 납작하게, 흰 러그는 비스듬한 평행사변형 → 체크 러그처럼 코드 그림,
 # 다트판은 21px에서 과녁 줄무늬가 갈색 덩어리 + 다리가 끊김 → 코드 그림, 선반 유리병·꽃병 유리가 배경으로 지워짐 → STRICT_BG
+UNSHEAR6 = {}
+DARK_MAGENTA = {'simple_shelf6', 'candle_shelf6', 'menu_board6', 'cake_stand6', 'wall_clock6'}
 UNSHEAR = {'candle_shelf': -0.47, 'simple_shelf': -0.47}   # 판 아래 가장자리를 10px마다 재서
+# 06: 케이크·벽시계·칠판 + 묶음 5에서 넘어온 서 있는 초 장식장·유리병 선반 (2026-11-08). 2000×1794, 안내 칸 선·글자를
+# 그대로 남겨 그려 와서 덩어리 대신 칸 안(글자 아래)을 손으로 정한 상자로 자름
+BATCH6 = [('cake_stand', 8, (60, 160, 650, 650)), ('wall_clock', 10, (706, 160, 1296, 650)), ('menu_board', 8, (1352, 160, 1944, 650)),
+          ('candle_shelf', 10, (60, 800, 650, 1405)), ('simple_shelf', 12, (706, 800, 1296, 1405))]
 # 09: 1회는 안내 그림이 뭉개진 그림 → 사용자가 다시 받음(2026-11-07). 덩어리 9개가 칸 순서대로 잘 나뉨
 BATCH9 = [('record_crate', 10), ('velvet_armchair', 12), ('donut_display', 11), ('typewriter_desk', 12), ('floral_lamp', 10),
           ('retro_tv', 10), ('jukebox', 10), ('pinball', 10), ('rotary_phone', 18)]
@@ -57,17 +63,18 @@ STRICT_BG = {'pinball', 'magazine_rack', 'neon_sign', 'simple_shelf', 'flower_va
 EDGE_INK = {'seaglass_vase', 'moss_bench', 'jellyfish_tank', 'shell_cookie_tray', 'floral_lamp', 'seaweed_tank', 'shell_dish',
             'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea',
             'magazine_rack', 'neon_sign', 'retro_clock', 'cookie_stand', 'rose_vase',
-            'curtain', 'sound_panel', 'skylight', 'candle_shelf', 'simple_shelf', 'flower_vase', 'candle'}
+            'curtain', 'sound_panel', 'skylight', 'candle_shelf', 'simple_shelf', 'flower_vase', 'candle', 'menu_board6', 'simple_shelf6', 'cake_stand6', 'candle_shelf6'}   # 초 장식장은 불꽃만 빼고 진하게(keep_flame)
 # 처음 보는 검토 1회(6/10, 2026-11-07): 해파리 수조 '혼자 차가운 형광 파랑·끊긴 외곽선', 버섯 등 '원색이 가장 시끄러움', 산호 '형광 분홍',
 # 테이블 소품 '갈색 덩어리라 무엇인지 모름' → 채도 낮추기·색 수 줄이기·조금 작게, 소품은 격자 22 → 18로 조금 크게
-TONE = {'jellyfish_tank': (0.62, 14), 'mushroom_lamps': (0.82, 18), 'coral_pot': (0.72, 0),
+TONE = {'menu_board6': (1.0, 8),   # 06 검토 6/10: 칠판 분필 잡색 → 색 수 줄이기 (선반·장식장은 줄이면 병 색·불꽃이 회색으로 사라져 뺌)
+        'jellyfish_tank': (0.62, 14), 'mushroom_lamps': (0.82, 18), 'coral_pot': (0.72, 0),
         'shell_dish': (0.75, 0),
         'jukebox': (0.7, 0), 'pinball': (0.6, 0), 'typewriter_desk': (0.9, 16), 'record_crate': (0.9, 0), 'donut_display': (1.0, 18)}
 # 09 검토 1회(6/10): 주크박스 네온 무지개·검은 외곽선, 핀볼 혼자 차가운 보라, 책상·상자 작은 흰 점 잡음, 도넛장 어두움, 램프 아래 분홍 번짐
 HUE = {'pinball': 40}             # 보라 → 자두·와인 쪽으로 (도) — 2회: −45는 파랑으로 가서 반대로
 LIGHTEN = {'donut_display': 1.12}
 WARM_LINE = {'jukebox'}           # 거의 검은 외곽선(밝기 58~80)도 진갈색으로
-PINK_FRINGE = {'floral_lamp', 'shell_lamp'}     # 램프 갓 아래 분홍 번짐(빛 번짐이 진분홍 배경과 섞인 것) 지움   # 09 무지개 주크박스·보라 핀볼은 처음부터 한 단계 낮춤 (07·08 검토 '원색이 시끄러움' 교훈)   # 2회(7/10): 버섯이 너무 탁해 '빛나는 등'이 안 읽힘 → 0.82, 수조 10색은 물이 보라로 변하고 빛 자국이 구멍처럼 보여 14색 그대로   # (채도 배수, 색 수 0=그대로)
+PINK_FRINGE = {'floral_lamp', 'shell_lamp', 'simple_shelf6'}     # 램프 갓 아래 분홍 번짐(빛 번짐이 진분홍 배경과 섞인 것) 지움   # 09 무지개 주크박스·보라 핀볼은 처음부터 한 단계 낮춤 (07·08 검토 '원색이 시끄러움' 교훈)   # 2회(7/10): 버섯이 너무 탁해 '빛나는 등'이 안 읽힘 → 0.82, 수조 10색은 물이 보라로 변하고 빛 자국이 구멍처럼 보여 14색 그대로   # (채도 배수, 색 수 0=그대로)
 
 
 def tone(im, sat, colors, hue=0, lighten=1.0):
@@ -85,7 +92,7 @@ def tone(im, sat, colors, hue=0, lighten=1.0):
     return g.reduce(im, colors) if colors else im
 
 
-def edge_ink(im):
+def edge_ink(im, keep_flame=False):
     """불투명 가장자리 점(바깥과 닿은 점)을 같은 계열로 진하게 — 손그림 규칙 '외곽선은 같은 계열 진한 색'."""
     p = im.load(); W, H = im.size; edge = []
     for y in range(H):
@@ -95,6 +102,7 @@ def edge_ink(im):
                 edge.append((x, y))
     for x, y in edge:
         r, g_, b, a = p[x, y]
+        if keep_flame and r > 220 and g_ > 130 and b < 140: continue    # 06 초 장식장: 불꽃은 그대로 밝게
         p[x, y] = (int(r * 0.45 + 78 * 0.55 * 0.6), int(g_ * 0.45 + 50 * 0.55 * 0.6), int(b * 0.45 + 36 * 0.55 * 0.6), a)
     return im
 
@@ -337,6 +345,44 @@ def curtain_rod(im):
     return out
 
 
+def pink_flames(im):
+    """06 초 장식장: 불꽃이 진분홍 빛 번짐과 섞여 분홍 점으로 남음 → 분홍 점을 불꽃 노랑(위)·주황(아래)으로."""
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g_, b, a = p[x, y]
+            if a and r > 180 and b > g_ + 15:
+                below = y + 1 < im.height and p[x, y + 1][3] and not (p[x, y + 1][0] > 180 and p[x, y + 1][2] > p[x, y + 1][1] + 15)
+                p[x, y] = (240, 150, 60, 255) if below else (255, 214, 120, 255)
+    return im
+
+
+def cubby_fill(im):
+    """06 유리병 선반: 빈 칸이 '검은 구멍'(검토) → 안쪽(가장자리 아닌) 아주 어두운 점을 중간 진갈색으로."""
+    p = im.load(); W, H = im.size
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            r, g_, b, a = p[x, y]
+            if a and all(p[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and 0.3 * r + 0.59 * g_ + 0.11 * b < 52:
+                p[x, y] = (84, 56, 40, 255)
+    return im
+
+
+def lit_edges(im):
+    """06 초 장식장: 윗면이 밋밋함(검토) → 위·왼쪽이 비어 있는 갈색 점을 한 단계 밝게 (빛 왼쪽 위). 초·불꽃은 그대로."""
+    p = im.load(); W, H = im.size; hits = []
+    for y in range(H):
+        for x in range(W):
+            r, g_, b, a = p[x, y]
+            if not a or not (r > g_ > b and r - b > 30 and r < 200): continue
+            if (y == 0 or not p[x, y - 1][3]) or (x == 0 or not p[x - 1, y][3]): hits.append((x, y + 1))
+    for x, y in hits:
+        if y < H and p[x, y][3]:
+            r, g_, b, a = p[x, y]
+            if r > g_ > b and r < 200: p[x, y] = (min(255, int(r * 1.3)), min(255, int(g_ * 1.3)), min(255, int(b * 1.3)), a)
+    return im
+
+
 def checker_rug(W=44, H=22, n=6, m=3):
     """체크 러그를 손그림으로 (Gemini 마름모 러그를 펴면 칸이 뭉개짐, 2026-11-07). 색은 Gemini 러그에서: 크림·와인,
     양 끝 술 장식, 외곽선은 같은 계열 진한 와인, 빛은 왼쪽 위(위 줄 밝게·아래 줄 어둡게)."""
@@ -499,7 +545,7 @@ def shell_cookie_tray(im=None):
     return out
 
 
-POLISH = {'flower_vase': vase_blooms, 'sound_panel': sage_panel, 'curtain': curtain_rod, 'simple_shelf': jar_shelf, 'shell_cookie_tray': shell_cookie_tray, 'jukebox': jukebox_warm,
+POLISH = {'simple_shelf6': cubby_fill, 'candle_shelf6': pink_flames, 'flower_vase': vase_blooms, 'sound_panel': sage_panel, 'curtain': curtain_rod, 'simple_shelf': jar_shelf, 'shell_cookie_tray': shell_cookie_tray, 'jukebox': jukebox_warm,
           'typewriter_desk': lambda im: g.drop_specks(typewriter_paper(im), keep=8), 'conch_music_box': conch_shape,
           'cookie_stand': lambda im: cookie_tones(im, 0.35, (0.0, 0.14))}
 
@@ -537,10 +583,17 @@ def finish(small, fid=None):
             for x in range(im.width):
                 r, g_, b, a = p[x, y]
                 if a and 0.3 * r + 0.59 * g_ + 0.11 * b < 80 and max(r, g_, b) - min(r, g_, b) < 40: p[x, y] = (78, 50, 36, a)
+    if fid in DARK_MAGENTA:      # 06: 칸 가장자리에 남은 진한 자주 점(진분홍이 어둡게 섞인 것)
+        p = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g_, b, a = p[x, y]
+                if a and r > 90 and b > 90 and g_ < r * 0.55 and abs(r - b) < 50: p[x, y] = (0, 0, 0, 0)
+        im = g.drop_specks(im, keep=8)
     if fid in TONE: im = tone(im, *TONE[fid], hue=HUE.get(fid, 0), lighten=LIGHTEN.get(fid, 1.0))
     if fid in LONE: im = lone_dots(lone_dots(im))
     if fid in POLISH: im = POLISH[fid](im)
-    im = edge_ink(im) if fid in EDGE_INK else im
+    im = edge_ink(im, keep_flame=fid == 'candle_shelf6') if fid in EDGE_INK else im
     return candle_flames(im) if fid == 'candle_shelf' else im     # 불꽃은 외곽선 진하게 뒤에 (먼저 하면 불꽃이 어두워짐)
 
 
@@ -584,6 +637,13 @@ def main():
         if fid == 'skylight': s = skylight()
         if fid == 'dartboard': s = edge_ink(dartboard())    # 그림 검사 외곽선 0.66 → 다리 가장자리를 진하게
         if s: s.save(os.path.join(OUT, 'cut5', fid + '.png')); res[fid] = s.size
+    im = Image.open(os.path.join(RES, 'batch6_original.webp')).convert('RGB')
+    os.makedirs(os.path.join(OUT, 'cut6'), exist_ok=True)
+    for fid, px, box in BATCH6:
+        crop = im.crop(box)
+        if fid in UNSHEAR6: crop = unshear(crop, UNSHEAR6[fid])
+        s = finish(g.drop_specks(g.grid_sample(crop, px, g.is_bg_strict if fid in STRICT_BG else None)), fid + '6')
+        if s: s.save(os.path.join(OUT, 'cut6', fid + '.png')); res[fid + '6'] = s.size
     im = Image.open(os.path.join(RES, 'batch9_original.webp')).convert('RGB')
     os.makedirs(os.path.join(OUT, 'cut9'), exist_ok=True)
     for (fid, px), box in zip(BATCH9, g.find_blobs(im, 9)):

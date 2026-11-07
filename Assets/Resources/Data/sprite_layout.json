@@ -12,37 +12,9 @@
   "guestPivotY": 1,
   "furniture": [
     {
-      "id": "candle_shelf",
-      "x": 17,
-      "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "simple_shelf",
-      "x": 18,
-      "y": 6,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "menu_board",
-      "x": 13,
-      "y": 5,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
       "id": "menu_board_W",
       "x": 25,
       "y": -32,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "wall_clock_W",
-      "x": 17,
-      "y": -51,
       "flat": false,
       "seatLift": 0
     },
@@ -57,13 +29,6 @@
       "id": "mug_shelf_W",
       "x": 23,
       "y": -22,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "cake_stand",
-      "x": 10,
-      "y": -26,
       "flat": false,
       "seatLift": 0
     },
@@ -540,6 +505,41 @@
       "id": "candle",
       "x": 10.0,
       "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "cake_stand",
+      "x": 9.5,
+      "y": -26,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "wall_clock_W",
+      "x": 14.5,
+      "y": -48,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "menu_board",
+      "x": 15.0,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "candle_shelf",
+      "x": 19.5,
+      "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "simple_shelf",
+      "x": 17.0,
+      "y": 4,
       "flat": false,
       "seatLift": 0
     },
