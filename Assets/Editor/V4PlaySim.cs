@@ -99,6 +99,8 @@ public static class V4PlaySim
             if (S.GuestStage >= 2) Mark("손님 무리 3");
             if (S.FriendCount >= 1) Mark("첫 친구");
             if (S.Db.Guests.Any(g => S.AffectionLevel(g.id) >= 3)) Mark("첫 단짝");
+            foreach (var t in S.Config.town.furnitureTiers)
+                if (t.items.Count > 0 && !S.LockedByTier(t.items[0])) Mark("새 가구 " + t.nameKey.Replace("tier.", ""));
 
             _busy -= dt;
             if (_busy > 0f) return;

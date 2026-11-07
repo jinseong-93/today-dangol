@@ -62,6 +62,7 @@ namespace TodayDangol.Logic
                 var goals = new List<int>();
                 foreach (var h in Config.guestStages.heartsNeeded) goals.Add(h);
                 if (TownEnabled && Config.town.stages != null) foreach (var d in Config.town.stages) goals.Add(d.heartsNeeded);
+                if (TownEnabled && Config.town.furnitureTiers != null) foreach (var t in Config.town.furnitureTiers) goals.Add(t.heartsNeeded);   // 새 가구 묶음도 목표
                 goals.Sort();
                 int rep = Reputation, from = 0, next = -1;
                 foreach (var g in goals)
@@ -89,6 +90,30 @@ namespace TodayDangol.Logic
             for (int i = 0; i < TownBedCount; i++) { int bs = TownBed(i).stage; if (bs > _townStageSeen && bs <= now) beds++; }
             _townStageSeen = now;
             OnTownStageUp?.Invoke(now, beds);
+        }
+
+        // ------------------------------------------------------------------ 소문으로 들어오는 가구 묶음 (2026-11-07)
+
+        /// <summary>마을이 켜져 있고 이 가구가 아직 안 열린 묶음에 들어 있는지.</summary>
+        public bool LockedByTier(string furnitureId)
+        {
+            if (!TownEnabled || Config.town.furnitureTiers == null) return false;
+            foreach (var t in Config.town.furnitureTiers)
+                if (t.items != null && t.items.Contains(furnitureId) && Reputation < t.heartsNeeded) return true;
+            return false;
+        }
+
+        /// <summary>새 가구 묶음이 열렸을 때 (묶음).</summary>
+        public event Action<FurnitureTierDef> OnFurnitureTier;
+        private HashSet<FurnitureTierDef> _tiersOpen;      // null = 아직 안 맞춤 (불러온 직후엔 알림 없이 맞춤)
+
+        private void CheckFurnitureTiers()
+        {
+            if (!TownEnabled || Config.town.furnitureTiers == null) return;
+            bool first = _tiersOpen == null;
+            if (first) _tiersOpen = new HashSet<FurnitureTierDef>();
+            foreach (var t in Config.town.furnitureTiers)
+                if (Reputation >= t.heartsNeeded && _tiersOpen.Add(t) && !first) OnFurnitureTier?.Invoke(t);
         }
 
         /// <summary>디버그: 소문을 다음 마을 단계까지 채움 (첫 무리 손님에게 하트로 — 소문은 하트 합이라).</summary>

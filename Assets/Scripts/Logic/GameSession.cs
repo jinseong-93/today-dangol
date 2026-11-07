@@ -419,6 +419,7 @@ namespace TodayDangol.Logic
                 if (save.staffLevels != null) foreach (var c in save.staffLevels) if (StaffDefOf(c.id) != null && c.n > 0) _staffLevels[c.id] = c.n;
             }
             _townStageSeen = TownStage;      // 불러온 마을 단계는 알림 없이 (마을 넓히기, 2026-11-07)
+            _tiersOpen = null; CheckFurnitureTiers();   // 가구 묶음도 불러온 상태 그대로(알림 없이) 맞춤
         }
 
         private void LoadDecor(CafeLayout layout, List<PlacedData> walls, List<PlacedData> tops)
@@ -862,6 +863,7 @@ namespace TodayDangol.Logic
         private void CheckGuestStage(int before)
         {
             CheckTownStage();                                // 마을 넓히기도 소문으로 열림 (2026-11-07)
+            CheckFurnitureTiers();                           // 새 가구 묶음도 소문으로 (2026-11-07)
             int after = GuestStage;
             if (after <= before) return;
             int n = Db.Guests.FindAll(g => g.unlockStage > before && g.unlockStage <= after).Count;
@@ -1244,7 +1246,7 @@ namespace TodayDangol.Logic
 
         // ------------------------------------------------------------------ 가구 (테이블·좌석·장식)
 
-        public bool IsFurnitureUnlocked(FurnitureDef def) => def.unlockStage <= 0;
+        public bool IsFurnitureUnlocked(FurnitureDef def) => def.unlockStage <= 0 && !LockedByTier(def.id);
 
         /// <summary>코인(상위 가구는 그 테마 재화도)이 충분한지.</summary>
         public bool CanAfford(FurnitureDef def) =>

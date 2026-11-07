@@ -550,6 +550,54 @@
         "y": -12
       }
     ],
+    "_tiersNote": "소문으로 공방에 들어오는 새 가구 묶음(2026-11-07 둘러보기: 소문 목표가 8일째 손님 무리 3(3300)에서 끝남 → 새 가구 27개를 숲+·바다+·레트로+ 묶음으로 9·11·13일째쯤(소문 하루 약 480)). new_furniture_v4 순서 9개씩",
+    "furnitureTiers": [
+      {
+        "heartsNeeded": 3900,
+        "nameKey": "tier.forest",
+        "items": [
+          "acorn_cookie_jar",
+          "hanging_fern",
+          "herbarium_shelf",
+          "bluebell_bucket",
+          "moss_bench",
+          "bunny_lantern",
+          "treehouse_bookcase",
+          "mushroom_lamps",
+          "owl_cuckoo_clock"
+        ]
+      },
+      {
+        "heartsNeeded": 4800,
+        "nameKey": "tier.ocean",
+        "items": [
+          "shell_cookie_tray",
+          "logbook_stand",
+          "coral_pot",
+          "seaglass_vase",
+          "anchor_stool",
+          "ship_wheel",
+          "whale_sofa",
+          "lighthouse_lamp",
+          "jellyfish_tank"
+        ]
+      },
+      {
+        "heartsNeeded": 5700,
+        "nameKey": "tier.retro",
+        "items": [
+          "record_crate",
+          "velvet_armchair",
+          "donut_display",
+          "typewriter_desk",
+          "floral_lamp",
+          "retro_tv",
+          "jukebox",
+          "pinball",
+          "rotary_phone"
+        ]
+      }
+    ],
     "_windowNote": "v4 카페 배경의 큰 창 앞 뒷벽 칸 x(방 폭 7) — 새 벽 장식을 못 걺. 2026-11-07 가구 2차 검토: 가운데 벽 칸에 건 액자가 창틀을 덮음",
     "windowWallSlots": [
       2,

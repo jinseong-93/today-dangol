@@ -2724,6 +2724,22 @@
     {
       "key": "ui.wall_swapped",
       "value": "바꿔 걸었어요 · 걸려 있던 장식은 창고로"
+    },
+    {
+      "key": "toast.furniture_tier",
+      "value": "공방에 새 가구가 들어왔어요: {0} {1}종"
+    },
+    {
+      "key": "tier.forest",
+      "value": "숲 소품"
+    },
+    {
+      "key": "tier.ocean",
+      "value": "바다 소품"
+    },
+    {
+      "key": "tier.retro",
+      "value": "레트로 소품"
     }
   ]
 }

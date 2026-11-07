@@ -58,6 +58,12 @@ namespace TodayDangol.Game
                 else ShowToastText(string.Format(Session.Db.Texts.Get("toast.guest_stage"), n));
                 Save();
             };
+            // 소문으로 새 가구 묶음이 공방에 들어옴 (2026-11-07)
+            Session.OnFurnitureTier += t =>
+            {
+                ShowToastText(string.Format(Session.Db.Texts.Get("toast.furniture_tier"), Session.Db.Texts.Get(t.nameKey), t.items.Count));
+                Save();
+            };
             // 마을 넓히기 (2026-11-07): 그림이 바뀌는 연출은 GameGui.Town이 단계를 보고 띄움, 여기선 알림·저장만
             Session.OnTownStageUp += (stage, beds) =>
             {

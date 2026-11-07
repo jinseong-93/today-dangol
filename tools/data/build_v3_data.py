@@ -235,6 +235,8 @@ cfg = {
              'builtInWall': ['small_window'],
              '_wallAnchorsNote': '2026-11-07 사용자 "벽 장식 걸 자리 늘려 줘": 배경에 그려진 메뉴판·선반·화분을 떼고(gem_interior.strip_wall) 메뉴판·컵 선반은 잘라 낸 그림(_W4)으로 → builtInWall엔 작은 창만. 창 양옆 벽판마다 위·아래 두 자리(월드 x = 배경 x − 6, y = 바닥선 위). 벽판 높이 156이라 위 58·아래 −12로 띄워 큰 것 둘이 안 겹침',
              'wallAnchors': [{'slot': s_, 'x': x_, 'y': y_} for s_, x_, y_ in ((0, 52, 58), (1, 52, -12), (5, 284.5, 58), (6, 284.5, -12))],
+             '_tiersNote': '소문으로 공방에 들어오는 새 가구 묶음(2026-11-07 둘러보기: 소문 목표가 8일째 손님 무리 3(3300)에서 끝남 → 새 가구 27개를 숲+·바다+·레트로+ 묶음으로 9·11·13일째쯤(소문 하루 약 480)). new_furniture_v4 순서 9개씩',
+             'furnitureTiers': [{'heartsNeeded': h, 'nameKey': 'tier.' + k, 'items': [n[0] for n in nfv.NEW[i * 9:(i + 1) * 9]]} for i, (k, h) in enumerate((('forest', 3900), ('ocean', 4800), ('retro', 5700)))],
              '_windowNote': 'v4 카페 배경의 큰 창 앞 뒷벽 칸 x(방 폭 7) — 새 벽 장식을 못 걺. 2026-11-07 가구 2차 검토: 가운데 벽 칸에 건 액자가 창틀을 덮음',
              'windowWallSlots': [2, 3, 4]},
     'village': {'_note': '마을 가꾸기(2026-11-05, 사용자 "후반 코인 쓸 곳" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)',
@@ -271,6 +273,10 @@ for g in gv1:
 for k, v in names.items(): put(k, v)
 # 마을 넓히기와 손님 무리가 같은 소문에서 열릴 때 (2026-11-07) — 위 한 줄이 너무 길어져 파이썬이 못 읽어 따로 둠
 put('ui.wall_swapped', '바꿔 걸었어요 · 걸려 있던 장식은 창고로')
+put('toast.furniture_tier', '공방에 새 가구가 들어왔어요: {0} {1}종')   # '소문이 퍼져 …'는 길어 '9종'이 다음 줄로 넘어감
+put('tier.forest', '숲 소품')
+put('tier.ocean', '바다 소품')
+put('tier.retro', '레트로 소품')
 put('toast.town_stage_guests', '마을이 넓어졌어요! {0} · 새 손님 {1}명')   # 길면 알림이 '손/님'처럼 끊김 (Unity 확인)
 for k, v in {
     'station.coffee_machine': '커피머신', 'station.teapot': '티포트', 'station.oven': '오븐',

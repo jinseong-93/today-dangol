@@ -362,6 +362,14 @@ namespace TodayDangol.Logic
 
     /// <summary>v4 마을 손님·주방 (game-design-v4.md 3·5장). 'village'(v3 마을 짓기)와 다른 것.</summary>
     [Serializable]
+    public class FurnitureTierDef
+    {
+        public int heartsNeeded;
+        public string nameKey;
+        public List<string> items = new List<string>();
+    }
+
+    [Serializable]
     public class WallAnchorDef
     {
         public int slot;
@@ -401,6 +409,11 @@ namespace TodayDangol.Logic
         /// v4 배경은 창 양옆 벽판 두 개뿐이라 벽판마다 위·아래 두 자리. 없는 칸은 기본(칸 가운데, 0).
         /// </summary>
         public List<WallAnchorDef> wallAnchors = new List<WallAnchorDef>();
+        /// <summary>
+        /// 소문으로 공방에 들어오는 가구 묶음 (2026-11-07 둘러보기: 소문 목표가 8일째(손님 무리 3)에 끝나 그 뒤 '다음 목표'가 없었음).
+        /// 묶음 안 가구는 소문이 heartsNeeded가 될 때까지 만들 수 없음(공방·꾸미기 줄에 안 보임).
+        /// </summary>
+        public List<FurnitureTierDef> furnitureTiers = new List<FurnitureTierDef>();
         public float kitchenSecondsFactor = 2.5f;
         /// <summary>
         /// 기구 레벨의 메뉴 값 보너스를 마을 건네기에 얼마나 쓸지 (1 = v3 그대로, 0 = 안 씀). 2026-11-07 v4 봇 시뮬: 남는 코인 60%가

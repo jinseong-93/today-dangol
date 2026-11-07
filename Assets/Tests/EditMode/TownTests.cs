@@ -423,5 +423,22 @@ namespace TodayDangol.Tests
             Assert.Contains("frame", s.Inventory, "예전 장식은 창고로");
             Assert.IsFalse(s.Inventory.Contains("frame2"));
         }
+        [Test]
+        public void 소문_가구_묶음은_소문이_차면_공방에_들어오고_한_번만_알린다()
+        {
+            var s = Town();
+            s.Config.town.furnitureTiers.Add(new FurnitureTierDef { heartsNeeded = 20, nameKey = "tier.x", items = new List<string> { "frame2" } });
+            var frame2 = s.Db.GetFurniture("frame2");
+            var opened = new List<FurnitureTierDef>();
+            s.OnFurnitureTier += t => opened.Add(t);
+            s.Load(s.ToSaveData(0));                                        // 불러온 직후 기준을 맞춤
+            Assert.IsFalse(s.IsCraftable(frame2), "소문 0이면 잠김");
+            Assert.AreEqual(20, s.ReputationGoal.next, "소문 막대 목표에 들어감");
+            s.DebugAddHearts(s.Db.Guests[0].id, 25);
+            Assert.IsTrue(s.IsCraftable(frame2));
+            Assert.AreEqual(1, opened.Count);
+            s.DebugAddHearts(s.Db.Guests[0].id, 5);
+            Assert.AreEqual(1, opened.Count, "한 번만");
+        }
     }
 }
