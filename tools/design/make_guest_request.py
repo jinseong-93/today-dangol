@@ -58,5 +58,13 @@ def guide(n, rows):
     path = os.path.join(OUT, f'guide_guests{n}.png'); im.save(path); return path
 
 
+def redo(name, ids):
+    """다시 받기 시트 (2026-11-08: 고슴도치 둘 — 가시가 흩어진 점, 밤송이 옆모습은 꽃이 빠지고 다른 동물처럼 나옴)."""
+    rows = [r for sh in sheets() for r in sh if r[0] in ids]
+    rows.sort(key=lambda r: ids.index(r[0]))
+    return guide(name, rows)
+
+
 if __name__ == '__main__':
     for i, rows in enumerate(sheets(), 1): print(guide(i, rows), [r[0] for r in rows])
+    print(redo('_hedgehogs', ['hedgehog_c', 'hedgehog_a']))

@@ -22,7 +22,8 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
           4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
           6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b'],
-          8: ['bear_a', 'penguin_c', 'hedgehog_b'], 9: ['owner']}
+          8: ['bear_a', 'penguin_c', 'hedgehog_b'], 9: ['owner'],
+          '_hedgehogs': ['hedgehog_c', 'hedgehog_a']}   # 다시 받기(2026-11-08) — 맨 뒤라 시트 3·6의 고슴도치를 덮어씀
 # 사장님: 카페 그림이 Sprites/Owner라 목표 키를 따로 — 마을에서 손님(34)의 1.15배로 그리던 것과 같은 키 (그림 검사 상한 36)
 TARGET = {'owner': 36}
 VIEWS = ['', '_side', '_back']
@@ -42,10 +43,12 @@ MUZZLE = (238, 204, 156)
 # (뒷모습 귀 안쪽 분홍은 뒤에서는 안 보이는 게 맞아 넣지 않음 — 결정한 것)
 TAIL = {'rabbit_a_back': (6, 26)}
 # 채도 배수: 다람쥐 주황이 마을 초록 옆에서 셈(검토) → 한 단계 낮춤
-SAT = {'squirrel_b': 0.85, 'squirrel_a': 0.85}
+# 점 눈을 살리는 기준(칸 안 진한 점 비율): 다시 받은 밤송이는 눈이 칸 경계에 걸려 '+' 모양으로 번져 기준을 높임
+DARK_FRAC = {'hedgehog_a': 0.35}
+SAT = {'squirrel_b': 0.85, 'squirrel_a': 0.85, 'hedgehog_a': 0.8}
 # 털 잡음 정리: 시트 3 고슴도치 가시가 흩어진 점 잡음(검토 5/10) → 네 이웃이 같은 어두운·중간 색인데 혼자 다른 점을 이웃 색으로(두 번).
 # 밝은 얼굴(밝기 130 이상) 위의 점은 눈·코라 그대로 둠.
-DESPECKLE = {'hedgehog_c'}          # 시트 6 고슴도치 밤송이에 넣었더니 앞모습 눈까지 지워져 뺌
+DESPECKLE = set()   # 시트 3 고슴도치 동글에 썼으나 다시 받은 그림이 깔끔해 뺌 (밤송이에 넣었을 땐 눈까지 지워짐)
 
 
 def lone_dots(im):
@@ -196,7 +199,7 @@ def cut(n):
             # 크게 다르면 모습마다 따로 맞춤 (시트 1 강아지 옆모습이 앞모습보다 크게 그려져 옴)
             h = mid if abs(hs[col] - mid) <= mid * 0.1 else hs[col]
             px = max(2, round(h / th))
-            s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
+            s = g.drop_specks(sample_keep_dark(im.crop(box), px, DARK_FRAC.get(gid, 0.2)), keep=6)
             if gid + suffix in FLIP: s = s.transpose(Image.FLIP_LEFT_RIGHT)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
