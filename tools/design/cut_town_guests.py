@@ -22,10 +22,12 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
           4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
           6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b'],
-          8: ['bear_a', 'penguin_c', 'hedgehog_b']}
+          8: ['bear_a', 'penguin_c', 'hedgehog_b'], 9: ['owner_capy']}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
-CROP = {3: (0, 0, 1542, 1690), 7: (0, 0, 1542, 1690)}
+CROP = {3: (0, 0, 1542, 1690), 7: (0, 0, 1542, 1690), 8: (0, 0, 1125, 1800)}   # 8: 아래에 게임 주방 줄까지 그려 옴
+# 옆모습이 오른쪽을 보고 그려져 온 것 → 좌우 뒤집기 (게임은 왼쪽을 보는 옆모습을 오른쪽으로 갈 때 뒤집어 씀)
+FLIP = {'hedgehog_b_side'}
 # 안경: 9px 격자로 줄이면 얇은 안경테가 얼굴색에 묻혀 사라짐(2026-11-08 시트 1) → 정한 자리에 5×5 테 + 가운데 눈을 다시 그림.
 # (테 왼쪽 위 x, y) — 잘라 낸 그림 기준. 다른 시트의 안경 손님(부엉이 박사 등)도 여기에 더함.
 GLASSES = {'squirrel_b': [(3, 10), (12, 10)], 'squirrel_b_side': [(5, 6)]}
@@ -192,6 +194,7 @@ def cut(n):
             h = mid if abs(hs[col] - mid) <= mid * 0.1 else hs[col]
             px = max(2, round(h / th))
             s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
+            if gid + suffix in FLIP: s = s.transpose(Image.FLIP_LEFT_RIGHT)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
             s = outline(s.crop(bb), 0)   # 모든 가장자리를 외곽선으로 (시트 6·7에서 손님마다 그림 검사 외곽선 0.67이 되풀이돼 전체 규칙으로)
