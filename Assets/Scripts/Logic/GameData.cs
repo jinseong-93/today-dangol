@@ -552,6 +552,8 @@ namespace TodayDangol.Logic
         public StartConfig start = new StartConfig();
         /// <summary>운영 모드(v5) 가게 값 배수 — 꾸미기를 코인 목표로 (2026-11-08 OpsPlaySim: 14일에 번 175만 중 가구 6,400).</summary>
         public ShopConfig shop = new ShopConfig();
+        /// <summary>v5 영업 한 판 (docs/game-design-v5.md). enabled면 v3 손님·주문표 대신.</summary>
+        public ShiftConfig shift = new ShiftConfig();
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
     }
@@ -568,6 +570,45 @@ namespace TodayDangol.Logic
         public float interiorMultiplier = 1f;
         /// <summary>되팔기: 보관함의 가구를 지금 가게 코인 값 × 이 비율로 팖 (재화는 안 돌려줌). 카페가 꽉 차면 싼 걸 팔고 더 좋은 걸 들임.</summary>
         public float sellRatio = 0.5f;
+    }
+
+    /// <summary>v5 영업 (2026-11-08 '재미 확인판'). 시간은 초, 거리는 칸.</summary>
+    [Serializable]
+    public class ShiftConfig
+    {
+        public bool enabled;
+        public float shiftSeconds = 180f;
+        public float firstGuestSeconds = 2f;
+        public float arrivalSeconds = 9f;
+        public float minArrivalSeconds = 3.5f;
+        public int refSeats = 4;
+        public float atmosphereHalf = 80f;
+        public int doorSlots = 3;
+        public float autoSeatSeconds = 10f;
+        public float guestCellsPerSecond = 3f;
+        public float browseSeconds = 2.5f;
+        public float patienceSeconds = 60f;
+        public float eatSeconds = 9f;
+        public float ownerCellsPerSecond = 3.2f;
+        public float actionSeconds = 0.35f;
+        public int hands = 2;
+        public int maxTasks = 5;
+        public float cookSecondsFactor = 1f;
+        public float comboSeconds = 8f;
+        public float comboTipStep = 0.05f;
+        public float comboTipMax = 0.5f;
+        /// <summary>별 1·2·3에 필요한 그 영업의 하트.</summary>
+        public List<int> starHearts = new List<int>();
+        /// <summary>카운터 기구 자리 (뒷벽 줄). 첫 칸 앞이 사장님 대기 자리.</summary>
+        public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
+    }
+
+    [Serializable]
+    public class ShiftStationSpot
+    {
+        public string station;
+        public int x;
+        public int y;
     }
 
     [Serializable]

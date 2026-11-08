@@ -174,6 +174,12 @@ cfg = {
     'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
              'firstAtSeconds': 150, 'everySeconds': 240, 'durationSeconds': 45, 'warnSeconds': 5,
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
+    'shift': {'_note': 'v5 영업 한 판(docs/game-design-v5.md, 2026-11-08 재미 확인판): 사장님이 걸어서 주문받기·기구·두 손 나르기·치우기, 할 일 줄 5칸. 손님은 문 앞에서 플레이어가 앉힘(10초 지나면 알아서). 기구는 뒷벽 줄(y=0) 카운터 칸에 놓임 → 그 칸엔 가구를 못 놓음. 수치는 초안 — Unity에서 해 보고 맞춤',
+              'enabled': True, 'shiftSeconds': 180, 'firstGuestSeconds': 2, 'arrivalSeconds': 9, 'minArrivalSeconds': 3.5, 'refSeats': 4, 'atmosphereHalf': 80,
+              'doorSlots': 3, 'autoSeatSeconds': 10, 'guestCellsPerSecond': 3, 'browseSeconds': 2.5, 'patienceSeconds': 60, 'eatSeconds': 9,
+              'ownerCellsPerSecond': 3.2, 'actionSeconds': 0.35, 'hands': 2, 'maxTasks': 5, 'cookSecondsFactor': 1.0,
+              'comboSeconds': 8, 'comboTipStep': 0.05, 'comboTipMax': 0.5, 'starHearts': [8, 14, 20],
+              'stations': [{'station': st, 'x': x, 'y': 0} for st, x in (('coffee_machine', 2), ('teapot', 3), ('oven', 4), ('topping', 5))]},
     'shop': {'_note': '운영 모드 가게 값 배수(2026-11-08, 사용자 "응, 맞춰줘"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀',
              'decorMultiplier': 70, 'premiumMultiplier': 50, 'interiorMultiplier': 15,
              '_sellNote': '되팔기(2026-11-08, 사용자 "자리 문제 고쳐줘"): 카페 바닥이 장식 42종쯤에서 꽉 차 상위 가구를 들일 자리가 없었음 → [회수] 후 보관함에서 [팔기] = 가게 값 × sellRatio, 재화는 안 돌려줌', 'sellRatio': 0.5},
@@ -284,6 +290,18 @@ for g in gv1:
             if f'hint.{g["id"]}.{axis}.{kind}' not in have: put(f'hint.{g["id"]}.{axis}.{kind}', line)
 for k, v in names.items(): put(k, v)
 # 마을 넓히기와 손님 무리가 같은 소문에서 열릴 때 (2026-11-07) — 위 한 줄이 너무 길어져 파이썬이 못 읽어 따로 둠
+# v5 영업 (2026-11-08 재미 확인판)
+put('ui.shift_start', '영업 시작 ▶ ({0}번째)')
+put('ui.shift_time', '영업 {0}')
+put('ui.shift_closing', '마감 중 · 남은 손님만 챙겨요')
+put('ui.shift_combo', '연속 ×{0}')
+put('ui.shift_hint', '문 앞 손님을 누르고 자리를 누르면 앉아요 · 손님·기구·그릇을 누르면 사장님이 순서대로 해요 (번호를 누르면 취소)')
+put('ui.shift_pick_seat', '{0}: 어디 앉을까요? 자리를 눌러요')
+put('ui.shift_queue_full', '할 일이 꽉 찼어요 (최대 5개)')
+put('ui.shift_result_title', '{0}번째 영업 끝!')
+put('ui.shift_result_line', '손님 {0}명 · 코인 +{1} · 하트 +{2}')
+put('ui.shift_result_more', '연속 최고 ×{0} · 좋아하는 자리 {1}번 · 그냥 간 손님 {2}')
+put('ui.shift_next', '다음 영업 준비')
 put('ui.wall_swapped', '바꿔 걸었어요 · 걸려 있던 장식은 창고로')
 put('toast.furniture_tier', '공방에 새 가구가 들어왔어요: {0} {1}종')   # '소문이 퍼져 …'는 길어 '9종'이 다음 줄로 넘어감
 put('tier.forest', '숲 소품')

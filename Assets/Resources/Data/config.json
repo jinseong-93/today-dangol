@@ -200,6 +200,57 @@
     "minIntervalSeconds": 0.8,
     "tipBonus": 0.2
   },
+  "shift": {
+    "_note": "v5 영업 한 판(docs/game-design-v5.md, 2026-11-08 재미 확인판): 사장님이 걸어서 주문받기·기구·두 손 나르기·치우기, 할 일 줄 5칸. 손님은 문 앞에서 플레이어가 앉힘(10초 지나면 알아서). 기구는 뒷벽 줄(y=0) 카운터 칸에 놓임 → 그 칸엔 가구를 못 놓음. 수치는 초안 — Unity에서 해 보고 맞춤",
+    "enabled": true,
+    "shiftSeconds": 180,
+    "firstGuestSeconds": 2,
+    "arrivalSeconds": 9,
+    "minArrivalSeconds": 3.5,
+    "refSeats": 4,
+    "atmosphereHalf": 80,
+    "doorSlots": 3,
+    "autoSeatSeconds": 10,
+    "guestCellsPerSecond": 3,
+    "browseSeconds": 2.5,
+    "patienceSeconds": 60,
+    "eatSeconds": 9,
+    "ownerCellsPerSecond": 3.2,
+    "actionSeconds": 0.35,
+    "hands": 2,
+    "maxTasks": 5,
+    "cookSecondsFactor": 1.0,
+    "comboSeconds": 8,
+    "comboTipStep": 0.05,
+    "comboTipMax": 0.5,
+    "starHearts": [
+      8,
+      14,
+      20
+    ],
+    "stations": [
+      {
+        "station": "coffee_machine",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "station": "teapot",
+        "x": 3,
+        "y": 0
+      },
+      {
+        "station": "oven",
+        "x": 4,
+        "y": 0
+      },
+      {
+        "station": "topping",
+        "x": 5,
+        "y": 0
+      }
+    ]
+  },
   "shop": {
     "_note": "운영 모드 가게 값 배수(2026-11-08, 사용자 \"응, 맞춰줘\"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀",
     "decorMultiplier": 70,

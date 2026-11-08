@@ -22,6 +22,7 @@ public static class OpsPlaySim
     {
         var db = GameDataLoader.Load();
         db.Config.town.guestsInTown = false;                       // 운영 모드
+        db.Config.shift.enabled = false;                           // v3 주문표 운영 봇 (v5 영업은 따로 잼)
         var s = new GameSession(db, seed);
         var bot = new Bot(s);
         var rows = new List<string> { Bot.CsvHeader };

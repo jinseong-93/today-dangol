@@ -122,6 +122,7 @@ namespace TodayDangol.Logic
             _setTables.Clear(); foreach (var kv in o._setTables) _setTables[kv.Key] = kv.Value;
             SideWalls = o.SideWalls;
             BlockedWallX.Clear(); foreach (var x in o.BlockedWallX) BlockedWallX.Add(x);
+            Reserved.Clear(); foreach (var c in o.Reserved) Reserved.Add(c);
         }
 
         // ---- 테이블 세트: 테이블 + 의자를 한 덩어리로 놓고·옮기고·치움
@@ -248,7 +249,10 @@ namespace TodayDangol.Logic
             return _furniture.TryGetValue(c, out id) ? id : null;
         }
 
-        public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c);
+        public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c) && !Reserved.Contains(c);
+
+        /// <summary>v5 영업(2026-11-08): 기구가 놓인 카운터 칸. 가구를 못 놓고 사장님·손님이 못 지나감.</summary>
+        public HashSet<Cell> Reserved { get; } = new HashSet<Cell>();
 
         /// <summary>테이블을 추가한다. 그 칸에 가구가 있으면 그 가구 id를 돌려준다(보관함으로 돌려보내야 함).</summary>
         public string AddTable(Cell c, string tableId = null)

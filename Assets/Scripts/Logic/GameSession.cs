@@ -332,6 +332,7 @@ namespace TodayDangol.Logic
             FloorLevel = Math.Max(0, Math.Min(FloorLevel, MaxFloorLevel));
             Layout = new CafeLayout(FloorWidth(FloorLevel), FloorDepth(FloorLevel), Config.favoriteRadius) { SideWalls = Config.sideWalls };
             if (TownEnabled && Config.town.windowWallSlots != null) foreach (var x in Config.town.windowWallSlots) Layout.BlockedWallX.Add(x);   // v4 카페 배경의 큰 창 앞 벽 칸
+            if (ShiftMode) foreach (var sp in Config.shift.stations) Layout.Reserved.Add(new Cell(sp.x, sp.y));   // v5 카운터 기구 칸
             _stationLevels.Clear();
             _staffLevels.Clear();
             _staffTimers.Clear();
@@ -636,6 +637,13 @@ namespace TodayDangol.Logic
         {
             if (dt <= 0) return;
             PlaySeconds += dt;
+            if (ShiftMode)   // v5: 손님·주문·기구는 영업(Shift)이 맡음 — v3 손님 입장·주문표는 안 돎
+            {
+                Shift.Tick(dt);
+                TickHome(dt);
+                for (int i = Payments.Count - 1; i >= 0; i--) { Payments[i].Remaining -= dt; if (Payments[i].Remaining <= 0) Payments.RemoveAt(i); }
+                return;
+            }
             for (int i = 0; i < MaxPlots; i++) if (_cropLeft[i] > 0f) _cropLeft[i] = Math.Max(0f, _cropLeft[i] - dt);   // 텃밭 자라기
             bool rush = IsRush;
             if (rush && !_wasRush) { Metrics.rushes++; OnRushStart?.Invoke(); }

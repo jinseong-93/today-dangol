@@ -2832,6 +2832,50 @@
     {
       "key": "toast.furniture_sold",
       "value": "{0}을(를) 팔았어요 +{1}코인"
+    },
+    {
+      "key": "ui.shift_start",
+      "value": "영업 시작 ▶ ({0}번째)"
+    },
+    {
+      "key": "ui.shift_time",
+      "value": "영업 {0}"
+    },
+    {
+      "key": "ui.shift_closing",
+      "value": "마감 중 · 남은 손님만 챙겨요"
+    },
+    {
+      "key": "ui.shift_combo",
+      "value": "연속 ×{0}"
+    },
+    {
+      "key": "ui.shift_hint",
+      "value": "문 앞 손님을 누르고 자리를 누르면 앉아요 · 손님·기구·그릇을 누르면 사장님이 순서대로 해요 (번호를 누르면 취소)"
+    },
+    {
+      "key": "ui.shift_pick_seat",
+      "value": "{0}: 어디 앉을까요? 자리를 눌러요"
+    },
+    {
+      "key": "ui.shift_queue_full",
+      "value": "할 일이 꽉 찼어요 (최대 5개)"
+    },
+    {
+      "key": "ui.shift_result_title",
+      "value": "{0}번째 영업 끝!"
+    },
+    {
+      "key": "ui.shift_result_line",
+      "value": "손님 {0}명 · 코인 +{1} · 하트 +{2}"
+    },
+    {
+      "key": "ui.shift_result_more",
+      "value": "연속 최고 ×{0} · 좋아하는 자리 {1}번 · 그냥 간 손님 {2}"
+    },
+    {
+      "key": "ui.shift_next",
+      "value": "다음 영업 준비"
     }
   ]
 }

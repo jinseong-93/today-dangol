@@ -622,7 +622,7 @@ namespace TodayDangol.Game
         /// <summary>카페 안에서 마을로 돌아가는 버튼 (마을이 켜져 있을 때만, 꾸미기·집이 아닐 때).</summary>
         private void DrawToTownButton(float W, float H, bool modal)
         {
-            if (!S.TownEnabled || _inTown || _decorate || IsHome) return;
+            if (!S.TownEnabled || _inTown || _decorate || IsHome || S.ShiftMode) return;   // v5: 마을은 숨김 (핵심 재미 확인 뒤 다시)
             var r = new Rect(W * 0.03f, RoomTop(H) + 10, W * 0.26f, H * 0.04f);
             if (Button(r, "◀ " + T("ui.to_town"), Orange, !modal)) { GoTown(true); ClearSelection(); }
         }

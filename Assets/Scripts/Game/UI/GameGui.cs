@@ -56,7 +56,7 @@ namespace TodayDangol.Game
         /// <summary>정원 빈터 이펙트를 띄우고 true (조건식 안에서 쓰려고).</summary>
         private bool FxPlot(int plot, string id) { _room?.PlayFxAtPlot(plot, id); return true; }
         // v4 (마을이 켜져 있으면): 주방이 알아서 만들고 손님은 마을에만 오므로 카페 안 v3 주문표·기구 판은 없앰 (2026-11-07 Unity 확인 — 빈 주문표가 남아 헷갈렸음)
-        private bool ShowCounter => !S.TownGuests;   // 운영 모드(v5)도 카운터(주문표·기구)
+        private bool ShowCounter => !S.TownGuests && !S.ShiftMode;   // 운영 모드도 카운터(주문표·기구), v5 영업은 카페 안에서 다 함
         private float CounterTop(float H) => BarTop(H) - (ShowCounter ? (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H : 0f);
 
         private void Awake()
@@ -117,7 +117,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Story) DrawStory(W, H);
             else if (_panel == Panel.Workshop) DrawWorkshop(W, H);
             else if (_panel == Panel.Market) DrawMarket(W, H);
-            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownGuests) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
+            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownGuests && !S.ShiftMode) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
         }
 
         // ================================================================== 상단
@@ -149,7 +149,8 @@ namespace TodayDangol.Game
             // 마을에서는 마을 손님 수 / 바람 자리 수 (카페 좌석 수를 보이면 '손님 0/4'로 틀려 보였음, 2026-11-07 Unity 확인)
             // 마을이 켜진 카페 안에서는 쉬러 온 손님 수 / 자리 (v3 좌석 수는 이제 안 씀, 2026-11-07)
             // 운영 모드(v5)는 마을에서도 카페 손님 수 / 좌석 (마을 손님이 없어 0/3으로 틀려 보였음, 2026-11-08)
-            string guests = TownMode && S.TownGuests ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.TownSpots)
+            string guests = S.ShiftMode && !IsHome ? string.Format(T("ui.guests_now"), S.Shift.GuestsSeated, S.SeatCount)   // v5 영업 손님
+                          : TownMode && S.TownGuests ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.TownSpots)
                           : S.TownGuests && !IsHome ? string.Format(T("ui.guests_now"), S.Stayers.Count, S.Config.town.stay.maxStayers)
                                      : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));
@@ -190,6 +191,7 @@ namespace TodayDangol.Game
                     if (v.Guest.id == _c.LastLevelUpGuest && _balloonVisit != v) { _balloonVisit = v; _balloonUntil = Time.unscaledTime + 5f; }
 
             int k = BubbleScale();
+            if (S.ShiftMode) { if (ShiftOpen) { DrawShiftOverlay(region, modal, k); return; } DrawShiftIdle(region, modal); }   // v5 영업 (2026-11-08)
             var hits = new List<(Rect r, Visit v)>();
 
             // 손님 머리 위: 주문 메뉴(완성됐으면 반짝) / 식사 중 웃음
@@ -236,48 +238,7 @@ namespace TodayDangol.Game
 
             if (_balloonVisit != null) DrawGuestBalloon(_balloonVisit, region);
 
-            // 결제(서빙하는 순간): 손님 머리 위 말풍선 위로 동전이 '딸랑' 튀어 오름 (빠른 서빙이면 팁 표시)
-            foreach (var p in S.Payments)
-            {
-                Vector2 tip;
-                var payer = p.Dish ? null : FindVisitAt(p.Seat, p.GuestId);
-                if (p.Dish) tip = _room.GuiDishNear(p.Seat);   // 테이블 위 그릇 자리에서 튀어 오름
-                else if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
-                else if (!_room.TryGetLeavingHeadGui(p.Seat, out tip))
-                {
-                    var r = _room.CellToGuiRect(p.Seat);
-                    tip = new Vector2(r.center.x, r.y - r.height * 1.6f);
-                }
-                // 처음 0.25초 동안 폴짝 솟았다가 천천히 떠오름
-                float age = GameSession.PaymentSeconds - p.Remaining;
-                float pop = age < 0.25f ? Mathf.Sin(age / 0.25f * Mathf.PI * 0.5f) : 1f;
-                tip.y -= 14f * k * pop + 4f * k * Mathf.Max(0f, age - 0.25f);
-                var br = DrawIconBubble(tip, "hud_coin", k, "");
-                string text = $"+{p.Coins}" + (p.Fast ? $" {T("ui.tip_short")}" : "");
-                var size = _bold.CalcSize(new GUIContent(text));
-                // 코인 글자 뒤에 하트·테마 재화 (아이콘 + 숫자)
-                var extras = new List<(string icon, string n)>();
-                if (p.Hearts > 0) extras.Add(("react_heart", p.Hearts.ToString()));
-                if (p.Tokens > 0) extras.Add(("token_" + p.TokenTheme, p.Tokens.ToString()));
-                // 띠 높이는 글자 높이 이상 (2026-11-06 Unity 확인: 말풍선 높이의 반으로만 잡아 "+13 팁"의 위아래 획이 잘렸음)
-                float lh = Mathf.Max(br.height * 0.5f, size.y + 6), ih = Mathf.Min(lh - 4, size.y);
-                float extraW = 0f;
-                foreach (var x in extras) extraW += ih + _bold.CalcSize(new GUIContent(x.n)).x + 6;
-                var label = new Rect(br.xMax + 2, Mathf.Round(br.center.y - lh / 2f), size.x + 16 + extraW, lh);
-                if (label.xMax > region.xMax) label.x = br.x - label.width - 2;   // 화면 오른쪽 끝이면 말풍선 왼쪽에
-                PaperPanel(label, p.Fast ? Gold : (Color?)null, 1);
-                GUI.Label(new Rect(label.x + 8, label.y, size.x, label.height), text, _bold);
-                float ex = label.x + 8 + size.x + 4;
-                foreach (var x in extras)
-                {
-                    var tex = _sprites.Icon(x.icon);
-                    if (tex != null) GUI.DrawTexture(new Rect(ex, Mathf.Round(label.center.y - ih / 2f), ih, ih), tex);
-                    ex += ih + 1;
-                    float nw = _bold.CalcSize(new GUIContent(x.n)).x;
-                    GUI.Label(new Rect(ex, label.y, nw + 2, label.height), x.n, _bold);
-                    ex += nw + 5;
-                }
-            }
+            DrawPayments(region, k);
 
             DrawFloaters();
             DrawRushBanner(region);
@@ -326,6 +287,54 @@ namespace TodayDangol.Game
             {
                 ClearSelection();
                 _room.WalkOwnerTo(m);          // 정원·마을 등 바깥 땅
+            }
+        }
+
+        /// <summary>결제·코인 풍선 (v3 서빙·v5 영업 공통, 2026-11-08 메서드로 뺌).</summary>
+        private void DrawPayments(Rect region, int k)
+        {
+            // 결제(서빙하는 순간): 손님 머리 위 말풍선 위로 동전이 '딸랑' 튀어 오름 (빠른 서빙이면 팁 표시)
+            foreach (var p in S.Payments)
+            {
+                Vector2 tip;
+                var payer = p.Dish ? null : FindVisitAt(p.Seat, p.GuestId);
+                if (p.Dish) tip = _room.GuiDishNear(p.Seat);   // 테이블 위 그릇 자리에서 튀어 오름
+                else if (payer != null && _room.IsVisitSettled(payer)) tip = _room.GuiAboveVisit(payer);
+                else if (!_room.TryGetLeavingHeadGui(p.Seat, out tip))
+                {
+                    var r = _room.CellToGuiRect(p.Seat);
+                    tip = new Vector2(r.center.x, r.y - r.height * 1.6f);
+                }
+                // 처음 0.25초 동안 폴짝 솟았다가 천천히 떠오름
+                float age = GameSession.PaymentSeconds - p.Remaining;
+                float pop = age < 0.25f ? Mathf.Sin(age / 0.25f * Mathf.PI * 0.5f) : 1f;
+                tip.y -= 14f * k * pop + 4f * k * Mathf.Max(0f, age - 0.25f);
+                bool heartOnly = p.Coins <= 0 && p.Hearts > 0;   // v5 영업: 서빙 땐 하트만, 코인은 치울 때 (2026-11-08)
+                var br = DrawIconBubble(tip, heartOnly ? "react_heart" : "hud_coin", k, "");
+                string text = heartOnly ? $"+{p.Hearts}" : $"+{p.Coins}" + (p.Fast ? $" {T("ui.tip_short")}" : "");
+                var size = _bold.CalcSize(new GUIContent(text));
+                // 코인 글자 뒤에 하트·테마 재화 (아이콘 + 숫자)
+                var extras = new List<(string icon, string n)>();
+                if (p.Hearts > 0 && !heartOnly) extras.Add(("react_heart", p.Hearts.ToString()));
+                if (p.Tokens > 0) extras.Add(("token_" + p.TokenTheme, p.Tokens.ToString()));
+                // 띠 높이는 글자 높이 이상 (2026-11-06 Unity 확인: 말풍선 높이의 반으로만 잡아 "+13 팁"의 위아래 획이 잘렸음)
+                float lh = Mathf.Max(br.height * 0.5f, size.y + 6), ih = Mathf.Min(lh - 4, size.y);
+                float extraW = 0f;
+                foreach (var x in extras) extraW += ih + _bold.CalcSize(new GUIContent(x.n)).x + 6;
+                var label = new Rect(br.xMax + 2, Mathf.Round(br.center.y - lh / 2f), size.x + 16 + extraW, lh);
+                if (label.xMax > region.xMax) label.x = br.x - label.width - 2;   // 화면 오른쪽 끝이면 말풍선 왼쪽에
+                PaperPanel(label, p.Fast ? Gold : (Color?)null, 1);
+                GUI.Label(new Rect(label.x + 8, label.y, size.x, label.height), text, _bold);
+                float ex = label.x + 8 + size.x + 4;
+                foreach (var x in extras)
+                {
+                    var tex = _sprites.Icon(x.icon);
+                    if (tex != null) GUI.DrawTexture(new Rect(ex, Mathf.Round(label.center.y - ih / 2f), ih, ih), tex);
+                    ex += ih + 1;
+                    float nw = _bold.CalcSize(new GUIContent(x.n)).x;
+                    GUI.Label(new Rect(ex, label.y, nw + 2, label.height), x.n, _bold);
+                    ex += nw + 5;
+                }
             }
         }
 

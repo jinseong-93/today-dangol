@@ -344,6 +344,7 @@ namespace TodayDangol.Game
             _used = 0;
             float dt = Time.unscaledDeltaTime * Mathf.Clamp(_c.Time.Speed, 1f, 8f);
             UpdateActors(dt);
+            UpdateShift(dt);     // v5 영업 손님 (2026-11-08)
             UpdateResters(dt);   // v4 머무는 손님 (2026-11-07)
             UpdateOwner(dt);
             DrawMarks();
@@ -567,8 +568,10 @@ namespace TodayDangol.Game
             if (!home && !V4Room) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
+            DrawShift();
             foreach (var r in _resters) DrawRester(r);
             DrawOwner();
+            DrawShiftHands();
         }
 
         // ---------------------------------------------------------------- 빛 (2026-11-05): 창문 햇살·조명 둘레 빛
@@ -1308,7 +1311,7 @@ namespace TodayDangol.Game
         private bool Walkable(Cell c)
         {
             if (IsLanding(c)) return true;
-            if (!S.Layout.InBounds(c) || S.Layout.IsTable(c)) return false;
+            if (!S.Layout.InBounds(c) || S.Layout.IsTable(c) || S.Layout.Reserved.Contains(c)) return false;
             var f = S.Layout.FurnitureAt(c);
             return f == null || (_pivots.TryGetValue(f, out var pv) && pv.flat);
         }
@@ -1368,6 +1371,7 @@ namespace TodayDangol.Game
 
         private void UpdateOwner(float dt)
         {
+            if (ShiftOn) { SyncShiftOwner(); return; }   // v5: 사장님 위치는 영업 규칙이 정함
             if (!_ownerPlaced) { _owner.Pos = CellCenter(OwnerHome); _ownerPlaced = true; }
             // 새 결제(= 방금 서빙) → 그 손님 자리로 배달 (그릇 팁은 제외)
             foreach (var p in S.Payments)
@@ -1450,7 +1454,7 @@ namespace TodayDangol.Game
 
         private void DrawOwner()
         {
-            bool moving = _owner.Path.Count > 0;
+            bool moving = ShiftOn ? _shiftOwnerMoving : _owner.Path.Count > 0;
             // 걸을 때: 옆 → 걷는 옆모습(왼쪽을 봄), 위로 → 뒷모습, 아래로 → 앞모습 (Gemini, 2026-11-05). 서 있을 땐 앉은 옆모습 그대로
             string view = !moving ? null : _owner.Sideways ? "owner_side" : _owner.FacingAway ? "owner_back" : "owner_front";
             var sp = (view != null ? OwnerHatSprite(view) : null) ?? OwnerHatSprite("owner_base");   // 단골 축하 모자 (2026-11-08)

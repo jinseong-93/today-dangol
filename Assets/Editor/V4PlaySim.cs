@@ -23,6 +23,7 @@ public static class V4PlaySim
     {
         var db = GameDataLoader.Load();
         db.Config.town.guestsInTown = true;                 // v4 마을 손님 흐름을 재는 봇 (2026-11-08 기본이 운영 모드가 됨)
+        db.Config.shift.enabled = false;
         var s = new GameSession(db, seed);
         var bot = new Bot(s);
         var rows = new List<string> { Bot.CsvHeader };
