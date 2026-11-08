@@ -19,8 +19,11 @@ CAFE = os.path.join(ROOT, 'Assets/Resources/Sprites/Guests')
 TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHeight 34)
 
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
-SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c']}
+SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
+          4: ['squirrel_a', 'rabbit_b', 'owl_a']}
 VIEWS = ['', '_side', '_back']
+# 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
+CROP = {3: (0, 0, 1542, 1690)}
 # 안경: 9px 격자로 줄이면 얇은 안경테가 얼굴색에 묻혀 사라짐(2026-11-08 시트 1) → 정한 자리에 5×5 테 + 가운데 눈을 다시 그림.
 # (테 왼쪽 위 x, y) — 잘라 낸 그림 기준. 다른 시트의 안경 손님(부엉이 박사 등)도 여기에 더함.
 GLASSES = {'squirrel_b': [(3, 10), (12, 10)], 'squirrel_b_side': [(5, 6)]}
@@ -34,6 +37,9 @@ MUZZLE = (238, 204, 156)
 TAIL = {'rabbit_a_back': (6, 26)}
 # 채도 배수: 다람쥐 주황이 마을 초록 옆에서 셈(검토) → 한 단계 낮춤
 SAT = {'squirrel_b': 0.85}
+# 털 잡음 정리: 시트 3 고슴도치 가시가 흩어진 점 잡음(검토 5/10) → 네 이웃이 같은 어두운·중간 색인데 혼자 다른 점을 이웃 색으로(두 번).
+# 밝은 얼굴(밝기 130 이상) 위의 점은 눈·코라 그대로 둠.
+DESPECKLE = {'hedgehog_c'}
 
 
 def lone_dots(im):
@@ -103,13 +109,29 @@ def soften(im, k):
     return im
 
 
-def outline(im):
+def despeckle(im):
+    from collections import Counter
+    lum = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    for _ in range(2):
+        p = im.load(); W, H = im.size; ch = []
+        for y in range(1, H - 1):
+            for x in range(1, W - 1):
+                if not p[x, y][3]: continue
+                nb = [p[x + dx, y + dy] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+                if any(not c[3] for c in nb): continue
+                c, n = Counter(nb).most_common(1)[0]
+                if n >= 3 and c != p[x, y] and lum(c) < 130: ch.append((x, y, c))
+        for x, y, c in ch: p[x, y] = c
+    return im
+
+
+def outline(im, thr=115):
     """밝은 털(토끼 흰 몸)은 9~11px 격자에서 얇은 외곽선이 끊김 → 바깥과 닿은 밝은 점을 진한 자두갈색으로 (손님 그림 규칙: 같은 계열 진한 외곽선)."""
     p = im.load(); W, H = im.size; edge = []
     for y in range(H):
         for x in range(W):
             r, g_, b, a = p[x, y]
-            if not a or 0.3 * r + 0.59 * g_ + 0.11 * b < 115: continue   # 시트 2 검토: 회색 부엉이 가장자리(밝기 120~150)도 풀밭에서 안 보여 기준 150 → 115
+            if not a or 0.3 * r + 0.59 * g_ + 0.11 * b < thr: continue   # 시트 2 검토: 회색 부엉이 가장자리(밝기 120~150)도 풀밭에서 안 보여 기준 150 → 115
             if any(not (0 <= x + dx < W and 0 <= y + dy < H) or not p[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 edge.append((x, y))
     for x, y in edge: p[x, y] = (120, 84, 88, 255)
@@ -151,6 +173,7 @@ def cut(n):
     path = os.path.join(SRC, f'results_guests{n}_original.webp')
     if not os.path.exists(path): return {}
     im = Image.open(path).convert('RGB')
+    if n in CROP: im = im.crop(CROP[n])
     boxes = g.find_blobs(im, 9, scale=4, pad=6)
     os.makedirs(OUT, exist_ok=True); res = {}
     for row, gid in enumerate(SHEETS[n]):
@@ -161,7 +184,8 @@ def cut(n):
             s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
-            s = outline(s.crop(bb))
+            s = outline(s.crop(bb), 0 if gid in DESPECKLE else 115)   # 잡음을 지운 고슴도치는 가장자리가 흐려져 모든 가장자리를 외곽선으로
+            if gid in DESPECKLE: s = despeckle(g.reduce(s, 8))   # 색 수를 먼저 줄여야 '같은 이웃 색'이 잡힘
             if gid in SAT: s = soften(s, SAT[gid])
             if gid + suffix in FACE: s = draw_face(s, FACE[gid + suffix])
             if gid + suffix in TAIL: s = draw_tail(s, TAIL[gid + suffix])
