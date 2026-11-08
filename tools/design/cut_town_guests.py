@@ -21,7 +21,7 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
           4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
-          6: ['hedgehog_a', 'dog_b', 'squirrel_c']}
+          6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b']}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
 CROP = {3: (0, 0, 1542, 1690)}
@@ -40,7 +40,9 @@ TAIL = {'rabbit_a_back': (6, 26)}
 SAT = {'squirrel_b': 0.85, 'squirrel_a': 0.85}
 # 털 잡음 정리: 시트 3 고슴도치 가시가 흩어진 점 잡음(검토 5/10) → 네 이웃이 같은 어두운·중간 색인데 혼자 다른 점을 이웃 색으로(두 번).
 # 밝은 얼굴(밝기 130 이상) 위의 점은 눈·코라 그대로 둠.
-DESPECKLE = {'hedgehog_c'}
+DESPECKLE = {'hedgehog_c'}          # 시트 6 고슴도치 밤송이에 넣었더니 앞모습 눈까지 지워져 뺌
+# 모든 가장자리를 외곽선으로 (밝기 115 아래 가장자리가 많아 그림 검사 외곽선 0.70에 못 미친 것 — 시트 6 강아지 옆모습)
+OUTLINE_ALL = DESPECKLE | {'dog_b', 'hedgehog_a'}
 
 
 def lone_dots(im):
@@ -135,7 +137,10 @@ def outline(im, thr=115):
             if not a or 0.3 * r + 0.59 * g_ + 0.11 * b < thr: continue   # 시트 2 검토: 회색 부엉이 가장자리(밝기 120~150)도 풀밭에서 안 보여 기준 150 → 115
             if any(not (0 <= x + dx < W and 0 <= y + dy < H) or not p[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 edge.append((x, y))
-    for x, y in edge: p[x, y] = (120, 84, 88, 255)
+    for x, y in edge:
+        r, g_, b, a = p[x, y]
+        if 0.3 * r + 0.59 * g_ + 0.11 * b < 140: p[x, y] = (int(r * 0.6), int(g_ * 0.55), int(b * 0.6), 255)   # 어두운 털은 그 털색을 더 진하게 (고정 자두갈색이 가시보다 밝았음)
+        else: p[x, y] = (120, 84, 88, 255)
     return im
 
 
@@ -190,7 +195,7 @@ def cut(n):
             s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
-            s = outline(s.crop(bb), 0 if gid in DESPECKLE else 115)   # 잡음을 지운 고슴도치는 가장자리가 흐려져 모든 가장자리를 외곽선으로
+            s = outline(s.crop(bb), 0 if gid in OUTLINE_ALL else 115)   # 잡음을 지운 고슴도치는 가장자리가 흐려져 모든 가장자리를 외곽선으로
             if gid in DESPECKLE: s = despeckle(g.reduce(s, 8))   # 색 수를 먼저 줄여야 '같은 이웃 색'이 잡힘
             if gid in SAT: s = soften(s, SAT[gid])
             if gid + suffix in FACE: s = draw_face(s, FACE[gid + suffix])
