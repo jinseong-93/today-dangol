@@ -48,3 +48,6 @@
 1. `~/Downloads/guests1.png` ~ `guests9.png`로 저장해 주시면, 가구처럼 덩어리로 잘라(`gem_furniture_cut` blobs) 키 34px 안팎으로 맞춤 → `Sprites/Town/Guests/{id}.png`·`_side`·`_back`.
 2. 마을 화면은 이 그림이 있으면 줄이지 않고 그대로 그림(없으면 지금처럼 48px를 줄여 씀) — 받은 손님부터 하나씩 바뀜.
 3. 그림 검사 + 처음 보는 검토자(기준: 마을 그림) + Unity 마을 화면 확인.
+
+## 결과
+- 시트 1 (2026-11-08): 1회에 9장 모두 맞음(칸 이름 글자는 남아 옴 — 덩어리 9개만 씀). `results_guests1_original.webp`. 요청 글에 손님마다 털색·소품을 글로 적음.

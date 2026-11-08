@@ -12,6 +12,8 @@ namespace TodayDangol.Game
         private readonly Dictionary<string, Texture2D> _cache = new Dictionary<string, Texture2D>();
 
         public Texture2D Guest(string id) => Load("Sprites/Guests/" + id);
+        /// <summary>마을 크기 손님 (Sprites/TownGuests/{손님 id}[_side|_back]): 1텍셀 = 마을 1px, 발이 아래 끝. 없으면 null (카페 그림을 줄여 씀).</summary>
+        public Texture2D TownGuest(string id) => Load("Sprites/TownGuests/" + id);
         public Texture2D Furniture(string id) => Load("Sprites/Furniture/" + id);
         public Texture2D Table() => Load("Sprites/Furniture/table");
         /// <summary>UI 아이콘 (Sprites/Icons/{name}): menu_{메뉴 id}, react_heart/smile/meh, think, bubble, hud_coin, hud_tool.</summary>

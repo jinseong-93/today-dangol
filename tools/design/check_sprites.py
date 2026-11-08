@@ -111,6 +111,21 @@ def main():
             if sub == 'Guests' and im.size != (48, 48): fails.append(f'guest_canvas_48: {fn} {im.size}')
             n = stray_pixels(im)
             if n > 2: fails.append(f'sprite_no_stray_pixels: {sub}/{fn} 잡티 {n}개')
+    # 마을 크기 손님 (2026-11-08): 마을 키 34 근처(카페 키 × 34/48), 세 모습 키가 비슷해야 돌아설 때 커졌다 작아지지 않음, 외곽선·잡티
+    td = os.path.join(R, 'Sprites', 'TownGuests')
+    if os.path.isdir(td):
+        heights = {}
+        for fn in sorted(os.listdir(td)):
+            if not fn.endswith('.png'): continue
+            im = load(os.path.join(td, fn)); bb = opaque_bbox(im)
+            if not bb: fails.append(f'empty: TownGuests/{fn}'); continue
+            h = bb[3] - bb[1]; base = fn[:-4].replace('_side', '').replace('_back', '')
+            heights.setdefault(base, []).append(h)
+            if not 22 <= h <= 36: fails.append(f'town_guest_height: {fn} 키 {h}px (22~36)')
+            if stray_pixels(im) > 2: fails.append(f'sprite_no_stray_pixels: TownGuests/{fn}')
+            if outline_ratio(im) < 0.7: fails.append(f'sprite_has_outline: TownGuests/{fn} {outline_ratio(im):.2f} < 0.70')
+        for base, hs in heights.items():
+            if max(hs) - min(hs) > 3: fails.append(f'town_guest_views_same_height: {base} 모습마다 키 {hs}')
     for fn in sorted(os.listdir(FURN)):
         if fn.startswith(('v_', 'f_')) and fn.endswith('.png') and 'ghost' not in fn:
             n = stray_pixels(load(os.path.join(FURN, fn)))

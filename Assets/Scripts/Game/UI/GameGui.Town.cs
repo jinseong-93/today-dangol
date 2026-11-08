@@ -442,12 +442,21 @@ namespace TodayDangol.Game
             Texture2D tex = null;
             bool side = w.Moving && w.Path.Count > 0 && Mathf.Abs(w.Path[0].x - w.Pos.x) > Mathf.Abs(w.Path[0].y - w.Pos.y) * 1.2f;
             bool away = w.Moving && w.Path.Count > 0 && w.Path[0].y < w.Pos.y && !side;
-            if (side) tex = _sprites.Guest(w.GuestId + "_side");
-            else if (away) tex = _sprites.Guest(w.GuestId + "_back");
+            string view = side ? "_side" : away ? "_back" : "";
+            float lift = w.Moving ? Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 3f * s : 0f;
+            // 마을 크기 손님 그림이 있으면 그것만 씀(2026-11-08, Gemini 시트) — 자기 키 그대로(1텍셀 = 마을 1px), 모습이 없으면 앞모습
+            var town = _sprites.TownGuest(w.GuestId);
+            if (town != null)
+            {
+                if (view != "") tex = _sprites.TownGuest(w.GuestId + view);
+                if (tex == null) tex = town;
+                DrawTownSprite(tex, toScreen(w.Pos), tex.height * s, side && w.FacingRight, w.Alpha, region, lift);
+                return;
+            }
+            if (view != "") tex = _sprites.Guest(w.GuestId + view);
             if (tex == null) tex = _sprites.Guest(w.GuestId);
             if (tex == null) return;
-            DrawTownSprite(tex, toScreen(w.Pos), _town.guestHeight * s, side && w.FacingRight, w.Alpha, region,
-                w.Moving ? Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 3f * s : 0f);
+            DrawTownSprite(tex, toScreen(w.Pos), _town.guestHeight * s, side && w.FacingRight, w.Alpha, region, lift);
         }
 
         private void DrawTownOwner(Func<Vector2, Vector2> toScreen, float s, Rect region)
@@ -460,7 +469,7 @@ namespace TodayDangol.Game
                 moving ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 3f * s : 0f);
         }
 
-        /// <summary>발 = 아래 가운데. 키에 맞춰 그림(지금은 48px 그림을 줄임 — 마을용 손님 그림이 오면 정수 배율로).</summary>
+        /// <summary>발 = 아래 가운데. 키에 맞춰 그림 (카페 48px 그림은 마을 키로 줄이고, 마을 크기 손님 그림은 자기 키 그대로).</summary>
         private static void DrawTownSprite(Texture2D tex, Vector2 feet, float height, bool flip, float alpha, Rect clip, float lift)
         {
             float w = tex.width * height / tex.height;
