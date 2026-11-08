@@ -30,7 +30,7 @@ BATCH3 = [('seaweed_tank', 11), ('shell_cushion', 12), ('conch_music_box', 11), 
 # 쿠션·튜브·램프·범선 외곽선이 끊긴 점선 → 홀로 튄 점 지우고 가장자리 진하게(EDGE_INK), 조개 접시 19px라 안 보임 → 격자 18 → 11로 키움
 DESKEW = {'frame_sea'}
 DIAMOND = {'check_rug': 0.5, 'skylight': 0.55}   # 마름모 러그 → 직사각형으로 펴고 위아래를 이만큼 눌러 3/4 시점 바닥처럼
-LONE = {'simple_shelf6', 'candle_shelf6', 'menu_board6', 'cake_stand6', 'curtain', 'sound_panel', 'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea'}   # 홀로 튄 점 지우기 (다른 묶음 그림은 그대로)
+LONE = {'logbook_stand8b', 'anchor_stool8b', 'whale_sofa8b', 'lighthouse_lamp8b', 'simple_shelf6', 'candle_shelf6', 'menu_board6', 'cake_stand6', 'curtain', 'sound_panel', 'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea'}   # 홀로 튄 점 지우기 (다른 묶음 그림은 그대로)
 # 04: 옛 손그림 레트로 9개 (2026-11-07). 채팅에 붙인 765×1024 그림이라 격자가 작음(Gemini 점 약 3px)
 # 쿠키 진열장: 유리 너머로 진분홍 배경이 비쳐 그려짐 → 바깥과 이어지지 않은 진분홍(유리 안)을 옅은 유리색으로 (GLASS)
 # 체크 러그: 마름모(비스듬히 놓인 러그)로 그려짐 → 바 액자처럼 네 모서리를 펴서 직사각형 (DESKEW)
@@ -53,6 +53,8 @@ UNSHEAR = {'candle_shelf': -0.47, 'simple_shelf': -0.47}   # 판 아래 가장�
 # 그대로 남겨 그려 와서 덩어리 대신 칸 안(글자 아래)을 손으로 정한 상자로 자름
 BATCH6 = [('cake_stand', 8, (60, 160, 650, 650)), ('wall_clock', 10, (706, 160, 1296, 650)), ('menu_board', 8, (1352, 160, 1944, 650)),
           ('candle_shelf', 10, (60, 800, 650, 1405)), ('simple_shelf', 12, (706, 800, 1296, 1405))]
+# 08b: 묶음 8에서 못 쓴 바다 가구 4개 다시 (2026-11-08, 2000×1794, 2×2). 덩어리 4개가 칸 순서대로 나뉨
+BATCH8B = [('logbook_stand', 16), ('anchor_stool', 16), ('whale_sofa', 18), ('lighthouse_lamp', 13)]   # 검토 1회: 스툴이 1×에서 녹음 → 크게, 등대 키 60 > 장식 상한 56 → 작게
 # 09: 1회는 안내 그림이 뭉개진 그림 → 사용자가 다시 받음(2026-11-07). 덩어리 9개가 칸 순서대로 잘 나뉨
 BATCH9 = [('record_crate', 10), ('velvet_armchair', 12), ('donut_display', 11), ('typewriter_desk', 12), ('floral_lamp', 10),
           ('retro_tv', 10), ('jukebox', 10), ('pinball', 10), ('rotary_phone', 18)]
@@ -63,7 +65,8 @@ STRICT_BG = {'pinball', 'magazine_rack', 'neon_sign', 'simple_shelf', 'flower_va
 EDGE_INK = {'seaglass_vase', 'moss_bench', 'jellyfish_tank', 'shell_cookie_tray', 'floral_lamp', 'seaweed_tank', 'shell_dish',
             'shell_cushion', 'lifebuoy_deco', 'shell_lamp', 'sailboat_model', 'conch_music_box', 'frame_sea',
             'magazine_rack', 'neon_sign', 'retro_clock', 'cookie_stand', 'rose_vase',
-            'curtain', 'sound_panel', 'skylight', 'candle_shelf', 'simple_shelf', 'flower_vase', 'candle', 'menu_board6', 'simple_shelf6', 'cake_stand6', 'candle_shelf6'}   # 초 장식장은 불꽃만 빼고 진하게(keep_flame)
+            'curtain', 'sound_panel', 'skylight', 'candle_shelf', 'simple_shelf', 'flower_vase', 'candle', 'menu_board6', 'simple_shelf6', 'cake_stand6', 'candle_shelf6',
+            'logbook_stand8b', 'anchor_stool8b', 'whale_sofa8b', 'lighthouse_lamp8b'}   # 초 장식장은 불꽃만 빼고 진하게(keep_flame)
 # 처음 보는 검토 1회(6/10, 2026-11-07): 해파리 수조 '혼자 차가운 형광 파랑·끊긴 외곽선', 버섯 등 '원색이 가장 시끄러움', 산호 '형광 분홍',
 # 테이블 소품 '갈색 덩어리라 무엇인지 모름' → 채도 낮추기·색 수 줄이기·조금 작게, 소품은 격자 22 → 18로 조금 크게
 TONE = {'menu_board6': (1.0, 8),   # 06 검토 6/10: 칠판 분필 잡색 → 색 수 줄이기 (선반·장식장은 줄이면 병 색·불꽃이 회색으로 사라져 뺌)
@@ -383,6 +386,37 @@ def lit_edges(im):
     return im
 
 
+def book_pages(im):
+    """8b 항해 일지: 펼친 책이 '나무판'으로 읽힘(검토) → 위쪽 밝은 점을 크림 종이로, 가운데 책등 줄 + 글자 줄(짧은 갈색 점선)."""
+    p = im.load(); W, H = im.size; lum = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    pts = [(x, y) for y in range(H // 2) for x in range(W) if p[x, y][3] and lum(p[x, y]) > 150]
+    if not pts: return im
+    for x, y in pts: p[x, y] = (240, 224, 184, 255) if lum(p[x, y]) > 175 else (222, 202, 160, 255)
+    xs = sorted(x for x, _ in pts); cx = xs[len(xs) // 2]; ys = [y for x, y in pts if x == cx]
+    rows = {}
+    for x, y in pts: rows.setdefault(y, []).append(x)
+    for y, xx in rows.items():
+        if len(xx) < 6: continue
+        m = (min(xx) + max(xx)) // 2
+        p[m, y] = (120, 84, 56, 255)                                   # 책등
+        if y % 3 == 1 and min(xx) + 2 < m - 2:      # 글자 줄은 세 줄에 한 번 (두 줄마다는 벽돌 무늬처럼 보임)
+            for x in range(min(xx) + 2, m - 1):
+                if (x + y) % 5 < 3 and p[x, y][:3] in ((240, 224, 184), (222, 202, 160)): p[x, y] = (164, 128, 92, 255)
+            for x in range(m + 2, max(xx) - 1):
+                if (x + y) % 5 < 3 and p[x, y][:3] in ((240, 224, 184), (222, 202, 160)): p[x, y] = (164, 128, 92, 255)
+    return im
+
+
+def lantern_glow(im):
+    """8b 등대 등: 등대 탑이지 등이 아님(검토) → 꼭대기 등실(위 1/4)의 파란 유리 점을 따뜻한 노랑·흰빛으로."""
+    p = im.load(); W, H = im.size
+    for y in range(H // 4):
+        for x in range(W):
+            r, g_, b, a = p[x, y]
+            if a and b > r + 10 and b > 110: p[x, y] = (255, 240, 180, 255) if g_ > 150 else (250, 204, 110, 255)
+    return im
+
+
 def checker_rug(W=44, H=22, n=6, m=3):
     """체크 러그를 손그림으로 (Gemini 마름모 러그를 펴면 칸이 뭉개짐, 2026-11-07). 색은 Gemini 러그에서: 크림·와인,
     양 끝 술 장식, 외곽선은 같은 계열 진한 와인, 빛은 왼쪽 위(위 줄 밝게·아래 줄 어둡게)."""
@@ -545,7 +579,7 @@ def shell_cookie_tray(im=None):
     return out
 
 
-POLISH = {'simple_shelf6': cubby_fill, 'candle_shelf6': pink_flames, 'flower_vase': vase_blooms, 'sound_panel': sage_panel, 'curtain': curtain_rod, 'simple_shelf': jar_shelf, 'shell_cookie_tray': shell_cookie_tray, 'jukebox': jukebox_warm,
+POLISH = {'logbook_stand8b': book_pages, 'lighthouse_lamp8b': lantern_glow, 'simple_shelf6': cubby_fill, 'candle_shelf6': pink_flames, 'flower_vase': vase_blooms, 'sound_panel': sage_panel, 'curtain': curtain_rod, 'simple_shelf': jar_shelf, 'shell_cookie_tray': shell_cookie_tray, 'jukebox': jukebox_warm,
           'typewriter_desk': lambda im: g.drop_specks(typewriter_paper(im), keep=8), 'conch_music_box': conch_shape,
           'cookie_stand': lambda im: cookie_tones(im, 0.35, (0.0, 0.14))}
 
@@ -644,6 +678,11 @@ def main():
         if fid in UNSHEAR6: crop = unshear(crop, UNSHEAR6[fid])
         s = finish(g.drop_specks(g.grid_sample(crop, px, g.is_bg_strict if fid in STRICT_BG else None)), fid + '6')
         if s: s.save(os.path.join(OUT, 'cut6', fid + '.png')); res[fid + '6'] = s.size
+    im = Image.open(os.path.join(RES, 'batch8b_original.webp')).convert('RGB')
+    os.makedirs(os.path.join(OUT, 'cut8b'), exist_ok=True)
+    for (fid, px), box in zip(BATCH8B, g.find_blobs(im, 4, scale=4, pad=6)):
+        s = finish(g.drop_specks(g.grid_sample(im.crop(box), px)), fid + '8b')
+        if s: s.save(os.path.join(OUT, 'cut8b', fid + '.png')); res[fid + '8b'] = s.size
     im = Image.open(os.path.join(RES, 'batch9_original.webp')).convert('RGB')
     os.makedirs(os.path.join(OUT, 'cut9'), exist_ok=True)
     for (fid, px), box in zip(BATCH9, g.find_blobs(im, 9)):

@@ -196,8 +196,11 @@ GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_c
        'white_rug': 'cut5/white_rug', 'flower_vase': 'cut5/flower_vase', 'candle': 'cut5/candle',
        # 묶음 6 (2026-11-08): 케이크·벽시계·서 있는 칠판 + 서 있는 초 장식장·유리병 선반 (묶음 5의 벽 선반 대신)
        'cake_stand': 'cut6/cake_stand', 'wall_clock_W': 'cut6/wall_clock', 'menu_board': 'cut6/menu_board',
-       'candle_shelf': 'cut6/candle_shelf', 'simple_shelf': 'cut6/simple_shelf'}
-GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12, 'shell_cushion': 8}
+       'candle_shelf': 'cut6/candle_shelf', 'simple_shelf': 'cut6/simple_shelf',
+       # 묶음 8 다시(8b, 2026-11-08): 임시 그림(바탕 가구 색 바꾸기)이던 바다 가구 4개
+       'logbook_stand': 'cut8b/logbook_stand', 'anchor_stool': 'cut8b/anchor_stool', 'whale_sofa': 'cut8b/whale_sofa',
+       'lighthouse_lamp': 'cut8b/lighthouse_lamp'}
+GEM_SEAT = {'basic_chair': 12, 'basic_chair_py': 12, 'basic_chair_my': 12, 'basic_chair_mx': 12, 'basic_chair_px': 12, 'wood_stool': 12, 'beanbag': 8, 'mushroom_stool': 12, 'moss_bench': 12, 'velvet_armchair': 12, 'shell_cushion': 8, 'anchor_stool': 12, 'whale_sofa': 8}
 import new_furniture_v4 as _nfv
 _NEW_BASE = {_nfv.sprite_name(n[0], n[2]): _nfv.sprite_name(n[8], n[2]) for n in _nfv.NEW}   # 새 가구 → 임시 그림 바탕 (높이 기준을 빌림)
 _GEM_TABLETOP = {f['id'] for f in json.load(open(os.path.join(ROOT, 'Assets/Resources/Data/furniture.json')))['furniture'] if f['kind'] == 'tabletop'}

@@ -544,22 +544,8 @@
       "seatLift": 0
     },
     {
-      "id": "menu_board_W4",
-      "x": 25.5,
-      "y": -27,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
-      "id": "mug_shelf_W4",
-      "x": 27.5,
-      "y": -27,
-      "flat": false,
-      "seatLift": 0
-    },
-    {
       "id": "logbook_stand",
-      "x": 14.0,
+      "x": 17.0,
       "y": 4,
       "flat": false,
       "seatLift": 0
@@ -573,7 +559,7 @@
     },
     {
       "id": "whale_sofa",
-      "x": 28.5,
+      "x": 24.0,
       "y": 4,
       "flat": false,
       "seatLift": 8
@@ -582,6 +568,20 @@
       "id": "lighthouse_lamp",
       "x": 11.0,
       "y": 4,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "menu_board_W4",
+      "x": 25.5,
+      "y": -27,
+      "flat": false,
+      "seatLift": 0
+    },
+    {
+      "id": "mug_shelf_W4",
+      "x": 27.5,
+      "y": -27,
       "flat": false,
       "seatLift": 0
     },
