@@ -21,10 +21,11 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
           4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
-          6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b']}
+          6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b'],
+          8: ['bear_a', 'penguin_c', 'hedgehog_b']}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
-CROP = {3: (0, 0, 1542, 1690)}
+CROP = {3: (0, 0, 1542, 1690), 7: (0, 0, 1542, 1690)}
 # 안경: 9px 격자로 줄이면 얇은 안경테가 얼굴색에 묻혀 사라짐(2026-11-08 시트 1) → 정한 자리에 5×5 테 + 가운데 눈을 다시 그림.
 # (테 왼쪽 위 x, y) — 잘라 낸 그림 기준. 다른 시트의 안경 손님(부엉이 박사 등)도 여기에 더함.
 GLASSES = {'squirrel_b': [(3, 10), (12, 10)], 'squirrel_b_side': [(5, 6)]}
@@ -41,8 +42,6 @@ SAT = {'squirrel_b': 0.85, 'squirrel_a': 0.85}
 # 털 잡음 정리: 시트 3 고슴도치 가시가 흩어진 점 잡음(검토 5/10) → 네 이웃이 같은 어두운·중간 색인데 혼자 다른 점을 이웃 색으로(두 번).
 # 밝은 얼굴(밝기 130 이상) 위의 점은 눈·코라 그대로 둠.
 DESPECKLE = {'hedgehog_c'}          # 시트 6 고슴도치 밤송이에 넣었더니 앞모습 눈까지 지워져 뺌
-# 모든 가장자리를 외곽선으로 (밝기 115 아래 가장자리가 많아 그림 검사 외곽선 0.70에 못 미친 것 — 시트 6 강아지 옆모습)
-OUTLINE_ALL = DESPECKLE | {'dog_b', 'hedgehog_a'}
 
 
 def lone_dots(im):
@@ -195,7 +194,7 @@ def cut(n):
             s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
-            s = outline(s.crop(bb), 0 if gid in OUTLINE_ALL else 115)   # 잡음을 지운 고슴도치는 가장자리가 흐려져 모든 가장자리를 외곽선으로
+            s = outline(s.crop(bb), 0)   # 모든 가장자리를 외곽선으로 (시트 6·7에서 손님마다 그림 검사 외곽선 0.67이 되풀이돼 전체 규칙으로)
             if gid in DESPECKLE: s = despeckle(g.reduce(s, 8))   # 색 수를 먼저 줄여야 '같은 이웃 색'이 잡힘
             if gid in SAT: s = soften(s, SAT[gid])
             if gid + suffix in FACE: s = draw_face(s, FACE[gid + suffix])
