@@ -28,6 +28,8 @@ namespace TodayDangol.Logic
         private readonly List<TownVisitor> _town = new List<TownVisitor>();
         private readonly Dictionary<string, int> _kitchen = new Dictionary<string, int>();
         private readonly Dictionary<string, float> _kitchenProgress = new Dictionary<string, float>();
+        /// <summary>레시피 재료 하나로 더 만들 수 있는 수 (재료 1개 = recipeServings개). 저장하지 않음.</summary>
+        private readonly Dictionary<string, int> _kitchenCredit = new Dictionary<string, int>();
         private float _townTimer;
         /// <summary>마을 밭 칸마다 남은 자람 시간: -1 = 빈 흙, 0 = 다 자람.</summary>
         private float[] _bedLeft = new float[0];
@@ -63,6 +65,20 @@ namespace TodayDangol.Logic
             return _kitchenProgress.TryGetValue(m.id, out var p) ? Math.Min(1f, p / KitchenSeconds(m)) : 0f;
         }
 
+        /// <summary>재료가 없어 이 메뉴를 만들기 시작하지 못하고 기다리는지 (화면: 주방 줄에 재료 아이콘을 흐리게).</summary>
+        public bool KitchenWaitingIngredient(MenuDef m) =>
+            m != null && !string.IsNullOrEmpty(m.ingredient) && KitchenStock(m.id) < Config.town.kitchenCap
+            && !_kitchenProgress.ContainsKey(m.id) && Ingredient(m.ingredient) <= 0 && !(_kitchenCredit.TryGetValue(m.id, out var c) && c > 0);
+
+        /// <summary>
+        /// 손님이 바랄 수 있는 메뉴: 만들어 둔 게 있거나, 재료가 필요 없거나, 재료가 창고에 있거나 마을 밭에서 기를 수 있음
+        /// (2026-11-08 레시피 재료: 과수원이 열리기 전 라떼처럼 얻을 길이 없는 메뉴를 바라고 그냥 돌아가는 일 막기 — 재료 바람과 같은 규칙).
+        /// </summary>
+        public bool MenuObtainable(MenuDef m) =>
+            m != null && (KitchenStock(m.id) > 0 || _kitchenProgress.ContainsKey(m.id) || string.IsNullOrEmpty(m.ingredient)
+                          || (_kitchenCredit.TryGetValue(m.id, out var c) && c > 0)
+                          || Ingredient(m.ingredient) > 0 || CanGrowInTown(m.ingredient));
+
         public bool CanDeliver(TownVisitor v) =>
             v != null && (v.WishMenu != null ? KitchenStock(v.WishMenu.id) > 0 : Ingredient(v.WishIngredient) > 0);
 
@@ -71,14 +87,29 @@ namespace TodayDangol.Logic
             if (!TownEnabled) return;
             var cfg = Config.town;
 
-            // 주방: 해금된 메뉴마다 꽉 찰 때까지 하나씩 (메뉴끼리 동시에)
+            // 주방: 해금된 메뉴마다 꽉 찰 때까지 하나씩 (메뉴끼리 동시에).
+            // 레시피 재료(2026-11-08): 재료가 있는 메뉴는 하나 만들기 시작할 때 창고에서 1개 씀 — 없으면 그 메뉴만 기다림(거두기가 건네기로 이어짐).
             foreach (var m in AvailableMenus())
             {
                 if (KitchenStock(m.id) >= cfg.kitchenCap) { _kitchenProgress.Remove(m.id); continue; }
-                float p = (_kitchenProgress.TryGetValue(m.id, out var cur) ? cur : 0f) + dt;
-                float need = KitchenSeconds(m);
-                if (p >= need) { _kitchen[m.id] = KitchenStock(m.id) + 1; p -= need; }
-                _kitchenProgress[m.id] = p;
+                if (!_kitchenProgress.TryGetValue(m.id, out var cur))
+                {
+                    if (!string.IsNullOrEmpty(m.ingredient))
+                    {
+                        if (_kitchenCredit.TryGetValue(m.id, out var cr) && cr > 0) _kitchenCredit[m.id] = cr - 1;   // 지난 재료로 하나 더
+                        else
+                        {
+                            if (Ingredient(m.ingredient) <= 0) continue;          // 재료를 기다림
+                            _ingredients[m.ingredient] = Ingredient(m.ingredient) - 1;
+                            _kitchenCredit[m.id] = Math.Max(1, cfg.recipeServings) - 1;
+                            Metrics.ingredientsUsed++;
+                        }
+                    }
+                    cur = 0f;
+                }
+                float p = cur + dt;
+                if (p >= KitchenSeconds(m)) { _kitchen[m.id] = KitchenStock(m.id) + 1; _kitchenProgress.Remove(m.id); }   // 다음 하나는 다시 재료부터
+                else _kitchenProgress[m.id] = p;
             }
 
             GrowTownBeds(dt);
@@ -130,7 +161,7 @@ namespace TodayDangol.Logic
                 v.WishIngredient = ingredients[_rng.Next(ingredients.Count)].id;
             else
             {
-                var menus = AvailableMenus();
+                var menus = AvailableMenus().FindAll(MenuObtainable);
                 if (menus.Count == 0) return;
                 v.WishMenu = menus[_rng.Next(menus.Count)];
             }
@@ -166,7 +197,7 @@ namespace TodayDangol.Logic
 
         private void LoadKitchen(List<CountData> saved, List<float> beds = null)
         {
-            _kitchen.Clear(); _kitchenProgress.Clear(); _town.Clear(); _townTimer = 0f; _craftId = null; _craftLeft = -1f; _stayers.Clear(); _stayTimer = 0f;
+            _kitchen.Clear(); _kitchenProgress.Clear(); _kitchenCredit.Clear(); _town.Clear(); _townTimer = 0f; _craftId = null; _craftLeft = -1f; _stayers.Clear(); _stayTimer = 0f;
             int nb = Config.town?.beds?.Count ?? 0;
             _bedLeft = new float[nb];
             for (int i = 0; i < nb; i++) _bedLeft[i] = beds != null && i < beds.Count ? beds[i] : -1f;
@@ -220,7 +251,7 @@ namespace TodayDangol.Logic
         {
             if (!TownEnabled || !TownBedRipe(i)) return 0;
             string id = TownBedCrop(i).crop;
-            int n = Math.Max(1, Config.garden.harvestBase);
+            int n = Math.Max(1, Config.town.harvest > 0 ? Config.town.harvest : Config.garden.harvestBase);
             _ingredients[id] = Ingredient(id) + n;
             _bedLeft[i] = -1f;
             Metrics.cropsHarvested++;

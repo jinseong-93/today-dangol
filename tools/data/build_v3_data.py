@@ -119,11 +119,12 @@ dump('menus.json', {'_source': SRC, 'menus': [
     {'id': 'cookie', 'nameKey': 'menu.cookie', 'price': 15, 'station': 'oven', 'cookSeconds': 6, 'unlockStage': 0},
     # 레시피(v3-M3): 첫 기구 → 토핑대. 토핑대를 들이면 주문에 나옴. 단계마다 +3초 (8장)
     {'id': 'latte', 'nameKey': 'menu.latte', 'price': 28, 'station': 'coffee_machine', 'cookSeconds': 4,
-     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0, 'ingredient': 'coffee_bean'},
     {'id': 'fruit_tea', 'nameKey': 'menu.fruit_tea', 'price': 30, 'station': 'teapot', 'cookSeconds': 5,
-     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0, 'ingredient': 'tea_leaf'},
     {'id': 'strawberry_cake', 'nameKey': 'menu.strawberry_cake', 'price': 40, 'station': 'oven', 'cookSeconds': 6,
-     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0},
+     'steps': [{'station': 'topping', 'seconds': 3}], 'unlockStage': 0, 'ingredient': 'strawberry'},
+    # ingredient(v4 레시피 재료, 2026-11-08 사용자 '윗단계 메뉴만'): 마을 주방이 하나 만들기 시작할 때 창고 재료 1개를 씀. 기본 메뉴는 재료 없이.
 ]})
 dump('stations.json', {'_source': SRC, 'stations': [
     {'id': 'coffee_machine', 'nameKey': 'station.coffee_machine', 'icon': 'station_coffee', 'slots': 1},
@@ -217,7 +218,8 @@ cfg = {
                    {'id': 'flour', 'nameKey': 'ing.flour', 'icon': 'ing_flour', 'menus': ['cookie', 'strawberry_cake']}]},
     'town': {'_note': 'v4 마을(2026-11-06, docs/game-design-v4.md): 손님이 마을 바람 자리에 와서 메뉴·재료 하나를 바람 → 건네면 코인·하트. 메뉴는 주방이 알아서 만들어 둠(메뉴마다 kitchenCap개, 레시피 시간 × kitchenSecondsFactor). enabled=true면 v3 카페 손님(주문표 흐름)은 오지 않음 — 마을이 기본 화면(2026-11-06). 수치는 초안 — v4 봇 시뮬로 다시 맞춤',
              'enabled': True, 'spots': 6, 'arriveSeconds': 8, 'staySeconds': 150, 'ingredientWishChance': 0.3,
-             'ingredientWishCoins': 18, 'kitchenCap': 3, 'kitchenSecondsFactor': 6, 'stationPriceBonusScale': 0,
+             'ingredientWishCoins': 18, 'kitchenCap': 3, 'kitchenSecondsFactor': 6, 'stationPriceBonusScale': 0, 'recipeServings': 2, 'harvest': 3,
+             '_recipeNote': '레시피 재료(2026-11-08): 라떼·과일차·딸기 케이크는 재료 1개로 recipeServings개. 1개=1잔은 v4 봇 시뮬에서 올 때 바로 건넬 수 있음 91%→62%·못 받고 간 손님 40→318·소문 6337→5037(레트로 묶음 못 닿음). 2잔으로도 69%·230·5594라 마을 밭 수확도 2 → 3(harvest, v3 정원 harvestBase와 따로)',
              '_kitchenNote': '2026-11-07 v4 봇 시뮬: 기구 레벨이 메뉴 값을 올리면(+15%/레벨) 남는 코인 60%가 기구 올리기 → 수입↑ 순환 → v4는 값 보너스 0(stationPriceBonusScale), 기구 레벨은 주방 속도로(레벨마다 7% 빨리). 주방이 2.5배수면 늘 넉넉해(올 때 바로 건넬 수 있음 96%) 속도가 의미 없어 6배수로',
              '_bedsNote': '거두기(v4 2단계, 2026-11-07): 마을 밭 2칸·과수원 2칸. 작물은 v3 텃밭 가구(crop·growSeconds 120~210초)를 그대로, 씨앗은 코인(재화 씨앗은 초반에 못 심어서). 수확 = garden.harvestBase(2). 재료 바람 18코인 × 2 > 씨앗 값. 과수원을 소문으로 여는 건 마을 넓히기 단계에서',
              'beds': [{'crop': c, 'area': a, 'seedCoins': n, 'stage': st} for c, a, n, st in (
@@ -238,7 +240,12 @@ cfg = {
              '_tiersNote': '소문으로 공방에 들어오는 새 가구 묶음(2026-11-07 둘러보기: 소문 목표가 8일째 손님 무리 3(3300)에서 끝남 → 새 가구 27개를 숲+·바다+·레트로+ 묶음으로 9·11·13일째쯤(소문 하루 약 480)). new_furniture_v4 순서 9개씩',
              'furnitureTiers': [{'heartsNeeded': h, 'nameKey': 'tier.' + k, 'items': [n[0] for n in nfv.NEW[i * 9:(i + 1) * 9]]} for i, (k, h) in enumerate((('forest', 3900), ('ocean', 4800), ('retro', 5700)))],
              '_windowNote': 'v4 카페 배경의 큰 창 앞 뒷벽 칸 x(방 폭 7) — 새 벽 장식을 못 걺. 2026-11-07 가구 2차 검토: 가운데 벽 칸에 건 액자가 창틀을 덮음',
-             'windowWallSlots': [2, 3, 4]},
+             'windowWallSlots': [2, 3, 4],
+             '_marketNote': '장터(2026-11-08, 사용자 "재료 사고팔기"): 마을 2단계(다리·장터)에 열림. 재료마다 팔기 6 · 사기 22 (고정). 재료 바람 18코인보다 팔기는 싸고, 씨앗(10~20코인에 2개)보다 사기는 비쌈 → 기르는 게 이득, 장터는 남을 때·모자랄 때',
+             'market': {'stage': 2, 'items': [{'ingredient': i, 'buy': 22, 'sell': 6} for i in ('flour', 'strawberry', 'coffee_bean', 'tea_leaf')]},
+             '_celebrationsNote': '단골 축하(2026-11-08, 사용자 "축하 가구·사장님 모자"): 레트로 묶음(5700, 13일째쯤) 뒤 소문 막대가 비지 않게. 6600·7800·9300·11000에 사장님 모자(소문 하루 약 480 → 15·17·20·23일째쯤), 그 뒤로는 1500마다 테마 재화 선물(숲·바다·레트로 각 celebrationTokens). 새 재화 없음',
+             'celebrations': [{'heartsNeeded': h, 'hat': hat, 'nameKey': 'hat.' + hat} for h, hat in ((6600, 'beret'), (7800, 'cap'), (9300, 'straw'), (11000, 'flower'))],
+             'celebrationEvery': 1500, 'celebrationTokens': 15},
     'village': {'_note': '마을 가꾸기(2026-11-05, 사용자 "후반 코인 쓸 곳" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)',
                 'unlockFloorLevel': 2,
                 'projects': [{'id': i, 'nameKey': 'village.' + i, 'cost': c, 'atmosphere': a} for i, c, a in (
@@ -310,7 +317,7 @@ for k, v in {
     'ui.debug_offline': '오프라인 1시간', 'ui.tableset_kind': '테이블 세트 · 손님 {0}명 · 테이블 뒤에 앉아요', 'toast.guest_stage': '카페 소문을 듣고 새 손님 {0}명이 찾아오기 시작했어요!', 'ui.notebook_locked': '소문 {0}이 되면 찾아와요', 'ui.reputation': '소문 {0}/{1}', 'ui.reputation_max': '소문 {0}', 'ui.wall_kind': '벽 장식 · 벽을 눌러 걸어요(걸린 자리면 바꿔 걸기)', 'ui.tabletop_kind': '테이블 소품 · 테이블을 눌러 올려요', 'ui.debug_visit': '단짝 방문', 
     'interior.basic': '크림 타일', 'interior.forest': '숲속 오두막', 'interior.ocean': '바닷가 별장', 'interior.retro': '레트로 다방',
     'set.forest_cabin': '숲속 오두막 세트', 'set.ocean_villa': '바닷가 별장 세트', 'set.retro_dabang': '레트로 다방 세트',
-    'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.to_town': '마을로', 'ui.to_cafe': '카페 안', 'ui.kitchen': '주방', 'toast.town_wait': '{0}이(가) 아직 없어요', 'toast.town_thanks': '{0}: 고마워요!', 'ui.town_plant': '심기 {0}', 'toast.town_harvest': '{0} +{1}! 손님이 바라면 건네요', 'toast.town_planted': '{0}을(를) 심었어요', 'toast.town_need_coins': '코인이 모자라요', 'toast.stay_pet': '{0}: {1} 옆이 좋아요!', 'toast.stay_again': '{0}이(가) 쉬고 있어요', 'town.stage0': '숲속 카페', 'town.stage1': '과수원', 'town.stage2': '다리와 장터', 'toast.town_stage': '마을이 넓어졌어요! 새로 열린 곳: {0}', 'toast.town_stage_more': '마을이 넓어졌어요! 새로 열린 곳: {0} · 밭 칸 +{1}', 'ui.town_locked': '소문 {0}', 'toast.town_locked': '소문 {0}이 되면 열려요: {1}', 'ui.workshop': '공방', 'ui.workshop_title': '가구 공방', 'ui.craft': '만들기', 'ui.craft_collect': '받기', 'ui.craft_busy': '만드는 중', 'ui.craft_idle': '만들 가구를 골라요', 'ui.craft_now': '{0} 만드는 중 · {1}', 'ui.craft_done': '{0} 다 됐어요!', 'ui.craft_cost': '{0}코인 · {1} {2}개 · {3}', 'ui.craft_tokens': ' · {0} {1}', 'toast.craft_start': '{0} 만들기 시작!', 'toast.craft_got': '{0}을(를) 받았어요! 꾸미기에서 놓아요', 'ui.to_workshop': '공방에서 만들기', 'ui.flip': '뒤집기', 'ui.turn': '돌리기', 'ui.turn_fixed': '테이블 쪽을 보는 의자예요', 'ui.turn_none': '돌릴 수 없는 가구예요', 'ui.drag_hint': '끌어서 옮겨요', 'ui.drag_blocked': '여기엔 놓을 수 없어요', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',
+    'ui.decorate': '꾸미기', 'ui.decorate_done': '완료', 'ui.to_town': '마을로', 'ui.to_cafe': '카페 안', 'ui.kitchen': '주방', 'toast.town_wait': '{0}이(가) 아직 없어요', 'toast.town_thanks': '{0}: 고마워요!', 'ui.town_plant': '심기 {0}', 'toast.town_harvest': '{0} +{1}! 손님이 바라면 건네요', 'toast.town_planted': '{0}을(를) 심었어요', 'toast.town_need_coins': '코인이 모자라요', 'toast.stay_pet': '{0}: {1} 옆이 좋아요!', 'toast.stay_again': '{0}이(가) 쉬고 있어요', 'town.stage0': '숲속 카페', 'town.stage1': '과수원', 'town.stage2': '다리와 장터', 'toast.town_stage': '마을이 넓어졌어요! 새로 열린 곳: {0}', 'toast.town_stage_more': '마을이 넓어졌어요! 새로 열린 곳: {0} · 밭 칸 +{1}', 'ui.town_locked': '소문 {0}', 'toast.town_locked': '소문 {0}이 되면 열려요: {1}', 'ui.workshop': '공방', 'ui.workshop_title': '가구 공방', 'hat.beret': '베레모', 'hat.cap': '바리스타 모자', 'hat.straw': '밀짚모자', 'hat.flower': '꽃 화관', 'hat.none': '모자 없음', 'toast.celebrate_hat': '단골 축하! 사장님이 {0}를 받았어요 · 마을에서 사장님을 누르면 모자를 바꿔요', 'toast.celebrate_gift': '단골 축하! 손님들이 선물을 보냈어요 · 테마 재화 +{0}씩', 'toast.owner_hat': '사장님 모자: {0}', 'ui.market': '장터', 'ui.market_title': '재료 장터', 'ui.market_hint': '남는 재료는 팔고, 모자란 재료는 사요 · 밭에서 기르는 게 더 싸요', 'ui.market_buy': '사기 {0}', 'ui.market_sell': '팔기 {0}', 'ui.market_have': '{0}개 있어요', 'toast.market_bought': '{0} 1개를 샀어요', 'toast.market_sold': '{0} 1개를 팔았어요 +{1}', 'ui.craft': '만들기', 'ui.craft_collect': '받기', 'ui.craft_busy': '만드는 중', 'ui.craft_idle': '만들 가구를 골라요', 'ui.craft_now': '{0} 만드는 중 · {1}', 'ui.craft_done': '{0} 다 됐어요!', 'ui.craft_cost': '{0}코인 · {1} {2}개 · {3}', 'ui.craft_tokens': ' · {0} {1}', 'toast.craft_start': '{0} 만들기 시작!', 'toast.craft_got': '{0}을(를) 받았어요! 꾸미기에서 놓아요', 'ui.to_workshop': '공방에서 만들기', 'ui.flip': '뒤집기', 'ui.turn': '돌리기', 'ui.turn_fixed': '테이블 쪽을 보는 의자예요', 'ui.turn_none': '돌릴 수 없는 가구예요', 'ui.drag_hint': '끌어서 옮겨요', 'ui.drag_blocked': '여기엔 놓을 수 없어요', 'ui.undo': '되돌리기', 'ui.photo': '사진', 'ui.interior': '벽지·바닥',
     'ui.decorate_tip': '가구를 눌러 고르고 뒤집거나 옮겨요 · 장사는 계속돼요', 'ui.undo_blocked': '손님이 앉은 자리라 되돌릴 수 없어요',
     'ui.photo_saved': '사진을 저장했어요: {0}', 'ui.photo_tip': '화면을 누르면 돌아가요',
     'ui.go_home': '집', 'ui.go_cafe': '카페', 'ui.home_locked': '카페를 한 번 넓히면 사장님 집이 열려요',

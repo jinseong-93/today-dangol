@@ -37,7 +37,8 @@
           "seconds": 3
         }
       ],
-      "unlockStage": 0
+      "unlockStage": 0,
+      "ingredient": "coffee_bean"
     },
     {
       "id": "fruit_tea",
@@ -51,7 +52,8 @@
           "seconds": 3
         }
       ],
-      "unlockStage": 0
+      "unlockStage": 0,
+      "ingredient": "tea_leaf"
     },
     {
       "id": "strawberry_cake",
@@ -65,7 +67,8 @@
           "seconds": 3
         }
       ],
-      "unlockStage": 0
+      "unlockStage": 0,
+      "ingredient": "strawberry"
     }
   ]
 }

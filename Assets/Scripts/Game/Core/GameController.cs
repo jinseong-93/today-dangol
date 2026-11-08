@@ -64,6 +64,13 @@ namespace TodayDangol.Game
                 ShowToastText(string.Format(Session.Db.Texts.Get("toast.furniture_tier"), Session.Db.Texts.Get(t.nameKey), t.items.Count));
                 Save();
             };
+            // 단골 축하 (2026-11-08): 사장님 모자 / 손님들 선물(테마 재화)
+            Session.OnCelebration += (c, tokens) =>
+            {
+                ShowToastText(c != null ? string.Format(Session.Db.Texts.Get("toast.celebrate_hat"), Session.Db.Texts.Get(c.nameKey))
+                                        : string.Format(Session.Db.Texts.Get("toast.celebrate_gift"), tokens));
+                Save();
+            };
             // 마을 넓히기 (2026-11-07): 그림이 바뀌는 연출은 GameGui.Town이 단계를 보고 띄움, 여기선 알림·저장만
             Session.OnTownStageUp += (stage, beds) =>
             {

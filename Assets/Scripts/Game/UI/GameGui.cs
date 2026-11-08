@@ -10,7 +10,7 @@ namespace TodayDangol.Game
     /// </summary>
     public partial class GameGui : MonoBehaviour
     {
-        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm, Story, Workshop }
+        private enum Panel { None, Shop, Debug, Notebook, Interior, Roastery, Farm, Story, Workshop, Market }
 
         private GameController _c;
         private Panel _panel = Panel.None;
@@ -115,6 +115,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Farm) DrawFarm(W, H);
             else if (_panel == Panel.Story) DrawStory(W, H);
             else if (_panel == Panel.Workshop) DrawWorkshop(W, H);
+            else if (_panel == Panel.Market) DrawMarket(W, H);
             if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownEnabled) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
         }
 

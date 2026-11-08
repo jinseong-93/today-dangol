@@ -361,6 +361,31 @@ namespace TodayDangol.Logic
     public class ThemeIngredient { public string theme; public string ingredient; }
 
     /// <summary>v4 마을 손님·주방 (game-design-v4.md 3·5장). 'village'(v3 마을 짓기)와 다른 것.</summary>
+    /// <summary>단골 축하 한 번 (2026-11-08): 소문 heartsNeeded가 되면 사장님 모자 hat을 받음.</summary>
+    [Serializable]
+    public class CelebrationDef
+    {
+        public int heartsNeeded;
+        public string hat;
+        public string nameKey;
+    }
+
+    /// <summary>장터(2026-11-08): 마을 stage 단계에 열려 재료를 고정 값으로 사고팖.</summary>
+    [Serializable]
+    public class MarketConfig
+    {
+        public int stage = 2;
+        public List<MarketItem> items = new List<MarketItem>();
+    }
+
+    [Serializable]
+    public class MarketItem
+    {
+        public string ingredient;
+        public int buy;
+        public int sell;
+    }
+
     [Serializable]
     public class FurnitureTierDef
     {
@@ -414,7 +439,16 @@ namespace TodayDangol.Logic
         /// 묶음 안 가구는 소문이 heartsNeeded가 될 때까지 만들 수 없음(공방·꾸미기 줄에 안 보임).
         /// </summary>
         public List<FurnitureTierDef> furnitureTiers = new List<FurnitureTierDef>();
+        public MarketConfig market = new MarketConfig();
+        /// <summary>단골 축하(2026-11-08): 마지막 가구 묶음 뒤 소문 목표 — 사장님 모자, 그 뒤 celebrationEvery마다 테마 재화 선물.</summary>
+        public List<CelebrationDef> celebrations = new List<CelebrationDef>();
+        public int celebrationEvery = 1500;
+        public int celebrationTokens = 15;
         public float kitchenSecondsFactor = 2.5f;
+        /// <summary>레시피 재료 1개로 만드는 수 (2026-11-08, 봇 시뮬로 1 → 2).</summary>
+        public int recipeServings = 1;
+        /// <summary>마을 밭 한 번 수확 수 (0 = garden.harvestBase). 2026-11-08 레시피 재료로 재료가 모자라 3.</summary>
+        public int harvest;
         /// <summary>
         /// 기구 레벨의 메뉴 값 보너스를 마을 건네기에 얼마나 쓸지 (1 = v3 그대로, 0 = 안 씀). 2026-11-07 v4 봇 시뮬: 남는 코인 60%가
         /// 기구 올리기 → 메뉴 값↑ → 수입↑ 순환으로 감. 기획 v4 '기구는 메뉴 해금과 만드는 속도로만'에 맞춰 v4는 0, 대신 주방이 빨라짐.
@@ -529,6 +563,8 @@ namespace TodayDangol.Logic
         /// <summary>레시피(상위 메뉴): 첫 기구 다음에 차례로 거치는 단계. 비어 있으면 1단계 메뉴.</summary>
         public List<RecipeStep> steps = new List<RecipeStep>();
         public int unlockStage;
+        /// <summary>v4 레시피 재료(2026-11-08): 마을 주방이 하나 만들기 시작할 때 창고에서 1개 씀. 비어 있으면 재료 없이.</summary>
+        public string ingredient;
 
         public int StepCount => 1 + (steps?.Count ?? 0);
         public string StationAt(int step) => step <= 0 || steps == null || step > steps.Count ? station : steps[step - 1].station;

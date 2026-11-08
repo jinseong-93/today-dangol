@@ -63,6 +63,9 @@ namespace TodayDangol.Logic
                 foreach (var h in Config.guestStages.heartsNeeded) goals.Add(h);
                 if (TownEnabled && Config.town.stages != null) foreach (var d in Config.town.stages) goals.Add(d.heartsNeeded);
                 if (TownEnabled && Config.town.furnitureTiers != null) foreach (var t in Config.town.furnitureTiers) goals.Add(t.heartsNeeded);   // 새 가구 묶음도 목표
+                // 단골 축하(2026-11-08): 지난 축하 하나 + 다음 축하 — 목록 뒤로도 끝없이 이어져 막대가 비지 않음
+                int nc = NextCelebrationHearts;
+                if (nc > 0) { goals.Add(nc); int reached = CelebrationsReached; if (reached > 0) goals.Add(CelebrationHearts(reached - 1)); }
                 goals.Sort();
                 int rep = Reputation, from = 0, next = -1;
                 foreach (var g in goals)

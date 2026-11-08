@@ -16,6 +16,7 @@ namespace TodayDangol.Logic
         public int guestsLeftUnserved;
         public int gardenGifts;
         public int cropsPlanted, cropsHarvested, ingredientsUsed;
+        public int marketBought, marketSold;   // 장터 (2026-11-08)
         public int fastServes;
         public long coinsEarned;
         public int itemsBought;
@@ -122,6 +123,9 @@ namespace TodayDangol.Logic
         public int villageLevel;
         /// <summary>원두 등급 (2026-11-06). 없으면 0.</summary>
         public int beanGrade;
+        /// <summary>단골 축하(2026-11-08): 지금까지 받은 축하 수 · 사장님이 쓴 모자("" = 없음).</summary>
+        public int celebrationsDone;
+        public string ownerHat = "";
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -420,6 +424,7 @@ namespace TodayDangol.Logic
             }
             _townStageSeen = TownStage;      // 불러온 마을 단계는 알림 없이 (마을 넓히기, 2026-11-07)
             _tiersOpen = null; CheckFurnitureTiers();   // 가구 묶음도 불러온 상태 그대로(알림 없이) 맞춤
+            LoadCelebrations(save);                     // 단골 축하·사장님 모자 (2026-11-08)
         }
 
         private void LoadDecor(CafeLayout layout, List<PlacedData> walls, List<PlacedData> tops)
@@ -501,6 +506,7 @@ namespace TodayDangol.Logic
             s.homeInterior = HomeInterior;
             s.photos.AddRange(_photos);
             s.storiesRead.AddRange(_storiesRead);
+            s.celebrationsDone = _celebrationsDone; s.ownerHat = OwnerHat ?? "";
             s.setsDone.AddRange(_setsDone);
             foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });
             foreach (var a in _affection.Values) s.affection.Add(new AffectionData { id = a.id, hearts = a.hearts, visits = a.visits });
@@ -864,6 +870,7 @@ namespace TodayDangol.Logic
         {
             CheckTownStage();                                // 마을 넓히기도 소문으로 열림 (2026-11-07)
             CheckFurnitureTiers();                           // 새 가구 묶음도 소문으로 (2026-11-07)
+            CheckCelebrations();                             // 단골 축하 (2026-11-08)
             int after = GuestStage;
             if (after <= before) return;
             int n = Db.Guests.FindAll(g => g.unlockStage > before && g.unlockStage <= after).Count;

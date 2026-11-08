@@ -440,6 +440,9 @@
     "kitchenCap": 3,
     "kitchenSecondsFactor": 6,
     "stationPriceBonusScale": 0,
+    "recipeServings": 2,
+    "harvest": 3,
+    "_recipeNote": "레시피 재료(2026-11-08): 라떼·과일차·딸기 케이크는 재료 1개로 recipeServings개. 1개=1잔은 v4 봇 시뮬에서 올 때 바로 건넬 수 있음 91%→62%·못 받고 간 손님 40→318·소문 6337→5037(레트로 묶음 못 닿음). 2잔으로도 69%·230·5594라 마을 밭 수확도 2 → 3(harvest, v3 정원 harvestBase와 따로)",
     "_kitchenNote": "2026-11-07 v4 봇 시뮬: 기구 레벨이 메뉴 값을 올리면(+15%/레벨) 남는 코인 60%가 기구 올리기 → 수입↑ 순환 → v4는 값 보너스 0(stationPriceBonusScale), 기구 레벨은 주방 속도로(레벨마다 7% 빨리). 주방이 2.5배수면 늘 넉넉해(올 때 바로 건넬 수 있음 96%) 속도가 의미 없어 6배수로",
     "_bedsNote": "거두기(v4 2단계, 2026-11-07): 마을 밭 2칸·과수원 2칸. 작물은 v3 텃밭 가구(crop·growSeconds 120~210초)를 그대로, 씨앗은 코인(재화 씨앗은 초반에 못 심어서). 수확 = garden.harvestBase(2). 재료 바람 18코인 × 2 > 씨앗 값. 과수원을 소문으로 여는 건 마을 넓히기 단계에서",
     "beds": [
@@ -603,7 +606,58 @@
       2,
       3,
       4
-    ]
+    ],
+    "_marketNote": "장터(2026-11-08, 사용자 \"재료 사고팔기\"): 마을 2단계(다리·장터)에 열림. 재료마다 팔기 6 · 사기 22 (고정). 재료 바람 18코인보다 팔기는 싸고, 씨앗(10~20코인에 2개)보다 사기는 비쌈 → 기르는 게 이득, 장터는 남을 때·모자랄 때",
+    "market": {
+      "stage": 2,
+      "items": [
+        {
+          "ingredient": "flour",
+          "buy": 22,
+          "sell": 6
+        },
+        {
+          "ingredient": "strawberry",
+          "buy": 22,
+          "sell": 6
+        },
+        {
+          "ingredient": "coffee_bean",
+          "buy": 22,
+          "sell": 6
+        },
+        {
+          "ingredient": "tea_leaf",
+          "buy": 22,
+          "sell": 6
+        }
+      ]
+    },
+    "_celebrationsNote": "단골 축하(2026-11-08, 사용자 \"축하 가구·사장님 모자\"): 레트로 묶음(5700, 13일째쯤) 뒤 소문 막대가 비지 않게. 6600·7800·9300·11000에 사장님 모자(소문 하루 약 480 → 15·17·20·23일째쯤), 그 뒤로는 1500마다 테마 재화 선물(숲·바다·레트로 각 celebrationTokens). 새 재화 없음",
+    "celebrations": [
+      {
+        "heartsNeeded": 6600,
+        "hat": "beret",
+        "nameKey": "hat.beret"
+      },
+      {
+        "heartsNeeded": 7800,
+        "hat": "cap",
+        "nameKey": "hat.cap"
+      },
+      {
+        "heartsNeeded": 9300,
+        "hat": "straw",
+        "nameKey": "hat.straw"
+      },
+      {
+        "heartsNeeded": 11000,
+        "hat": "flower",
+        "nameKey": "hat.flower"
+      }
+    ],
+    "celebrationEvery": 1500,
+    "celebrationTokens": 15
   },
   "village": {
     "_note": "마을 가꾸기(2026-11-05, 사용자 \"후반 코인 쓸 곳\" → 마을 가꾸기): 정원 아래 마을 공사터 10곳에 정해진 순서로 건물을 지음. 코인만. 시뮬(봇)에서 직원 최고 레벨(약 177분) 뒤 분당 약 5,000코인이 남아 쓸 곳이 없었음 → 합계 약 130만(봇 약 240분, 사람 어림 2주 이후 몇 주의 긴 목표). 효과는 분위기 조금(후반엔 이미 포화라 숫자보다 보이는 마을이 보상)",

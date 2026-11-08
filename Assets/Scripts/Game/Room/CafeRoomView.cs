@@ -1453,7 +1453,7 @@ namespace TodayDangol.Game
             bool moving = _owner.Path.Count > 0;
             // 걸을 때: 옆 → 걷는 옆모습(왼쪽을 봄), 위로 → 뒷모습, 아래로 → 앞모습 (Gemini, 2026-11-05). 서 있을 땐 앉은 옆모습 그대로
             string view = !moving ? null : _owner.Sideways ? "owner_side" : _owner.FacingAway ? "owner_back" : "owner_front";
-            var sp = (view != null ? OwnerSprite(view) : null) ?? OwnerSprite("owner_base");
+            var sp = (view != null ? OwnerHatSprite(view) : null) ?? OwnerHatSprite("owner_base");   // 단골 축하 모자 (2026-11-08)
             if (sp == null) return;
             bool flip = moving && _owner.FacingRight && (view == null || view == "owner_side");
             float phase = (_owner.Traveled % HopLength) / HopLength;
@@ -1619,6 +1619,13 @@ namespace TodayDangol.Game
             s = tex == null ? null : MakeSprite("g:" + id, tex, _layout.guestPivotX, _layout.guestPivotY);
             _sprites["g:" + id] = s;
             return s;
+        }
+
+        /// <summary>사장님이 모자를 쓰고 있으면 Hats/{모자}/ 그림(tools/design/owner_hats.py), 없으면 원래 그림.</summary>
+        private Sprite OwnerHatSprite(string id)
+        {
+            string hat = S.OwnerHat;
+            return (!string.IsNullOrEmpty(hat) ? OwnerSprite("Hats/" + hat + "/" + id) : null) ?? OwnerSprite(id);
         }
 
         private Sprite OwnerSprite(string id)

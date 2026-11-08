@@ -2740,6 +2740,70 @@
     {
       "key": "tier.retro",
       "value": "레트로 소품"
+    },
+    {
+      "key": "ui.market",
+      "value": "장터"
+    },
+    {
+      "key": "ui.market_title",
+      "value": "재료 장터"
+    },
+    {
+      "key": "ui.market_hint",
+      "value": "남는 재료는 팔고, 모자란 재료는 사요 · 밭에서 기르는 게 더 싸요"
+    },
+    {
+      "key": "ui.market_buy",
+      "value": "사기 {0}"
+    },
+    {
+      "key": "ui.market_sell",
+      "value": "팔기 {0}"
+    },
+    {
+      "key": "ui.market_have",
+      "value": "{0}개 있어요"
+    },
+    {
+      "key": "toast.market_bought",
+      "value": "{0} 1개를 샀어요"
+    },
+    {
+      "key": "toast.market_sold",
+      "value": "{0} 1개를 팔았어요 +{1}"
+    },
+    {
+      "key": "hat.beret",
+      "value": "베레모"
+    },
+    {
+      "key": "hat.cap",
+      "value": "바리스타 모자"
+    },
+    {
+      "key": "hat.straw",
+      "value": "밀짚모자"
+    },
+    {
+      "key": "hat.flower",
+      "value": "꽃 화관"
+    },
+    {
+      "key": "hat.none",
+      "value": "모자 없음"
+    },
+    {
+      "key": "toast.celebrate_hat",
+      "value": "단골 축하! 사장님이 {0}를 받았어요 · 마을에서 사장님을 누르면 모자를 바꿔요"
+    },
+    {
+      "key": "toast.celebrate_gift",
+      "value": "단골 축하! 손님들이 선물을 보냈어요 · 테마 재화 +{0}씩"
+    },
+    {
+      "key": "toast.owner_hat",
+      "value": "사장님 모자: {0}"
     }
   ]
 }

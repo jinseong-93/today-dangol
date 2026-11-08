@@ -24,6 +24,56 @@ namespace TodayDangol.Game
             public bool Seated;
             /// <summary>자리에 도착한 때·마지막 하트 때 (말풍선을 잠깐 보이게).</summary>
             public float SettledAt = -1f, HeartAt = -10f;
+            /// <summary>가구별 동작 (2026-11-08): 무엇 곁에서 쉬는지에 따라 몸짓·머리 위 아이콘.</summary>
+            public StayAct Act;
+        }
+
+        /// <summary>
+        /// 머무는 손님 가구별 동작 (2026-11-08, 사용자 "새 그림 없이 자세+아이콘"): 음악 = 좌우로 살랑 + 음표, 책 = 가만히 + 펼친 책,
+        /// 쿠션·러그 = 가만히 졸기 + zzz, 수조 = 바라보기 + 물방울, 식물·꽃 = 바라보기 + 잎, 간식 = 빠르게 오물오물 + 부스러기.
+        /// 그 밖의 가구는 예전처럼 천천히 통통. 아이콘은 tools/design/act_px.py.
+        /// </summary>
+        public enum StayAct { None, Music, Read, Nap, Watch, Smell, Eat }
+
+        private static StayAct ActOf(FurnitureDef d)
+        {
+            if (d == null) return StayAct.None;
+            if (d.id.Contains("tank") || d.id.Contains("aquarium")) return StayAct.Watch;
+            switch (d.tag)
+            {
+                case "music": return StayAct.Music;
+                case "book": return StayAct.Read;
+                case "cushion": return StayAct.Nap;
+                case "plant": case "flower": return StayAct.Smell;
+                case "snack": return StayAct.Eat;
+            }
+            return d.id.EndsWith("rug") ? StayAct.Nap : StayAct.None;
+        }
+
+        private static string ActIcon(StayAct a)
+        {
+            switch (a)
+            {
+                case StayAct.Music: return "act_note";
+                case StayAct.Read: return "act_book";
+                case StayAct.Nap: return "act_zzz";
+                case StayAct.Watch: return "act_bubble";
+                case StayAct.Smell: return "act_leaf";
+                case StayAct.Eat: return "act_crumb";
+            }
+            return null;
+        }
+
+        private const float ActIconEvery = 3.5f, ActIconShow = 1.4f;
+
+        private Sprite ActSprite(string id)
+        {
+            if (id == null) return null;
+            if (_sprites.TryGetValue("a:" + id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Fx/" + id);
+            s = tex == null ? null : MakeSprite("a:" + id, tex, tex.width / 2f, 0f);
+            _sprites["a:" + id] = s;
+            return s;
         }
 
         private readonly List<Rester> _resters = new List<Rester>();
@@ -38,7 +88,8 @@ namespace TodayDangol.Game
                 // 사용자 "카페 안 손님은 그냥 구경하러 오나" (2026-11-07) → 근처 빈 의자가 있으면 앉아서 쉼
                 bool seated = SeatNear(st.Furniture, out var spot);
                 if (!seated) spot = RestSpotNear(st.Furniture);
-                var r = new Rester { Stay = st, Spot = spot, Seated = seated, Furniture = CellCenter(st.Furniture), HeartsSeen = st.HeartsGiven };
+                var r = new Rester { Stay = st, Spot = spot, Seated = seated, Furniture = CellCenter(st.Furniture), HeartsSeen = st.HeartsGiven,
+                                     Act = ActOf(S.Db.GetFurniture(st.FurnitureId)) };
                 var target = seated ? SitPos(spot) : CellCenter(spot);
                 bool justCame = st.Remaining > S.Config.town.stay.staySeconds - 10f;
                 if (justCame)
@@ -174,11 +225,37 @@ namespace TodayDangol.Game
             float phase = (r.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : Bob(r.Stay.Id, 0.8f);
             bool sitting = r.Seated && !moving && !r.Leaving;
+            bool resting = !moving && !r.Leaving && r.SettledAt >= 0f;
             int depth = sitting ? r.Spot.Y : Mathf.FloorToInt(-r.Pos.y / CD);
             if (sitting) lift = 0f;
+            // 가구별 몸짓 (2026-11-08)
+            float sway = 0f, t = Time.time + r.Stay.Id * 0.37f;
+            if (resting)
+            {
+                switch (r.Act)
+                {
+                    case StayAct.Music: sway = Mathf.Round(Mathf.Sin(t * 3.2f) * 2f); lift = sitting ? 0f : Mathf.Abs(Mathf.Sin(t * 3.2f)) * 2f; break;   // 박자에 맞춰 살랑
+                    case StayAct.Read: case StayAct.Nap: lift = 0f; break;                                                                      // 가만히
+                    case StayAct.Eat: lift = sitting ? 0f : Mathf.Round(Mathf.Abs(Mathf.Sin(t * 9f)) * 1.5f); break;                             // 오물오물
+                }
+            }
             var tint = Color.white; tint.a = r.Alpha;
             if (!sitting) DrawGroundShadow(r.Pos, lift, depth * 10 + 4, r.Alpha);   // 앉으면 의자 그림자
-            Put(g, r.Pos + new Vector2(0f, lift), depth * 10 + 5, tint, null, flip);
+            Put(g, r.Pos + new Vector2(sway, lift), depth * 10 + 5, tint, null, flip);
+            // 머리 위 아이콘: 자리에 앉은 뒤 ActIconEvery초마다 ActIconShow초 동안 위로 떠오르며 흐려짐 (말풍선이 떠 있는 처음 5초는 쉼)
+            if (resting && Time.unscaledTime - r.SettledAt > 5f)
+            {
+                var icon = ActSprite(ActIcon(r.Act));
+                float cyc = (Time.unscaledTime - r.SettledAt + r.Stay.Id * 0.9f) % ActIconEvery;
+                if (icon != null && cyc < ActIconShow)
+                {
+                    float k = cyc / ActIconShow;
+                    // 1회 Unity 확인: 9px 그대로·금방 흐려져 거의 안 보임 → 2배, 처음 70%는 진하게
+                    var it = Color.white; it.a = r.Alpha * (k < 0.15f ? k / 0.15f : k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f);
+                    float side = flip ? -10f : 10f;
+                    Put(icon, r.Pos + new Vector2(side + sway, 48f + lift + k * 6f), depth * 10 + 6, it, new Vector2(2f, 2f), false);
+                }
+            }
         }
     }
 }

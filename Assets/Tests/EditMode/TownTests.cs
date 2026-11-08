@@ -46,6 +46,90 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 레시피_재료가_있는_메뉴는_만들기_시작할_때_재료를_쓰고_없으면_기다린다()
+        {
+            var s = Town();
+            var coffee = s.Db.Menus.First(m => m.id == "coffee");
+            coffee.ingredient = "strawberry";
+            Run(s, 11f);
+            Assert.AreEqual(0, s.KitchenStock("coffee"), "재료가 없으면 시작 못 함");
+            Assert.IsTrue(s.KitchenWaitingIngredient(coffee));
+            s.DebugAddIngredient("strawberry", 2);
+            Run(s, 10.5f);
+            Assert.AreEqual(1, s.KitchenStock("coffee"));
+            Assert.AreEqual(0, s.Ingredient("strawberry"), "두 번째 하나를 시작하며 재료를 이미 씀");
+            Run(s, 10.5f);
+            Assert.AreEqual(2, s.KitchenStock("coffee"));
+            Run(s, 30f);
+            Assert.AreEqual(2, s.KitchenStock("coffee"), "재료가 떨어지면 거기서 멈춤");
+            Assert.IsTrue(s.KitchenWaitingIngredient(coffee));
+        }
+
+        [Test]
+        public void 장터는_열린_단계에서_재료를_고정_값으로_사고판다()
+        {
+            var s = Town();
+            var mk = s.Config.town.market;
+            mk.items.Add(new MarketItem { ingredient = "flour", buy = 22, sell = 6 });
+            mk.stage = 1;
+            Assert.IsFalse(s.MarketOpen, "마을 단계가 모자라면 닫힘");
+            mk.stage = 0;
+            Assert.IsTrue(s.MarketOpen);
+            long c0 = s.Coins;
+            Assert.IsTrue(s.MarketBuy("flour"));
+            Assert.AreEqual(c0 - 22, s.Coins);
+            Assert.AreEqual(1, s.Ingredient("flour"));
+            Assert.IsTrue(s.MarketSell("flour"));
+            Assert.AreEqual(c0 - 16, s.Coins);
+            Assert.AreEqual(0, s.Ingredient("flour"));
+            Assert.IsFalse(s.MarketSell("flour"), "없는 재료는 못 팖");
+            Assert.IsFalse(s.MarketBuy("strawberry"), "장터에 없는 재료는 못 삼");
+        }
+
+        [Test]
+        public void 단골_축하는_소문마다_모자를_주고_목록_뒤로는_재화_선물이_끝없이_이어진다()
+        {
+            var s = Town();
+            var t = s.Config.town;
+            t.celebrations.Add(new CelebrationDef { heartsNeeded = 100, hat = "beret", nameKey = "hat.beret" });
+            t.celebrations.Add(new CelebrationDef { heartsNeeded = 200, hat = "cap", nameKey = "hat.cap" });
+            t.celebrationEvery = 50; t.celebrationTokens = 5;
+            var g = s.Db.Guests[0].id;
+            var got = new List<string>();
+            s.OnCelebration += (c, n) => got.Add(c != null ? c.hat : "gift" + n);
+            Assert.AreEqual(100, s.ReputationGoal.next);
+            s.DebugAddHearts(g, 100);
+            Assert.AreEqual("beret", s.OwnerHat, "새 모자는 바로 씀");
+            Assert.AreEqual(200, s.ReputationGoal.next);
+            s.DebugAddHearts(g, 160);                          // 260: 모자 2 + 선물 1 (250)
+            CollectionAssert.AreEqual(new[] { "beret", "cap", "gift5" }, got);
+            Assert.AreEqual(5, s.Tokens("forest"));
+            Assert.AreEqual(300, s.ReputationGoal.next, "목록이 끝나도 다음 목표가 있음");
+            Assert.AreEqual("cap", s.OwnerHat);
+            Assert.AreEqual("", s.CycleOwnerHat(), "마지막 모자 다음은 없음");
+            Assert.AreEqual("beret", s.CycleOwnerHat(), "없음 다음은 처음 모자");
+
+            var save = s.ToSaveData(0);
+            var s2 = Town(); s2.Config.town.celebrations.AddRange(t.celebrations); s2.Config.town.celebrationEvery = 50; s2.Config.town.celebrationTokens = 5;
+            var got2 = new List<string>(); s2.OnCelebration += (c, n) => got2.Add("x");
+            s2.Load(save);
+            Assert.AreEqual(0, got2.Count, "불러올 때는 다시 주지 않음");
+            Assert.AreEqual(s.OwnerHat, s2.OwnerHat);
+        }
+
+        [Test]
+        public void 손님은_얻을_길이_없는_재료_메뉴는_바라지_않는다()
+        {
+            var s = Town();
+            foreach (var m in s.Db.Menus) m.ingredient = "flour";      // 밭이 없어 밀가루를 기를 수 없음
+            Run(s, 6f);
+            Assert.AreEqual(0, s.TownVisitors.Count, "바랄 수 있는 메뉴가 없으면 손님이 오지 않음");
+            s.DebugAddIngredient("flour", 1);
+            Run(s, 2.5f);
+            Assert.AreEqual(1, s.TownVisitors.Count, "재료가 생기면 바랄 수 있음");
+        }
+
+        [Test]
         public void 손님이_빈_자리에_와서_메뉴를_바라고_건네면_코인과_하트를_받고_떠난다()
         {
             var s = Town();

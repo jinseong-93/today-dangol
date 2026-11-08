@@ -23,6 +23,8 @@ namespace TodayDangol.Game
         public TownPoint ownerHome = new TownPoint();
         /// <summary>공방 팻말 위치 (누르면 공방 창).</summary>
         public TownPoint workshop = new TownPoint();
+        /// <summary>장터 팻말 위치 (2026-11-08, 2단계 빵 노점 앞) — 장터가 열리면 누르면 장터 창.</summary>
+        public TownPoint market = new TownPoint();
         /// <summary>마을 넓히기 (2026-11-07): 단계 i가 여는 땅의 가운데 — 열리기 전엔 잠긴 팻말, 열릴 때 화면이 이곳으로 감.</summary>
         public List<TownPoint> stageSigns = new List<TownPoint>();
     }
@@ -58,6 +60,7 @@ namespace TodayDangol.Game
         private Vector2 _ownerPos;
         private readonly List<Vector2> _ownerPath = new List<Vector2>();
         private int _ownerTarget = -1;                   // 건네러 가는 손님(마을 손님 Id), -1 = 없음
+        private Rect _ownerRect;                          // 사장님을 그린 자리 (누르면 모자 바꾸기, 2026-11-08)
         private bool _ownerFacingRight;
         private bool _townPressed, _townDragging;
         private Vector2 _townPressPos, _townLastPos;
@@ -252,6 +255,7 @@ namespace TodayDangol.Game
             int k = Mathf.Max(2, Mathf.RoundToInt(s * 1.5f));
             var bedHits = DrawTownBeds(ToScreen, s, k, region);
             var workshopHit = DrawTownWorkshop(ToScreen, s, k, region);
+            var marketHit = DrawTownMarket(ToScreen, s, k, region);
             var lockHit = DrawTownLockSign(ToScreen, s, k, region, stage);
 
             // 바람 말풍선 (도착한 손님만) — 건넬 수 있으면 금테
@@ -301,11 +305,20 @@ namespace TodayDangol.Game
                     return;
                 }
                 if (workshopHit.Contains(tap)) { TapTownWorkshop(); return; }
+                if (marketHit.Contains(tap)) { _panel = Panel.Market; _scroll = Vector2.zero; return; }
                 if (lockHit.Contains(tap)) { TapTownLock(stage + 1); return; }
                 foreach (var b in bedHits)
                 {
                     if (!b.r.Contains(tap)) continue;
                     TapBed(b.i, b.world);
+                    return;
+                }
+                // 단골 축하로 받은 모자가 있으면 사장님을 눌러 바꿈 (카페 문 앞에 서 있어 문보다 먼저 봄)
+                if (S.OwnedHats.Count > 0 && _ownerRect.Contains(tap))
+                {
+                    string h = S.CycleOwnerHat();
+                    _c.ShowToastText(string.Format(T("toast.owner_hat"), T(h == "" ? "hat.none" : "hat." + h)));
+                    _c.Save();
                     return;
                 }
                 var door = _town.cafeDoor;
@@ -469,9 +482,13 @@ namespace TodayDangol.Game
             {
                 bool side = moving && Mathf.Abs(_ownerPath[0].x - _ownerPos.x) > Mathf.Abs(_ownerPath[0].y - _ownerPos.y);
                 bool away = moving && !side && _ownerPath[0].y < _ownerPos.y;
-                Texture2D t = side ? _sprites.TownGuest("owner_side") : away ? _sprites.TownGuest("owner_back") : null;
+                string view = side ? "owner_side" : away ? "owner_back" : "owner";
+                string hat = S.OwnerHat;                                   // 단골 축하 모자 (2026-11-08, tools/design/owner_hats.py)
+                Texture2D t = !string.IsNullOrEmpty(hat) ? _sprites.TownGuest("Hats/" + hat + "/" + view) : null;
+                if (t == null) t = view != "owner" ? _sprites.TownGuest(view) : null;
                 if (t == null) t = town;
                 DrawTownSprite(t, toScreen(_ownerPos), t.height * s, side && _ownerFacingRight, 1f, region, lift);
+                _ownerRect = new Rect(toScreen(_ownerPos).x - t.width * s / 2f, toScreen(_ownerPos).y - t.height * s, t.width * s, t.height * s);
                 return;
             }
             var tex = moving ? _sprites.Owner(Mathf.Abs(_ownerPath[0].x - _ownerPos.x) > Mathf.Abs(_ownerPath[0].y - _ownerPos.y) ? "owner_side" : _ownerPath[0].y < _ownerPos.y ? "owner_back" : "owner_front") : _sprites.Owner("owner_base");
@@ -538,6 +555,17 @@ namespace TodayDangol.Game
                 var bar = new Rect(cell.x, cell.yMax - 5, cell.width - 4, 4);
                 Fill(bar, new Color(0.84f, 0.77f, 0.66f));
                 Fill(new Rect(bar.x, bar.y, bar.width * S.KitchenProgress01(m), bar.height), new Color(0.93f, 0.55f, 0.42f));
+                // 레시피 재료(2026-11-08): 메뉴 아이콘 오른쪽 아래에 작은 재료 아이콘 — 재료가 없어 기다리면 흐리게 + 막대 회색
+                if (!string.IsNullOrEmpty(m.ingredient))
+                {
+                    var itex = _sprites.Icon(IngredientIcon(m.ingredient));
+                    float isz = ih * 0.5f;
+                    bool waiting = S.KitchenWaitingIngredient(m);
+                    var old = GUI.color;
+                    if (waiting) { GUI.color = new Color(1f, 1f, 1f, 0.4f); Fill(bar, new Color(0.7f, 0.68f, 0.64f)); }
+                    if (itex != null) GUI.DrawTexture(new Rect(cell.x + ih - isz * 0.6f, cell.y + (cell.height - ih) / 2f - 3 + ih - isz * 0.8f, isz, isz), itex);
+                    GUI.color = old;
+                }
                 x += cw;
             }
         }
