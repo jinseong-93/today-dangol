@@ -20,7 +20,8 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
-          4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b']}
+          4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
+          6: ['hedgehog_a', 'dog_b', 'squirrel_c']}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
 CROP = {3: (0, 0, 1542, 1690)}
@@ -178,9 +179,14 @@ def cut(n):
     os.makedirs(OUT, exist_ok=True); res = {}
     for row, gid in enumerate(SHEETS[n]):
         th = target_height(gid)
+        hs = [boxes[row * 3 + c][3] - boxes[row * 3 + c][1] - 12 for c in range(3)]
+        mid = sorted(hs)[1]
         for col, suffix in enumerate(VIEWS):
             box = boxes[row * 3 + col]
-            px = max(2, round((box[3] - box[1] - 12) / th))      # 모습마다 키를 맞춤 (강아지 옆모습이 앞모습보다 크게 그려져 옴)
+            # 세 모습 키가 10% 안으로 같으면 같은 격자(반올림으로 앞모습만 35·나머지 31이 된 일, 시트 5 곰),
+            # 크게 다르면 모습마다 따로 맞춤 (시트 1 강아지 옆모습이 앞모습보다 크게 그려져 옴)
+            h = mid if abs(hs[col] - mid) <= mid * 0.1 else hs[col]
+            px = max(2, round(h / th))
             s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
