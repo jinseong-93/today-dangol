@@ -20,7 +20,7 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
-          4: ['squirrel_a', 'rabbit_b', 'owl_a']}
+          4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b']}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
 CROP = {3: (0, 0, 1542, 1690)}
@@ -36,7 +36,7 @@ MUZZLE = (238, 204, 156)
 # (뒷모습 귀 안쪽 분홍은 뒤에서는 안 보이는 게 맞아 넣지 않음 — 결정한 것)
 TAIL = {'rabbit_a_back': (6, 26)}
 # 채도 배수: 다람쥐 주황이 마을 초록 옆에서 셈(검토) → 한 단계 낮춤
-SAT = {'squirrel_b': 0.85}
+SAT = {'squirrel_b': 0.85, 'squirrel_a': 0.85}
 # 털 잡음 정리: 시트 3 고슴도치 가시가 흩어진 점 잡음(검토 5/10) → 네 이웃이 같은 어두운·중간 색인데 혼자 다른 점을 이웃 색으로(두 번).
 # 밝은 얼굴(밝기 130 이상) 위의 점은 눈·코라 그대로 둠.
 DESPECKLE = {'hedgehog_c'}
