@@ -19,7 +19,7 @@ CAFE = os.path.join(ROOT, 'Assets/Resources/Sprites/Guests')
 TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHeight 34)
 
 # 시트 번호 → 줄마다 손님 id (gemini-request-town-guests.md 표 순서)
-SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b']}
+SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c']}
 VIEWS = ['', '_side', '_back']
 # 안경: 9px 격자로 줄이면 얇은 안경테가 얼굴색에 묻혀 사라짐(2026-11-08 시트 1) → 정한 자리에 5×5 테 + 가운데 눈을 다시 그림.
 # (테 왼쪽 위 x, y) — 잘라 낸 그림 기준. 다른 시트의 안경 손님(부엉이 박사 등)도 여기에 더함.
@@ -109,11 +109,37 @@ def outline(im):
     for y in range(H):
         for x in range(W):
             r, g_, b, a = p[x, y]
-            if not a or 0.3 * r + 0.59 * g_ + 0.11 * b < 150: continue
+            if not a or 0.3 * r + 0.59 * g_ + 0.11 * b < 115: continue   # 시트 2 검토: 회색 부엉이 가장자리(밝기 120~150)도 풀밭에서 안 보여 기준 150 → 115
             if any(not (0 <= x + dx < W and 0 <= y + dy < H) or not p[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 edge.append((x, y))
     for x, y in edge: p[x, y] = (120, 84, 88, 255)
     return im
+
+
+def sample_keep_dark(im, PX, dark_frac=0.2):
+    """gem_furniture_cut.grid_sample과 같되, 칸 안에 아주 진한 점(눈·코·외곽선)이 dark_frac 이상이면 가장 많은 색 대신 그 진한 색.
+    왜: 시트 1 강아지·시트 2 고양이·부엉이·곰의 점 눈이 Gemini에서 1도트(약 8px)라 10px 칸 다수결에서 털색에 묻힘(2026-11-08).
+    같은 실수가 두 번 나와서 손님마다 얼굴을 찍는 대신 자르기 규칙으로 막음."""
+    from collections import Counter
+    W, H = im.size; p = im.load(); lum = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    def score(ox, oy):
+        t = 0
+        for gy in range(oy, H - PX, PX * 5):
+            for gx in range(ox, W - PX, PX * 5):
+                t += Counter(p[gx + i, gy + j] for i in range(PX) for j in range(PX)).most_common(1)[0][1]
+        return t
+    ox, oy = max(((x, y) for x in range(0, PX, 2) for y in range(0, PX, 2)), key=lambda t: score(*t))
+    gw, gh = (W - ox) // PX, (H - oy) // PX
+    out = Image.new('RGBA', (gw, gh)); q = out.load()
+    for gy in range(gh):
+        for gx in range(gw):
+            cs = [p[ox + gx * PX + i, oy + gy * PX + j] for i in range(1, PX - 1) for j in range(1, PX - 1)]
+            c = Counter(cs).most_common(1)[0][0]
+            if not g.is_bg(c):      # '진한' = 그 칸 털색 밝기의 0.55배 아래 (부엉이 눈은 회갈색, 곰 눈은 진갈색 털 위라 고정 기준으론 놓침)
+                dark = [d for d in cs if lum(d) < lum(c) * 0.55 and not g.is_bg(d)]
+                if len(dark) >= dark_frac * len(cs): c = Counter(dark).most_common(1)[0][0]
+            q[gx, gy] = (0, 0, 0, 0) if g.is_bg(c) else c + (255,)
+    return out
 
 
 def target_height(gid):
@@ -132,7 +158,7 @@ def cut(n):
         for col, suffix in enumerate(VIEWS):
             box = boxes[row * 3 + col]
             px = max(2, round((box[3] - box[1] - 12) / th))      # 모습마다 키를 맞춤 (강아지 옆모습이 앞모습보다 크게 그려져 옴)
-            s = g.drop_specks(g.grid_sample(im.crop(box), px), keep=6)
+            s = g.drop_specks(sample_keep_dark(im.crop(box), px), keep=6)
             s = lone_dots(s); bb = s.getbbox()
             if not bb: continue
             s = outline(s.crop(bb))
