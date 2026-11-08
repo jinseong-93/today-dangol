@@ -112,6 +112,6 @@ namespace TodayDangol.Logic
         }
 
         /// <summary>디버그·테스트: 바로 한 명 쉬러 오게.</summary>
-        public bool DebugSpawnStayer() => TownEnabled && TrySpawnStayer();
+        public bool DebugSpawnStayer() => TownGuests && TrySpawnStayer();
     }
 }

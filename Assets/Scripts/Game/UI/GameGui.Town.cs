@@ -254,7 +254,7 @@ namespace TodayDangol.Game
 
             int k = Mathf.Max(2, Mathf.RoundToInt(s * 1.5f));
             var bedHits = DrawTownBeds(ToScreen, s, k, region);
-            var workshopHit = DrawTownWorkshop(ToScreen, s, k, region);
+            var workshopHit = S.TownGuests ? DrawTownWorkshop(ToScreen, s, k, region) : Rect.zero;   // 운영 모드(v5): 가구는 가게에서 삼
             var marketHit = DrawTownMarket(ToScreen, s, k, region);
             var lockHit = DrawTownLockSign(ToScreen, s, k, region, stage);
 
@@ -291,7 +291,8 @@ namespace TodayDangol.Game
                 GUI.color = old;
             }
 
-            DrawKitchenStrip(new Rect(W * 0.03f, bottom + H * 0.005f, W * 0.94f, kitchenH - H * 0.01f));
+            var stripR = new Rect(W * 0.03f, bottom + H * 0.005f, W * 0.94f, kitchenH - H * 0.01f);
+            if (S.TownGuests) DrawKitchenStrip(stripR); else DrawStockStrip(stripR);   // 운영 모드: 주방 대신 재료 창고
             DrawRoomButtons(region, modal);                                 // 가게·손님·꾸미기·집·설정 (꾸미기·집을 누르면 카페 안으로)
             if (_decorate || IsHome) GoTown(false);
 
@@ -534,6 +535,25 @@ namespace TodayDangol.Game
             if (flip) GUI.DrawTextureWithTexCoords(r, tex, new Rect(1f, 0f, -1f, 1f));
             else GUI.DrawTexture(r, tex);
             GUI.color = old;
+        }
+
+        /// <summary>운영 모드(v5) 마을 아래 줄: 재료 창고 — 재료마다 아이콘 + 개수. 카페에서 그 재료가 들어가는 메뉴를 내면 값·하트가 더 붙음.</summary>
+        private void DrawStockStrip(Rect r)
+        {
+            PaperPanel(r);
+            float lw = _bold.CalcSize(new GUIContent(T("ui.stock"))).x + 16;
+            GUI.Label(new Rect(r.x + 12, r.y, lw, r.height), T("ui.stock"), _bold);
+            var ings = S.Config.garden.ingredients;
+            if (ings.Count == 0) return;
+            float cw = (r.width - lw - 20) / ings.Count, x = r.x + lw + 10;
+            foreach (var ing in ings)
+            {
+                var cell = new Rect(x, r.y + 4, cw - 6, r.height - 8);
+                float ih = cell.height * 0.72f;
+                DrawIconIn(ing.icon, new Rect(cell.x, cell.y + (cell.height - ih) / 2f, ih, ih));
+                GUI.Label(new Rect(cell.x + ih + 4, cell.y, cell.width - ih, cell.height), $"×{S.Ingredient(ing.id)}", _bold);
+                x += cw;
+            }
         }
 
         /// <summary>아래 주방 줄: 해금된 메뉴마다 아이콘 + 만들어 둔 개수 + 다음 하나 진행 막대.</summary>

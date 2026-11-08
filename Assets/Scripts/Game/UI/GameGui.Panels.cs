@@ -174,7 +174,7 @@ namespace TodayDangol.Game
                     GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
                     GUI.Label(TextS(r, ix), Describe(f), _small);
                     // v4 (마을이 켜져 있으면) 가구는 공방에서 만듦 — 가게 줄은 보여 주되 버튼은 공방으로 (2026-11-07)
-                    if (S.TownEnabled) { if (Button(Btn(r), T("ui.workshop"), Orange)) { _panel = Panel.Workshop; _scroll = Vector2.zero; } }
+                    if (S.TownGuests) { if (Button(Btn(r), T("ui.workshop"), Orange)) { _panel = Panel.Workshop; _scroll = Vector2.zero; } }
                     else if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
                 }
             }
@@ -197,8 +197,8 @@ namespace TodayDangol.Game
 
         // 보이는 가구 값 (2026-11-07 전체 확인: 마을이 켜지면 가구는 공방에서 만드는데 꾸미기 줄은 v3 가격(테이블 120)을 보여
         // 공방 값(840)과 달랐음) → 마을이 켜져 있으면 공방 값(코인 × 배수, 상위 재화 × 배수)
-        private int CoinCost(FurnitureDef f) => S.TownEnabled ? S.CostOf(f).Coins : f.price;
-        private int TokenCost(FurnitureDef f) => S.TownEnabled ? S.CostOf(f).Tokens : f.tokenCost;
+        private int CoinCost(FurnitureDef f) => S.TownGuests ? S.CostOf(f).Coins : f.price;     // 운영 모드(v5)는 가게에서 바로 삼 (v3 값)
+        private int TokenCost(FurnitureDef f) => S.TownGuests ? S.CostOf(f).Tokens : f.tokenCost;
 
         // ================================================================== 손님 수첩 (호감도)
 
@@ -380,6 +380,10 @@ namespace TodayDangol.Game
             if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_grow"), Brown)) { S.DebugGrowCrops(); S.DebugGrowTownBeds(); }   // 텃밭·마을 밭 시험
             if (S.TownEnabled && Button(new Rect(body.x + (bw + 6) * 2, y, bw, lh), T("ui.debug_town_stage"), Brown))   // 마을 넓히기 시험 (2026-11-07)
             { if (S.DebugNextTownStage()) { GoTown(true); _panel = Panel.None; } }
+            y += lh * 1.2f;
+            // 운영 모드(v3) ↔ 마을 모드(v4) 비교 (2026-11-08)
+            if (Button(new Rect(body.x, y, body.width, lh), T(S.TownGuests ? "ui.debug_mode_ops" : "ui.debug_mode_town"), new Color(0.55f, 0.40f, 0.65f)))
+            { bool ops = _c.ToggleOpsMode(); GoTown(false); ClearSelection(); _panel = Panel.None; }
             y += lh * 1.2f;
             // 빠른 상태 (2026-11-06): 처음부터 몇 시간 하지 않고 중반·후반 화면을 바로 확인
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_mid"), new Color(0.35f, 0.5f, 0.65f)))

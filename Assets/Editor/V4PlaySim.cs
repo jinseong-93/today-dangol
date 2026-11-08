@@ -22,6 +22,7 @@ public static class V4PlaySim
     public static string Run(int days = 14, int minutesPerDay = 30, int seed = 42, string outDir = "tools/economy/sim", int[] snapshotDays = null)
     {
         var db = GameDataLoader.Load();
+        db.Config.town.guestsInTown = true;                 // v4 마을 손님 흐름을 재는 봇 (2026-11-08 기본이 운영 모드가 됨)
         var s = new GameSession(db, seed);
         var bot = new Bot(s);
         var rows = new List<string> { Bot.CsvHeader };

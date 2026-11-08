@@ -66,6 +66,21 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 운영_모드는_손님이_카페로_오고_마을은_밭만_돈다()
+        {
+            var s = Town(beds: true);
+            s.Config.town.guestsInTown = false;
+            Assert.IsTrue(s.TownEnabled);
+            Assert.IsFalse(s.TownGuests);
+            Assert.IsTrue(s.PlantTownBed(0));
+            Run(s, 12f);
+            Assert.AreEqual(0, s.TownVisitors.Count, "마을 손님은 오지 않음");
+            Assert.Greater(s.Visits.Count, 0, "손님은 카페로 옴 (v3 운영)");
+            Assert.IsTrue(s.TownBedRipe(0), "마을 밭은 그대로 자람");
+            Assert.AreEqual(0, s.KitchenStock("coffee"), "마을 주방은 쉼");
+        }
+
+        [Test]
         public void 장터는_열린_단계에서_재료를_고정_값으로_사고판다()
         {
             var s = Town();

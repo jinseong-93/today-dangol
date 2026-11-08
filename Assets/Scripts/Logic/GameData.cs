@@ -405,6 +405,9 @@ namespace TodayDangol.Logic
     public class TownConfig
     {
         public bool enabled = false;
+        /// <summary>v4: 손님이 마을로 와서 바람을 보여 줌(주방이 알아서 만듦). false = 운영 모드(2026-11-08 v5): 손님이 카페로 와서 주문표·기구·직원,
+        /// 마을은 밭·장터·소문 목표만.</summary>
+        public bool guestsInTown = true;
         /// <summary>마을에 동시에 있을 수 있는 손님 자리 수 (그림의 '바람 자리').</summary>
         public int spots = 6;
         /// <summary>빈 자리가 있을 때 새 손님이 오는 간격(초).</summary>

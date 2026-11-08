@@ -38,6 +38,18 @@ namespace TodayDangol.Game
         public bool ShowOfflinePopup { get; set; }
 
         private float _autoSaveTimer;
+        public const string OpsModeKey = "ops_mode";
+
+        /// <summary>운영 모드(v3: 손님이 카페로 와서 주문표·기구·직원) ↔ 마을 모드(v4) 바꾸기. 같은 저장을 그대로 씀. 반환 = 지금 운영 모드인지.</summary>
+        public bool ToggleOpsMode()
+        {
+            bool ops = Session.Config.town.guestsInTown;     // 지금 마을 손님이면 운영으로 (마을 화면·밭·장터는 두 모드 다)
+            Session.Config.town.guestsInTown = !ops;
+            PlayerPrefs.SetInt(OpsModeKey, ops ? 1 : 0); PlayerPrefs.Save();
+            ShowToastText(Session.Db.Texts.Get(ops ? "toast.mode_ops" : "toast.mode_town"));
+            Save();
+            return ops;
+        }
 
         private void Awake()
         {
@@ -46,6 +58,8 @@ namespace TodayDangol.Game
             Ads = new DummyRewardedAdService();
 
             var db = GameDataLoader.Load();
+            // 운영 모드(v3) ↔ 마을 모드(v4) 비교 (2026-11-08, 사용자 "일반적인 카페 운영 + 하우징"): 고른 모드를 기억해 켤 때 맞춤
+            if (db.Config.town != null && PlayerPrefs.HasKey(OpsModeKey)) db.Config.town.guestsInTown = PlayerPrefs.GetInt(OpsModeKey) == 0;
             Session = new GameSession(db, Environment.TickCount);
             Session.OnMilestone += HandleMilestone;
             Session.OnAffectionLevelUp += HandleLevelUp;

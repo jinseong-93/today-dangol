@@ -2804,6 +2804,26 @@
     {
       "key": "toast.owner_hat",
       "value": "사장님 모자: {0}"
+    },
+    {
+      "key": "ui.debug_mode_ops",
+      "value": "운영 모드로"
+    },
+    {
+      "key": "ui.debug_mode_town",
+      "value": "마을 모드로"
+    },
+    {
+      "key": "toast.mode_ops",
+      "value": "운영 모드: 손님이 카페로 들어와 주문해요 (v3)"
+    },
+    {
+      "key": "toast.mode_town",
+      "value": "마을 모드: 손님이 마을에서 바람을 보여요 (v4)"
+    },
+    {
+      "key": "ui.stock",
+      "value": "재료"
     }
   ]
 }

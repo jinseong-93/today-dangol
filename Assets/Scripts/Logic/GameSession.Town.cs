@@ -35,6 +35,8 @@ namespace TodayDangol.Logic
         private float[] _bedLeft = new float[0];
 
         public bool TownEnabled => Config.town != null && Config.town.enabled;
+        /// <summary>v4 마을 손님 흐름(바람·주방·건네기·쉬는 손님). 꺼지면 운영 모드: 손님은 v3처럼 카페로 옴, 마을은 밭·장터만 (2026-11-08).</summary>
+        public bool TownGuests => TownEnabled && Config.town.guestsInTown;
         public IReadOnlyList<TownVisitor> TownVisitors => _town;
 
         /// <summary>건네기 결과 (화면에서 코인·하트를 띄우기 위함). Payments처럼 잠깐 남았다 사라짐.</summary>
@@ -87,6 +89,10 @@ namespace TodayDangol.Logic
             if (!TownEnabled) return;
             var cfg = Config.town;
 
+            GrowTownBeds(dt);
+            TickWorkshop(dt);
+            if (!TownGuests) return;                         // 운영 모드: 밭·공방만 돌고 마을 손님·주방·쉬는 손님은 없음
+
             // 주방: 해금된 메뉴마다 꽉 찰 때까지 하나씩 (메뉴끼리 동시에).
             // 레시피 재료(2026-11-08): 재료가 있는 메뉴는 하나 만들기 시작할 때 창고에서 1개 씀 — 없으면 그 메뉴만 기다림(거두기가 건네기로 이어짐).
             foreach (var m in AvailableMenus())
@@ -112,8 +118,6 @@ namespace TodayDangol.Logic
                 else _kitchenProgress[m.id] = p;
             }
 
-            GrowTownBeds(dt);
-            TickWorkshop(dt);
             TickStay(dt);
 
             // 손님: 오래 못 받으면 그냥 돌아감
@@ -171,7 +175,7 @@ namespace TodayDangol.Logic
         /// <summary>바람을 들어줌: 메뉴는 주방에서, 재료는 창고에서 하나 씀 → 코인 + 하트(친구부터 테마 재화). 손님은 고마워하며 떠남.</summary>
         public bool Deliver(TownVisitor v)
         {
-            if (!TownEnabled || v == null || !_town.Contains(v) || !CanDeliver(v)) return false;
+            if (!TownGuests || v == null || !_town.Contains(v) || !CanDeliver(v)) return false;
             int coins;
             if (v.WishMenu != null)
             {

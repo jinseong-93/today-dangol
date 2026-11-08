@@ -56,12 +56,13 @@ namespace TodayDangol.Game
         /// <summary>정원 빈터 이펙트를 띄우고 true (조건식 안에서 쓰려고).</summary>
         private bool FxPlot(int plot, string id) { _room?.PlayFxAtPlot(plot, id); return true; }
         // v4 (마을이 켜져 있으면): 주방이 알아서 만들고 손님은 마을에만 오므로 카페 안 v3 주문표·기구 판은 없앰 (2026-11-07 Unity 확인 — 빈 주문표가 남아 헷갈렸음)
-        private bool ShowCounter => !S.TownEnabled;
+        private bool ShowCounter => !S.TownGuests;   // 운영 모드(v5)도 카운터(주문표·기구)
         private float CounterTop(float H) => BarTop(H) - (ShowCounter ? (GapH + (CounterFolded ? CounterFoldedH : CounterH)) * H : 0f);
 
         private void Awake()
         {
             _c = GetComponent<GameController>();
+            _inTown = _c == null || _c.Session == null || _c.Session.TownGuests;   // 운영 모드(v5)는 카페에서 시작, 마을은 '마을로'로 감
             _room = GetComponent<CafeRoomView>();
             if (_room == null) _room = gameObject.AddComponent<CafeRoomView>();
         }
@@ -116,7 +117,7 @@ namespace TodayDangol.Game
             else if (_panel == Panel.Story) DrawStory(W, H);
             else if (_panel == Panel.Workshop) DrawWorkshop(W, H);
             else if (_panel == Panel.Market) DrawMarket(W, H);
-            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownEnabled) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
+            if (_panel == Panel.None && !_c.ShowOfflinePopup && !_photoMode && !S.TownGuests) DrawGuide(W, H);   // v3 안내는 주문표·기구 기준이라 마을이 켜져 있으면 끔 (v4 안내는 따로)
         }
 
         // ================================================================== 상단
@@ -147,8 +148,9 @@ namespace TodayDangol.Game
             float u = next < 0 ? 1f : Mathf.Clamp01((rep - from) / (float)Mathf.Max(1, next - from));
             // 마을에서는 마을 손님 수 / 바람 자리 수 (카페 좌석 수를 보이면 '손님 0/4'로 틀려 보였음, 2026-11-07 Unity 확인)
             // 마을이 켜진 카페 안에서는 쉬러 온 손님 수 / 자리 (v3 좌석 수는 이제 안 씀, 2026-11-07)
-            string guests = TownMode ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.TownSpots)
-                          : S.TownEnabled && !IsHome ? string.Format(T("ui.guests_now"), S.Stayers.Count, S.Config.town.stay.maxStayers)
+            // 운영 모드(v5)는 마을에서도 카페 손님 수 / 좌석 (마을 손님이 없어 0/3으로 틀려 보였음, 2026-11-08)
+            string guests = TownMode && S.TownGuests ? string.Format(T("ui.guests_now"), S.TownVisitors.Count, S.TownSpots)
+                          : S.TownGuests && !IsHome ? string.Format(T("ui.guests_now"), S.Stayers.Count, S.Config.town.stay.maxStayers)
                                      : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));
             var label = string.Format(T(next < 0 ? "ui.reputation_max" : "ui.reputation"), rep, next);
@@ -378,7 +380,8 @@ namespace TodayDangol.Game
             float bob = Mathf.Round(Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * H * 0.01f);
             float aw = Mathf.Max(32f, Mathf.Floor(H * 0.05f / 16f) * 16f);
             // 오른쪽 버튼 줄을 가리킬 땐 버튼 왼쪽에서 오른쪽을 향함(위에서 내리꽂으면 윗 버튼을 가렸음), 나머지는 위에서 아래로
-            bool side = hasTarget && tr.center.x > W * 0.75f;
+            // 옆 배치는 오른쪽 둥근 버튼 줄(가게 등)에만 — 카운터 오른쪽 완성 선반까지 옆으로 그려 말풍선이 주문 줄·선반을 덮었음 (2026-11-08 운영 모드 확인)
+            bool side = hasTarget && tr.center.x > W * 0.75f && target != "shelf" && target != "rail";
             var arrow = _sprites.Icon(side ? "guide_arrow_r" : "guide_arrow");
             Rect bub;
             if (!hasTarget) bub = new Rect(Mathf.Max(8f, (W - Screen.width * 0.13f) / 2f - bw / 2f), H * 0.3f, bw, bh);   // 버튼 줄 왼쪽 가운데
@@ -393,7 +396,7 @@ namespace TodayDangol.Game
                 var ar = new Rect(Mathf.Round(tr.center.x - aw / 2f), Mathf.Round(tr.y - aw - bob), aw, aw);
                 if (arrow != null) GUI.DrawTexture(ar, arrow);
                 float by = ar.y - bh - 4;
-                if (by < H * 0.1f) by = tr.yMax + 8;                    // 위가 막히면 아래로
+                if (by < H * 0.1f) by = tr.yMax + tr.height * 0.45f + 8;   // 위가 막히면 아래로 — 둥근 버튼 이름표(지름의 약 0.4) 아래 (이름표를 덮었음)
                 bub = new Rect(Mathf.Clamp(tr.center.x - bw / 2f, 8f, W - bw - 8f), by, bw, bh);
             }
             PaperPanel(bub, new Color(1f, 0.93f, 0.8f));
@@ -568,7 +571,7 @@ namespace TodayDangol.Game
         {
             bool rush = S.IsRush, soon = S.IsRushSoon;
             if (!rush && !soon) return;
-            if (S.TownEnabled) return;   // v4: 러시 타임은 보류(game-design-v4 8장), 카페 안에 v3 손님이 안 오니 띠도 숨김 (2026-11-07 Unity 확인)
+            if (S.TownGuests) return;   // v4: 러시 타임은 보류(game-design-v4 8장), 카페 안에 v3 손님이 안 오니 띠도 숨김 (2026-11-07 Unity 확인)
             if (rush) Fill(region, new Color(1f, 0.62f, 0.25f, 0.06f + 0.03f * Mathf.Sin(Time.unscaledTime * 4f)));
             string text = rush
                 ? $"<b>{T("ui.rush")}</b>  " + string.Format(T("ui.rush_left"), Mathf.CeilToInt(S.RushRemaining), Mathf.RoundToInt(S.Config.rush.tipBonus * 100))

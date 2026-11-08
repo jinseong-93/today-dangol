@@ -17,7 +17,7 @@ namespace TodayDangol.Game
         private List<(Rect r, StayVisitor st)> DrawStayers(bool modal)
         {
             var hits = new List<(Rect r, StayVisitor st)>();
-            if (!S.TownEnabled || IsHome || _decorate || _room == null) return hits;
+            if (!S.TownGuests || IsHome || _decorate || _room == null) return hits;
             int k = BubbleScale();
             foreach (var x in _room.StayersOnScreen())
             {

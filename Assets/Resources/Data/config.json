@@ -430,8 +430,10 @@
     ]
   },
   "town": {
+    "_guestsInTownNote": "v5(2026-11-08, 사용자 \"일반적인 카페 운영 + 하우징\"): guestsInTown=false = 운영 모드 — 손님은 v3처럼 카페로 와서 주문(주문표·기구·직원·러시), 마을은 밭·장터·소문 목표·사장님 모자. true = v4 마을 손님 흐름. 디버그 창에서 바꿔 비교",
     "_note": "v4 마을(2026-11-06, docs/game-design-v4.md): 손님이 마을 바람 자리에 와서 메뉴·재료 하나를 바람 → 건네면 코인·하트. 메뉴는 주방이 알아서 만들어 둠(메뉴마다 kitchenCap개, 레시피 시간 × kitchenSecondsFactor). enabled=true면 v3 카페 손님(주문표 흐름)은 오지 않음 — 마을이 기본 화면(2026-11-06). 수치는 초안 — v4 봇 시뮬로 다시 맞춤",
     "enabled": true,
+    "guestsInTown": false,
     "spots": 6,
     "arriveSeconds": 8,
     "staySeconds": 150,

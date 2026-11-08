@@ -642,7 +642,7 @@ namespace TodayDangol.Logic
 
             // 손님 입장: 빈 좌석이 있으면 일정 간격으로
             var free = FreeSeats();
-            if (free.Count > 0 && !IsCrowded && !TownEnabled)   // v4: 손님은 마을로 옴 (카페 안은 꾸미기·머무는 곳)
+            if (free.Count > 0 && !IsCrowded && !TownGuests)   // v4: 손님은 마을로 옴 (카페 안은 꾸미기·머무는 곳), 운영 모드(v5)는 카페로
             {
                 _spawnTimer += dt;
                 if (_spawnTimer >= CurrentArrivalInterval)

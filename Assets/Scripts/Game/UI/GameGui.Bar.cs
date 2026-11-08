@@ -93,7 +93,7 @@ namespace TodayDangol.Game
                               (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{PriceText(fd)} {(fd.IsPremium ? "" : T("ui.coins"))}");
                 ScrollLabel(text, line);
                 // v4(마을 켜짐): 가구는 공방에서 만듦 — 꾸미기 줄에서 바로 사면 공방을 건너뜀 (2026-11-07 Unity 확인)
-                if (spare == 0 && S.TownEnabled)
+                if (spare == 0 && S.TownGuests)
                 {
                     if (Button(b1, T("ui.workshop"), Orange, !modal)) { _panel = Panel.Workshop; _scroll = Vector2.zero; }
                 }
