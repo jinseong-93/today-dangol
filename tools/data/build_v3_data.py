@@ -174,6 +174,8 @@ cfg = {
     'rush': {'_note': '러시 타임: 2분 30초부터 4분마다 45초 동안 손님이 몰림(도착 간격 ×0.4, 하한 0.8초), 결제 팁 +20%. 5초 전 예고. 부지런한 플레이어의 바쁜 정점(손맛 시뮬 제안 4)',
              'firstAtSeconds': 150, 'everySeconds': 240, 'durationSeconds': 45, 'warnSeconds': 5,
              'arrivalMultiplier': 0.4, 'minIntervalSeconds': 0.8, 'tipBonus': 0.2},
+    'shop': {'_note': '운영 모드 가게 값 배수(2026-11-08, 사용자 "응, 맞춰줘"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀',
+             'decorMultiplier': 70, 'premiumMultiplier': 50, 'interiorMultiplier': 15},
     'start': {
         'coins': 30,
         '_note': '시작 카페(8×8): 2인 테이블 세트 2개(좌석 4) + 장식 2개. 좌표 = 바닥 칸 (x, y) = 테이블 칸',

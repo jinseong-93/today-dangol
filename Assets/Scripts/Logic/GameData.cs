@@ -550,8 +550,22 @@ namespace TodayDangol.Logic
         /// <summary>손님 등장 가중치 = 1 + (그 손님 테마의 가구 수 × 이 값) (v3-M2).</summary>
         public float themeWeightPerItem = 0.6f;
         public StartConfig start = new StartConfig();
+        /// <summary>운영 모드(v5) 가게 값 배수 — 꾸미기를 코인 목표로 (2026-11-08 OpsPlaySim: 14일에 번 175만 중 가구 6,400).</summary>
+        public ShopConfig shop = new ShopConfig();
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
+    }
+
+    /// <summary>
+    /// 운영 모드 가게 값 = 데이터 가격 × 배수. 의자·테이블·테이블 세트(좌석 = 손님·소문)는 그대로 두어 템포를 안 건드리고,
+    /// 보기 좋은 것(장식·벽·테이블 소품·정원·벽지)만 올림. 마을 모드(v4)는 공방 값(workshop)을 그대로 씀.
+    /// </summary>
+    [Serializable]
+    public class ShopConfig
+    {
+        public float decorMultiplier = 1f;
+        public float premiumMultiplier = 1f;
+        public float interiorMultiplier = 1f;
     }
 
     [Serializable]

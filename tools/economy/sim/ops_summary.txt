@@ -1,7 +1,11 @@
 운영 모드 봇 시뮬: 하루 30분 × 14일 (플레이 420분)
-끝: 코인 2,236,282 · 소문 43125 · 마을 2단계 · 손님 무리 2 · 좌석 29 · 테이블 18 · 넓이 2 · 분위기 221 · 모자 4
-서빙 20742 · 못 받고 간 손님 0 · 친구 24 · 단짝 24 · 누름 21313
-번 코인 1,757,839 (오프라인 1,089,883) · 쓴 코인: 가구 6,430 · 기구 306,900 · 직원 270,000 · 넓히기 19,000 · 씨앗 9,140
-이정표(플레이 분): 첫 가구 사기 0 · 첫 친구 4 · 마을 1단계(과수원) 4 · 토핑대(레시피) 6 · 첫 직원 9 · 첫 카페 넓히기 13 · 손님 무리 2 15 · 자동화(오프라인 코인) 24 · 마을 2단계(장터) 29 · 첫 단짝 38 · 손님 무리 3 41 · 새 가구 forest 50 · 새 가구 ocean 72 · 새 가구 retro 94 · 첫 사장님 모자 113
-소문(플레이 분): 3분 105 · 5분 173 · 8분 296 · 10분 379 · 15분 608 · 20분 854 · 30분 1336 · 45분 2786 · 60분 4376 · 75분 5946 · 90분 7553 · 105분 9180 · 120분 10809 · 150분 14017 · 180분 17273 · 210분 20481 · 240분 23735 · 300분 30197 · 360분 36661 · 420분 43125
-산 것: 의자(0), 의자(1), 의자(1), 의자(1), 의자(1), 의자(1), 테이블(2), 의자(2), 의자(2), 의자(2), 테이블(2), 의자(2), 의자(2), 의자(2), 의자(3), 테이블(3), 테이블(3), 의자(3), 테이블(4), 토핑대(6), 직원 busser(9), 직원 server(10), 넓히기(13), 테이블(13), 의자(13), 의자(13), 의자(13), 테이블(13), 의자(13), 의자(13), 의자(13), 의자(13), 테이블(13), check_rug(13), mushroom_stool(13), check_rug(14), 테이블(14), check_rug(14), check_rug(14), mushroom_stool(14), mushroom_stool(14), check_rug(14), mushroom_stool(14), check_rug(14), mushroom_stool(15), 테이블(15), shell_lamp(15), check_rug(15), check_rug(15), check_rug(15), check_rug(15), check_rug(15), check_rug(16), mushroom_stool(16), bookshelf(16), 직원 cook(24), 넓히기(30), 테이블(30), 의자(30), 의자(31)
+끝: 코인 1,758,636 · 소문 44264 · 마을 2단계 · 손님 무리 2 · 좌석 27 · 테이블 10 · 넓이 2 · 분위기 202 · 모자 4
+서빙 19451 · 못 받고 간 손님 0 · 친구 24 · 단짝 24 · 누름 19592
+번 코인 1,603,144 (오프라인 988,472) · 쓴 코인: 가구 227,940(꾸미기 226,300) · 기구 306,900 · 직원 270,000 · 넓히기 19,000 · 씨앗 9,170
+이정표(플레이 분): 첫 가구 사기 0 · 첫 친구 4 · 마을 1단계(과수원) 4 · 토핑대(레시피) 5 · 첫 직원 7 · 손님 무리 2 13 · 자동화(오프라인 코인) 16 · 마을 2단계(장터) 23 · 첫 단짝 32 · 손님 무리 3 37 · 새 가구 forest 47 · 새 가구 ocean 71 · 첫 카페 넓히기 78 · 새 가구 retro 95 · 첫 사장님 모자 113
+꾸미기 가구 42/66종 · 남은 것 중 싼 것: frame_sea 4200, retro_poster 4200, plant_shelf 4900, porthole 4900, wall_lamp 4900, hanging_fern 4900
+못 산 것 24: 벽 8 · 잠김 0 · 재화 모자람 0 · 상위 14 · 나머지: neon_sign(decor,15000,30), fireplace(decor,15000,30), log_deco(decor,10000,20), lifebuoy_deco(decor,10000,20), sailboat_model(decor,15000,30), retro_clock(decor,10000,20), treehouse_bookcase(decor,15000,30), mushroom_lamps(decor,10000,20), whale_sofa(seat,15000,30), lighthouse_lamp(decor,15000,30), jellyfish_tank(decor,10000,20), record_crate(decor,9800,0), donut_display(decor,9800,0), typewriter_desk(decor,9800,0), jukebox(decor,15000,30), pinball(decor,15000,30)
+재화: forest 3616, ocean 3015, retro 3328 · 마지막 꾸미기 116분
+놓기 실패: 길 막힘 742, 칸 없음 wall 145, 칸 없음 tabletop 2 · 길 막힌 자리 지금 0/27
+소문(플레이 분): 3분 105 · 5분 175 · 8분 312 · 10분 417 · 15분 705 · 20분 1088 · 30분 1819 · 45분 3110 · 60분 4504 · 75분 5929 · 90분 7470 · 105분 9141 · 120분 10807 · 150분 14132 · 180분 17494 · 210분 20812 · 240분 24193 · 300분 30901 · 360분 37572 · 420분 44264
+산 것: sound_panel(39), dartboard(40), skylight(42), candle_shelf(45), acorn_cookie_jar(48), white_rug(50), simple_shelf(53), frame_hill(55), shell_lamp(56), check_rug(60), bunny_lantern(61), seaweed_tank(70), bookshelf(73), magazine_rack(76), 넓히기(78), 테이블(78), 의자(78), 의자(78), 의자(78), 테이블(78), 의자(78), 의자(78), 테이블(78), 의자(78), 의자(78), shell_cookie_tray(79), rose_vase(82), gramophone(84), conch_music_box(87), cookie_stand(91), 넓히기(93), floral_lamp(96), retro_tv(97), fruit_basket(99), herbarium_shelf(102), bluebell_bucket(104), logbook_stand(107), coral_pot(110), seaglass_vase(112), ★rotary_phone(116)

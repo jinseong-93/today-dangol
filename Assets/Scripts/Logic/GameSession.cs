@@ -1257,13 +1257,24 @@ namespace TodayDangol.Logic
 
         /// <summary>코인(상위 가구는 그 테마 재화도)이 충분한지.</summary>
         public bool CanAfford(FurnitureDef def) =>
-            def != null && IsFurnitureUnlocked(def) && Coins >= def.price && (!def.IsPremium || Tokens(def.theme) >= def.tokenCost);
+            def != null && IsFurnitureUnlocked(def) && Coins >= PriceOf(def) && (!def.IsPremium || Tokens(def.theme) >= def.tokenCost);
+
+        /// <summary>가게 코인 값. 운영 모드는 장식만 shop 배수(ShopConfig), 좌석·테이블은 그대로.</summary>
+        public int PriceOf(FurnitureDef def)
+        {
+            if (def == null) return 0;
+            var sh = Config.shop;
+            float m = TownGuests || (!def.IsPremium && (def.IsSeat || def.IsTable)) ? 1f : def.IsPremium ? sh.premiumMultiplier : sh.decorMultiplier;
+            return (int)Math.Round(def.price * Math.Max(0f, m));
+        }
+
+        public int PriceOf(InteriorDef d) => d == null ? 0 : TownGuests ? d.price : (int)Math.Round(d.price * Math.Max(0f, Config.shop.interiorMultiplier));
 
         public bool Buy(string furnitureId)
         {
             var def = Db.GetFurniture(furnitureId);
             if (!CanAfford(def)) return false;
-            Coins -= def.price;
+            Coins -= PriceOf(def);
             if (def.IsPremium)
             {
                 _tokens[def.theme] = Tokens(def.theme) - def.tokenCost;
@@ -1542,13 +1553,13 @@ namespace TodayDangol.Logic
         public bool OwnsInterior(string id) => id != null && _interiors.Contains(id);
 
         public bool CanBuyInterior(InteriorDef d) =>
-            d != null && !OwnsInterior(d.id) && Coins >= d.price && (d.tokenCost <= 0 || Tokens(d.theme) >= d.tokenCost);
+            d != null && !OwnsInterior(d.id) && Coins >= PriceOf(d) && (d.tokenCost <= 0 || Tokens(d.theme) >= d.tokenCost);
 
         public bool BuyInterior(string id)
         {
             var d = InteriorDefOf(id);
             if (!CanBuyInterior(d)) return false;
-            Coins -= d.price;
+            Coins -= PriceOf(d);
             if (d.tokenCost > 0) _tokens[d.theme] = Tokens(d.theme) - d.tokenCost;
             _interiors.Add(id);
             return true;

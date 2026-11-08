@@ -81,6 +81,26 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 운영_모드_가게는_장식만_배수로_비싸고_의자_테이블은_그대로다()
+        {
+            var s = Town();
+            s.Config.shop.decorMultiplier = 70f;
+            var frame = s.Db.GetFurniture("frame2");
+            var chair = s.Db.Furniture.First(f => f.IsSeat && !f.IsPremium);
+            var table = s.Db.Furniture.First(f => f.IsTable);
+            Assert.AreEqual(frame.price, s.PriceOf(frame), "마을 모드는 공방 값이라 가게 값은 그대로");
+            s.Config.town.guestsInTown = false;
+            Assert.AreEqual(frame.price * 70, s.PriceOf(frame));
+            Assert.AreEqual(chair.price, s.PriceOf(chair), "좌석은 손님·소문 템포라 그대로");
+            Assert.AreEqual(table.price, s.PriceOf(table));
+            s.DebugAddCoins(frame.price * 70 - 1 - s.Coins);
+            Assert.IsFalse(s.Buy("frame2"), "배수 값보다 1 모자람");
+            s.DebugAddCoins(1);
+            Assert.IsTrue(s.Buy("frame2"));
+            Assert.AreEqual(0, s.Coins);
+        }
+
+        [Test]
         public void 장터는_열린_단계에서_재료를_고정_값으로_사고판다()
         {
             var s = Town();

@@ -222,7 +222,7 @@ namespace TodayDangol.Game
                 float tx = rowH * 0.9f;
                 GUI.Label(new Rect(tx, r.y, r.width - tx - bw - 20, r.height * 0.5f), $"<b>{T(it.nameKey)}</b>", _label);
                 string sub = (it.atmosphere > 0 ? string.Format(T("ui.atmosphere_kind"), it.atmosphere) : "")
-                    + (owned ? "" : "  ·  " + (it.tokenCost > 0 ? string.Format(T("ui.premium_cost"), it.price.ToString("N0"), it.tokenCost, T("token." + it.theme)) : it.price.ToString("N0")));
+                    + (owned ? "" : "  ·  " + (it.tokenCost > 0 ? string.Format(T("ui.premium_cost"), S.PriceOf(it).ToString("N0"), it.tokenCost, T("token." + it.theme)) : S.PriceOf(it).ToString("N0")));
                 GUI.Label(new Rect(tx, r.y + r.height * 0.5f, r.width - tx - bw - 20, r.height * 0.5f), sub, _small);
                 if (using_) GUI.Label(Btn(r), T("ui.applied"), _smallCenter);
                 else if (owned) { if (Button(Btn(r), T("ui.apply"), Orange)) S.ApplyInterior(it.id); }

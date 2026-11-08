@@ -197,7 +197,7 @@ namespace TodayDangol.Game
 
         // 보이는 가구 값 (2026-11-07 전체 확인: 마을이 켜지면 가구는 공방에서 만드는데 꾸미기 줄은 v3 가격(테이블 120)을 보여
         // 공방 값(840)과 달랐음) → 마을이 켜져 있으면 공방 값(코인 × 배수, 상위 재화 × 배수)
-        private int CoinCost(FurnitureDef f) => S.TownGuests ? S.CostOf(f).Coins : f.price;     // 운영 모드(v5)는 가게에서 바로 삼 (v3 값)
+        private int CoinCost(FurnitureDef f) => S.TownGuests ? S.CostOf(f).Coins : S.PriceOf(f);     // 운영 모드(v5)는 가게에서 바로 삼 (v3 값)
         private int TokenCost(FurnitureDef f) => S.TownGuests ? S.CostOf(f).Tokens : f.tokenCost;
 
         // ================================================================== 손님 수첩 (호감도)
