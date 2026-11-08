@@ -22,7 +22,9 @@ TOWN_K = 34 / 48          # 마을 키 / 카페 캔버스 (GameGui.Town guestHei
 SHEETS = {1: ['dog_a', 'squirrel_b', 'rabbit_a'], 2: ['owl_c', 'cat_a', 'bear_b'], 3: ['penguin_a', 'hedgehog_c', 'dog_c'],
           4: ['squirrel_a', 'rabbit_b', 'owl_a'], 5: ['cat_c', 'bear_c', 'penguin_b'],
           6: ['hedgehog_a', 'dog_b', 'squirrel_c'], 7: ['rabbit_c', 'owl_b', 'cat_b'],
-          8: ['bear_a', 'penguin_c', 'hedgehog_b'], 9: ['owner_capy']}
+          8: ['bear_a', 'penguin_c', 'hedgehog_b'], 9: ['owner']}
+# 사장님: 카페 그림이 Sprites/Owner라 목표 키를 따로 — 마을에서 손님(34)의 1.15배로 그리던 것과 같은 키 (그림 검사 상한 36)
+TARGET = {'owner': 36}
 VIEWS = ['', '_side', '_back']
 # 시트에서 쓸 부분 (아래 안내 띠를 연분홍 상자로 그려 오면 덩어리로 잡혀서 잘라 냄)
 CROP = {3: (0, 0, 1542, 1690), 7: (0, 0, 1542, 1690), 8: (0, 0, 1125, 1800)}   # 8: 아래에 게임 주방 줄까지 그려 옴
@@ -172,6 +174,7 @@ def sample_keep_dark(im, PX, dark_frac=0.2):
 
 
 def target_height(gid):
+    if gid in TARGET: return TARGET[gid]
     im = Image.open(os.path.join(CAFE, gid + '.png')).convert('RGBA'); bb = im.getbbox()
     return round((bb[3] - bb[1]) * TOWN_K)
 
@@ -181,7 +184,7 @@ def cut(n):
     if not os.path.exists(path): return {}
     im = Image.open(path).convert('RGB')
     if n in CROP: im = im.crop(CROP[n])
-    boxes = g.find_blobs(im, 9, scale=4, pad=6)
+    boxes = g.find_blobs(im, len(SHEETS[n]) * 3, scale=4, pad=6)
     os.makedirs(OUT, exist_ok=True); res = {}
     for row, gid in enumerate(SHEETS[n]):
         th = target_height(gid)

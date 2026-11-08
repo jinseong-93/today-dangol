@@ -462,6 +462,18 @@ namespace TodayDangol.Game
         private void DrawTownOwner(Func<Vector2, Vector2> toScreen, float s, Rect region)
         {
             bool moving = _ownerPath.Count > 0;
+            float lift = moving ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 3f * s : 0f;
+            // 마을 크기 사장님 그림(Sprites/TownGuests/owner[_side|_back], 2026-11-08)이 있으면 그것만 — 자기 키 그대로, 옆모습만 뒤집음
+            var town = _sprites.TownGuest("owner");
+            if (town != null)
+            {
+                bool side = moving && Mathf.Abs(_ownerPath[0].x - _ownerPos.x) > Mathf.Abs(_ownerPath[0].y - _ownerPos.y);
+                bool away = moving && !side && _ownerPath[0].y < _ownerPos.y;
+                Texture2D t = side ? _sprites.TownGuest("owner_side") : away ? _sprites.TownGuest("owner_back") : null;
+                if (t == null) t = town;
+                DrawTownSprite(t, toScreen(_ownerPos), t.height * s, side && _ownerFacingRight, 1f, region, lift);
+                return;
+            }
             var tex = moving ? _sprites.Owner(Mathf.Abs(_ownerPath[0].x - _ownerPos.x) > Mathf.Abs(_ownerPath[0].y - _ownerPos.y) ? "owner_side" : _ownerPath[0].y < _ownerPos.y ? "owner_back" : "owner_front") : _sprites.Owner("owner_base");
             if (tex == null) tex = _sprites.Owner("owner_base");
             if (tex == null) return;

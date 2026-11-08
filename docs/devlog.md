@@ -694,3 +694,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 - Unity: 모두 지우고 Hub·에디터를 애플 칩용(arm64)으로 다시 설치 — 6000.3.27f2 arm64 확인.
 - **Unity 확인(arm64 에디터):** 컴파일 오류 0, 마을 화면에서 새 손님 그림이 제 키로 걸음(`unity-shots/town/v4_townguests_town.png`, 확대 `_zoom`). 고슴도치 동글·강아지 보리(뒷모습)·곰돌 할아버지가 또렷하고 마을 그림과 어울림.
   - MCP 중계 프로그램도 애플 칩용(`~/.unity/relay/relay_mac_arm64.app`)으로 바뀌어 `~/.claude.json`의 unity-mcp 경로를 고침 → `/mcp`에서 Reconnect.
+- 시트 9(사장님 카피바라): 1회는 Gemini가 마을 화면 위에 붙여 그려 발이 풍경과 겹침(`results_guests9_wrong_pasted.webp`, 안 씀) → 마을 화면 첨부를 빼고 '배경 전체 진분홍, 다른 그림 위에 붙이지 말 것'을 적어 다시 받음.
+  - `Sprites/TownGuests/owner[_side|_back]`, 키 36(손님 34의 1.15배 — 예전 마을 사장님 키). `DrawTownOwner`가 있으면 그것만, 옆모습만 뒤집음.
+  - Unity: 사장님이 카페 문 앞에 새 그림으로 서 있고 바람 들어주기 정상(`v4_townowner_town.png`, 확대 `_zoom`).
+  - 검토: 사장님 6(카페 그림의 머리 위 잎·볼터치가 빠져 '곰 같은 카피바라', 옆모습 머리 비율이 다름), 24명 전체 한 가족 7, 실제 크기 마을에서 읽힘 6 → 제안: 손님 발밑 작은 그림자(아직 안 함, 사용자 확인 필요).
