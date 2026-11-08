@@ -186,8 +186,8 @@
     "_note": "손님 단계적 등장: 처음 8명 → 카페 소문(누적 하트) 1800이면 +8명 → 3300이면 +8명 (guests.json unlockStage). 친구 수 4/10으로는 3분·8분 만에 열려서 누적 하트로. 2026-11-07 v4 봇 시뮬: 600/2000은 2일째·5일째(소문 하루 약 480) → 2주 템포로 4일째·7일째",
     "heartsNeeded": [
       0,
-      1800,
-      3300
+      600,
+      2400
     ]
   },
   "rush": {
@@ -482,18 +482,19 @@
         "nameKey": "town.stage0"
       },
       {
-        "heartsNeeded": 600,
+        "heartsNeeded": 150,
         "spots": 4,
         "background": "Sprites/Town/town_bg_s1",
         "nameKey": "town.stage1"
       },
       {
-        "heartsNeeded": 1800,
+        "heartsNeeded": 1300,
         "spots": 6,
         "background": "Sprites/Town/town_bg",
         "nameKey": "town.stage2"
       }
     ],
+    "_opsTempoNote": "2026-11-08 운영 모드 템포(사용자 \"템포 맞춰줘\"): OpsPlaySim 봇 소문은 3분 105·5분 173·15분 604·30분 1269·60분 3841·120분 9952(초반 분당 40, 뒤로 분당 100 — v4 마을 모드 하루 480보다 훨씬 빠름). 사람 = 봇 × 2.5, 하루 30분으로 과수원 150(사람 약 12분 = 첫 해금) · 손님 무리 2 600(2일째) · 장터 1300(3일째) · 손님 무리 3 2400(4일째) · 새 가구 3300·5600·8000(5·7·9일째) · 모자 10000~15500(11~14일째). 마을 모드(v4, 이제 디버그)는 이 수치로 빨라짐",
     "workshop": {
       "_note": "공방(v4 3단계, 2026-11-07): 가구 = 코인(가격 × coinMultiplier) + 재료(숲=딸기·바다=찻잎·레트로=원두·나머지=밀가루, 원래 가격 ingredientPerCoins마다 1개·최대 maxIngredients) + 상위 가구는 재화(× tokenMultiplier) + 시간(원래 가격 × secondsPerCoin초). 한 번에 하나, 꺼 둔 동안에도 진행. 2026-11-07 v4 봇 시뮬로 다시 맞춤: 가격 그대로(×1, 200마다 재료 1, ×0.25초)는 공방이 쓴 코인이 전체 4%, 가구 42종을 4일째에 다 만듦, 재화 1,250 벌고 150 씀",
       "coinMultiplier": 7,
@@ -558,7 +559,7 @@
     "_tiersNote": "소문으로 공방에 들어오는 새 가구 묶음(2026-11-07 둘러보기: 소문 목표가 8일째 손님 무리 3(3300)에서 끝남 → 새 가구 27개를 숲+·바다+·레트로+ 묶음으로 9·11·13일째쯤(소문 하루 약 480)). new_furniture_v4 순서 9개씩",
     "furnitureTiers": [
       {
-        "heartsNeeded": 3900,
+        "heartsNeeded": 3300,
         "nameKey": "tier.forest",
         "items": [
           "acorn_cookie_jar",
@@ -573,7 +574,7 @@
         ]
       },
       {
-        "heartsNeeded": 4800,
+        "heartsNeeded": 5600,
         "nameKey": "tier.ocean",
         "items": [
           "shell_cookie_tray",
@@ -588,7 +589,7 @@
         ]
       },
       {
-        "heartsNeeded": 5700,
+        "heartsNeeded": 8000,
         "nameKey": "tier.retro",
         "items": [
           "record_crate",
@@ -638,22 +639,22 @@
     "_celebrationsNote": "단골 축하(2026-11-08, 사용자 \"축하 가구·사장님 모자\"): 레트로 묶음(5700, 13일째쯤) 뒤 소문 막대가 비지 않게. 6600·7800·9300·11000에 사장님 모자(소문 하루 약 480 → 15·17·20·23일째쯤), 그 뒤로는 1500마다 테마 재화 선물(숲·바다·레트로 각 celebrationTokens). 새 재화 없음",
     "celebrations": [
       {
-        "heartsNeeded": 6600,
+        "heartsNeeded": 10000,
         "hat": "beret",
         "nameKey": "hat.beret"
       },
       {
-        "heartsNeeded": 7800,
+        "heartsNeeded": 11800,
         "hat": "cap",
         "nameKey": "hat.cap"
       },
       {
-        "heartsNeeded": 9300,
+        "heartsNeeded": 13600,
         "hat": "straw",
         "nameKey": "hat.straw"
       },
       {
-        "heartsNeeded": 11000,
+        "heartsNeeded": 15500,
         "hat": "flower",
         "nameKey": "hat.flower"
       }
