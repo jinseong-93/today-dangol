@@ -698,3 +698,7 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
   - `Sprites/TownGuests/owner[_side|_back]`, 키 36(손님 34의 1.15배 — 예전 마을 사장님 키). `DrawTownOwner`가 있으면 그것만, 옆모습만 뒤집음.
   - Unity: 사장님이 카페 문 앞에 새 그림으로 서 있고 바람 들어주기 정상(`v4_townowner_town.png`, 확대 `_zoom`).
   - 검토: 사장님 6(카페 그림의 머리 위 잎·볼터치가 빠져 '곰 같은 카피바라', 옆모습 머리 비율이 다름), 24명 전체 한 가족 7, 실제 크기 마을에서 읽힘 6 → 제안: 손님 발밑 작은 그림자(아직 안 함, 사용자 확인 필요).
+- **마을 손님·사장님 발밑 그림자**(사용자 요청 2026-11-08, 검토 '실제 크기에서 길·풀에 묻힘' 6/10): `DrawTownSprite`가 발밑에 도트 타원(20×6, 청록 38·62·58 알파 0.45)을 그림.
+  - 바깥 그림자 규칙대로 차가운 청록, 빛이 왼쪽 위라 오른쪽으로 1도트, 걸을 때 튀어 올라도 그림자는 땅에 남음. 도트 크기 = 그림 1텍셀.
+  - 1회 16×5·알파 0.3은 Unity 화면에서 거의 안 보여 키우고 진하게. `unity-shots/town/v4_townshadow_town.png`·`_zoom`.
+  - Unity가 뒤에 있으면 스크립트 컴파일을 미룸 → MCP로 `CompilationPipeline.RequestScriptCompilation()`을 부르고 Editor.log의 'Reloading assemblies' 수로 끝을 기다림.

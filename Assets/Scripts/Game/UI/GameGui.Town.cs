@@ -481,13 +481,39 @@ namespace TodayDangol.Game
                 moving ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 3f * s : 0f);
         }
 
-        /// <summary>발 = 아래 가운데. 키에 맞춰 그림 (카페 48px 그림은 마을 키로 줄이고, 마을 크기 손님 그림은 자기 키 그대로).</summary>
+        private const int ShadowW = 20, ShadowH = 6;   // 1회 16×5·알파 0.3은 실제 화면에서 거의 안 보임 → 키우고 진하게
+        private static Texture2D _townShadow;
+
+        /// <summary>20×6 도트 타원 그림자 (한 번 만들어 둠). 색은 마을 풀·길 위에서 어둡게 보이는 차가운 청록, 알파 0.45.</summary>
+        private static Texture2D TownShadowTex()
+        {
+            if (_townShadow != null) return _townShadow;
+            var t = new Texture2D(ShadowW, ShadowH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var c = new Color32(38, 62, 58, 115);
+            var none = new Color32(0, 0, 0, 0);
+            for (int y = 0; y < ShadowH; y++)
+                for (int x = 0; x < ShadowW; x++)
+                {
+                    float dx = (x + 0.5f - ShadowW / 2f) / (ShadowW / 2f), dy = (y + 0.5f - ShadowH / 2f) / (ShadowH / 2f);
+                    t.SetPixel(x, y, dx * dx + dy * dy <= 1f ? c : none);
+                }
+            t.Apply();
+            return _townShadow = t;
+        }
+
+        /// <summary>발 = 아래 가운데. 키에 맞춰 그림 (카페 48px 그림은 마을 키로 줄이고, 마을 크기 손님 그림은 자기 키 그대로). 발밑에 그림자.</summary>
         private static void DrawTownSprite(Texture2D tex, Vector2 feet, float height, bool flip, float alpha, Rect clip, float lift)
         {
             float w = tex.width * height / tex.height;
             var r = new Rect(Mathf.Round(feet.x - w / 2f), Mathf.Round(feet.y - height - lift), w, height);
             if (!clip.Overlaps(r)) return;
             var old = GUI.color; GUI.color = new Color(old.r, old.g, old.b, old.a * alpha);
+            // 발밑 그림자 (2026-11-08 검토: 실제 크기에서 손님이 길·풀 색에 묻힘). 바깥 그림자 규칙대로 차가운 청록 반투명,
+            // 빛이 왼쪽 위라 오른쪽으로 1도트 밀고, 걸을 때 튀어 올라도 땅에 남음(lift 무시). 도트 크기 = 그림 1텍셀 크기.
+            float px = height / tex.height;
+            var shadow = TownShadowTex();
+            var sr = new Rect(Mathf.Round(feet.x - ShadowW * px / 2f + px), Mathf.Round(feet.y - 3f * px), ShadowW * px, ShadowH * px);
+            GUI.DrawTexture(sr, shadow);
             if (flip) GUI.DrawTextureWithTexCoords(r, tex, new Rect(1f, 0f, -1f, 1f));
             else GUI.DrawTexture(r, tex);
             GUI.color = old;
