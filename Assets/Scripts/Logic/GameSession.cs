@@ -20,6 +20,7 @@ namespace TodayDangol.Logic
         public int fastServes;
         public long coinsEarned;
         public int itemsBought;
+        public int itemsSold;
         /// <summary>처음 하는 사람 안내용 (2026-11-06): 주문표를 기구에 넣은 수, 지도를 줄여 본 적.</summary>
         public int ticketsStarted;
         public bool mapViewed;
@@ -1266,6 +1267,25 @@ namespace TodayDangol.Logic
             var sh = Config.shop;
             float m = TownGuests || (!def.IsPremium && (def.IsSeat || def.IsTable)) ? 1f : def.IsPremium ? sh.premiumMultiplier : sh.decorMultiplier;
             return (int)Math.Round(def.price * Math.Max(0f, m));
+        }
+
+        /// <summary>되팔 때 받는 코인 = 가게 값 × shop.sellRatio (내림).</summary>
+        public int SellPrice(FurnitureDef def) => def == null ? 0 : (int)Math.Floor(PriceOf(def) * Math.Max(0f, Config.shop.sellRatio));
+
+        /// <summary>
+        /// 보관함의 가구 하나를 팖 (2026-11-08, 사용자 "자리 문제 고쳐줘": 카페·집이 차면 싼 장식을 빼고 상위 가구를 들일 길).
+        /// 놓인 걸 바로 팔지 않고 [회수] → 보관함에서 [팔기] 두 단계 (잘못 눌러 파는 일 막기). 되돌리기는 비움 (판 걸 되돌려 공짜로 다시 놓는 것 막기).
+        /// </summary>
+        public bool SellFromInventory(string furnitureId)
+        {
+            int idx = Inventory.IndexOf(furnitureId);
+            var def = Db.GetFurniture(furnitureId);
+            if (idx < 0 || def == null) return false;
+            Inventory.RemoveAt(idx);
+            Coins += SellPrice(def);
+            Metrics.itemsSold++;
+            _undo.Clear();
+            return true;
         }
 
         public int PriceOf(InteriorDef d) => d == null ? 0 : TownGuests ? d.price : (int)Math.Round(d.price * Math.Max(0f, Config.shop.interiorMultiplier));

@@ -101,6 +101,24 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 보관함의_가구는_가게_값의_절반에_팔고_되돌리기는_비운다()
+        {
+            var s = Town();
+            s.Config.town.guestsInTown = false;
+            s.Config.shop.decorMultiplier = 10f;
+            s.DebugAddCoins(1000 - s.Coins);
+            Assert.IsTrue(s.Buy("frame2"));                     // 20 × 10 = 200
+            Assert.AreEqual(800, s.Coins);
+            Assert.AreEqual(100, s.SellPrice(s.Db.GetFurniture("frame2")));
+            Assert.IsFalse(s.SellFromInventory("table"), "보관함에 없는 건 못 팖");
+            Assert.IsTrue(s.SellFromInventory("frame2"));
+            Assert.AreEqual(900, s.Coins);
+            Assert.IsFalse(s.Inventory.Contains("frame2"));
+            Assert.AreEqual(0, s.UndoCount, "판 걸 되돌려 다시 놓을 수 없게");
+            Assert.AreEqual(1, s.Metrics.itemsSold);
+        }
+
+        [Test]
         public void 장터는_열린_단계에서_재료를_고정_값으로_사고판다()
         {
             var s = Town();

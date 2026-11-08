@@ -65,9 +65,13 @@ public static class OpsPlaySim
         public Bot(GameSession s) { S = s; }
         public void Offline(long n) => _offline += n;
         private void Mark(string k) { if (!_ms.ContainsKey(k)) _ms[k] = Min; }
-        private int W => S.Layout.Width;
-        private int H => S.Layout.Height;
-        private Cell Entrance => new Cell(W / 2, H);
+        private CafeLayout L => S.EditLayout;             // 놓는 곳: 카페 또는 집 (꾸미기 화면의 카페/집 전환)
+        private int W => L.Width;
+        private int H => L.Height;
+        private Cell Entrance => new Cell(S.Layout.Width / 2, S.Layout.Height);
+        private readonly HashSet<string> _sold = new HashSet<string>();     // 바꿔 놓으려고 판 가구 (다시 안 삼)
+        private int _soldN, _swapN, _homeN;
+        private long _soldCoins;
 
         public void BeginDay() { _servedDay0 = S.Metrics.guestsServed; _leftDay0 = S.Metrics.guestsLeftUnserved; _earnedDay0 = S.Metrics.coinsEarned; }
 
@@ -112,25 +116,26 @@ public static class OpsPlaySim
 
         private bool Walk(Cell c)
         {
-            if (c.Y == H && c.X >= 0 && c.X < W) return true;
+            if (c.Y == S.Layout.Height && c.X >= 0 && c.X < S.Layout.Width) return true;
             if (!S.Layout.InBounds(c) || S.Layout.IsTable(c)) return false;
             var f = S.Layout.FurnitureAt(c);
             return f == null || f.EndsWith("rug");
         }
-        private bool PathsOk() => S.SeatCells().All(seat => GridPath.Find(Entrance, seat, Walk) != null);
+        private bool PathsOk() => S.EditSpace == CafeSpace.Home || S.SeatCells().All(seat => GridPath.Find(Entrance, seat, Walk) != null);
         private static IEnumerable<Cell> Neigh(Cell c) => new[] { new Cell(c.X + 1, c.Y), new Cell(c.X - 1, c.Y), new Cell(c.X, c.Y + 1), new Cell(c.X, c.Y - 1) };
 
         // 놓기 실패한 가구는 배치가 바뀔 때까지 다시 안 해 봄 (길 찾기를 0.7초마다 칸 전체에 돌리면 Unity가 멈춤)
         private readonly Dictionary<string, string> _failAt = new Dictionary<string, string>();
-        private string LayoutKey => $"{W}x{H}:{S.Layout.AllItems().Count()}:{S.Layout.Tables.Count}:{S.Inventory.Count}";
+        private string LayoutKey => $"{S.Layout.Width}x{S.Layout.Height}:{S.Layout.AllItems().Count()}:{S.Layout.Tables.Count}:{S.Home.AllItems().Count()}:{S.IsHomeUnlocked}:{S.Inventory.Count}";
+        private int Owned(string id) => S.Layout.AllItems().Count(kv => kv.Value == id) + S.Home.AllItems().Count(kv => kv.Value == id) + S.Inventory.Count(x => x == id);
 
         private bool TryPlace(string id, Func<Cell, bool> good)
         {
             var def = S.Db.GetFurniture(id);
             var cells = new List<Cell>();
-            if (def.IsWall) { for (int x = -1; x <= W; x++) for (int y = -1; y < H; y++) { var c = new Cell(x, y); if (S.Layout.CanHang(c) && S.Layout.WallAt(c) == null) cells.Add(c); } }
-            else if (def.IsTabletop) cells.AddRange(S.Layout.Tables.Where(t => S.Layout.TabletopAt(t) == null));
-            else for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) { var c = new Cell(x, y); if (S.Layout.IsEmpty(c) && good(c)) cells.Add(c); }
+            if (def.IsWall) { for (int x = -1; x <= W; x++) for (int y = -1; y < H; y++) { var c = new Cell(x, y); if (L.CanHang(c) && L.WallAt(c) == null) cells.Add(c); } }
+            else if (def.IsTabletop) cells.AddRange(L.Tables.Where(t => L.TabletopAt(t) == null));
+            else for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) { var c = new Cell(x, y); if (L.IsEmpty(c) && good(c)) cells.Add(c); }
             if (cells.Count == 0) _whyFail["칸 없음 " + def.kind] = _whyFail.TryGetValue("칸 없음 " + def.kind, out var n0) ? n0 + 1 : 1;
             // 바닥은 칸 순서대로면 왼쪽 줄(통로)만 6번 해 보고 막혀서, 벽에 붙은 칸 먼저 + 바닥 전체에 고르게 섞어 15칸
             if (def.IsFloor && !def.IsTabletop) cells = cells.OrderBy(c => (c.X == 0 || c.X == W - 1 || c.Y == 0) ? 0 : 1).ThenBy(c => (c.X * 7919 + c.Y * 104729) % 97).ToList();
@@ -189,16 +194,46 @@ public static class OpsPlaySim
                 foreach (var d in S.Config.staff)
                     if (S.StaffUpgradeCost(d.id) > 0) { long b = S.Coins; if (S.UpgradeStaff(d.id)) { _spentStaff += b - S.Coins; return true; } }
             if (saving) return false;
-            // 8) 꾸미기: 아직 없는 가구를 싼 것부터 하나씩 (바닥 장식은 테이블 옆이 아닌 칸, 벽 장식은 빈 벽, 소품은 빈 테이블) — 하우징 플레이어
-            int Owned(string id) => S.Layout.AllItems().Count(kv => kv.Value == id) + S.Inventory.Count(x => x == id);
-            var next = S.Db.Furniture.Where(f => !f.IsGarden && !(f.IsTable) && !(f.IsSeat && !f.IsPremium) && S.IsFurnitureUnlocked(f) && Owned(f.id) == 0
+            // 8) 꾸미기: 아직 없는 가구를 싼 것부터 하나씩 — 카페에 자리가 없으면 집에 (하우징 플레이어)
+            bool IsDecor(FurnitureDef f) => !f.IsGarden && !f.IsTable && !(f.IsSeat && !f.IsPremium);
+            var next = S.Db.Furniture.Where(f => IsDecor(f) && S.IsFurnitureUnlocked(f) && Owned(f.id) == 0 && !_sold.Contains(f.id)
                                                  && !(_failAt.TryGetValue(f.id, out var fk) && fk == LayoutKey))
                                      .OrderBy(f => S.PriceOf(f)).FirstOrDefault();
             if (next != null && S.CanAfford(next))
             {
-                Func<Cell, bool> where = next.IsWall ? (Func<Cell, bool>)(c => true) : next.IsTabletop ? (c => true) : (c => true);
-                if (BuyPlace(next.id, where, (next.IsPremium ? "★" : "") + next.id)) { _spentDecor += S.PriceOf(next); _lastDecor = Min; return true; }
+                string label = (next.IsPremium ? "★" : "") + next.id;
+                if (BuyPlace(next.id, c => true, label)) { _spentDecor += S.PriceOf(next); _lastDecor = Min; return true; }
+                if (S.IsHomeUnlocked)
+                {
+                    _failAt.Remove(next.id);
+                    S.SetEditSpace(CafeSpace.Home);
+                    bool ok = BuyPlace(next.id, c => true, "집:" + label);
+                    S.SetEditSpace(CafeSpace.Cafe);
+                    if (ok) { _homeN++; _spentDecor += S.PriceOf(next); _lastDecor = Min; return true; }
+                    _failAt[next.id] = LayoutKey;
+                }
                 if (next.IsFloor && !next.IsTabletop) _decorBlocked = true;
+            }
+            // 9) 바꿔 놓기: 카페 바닥이 꽉 차고 더 넓힐 수 없으면, 분위기가 가장 낮은 장식을 회수해 팔고 그 칸에 더 좋은 가구 (되팔기)
+            if (_decorBlocked && S.NextExpandCost <= 0)
+            {
+                var best = S.Db.Furniture.Where(f => IsDecor(f) && f.IsFloor && !f.IsTabletop && S.IsFurnitureUnlocked(f) && Owned(f.id) == 0 && !_sold.Contains(f.id) && S.CanAfford(f))
+                                         .OrderByDescending(f => f.atmosphere).FirstOrDefault();
+                if (best != null)
+                {
+                    var worst = S.Layout.AllItems().Where(kv => S.Layout.FurnitureAt(kv.Key) == kv.Value)
+                                 .Select(kv => (cell: kv.Key, def: S.Db.GetFurniture(kv.Value)))
+                                 .Where(x => x.def != null && IsDecor(x.def) && !x.def.IsSeat && !S.IsLocked(x.cell) && x.def.atmosphere < best.atmosphere)
+                                 .OrderBy(x => x.def.atmosphere).FirstOrDefault();
+                    if (worst.def != null && S.Recall(worst.cell))
+                    {
+                        long b0 = S.Coins;
+                        if (S.SellFromInventory(worst.def.id)) { _soldN++; _soldCoins += S.Coins - b0; _sold.Add(worst.def.id); }
+                        var spot = worst.cell;
+                        if (BuyPlace(best.id, c => c.Equals(spot), "↻" + best.id)) { _swapN++; _spentDecor += S.PriceOf(best); _lastDecor = Min; return true; }
+                        return true;   // 판 것만으로도 한 동작
+                    }
+                }
             }
             return false;
         }
@@ -224,12 +259,13 @@ public static class OpsPlaySim
             sb.AppendLine($"서빙 {S.Metrics.guestsServed} · 못 받고 간 손님 {S.Metrics.guestsLeftUnserved} · 친구 {S.Db.Guests.Count(g => S.AffectionLevel(g.id) >= 2)} · 단짝 {S.Db.Guests.Count(g => S.AffectionLevel(g.id) >= 3)} · 누름 {_taps}");
             sb.AppendLine($"번 코인 {S.Metrics.coinsEarned:N0} (오프라인 {_offline:N0}) · 쓴 코인: 가구 {_spentFurniture:N0}(꾸미기 {_spentDecor:N0}) · 기구 {_spentStations:N0} · 직원 {_spentStaff:N0} · 넓히기 {_spentExpand:N0} · 씨앗 {_spentSeeds:N0}");
             sb.AppendLine("이정표(플레이 분): " + string.Join(" · ", _ms.OrderBy(k => k.Value).Select(k => $"{k.Key} {k.Value:0}")));
-            int OwnedN(string id) => S.Layout.AllItems().Count(kv => kv.Value == id) + S.Inventory.Count(x => x == id);
+            int OwnedN(string id) => Owned(id);
             var deco = S.Db.Furniture.Where(f => !f.IsGarden && !f.IsTable && !(f.IsSeat && !f.IsPremium)).ToList();
             sb.AppendLine($"꾸미기 가구 {deco.Count(f => OwnedN(f.id) > 0)}/{deco.Count}종 · 남은 것 중 싼 것: " + string.Join(", ", deco.Where(f => OwnedN(f.id) == 0).OrderBy(f => S.PriceOf(f)).Take(6).Select(f => $"{f.id} {S.PriceOf(f)}{(S.IsFurnitureUnlocked(f) ? "" : "(잠김)")}")));
             var left = deco.Where(f => OwnedN(f.id) == 0).ToList();
             sb.AppendLine($"못 산 것 {left.Count}: 벽 {left.Count(f => f.IsWall)} · 잠김 {left.Count(f => !S.IsFurnitureUnlocked(f))} · 재화 모자람 {left.Count(f => f.IsPremium && S.Tokens(f.theme) < f.tokenCost)} · 상위 {left.Count(f => f.IsPremium)} · 나머지: " + string.Join(", ", left.Where(f => !f.IsWall).Select(f => $"{f.id}({f.kind},{S.PriceOf(f)},{f.tokenCost})")));
             sb.AppendLine($"재화: " + string.Join(", ", new[] { "forest", "ocean", "retro" }.Select(t => $"{t} {S.Tokens(t)}")) + $" · 마지막 꾸미기 {_lastDecor:0}분");
+            sb.AppendLine($"집에 놓음 {_homeN} · 바꿔 놓기 {_swapN} · 판 것 {_soldN}개 +{_soldCoins:N0} · 집 아늑함 {S.Coziness} · 오프라인 보너스 {S.OfflineBonusHours:0.0}시간");
             sb.AppendLine("놓기 실패: " + string.Join(", ", _whyFail.Select(k => $"{k.Key} {k.Value}")) + $" · 길 막힌 자리 지금 {S.SeatCells().Count(seat => GridPath.Find(Entrance, seat, Walk) == null)}/{S.SeatCells().Count()}");
             sb.AppendLine("소문(플레이 분): " + string.Join(" · ", _repAt.Values));
             sb.AppendLine("산 것: " + string.Join(", ", _buys.Skip(Math.Max(0, _buys.Count - 40))));

@@ -101,6 +101,16 @@ namespace TodayDangol.Game
                 {
                     if (S.Buy(fd.id)) _selectedInventory = S.Inventory.IndexOf(fd.id);
                 }
+                // 되팔기 (2026-11-08): 보관함에 있는 것만 — 놓인 걸 팔려면 [회수] 먼저
+                else if (spare > 0 && Button(b1, string.Format(T("ui.sell_furniture"), S.SellPrice(fd).ToString("N0")), Wood, !modal))
+                {
+                    int got = S.SellPrice(fd);
+                    if (S.SellFromInventory(fd.id))
+                    {
+                        _c.ShowToastText(string.Format(T("toast.furniture_sold"), T(fd.nameKey), got.ToString("N0")));
+                        _selectedInventory = S.Inventory.IndexOf(fd.id);
+                    }
+                }
                 if (Button(b2, T("ui.cancel"), Gray, !modal)) ClearSelection();
             }
             else

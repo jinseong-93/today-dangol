@@ -2824,6 +2824,14 @@
     {
       "key": "ui.stock",
       "value": "재료"
+    },
+    {
+      "key": "ui.sell_furniture",
+      "value": "팔기 +{0}"
+    },
+    {
+      "key": "toast.furniture_sold",
+      "value": "{0}을(를) 팔았어요 +{1}코인"
     }
   ]
 }

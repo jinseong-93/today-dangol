@@ -566,6 +566,8 @@ namespace TodayDangol.Logic
         public float decorMultiplier = 1f;
         public float premiumMultiplier = 1f;
         public float interiorMultiplier = 1f;
+        /// <summary>되팔기: 보관함의 가구를 지금 가게 코인 값 × 이 비율로 팖 (재화는 안 돌려줌). 카페가 꽉 차면 싼 걸 팔고 더 좋은 걸 들임.</summary>
+        public float sellRatio = 0.5f;
     }
 
     [Serializable]

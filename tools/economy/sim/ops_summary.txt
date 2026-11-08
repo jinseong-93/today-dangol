@@ -1,11 +1,12 @@
 운영 모드 봇 시뮬: 하루 30분 × 14일 (플레이 420분)
-끝: 코인 1,758,636 · 소문 44264 · 마을 2단계 · 손님 무리 2 · 좌석 27 · 테이블 10 · 넓이 2 · 분위기 202 · 모자 4
-서빙 19451 · 못 받고 간 손님 0 · 친구 24 · 단짝 24 · 누름 19592
-번 코인 1,603,144 (오프라인 988,472) · 쓴 코인: 가구 227,940(꾸미기 226,300) · 기구 306,900 · 직원 270,000 · 넓히기 19,000 · 씨앗 9,170
+끝: 코인 1,722,922 · 소문 44254 · 마을 2단계 · 손님 무리 2 · 좌석 27 · 테이블 10 · 넓이 1 · 분위기 156 · 모자 4
+서빙 19432 · 못 받고 간 손님 0 · 친구 24 · 단짝 24 · 누름 20008
+번 코인 1,587,843 (오프라인 1,175,524) · 쓴 코인: 가구 450,440(꾸미기 448,800) · 기구 306,900 · 직원 270,000 · 넓히기 4,000 · 씨앗 9,135
 이정표(플레이 분): 첫 가구 사기 0 · 첫 친구 4 · 마을 1단계(과수원) 4 · 토핑대(레시피) 5 · 첫 직원 7 · 손님 무리 2 13 · 자동화(오프라인 코인) 16 · 마을 2단계(장터) 23 · 첫 단짝 32 · 손님 무리 3 37 · 새 가구 forest 47 · 새 가구 ocean 71 · 첫 카페 넓히기 78 · 새 가구 retro 95 · 첫 사장님 모자 113
-꾸미기 가구 42/66종 · 남은 것 중 싼 것: frame_sea 4200, retro_poster 4200, plant_shelf 4900, porthole 4900, wall_lamp 4900, hanging_fern 4900
-못 산 것 24: 벽 8 · 잠김 0 · 재화 모자람 0 · 상위 14 · 나머지: neon_sign(decor,15000,30), fireplace(decor,15000,30), log_deco(decor,10000,20), lifebuoy_deco(decor,10000,20), sailboat_model(decor,15000,30), retro_clock(decor,10000,20), treehouse_bookcase(decor,15000,30), mushroom_lamps(decor,10000,20), whale_sofa(seat,15000,30), lighthouse_lamp(decor,15000,30), jellyfish_tank(decor,10000,20), record_crate(decor,9800,0), donut_display(decor,9800,0), typewriter_desk(decor,9800,0), jukebox(decor,15000,30), pinball(decor,15000,30)
-재화: forest 3616, ocean 3015, retro 3328 · 마지막 꾸미기 116분
-놓기 실패: 길 막힘 742, 칸 없음 wall 145, 칸 없음 tabletop 2 · 길 막힌 자리 지금 0/27
-소문(플레이 분): 3분 105 · 5분 175 · 8분 312 · 10분 417 · 15분 705 · 20분 1088 · 30분 1819 · 45분 3110 · 60분 4504 · 75분 5929 · 90분 7470 · 105분 9141 · 120분 10807 · 150분 14132 · 180분 17494 · 210분 20812 · 240분 24193 · 300분 30901 · 360분 37572 · 420분 44264
-산 것: sound_panel(39), dartboard(40), skylight(42), candle_shelf(45), acorn_cookie_jar(48), white_rug(50), simple_shelf(53), frame_hill(55), shell_lamp(56), check_rug(60), bunny_lantern(61), seaweed_tank(70), bookshelf(73), magazine_rack(76), 넓히기(78), 테이블(78), 의자(78), 의자(78), 의자(78), 테이블(78), 의자(78), 의자(78), 테이블(78), 의자(78), 의자(78), shell_cookie_tray(79), rose_vase(82), gramophone(84), conch_music_box(87), cookie_stand(91), 넓히기(93), floral_lamp(96), retro_tv(97), fruit_basket(99), herbarium_shelf(102), bluebell_bucket(104), logbook_stand(107), coral_pot(110), seaglass_vase(112), ★rotary_phone(116)
+꾸미기 가구 63/66종 · 남은 것 중 싼 것: hanging_fern 4900, ship_wheel 4900, owl_cuckoo_clock 10000
+못 산 것 3: 벽 3 · 잠김 0 · 재화 모자람 0 · 상위 1 · 나머지: 
+재화: forest 3154, ocean 2819, retro 3336 · 마지막 꾸미기 165분
+집에 놓음 29 · 바꿔 놓기 0 · 판 것 0개 +0 · 집 아늑함 245 · 오프라인 보너스 1.0시간
+놓기 실패: 길 막힘 848, 칸 없음 wall 185, 칸 없음 tabletop 2 · 길 막힌 자리 지금 0/27
+소문(플레이 분): 3분 105 · 5분 175 · 8분 312 · 10분 417 · 15분 705 · 20분 1088 · 30분 1819 · 45분 3110 · 60분 4504 · 75분 5929 · 90분 7473 · 105분 9122 · 120분 10798 · 150분 14095 · 180분 17459 · 210분 20771 · 240분 24156 · 300분 30868 · 360분 37562 · 420분 44252
+산 것: 의자(78), 의자(78), 테이블(78), 의자(78), 의자(78), shell_cookie_tray(79), 집:frame_sea(80), 집:retro_poster(81), 집:plant_shelf(83), 집:porthole(84), 집:wall_lamp(86), rose_vase(88), gramophone(90), conch_music_box(92), floral_lamp(95), 집:retro_tv(96), 집:cookie_stand(98), 집:fruit_basket(101), 집:herbarium_shelf(103), 집:bluebell_bucket(106), 집:logbook_stand(108), 집:coral_pot(111), 집:seaglass_vase(114), 집:record_crate(116), 집:donut_display(119), 집:typewriter_desk(120), 집:★log_deco(122), 집:★lifebuoy_deco(124), 집:★retro_clock(127), 집:★mushroom_lamps(129), 집:★jellyfish_tank(132), ★rotary_phone(134), 집:★neon_sign(138), 집:★fireplace(142), 집:★sailboat_model(146), 집:★treehouse_bookcase(150), 집:★whale_sofa(154), 집:★lighthouse_lamp(158), 집:★jukebox(161), 집:★pinball(165)
