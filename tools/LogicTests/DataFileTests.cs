@@ -46,7 +46,7 @@ namespace TodayDangol.Tests
             Assert.AreEqual(10, first.Height, "깊이 10칸에서 시작 → 14 → 18");
             Assert.IsFalse(first.SideWalls, "탑다운은 뒷벽만");
             Assert.AreEqual(24, db.Guests.Count);
-            Assert.AreEqual(31 + 16 + 3 + 13 + 4, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안) + 재배 밭 4");
+            Assert.AreEqual(31 + 16 + 3 + 13 + 4 + 27, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안) + 재배 밭 4 + v4 새 가구 27 (new_furniture_v4.py, 2026-11-07)");
             Assert.GreaterOrEqual(db.Menus.Count, 3);
             Assert.AreEqual(4, db.Stations.Count);
             Assert.AreEqual(3, db.Stations.FindAll(st => st.price <= 0).Count, "처음 있는 기구 3개 + 사서 들이는 토핑대");
@@ -79,7 +79,8 @@ namespace TodayDangol.Tests
             Assert.GreaterOrEqual(premium.Count, 3);
             foreach (var f in premium) Assert.IsFalse(string.IsNullOrEmpty(f.theme), f.id);
             foreach (var th in new[] { "forest", "ocean", "retro" }) Assert.IsTrue(premium.Exists(f => f.theme == th), th);
-            foreach (var f in premium)
+            // v4(2026-11-07): 재화 가구 18 중 효과 가구는 6 — 나머지는 분위기만 (치장용 상위 가구). 효과가 있으면 세 종류 중 하나
+            foreach (var f in premium.Where(f => !string.IsNullOrEmpty(f.effect)))
                 Assert.IsTrue(f.effect == FurnitureEffect.EatSeconds || f.effect == FurnitureEffect.FastServeSeconds || f.effect == FurnitureEffect.DishTip, f.id);
         }
 
@@ -160,7 +161,7 @@ namespace TodayDangol.Tests
                 StringAssert.Contains("\"" + f.id + "_W\"", layout);
             }
             foreach (var f in tops) Assert.IsTrue(File.Exists(Path.Combine(furn, f.id + ".png")), f.id);
-            foreach (var f in walls.Concat(tops)) Assert.LessOrEqual(f.atmosphere, 3, $"{f.id}: 바닥 장식보다 작게");
+            foreach (var f in walls.Concat(tops).Where(f => !f.IsPremium)) Assert.LessOrEqual(f.atmosphere, 3, $"{f.id}: 바닥 장식보다 작게 (재화로 사는 상위 벽 장식은 예외, v4)");
             var s = new GameSession(db, 1);
             Assert.AreEqual(db.Config.start.walls.Count, s.Layout.Walls.Count, "시작 벽 장식이 모두 걸림");
         }
@@ -328,7 +329,7 @@ namespace TodayDangol.Tests
         [Test]
         public void 처음_안내는_주문표_서빙_꾸미기_기구_지도_순서로_진행되고_끝나면_사라진다()
         {
-            var db = LoadDb();
+            var db = LoadDb(); db.Config.AsV3();   // v3 주문표 흐름 — 영업(shift)·마을을 끔
             var s = new GameSession(db, 7);
             Assert.IsNull(s.GuideStep, "손님이 오기 전엔 조용히");
             for (int i = 0; i < 400 && s.Tickets.Count == 0; i++) s.Tick(0.1f);
@@ -487,7 +488,7 @@ namespace TodayDangol.Tests
         [Test]
         public void 텃밭은_씨앗을_심고_자라면_수확하며_재료가_든_메뉴를_서빙하면_비싸게_팔린다()
         {
-            var db = LoadDb();
+            var db = LoadDb(); db.Config.AsV3();   // v3 주문표 흐름 — 영업(shift)·마을을 끔
             var s = new GameSession(db, 1);
             s.DebugAddCoins(100000);
             s.DebugAddTokens("forest", 100);
@@ -528,7 +529,7 @@ namespace TodayDangol.Tests
         [Test]
         public void 재료가_있으면_그_메뉴_서빙에_하나_써서_가격과_하트가_오른다()
         {
-            var db = LoadDb();
+            var db = LoadDb(); db.Config.AsV3();   // v3 주문표 흐름 — 영업(shift)·마을을 끔
             // 같은 손님·같은 주문을 재료 있음/없음으로 비교 (같은 시드 = 같은 흐름)
             int Serve(int seed, bool withIngredient, out int hearts, out int left)
             {

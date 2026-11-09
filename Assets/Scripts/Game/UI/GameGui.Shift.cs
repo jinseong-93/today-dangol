@@ -93,6 +93,9 @@ namespace TodayDangol.Game
             var handHits = new List<(Rect r, int i)>();
             if (!sh.Pouring) for (int i = 0; i < sh.Hands.Count; i++) handHits.Add((_room.GuiHandIcon(i, sh.Hands.Count), i));
 
+            // 사장님이 가는 곳: 그 칸 네 귀퉁이에 금색 꺾쇠 (걷는 동안 깜빡) — 탭이 먹혔는지 바로 보이게
+            if (sh.OwnerPath.Count > 0 && sh.Goal != OwnerGoal.None) DrawGoalMark(_room.CellToGuiRect(sh.GoalCell), k);
+
             DrawPayments(region, k);
             DrawShiftPops(k);
             DrawShiftStrip(region);
@@ -102,7 +105,23 @@ namespace TodayDangol.Game
             foreach (var h in handHits)
                 if (h.r.Contains(m) && !sh.Guests.Exists(g => g.State == ShiftGuestState.Waiting && g.Menu == sh.Hands[h.i].Menu)) { sh.Drop(h.i); Sfx.I.Play("tap"); return; }
             foreach (var h in seatHits) if (h.r.Contains(m) && sh.TapCell(h.seat)) { Sfx.I.Play("tap", 0.6f); return; }
-            if (TryRoomCell(m, out var cell) && sh.TapCell(cell)) Sfx.I.Play("tap", 0.6f);
+            if (TryRoomCell(m, out var cell) && sh.TapCell(cell))
+            {
+                Sfx.I.Play("tap", 0.6f);
+                if (sh.Goal == OwnerGoal.Pickup && sh.Hands.Count >= sh.HandsMax) _c.ShowToast("ui.shift_hands_full");
+            }
+        }
+
+        private void DrawGoalMark(Rect r, int k)
+        {
+            if (r.width <= 0f) return;
+            float a = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 8f);
+            var c = new Color(ShiftGold.r, ShiftGold.g, ShiftGold.b, a);
+            float t = Mathf.Max(1, k), l = Mathf.Max(4f, r.width * 0.22f);
+            Fill(new Rect(r.x, r.y, l, t), c); Fill(new Rect(r.x, r.y, t, l * 0.6f), c);
+            Fill(new Rect(r.xMax - l, r.y, l, t), c); Fill(new Rect(r.xMax - t, r.y, t, l * 0.6f), c);
+            Fill(new Rect(r.x, r.yMax - t, l, t), c); Fill(new Rect(r.x, r.yMax - l * 0.6f, t, l * 0.6f), c);
+            Fill(new Rect(r.xMax - l, r.yMax - t, l, t), c); Fill(new Rect(r.xMax - t, r.yMax - l * 0.6f, t, l * 0.6f), c);
         }
 
         /// <summary>인내심 막대: 남은 만큼, 색 = 초록·노랑·빨강 (콤보 기준과 같은 경계).</summary>
@@ -260,7 +279,10 @@ namespace TodayDangol.Game
                 GUI.Label(new Rect(p.x, y, p.width, lh * 1.3f), stars, TitleCenter); y += lh * 1.4f;
                 GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_line"), st.Served, st.Coins.ToString("N0"), st.Tips.ToString("N0")), _labelCenter); y += lh;
                 GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh * 1.3f;
-                if (Button(new Rect(p.x + p.width * 0.2f, p.yMax - lh * 1.5f, p.width * 0.6f, lh * 1.1f), T("ui.shift_next"), Orange, !modal)) { sh.Dismiss(); ClearSelection(); }
+                // 한 판 더 (합격 기준 '한 판 더 하고 싶다' — 바로 다시 시작) · 다음 영업 준비 (꾸미기·가게로)
+                float bw = (p.width - 48) / 2f, by = p.yMax - lh * 1.5f;
+                if (Button(new Rect(p.x + 16, by, bw, lh * 1.1f), T("ui.shift_again"), Orange, !modal)) { sh.Dismiss(); ClearSelection(); sh.Start(); }
+                if (Button(new Rect(p.xMax - 16 - bw, by, bw, lh * 1.1f), T("ui.shift_next"), new Color(0.75f, 0.7f, 0.62f), !modal)) { sh.Dismiss(); ClearSelection(); }
                 if (!modal && Event.current.type == EventType.MouseDown && p.Contains(Event.current.mousePosition)) Event.current.Use();   // 결과 창 뒤 방은 안 눌림
                 return;
             }

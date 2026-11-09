@@ -2875,7 +2875,7 @@
     },
     {
       "key": "ui.shift_next",
-      "value": "다음 영업 준비"
+      "value": "꾸미기·가게"
     },
     {
       "key": "ui.shift_rush",
@@ -2912,6 +2912,10 @@
     {
       "key": "station.pickup",
       "value": "픽업대"
+    },
+    {
+      "key": "ui.shift_again",
+      "value": "한 판 더 ▶"
     }
   ]
 }
