@@ -297,10 +297,11 @@
         "ingredient": "strawberry"
       }
     ],
-    "_gardenNote": "정원(2026-11-09, 사용자 \"1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데\"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 5) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람",
+    "_gardenNote": "정원(2026-11-09, 사용자 \"1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데\"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 9) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람",
+    "_gardenTuneNote": "2026-11-09 봇 8판(느긋 봇): 상한 5·씨앗 25/40/50이면 판당 순이익이 정원 없을 때와 같았음(273 vs 274) — 수확의 절반이 상한에 버려지고 씨앗 값이 나머지를 먹음 → 상한 9(밭 3칸 한 번 수확), 씨앗 10/20/25",
     "specialChance": 0.35,
     "plots": 3,
-    "ingredientCap": 5,
+    "ingredientCap": 9,
     "crops": [
       {
         "id": "tea_field",
@@ -308,7 +309,7 @@
         "ingredient": "tea_leaf",
         "shifts": 1,
         "yield": 2,
-        "seedCost": 25
+        "seedCost": 10
       },
       {
         "id": "strawberry_patch",
@@ -316,7 +317,7 @@
         "ingredient": "strawberry",
         "shifts": 2,
         "yield": 3,
-        "seedCost": 40
+        "seedCost": 20
       },
       {
         "id": "coffee_tree",
@@ -324,7 +325,7 @@
         "ingredient": "coffee_bean",
         "shifts": 3,
         "yield": 4,
-        "seedCost": 50
+        "seedCost": 25
       }
     ],
     "stations": [

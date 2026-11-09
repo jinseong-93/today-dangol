@@ -80,6 +80,7 @@ namespace TodayDangol.Game
                 GUI.color = oldC;
                 if (g.State == ShiftGuestState.Waiting)
                 {
+                    if (g.Special) DrawSpecialTag(bub, k);                                  // 오늘의 특별 메뉴 주문 (비싸게 받음)
                     if (sh.Hands.Exists(x => x.Menu == g.Menu)) DrawReadyMark(bub, k);   // 손에 든 걸 줄 수 있음
                     if (g.Favorite) DrawHeartMark(bub, k);
                     DrawPatienceBar(new Rect(bub.x + 2 * k, bub.yMax + k, bub.width - 4 * k, 2 * k), sh, g);
@@ -292,7 +293,11 @@ namespace TodayDangol.Game
                 for (int i = 0; i < Mathf.Max(3, S.Config.shift.starCoins.Count); i++) stars += i < st.Stars ? "★" : "☆";
                 GUI.Label(new Rect(p.x, y, p.width, lh * 1.3f), stars, TitleCenter); y += lh * 1.4f;
                 GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_line"), st.Served, st.Coins.ToString("N0"), st.Tips.ToString("N0")), _labelCenter); y += lh;
-                GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh * 1.3f;
+                GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh;
+                string extra = (st.Specials > 0 ? string.Format(T("ui.shift_result_special"), st.Specials) : "")
+                             + (S.AnyRipe ? (st.Specials > 0 ? "  ·  " : "") + T("ui.garden_ripe_hint") : "");
+                if (extra.Length > 0) GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), extra, _smallCenter);
+                y += lh * 0.6f;
                 // 한 판 더 (합격 기준 '한 판 더 하고 싶다' — 바로 다시 시작) · 다음 영업 준비 (꾸미기·가게로)
                 float bw = (p.width - 48) / 2f, by = p.yMax - lh * 1.5f;
                 if (Button(new Rect(p.x + 16, by, bw, lh * 1.1f), T("ui.shift_again"), Orange, !modal)) { sh.Dismiss(); ClearSelection(); sh.Start(); }
@@ -300,13 +305,131 @@ namespace TodayDangol.Game
                 if (!modal && Event.current.type == EventType.MouseDown && p.Contains(Event.current.mousePosition)) Event.current.Use();   // 결과 창 뒤 방은 안 눌림
                 return;
             }
-            if (_decorate || IsHome) return;
-            var b = new Rect(region.center.x - W * 0.22f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
+            if (_decorate || IsHome) { _gardenOpen = false; return; }
+            if (_gardenOpen) { DrawGardenPanel(region, modal); return; }
+            var b = new Rect(region.center.x - W * 0.17f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
             if (Button(b, string.Format(T("ui.shift_start"), sh.ShiftCount + 1), Orange, !modal))
             {
                 ClearSelection();
                 sh.Start();
             }
+            // 정원 버튼 (왼쪽) — 다 익은 게 있으면 '!' 깜빡
+            var gb = new Rect(b.x - W * 0.25f, b.y, W * 0.22f, b.height);
+            if (Button(gb, T("ui.garden"), new Color(0.62f, 0.78f, 0.5f), !modal)) { _gardenOpen = true; ClearSelection(); }
+            if (S.AnyRipe && Mathf.FloorToInt(Time.unscaledTime * 2f) % 2 == 0)
+            {
+                var dot = new Rect(gb.xMax - 14 * BubbleScale() / 2f, gb.y - 6, 18, 18);
+                Fill(dot, Ink); Fill(new Rect(dot.x + 2, dot.y + 2, dot.width - 4, dot.height - 4), ShiftGold);
+            }
+            // 오늘의 특별 메뉴 (버튼 위 작은 띠)
+            var sp = S.TodaySpecial;
+            if (sp != null)
+            {
+                var r = S.Config.shift.menus.Find(m => m.id == sp);
+                int n = r != null ? S.Ingredient(r.ingredient) : 0;
+                var chip = new Rect(gb.x, b.y - H * 0.045f, b.xMax - gb.x, H * 0.038f);
+                PaperPanel(chip, new Color(1f, 0.9f, 0.62f), 1);
+                var ic = _sprites.Icon("menu_" + sp);
+                float ih = chip.height - 8;
+                if (ic != null) GUI.DrawTexture(new Rect(chip.x + 8, chip.y + 4, ih, ih), ic);
+                GUI.Label(new Rect(chip.x + 14 + ih, chip.y, chip.width - ih - 20, chip.height),
+                    $"{T("ui.special_title")}: {T(S.Db.Menus.Find(x => x.id == sp)?.nameKey ?? sp)} ×{n}", _small);
+            }
+        }
+
+        private bool _gardenOpen;
+
+        /// <summary>
+        /// 정원 창 (영업 사이): 밭마다 [작물 그림 · 이름 · 자란 판 수] + 빈 밭이면 심을 작물 버튼, 다 익으면 [수확].
+        /// 아래: 재료 창고(최대 n) · 오늘의 특별 메뉴 고르기.
+        /// </summary>
+        private void DrawGardenPanel(Rect region, bool modal)
+        {
+            float H = Screen.height;
+            var p = new Rect(region.x + region.width * 0.05f, region.y + region.height * 0.12f, region.width * 0.9f, region.height * 0.74f);
+            PaperPanel(p);
+            float lh = H * 0.036f, y = p.y + 12;
+            GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), T("ui.garden_title"), _bold);
+            if (Button(new Rect(p.xMax - 16 - p.width * 0.2f, y - 2, p.width * 0.2f, lh), T("ui.close"), new Color(0.6f, 0.5f, 0.42f), !modal)) { _gardenOpen = false; return; }
+            y += lh * 1.3f;
+            var crops = S.Config.shift.crops;
+            float rowH = lh * 2.4f;
+            for (int i = 0; i < S.ShiftPlots.Count; i++)
+            {
+                var plot = S.ShiftPlots[i];
+                var row = new Rect(p.x + 12, y, p.width - 24, rowH - 6);
+                PaperPanel(row, plot.Crop != null && S.IsPlotRipe(i) ? new Color(1f, 0.93f, 0.7f) : (Color?)null, 1);
+                var pic = new Rect(row.x + 6, row.y + 4, row.height - 8, row.height - 8);
+                var c = plot.Crop != null ? S.ShiftCropDef(plot.Crop) : null;
+                if (c != null)
+                {
+                    bool ripe = S.IsPlotRipe(i);
+                    int stage = Mathf.Clamp(plot.Grown * 3 / Mathf.Max(1, c.shifts), 0, 2);
+                    DrawSprite(_sprites.Furniture(ripe ? c.id : c.id + "_s" + stage) ?? _sprites.Furniture("crop_soil"), pic, 3f);
+                    float tx = pic.xMax + 8;
+                    if (ripe)
+                    {
+                        GUI.Label(new Rect(tx, row.y, row.width * 0.5f, row.height), string.Format(T("ui.garden_ripe"), T(c.nameKey)), _bold);
+                        if (Button(new Rect(row.xMax - row.width * 0.26f - 6, row.y + row.height * 0.2f, row.width * 0.26f, row.height * 0.6f), T("ui.garden_harvest"), Orange, !modal))
+                        {
+                            int got = S.HarvestPlot(i);
+                            Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
+                            _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
+                        }
+                    }
+                    else GUI.Label(new Rect(tx, row.y, row.width - tx + row.x, row.height), string.Format(T("ui.garden_growing"), T(c.nameKey), plot.Grown, c.shifts) + "  ·  " + T("ui.garden_grow_hint"), _small);
+                }
+                else
+                {
+                    DrawSprite(_sprites.Furniture("crop_soil"), pic, 3f);
+                    GUI.Label(new Rect(pic.xMax + 8, row.y, row.width * 0.2f, row.height), T("ui.garden_empty"), _small);
+                    float bw = (row.width - (pic.width + row.width * 0.2f + 24)) / Mathf.Max(1, crops.Count) - 6;
+                    float bx = pic.xMax + 8 + row.width * 0.2f;
+                    foreach (var cr in crops)
+                    {
+                        if (Button(new Rect(bx, row.y + row.height * 0.18f, bw, row.height * 0.64f), string.Format(T("ui.garden_plant"), T(cr.nameKey), cr.seedCost), new Color(0.62f, 0.78f, 0.5f), !modal && S.CanPlant(i, cr.id)))
+                        { S.Plant(i, cr.id); Sfx.I.Play("tap"); }
+                        bx += bw + 6;
+                    }
+                }
+                y += rowH;
+            }
+            // 재료 창고
+            y += 6;
+            GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.garden_storage"), S.IngredientCap), _small); y += lh;
+            float ix = p.x + 16;
+            foreach (var cr in crops)
+            {
+                var ic = _sprites.Icon("ing_" + cr.ingredient);
+                if (ic != null) GUI.DrawTexture(new Rect(ix, y, lh, lh), ic);
+                GUI.Label(new Rect(ix + lh + 4, y, p.width * 0.2f, lh), $"{S.Ingredient(cr.ingredient)}/{S.IngredientCap}", _bold);
+                ix += p.width * 0.28f;
+            }
+            y += lh * 1.4f;
+            // 오늘의 특별 메뉴
+            GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), T("ui.special_title"), _bold); y += lh * 1.1f;
+            var specials = S.Config.shift.menus.FindAll(m => m.IsSpecial);
+            float sw = (p.width - 32) / (specials.Count + 1) - 6, sx = p.x + 16;
+            foreach (var m in specials)
+            {
+                bool sel = S.TodaySpecial == m.id; int n = S.Ingredient(m.ingredient);
+                string label = $"{T(S.Db.Menus.Find(x => x.id == m.id)?.nameKey ?? m.id)} ×{n}";
+                if (Button(new Rect(sx, y, sw, lh * 1.4f), label, sel ? Orange : new Color(0.85f, 0.8f, 0.72f), !modal && n > 0)) S.SetTodaySpecial(m.id);
+                sx += sw + 6;
+            }
+            if (Button(new Rect(sx, y, sw, lh * 1.4f), T("ui.special_none"), S.TodaySpecial == null ? Orange : new Color(0.85f, 0.8f, 0.72f), !modal)) S.SetTodaySpecial(null);
+            if (!modal && Event.current.type == EventType.MouseDown && p.Contains(Event.current.mousePosition)) Event.current.Use();   // 창 뒤 방은 안 눌림
+        }
+
+        /// <summary>특별 메뉴 주문: 말풍선 위에 금색 '특별' 띠.</summary>
+        private void DrawSpecialTag(Rect bubble, int k)
+        {
+            string t = T("ui.special_tag");
+            var sz = _small.CalcSize(new GUIContent(t));
+            var r = new Rect(Mathf.Round(bubble.center.x - sz.x / 2f - 4), Mathf.Round(bubble.y - sz.y - 2), sz.x + 8, sz.y);
+            Fill(new Rect(r.x - 1, r.y - 1, r.width + 2, r.height + 2), Ink);
+            Fill(r, ShiftGold);
+            GUI.Label(r, t, _smallCenter);
         }
     }
 }

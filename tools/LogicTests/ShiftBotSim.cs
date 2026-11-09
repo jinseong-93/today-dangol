@@ -42,10 +42,15 @@ namespace TodayDangol.Tests
         private static ShiftStats Play(int seed, Bot bot, out int seats, Pressure pr)
         {
             var s = new GameSession(LoadDb(), seed);
+            return RunShift(s, bot, new Random(seed * 31 + 1), out seats, pr);
+        }
+
+        private static ShiftStats RunShift(GameSession s, Bot bot, Random rng, out int seats, Pressure pr)
+        {
             var sh = s.Shift;
-            var rng = new Random(seed * 31 + 1);
-            sh.OnServed += r => { if (r.Band == PatienceBand.Yellow) pr.Yellow++; else if (r.Band == PatienceBand.Red) pr.Red++; };
-            sh.OnGuestLeftUnserved += g => { if (sh.IsRush || sh.Elapsed >= 58f) pr.RushMissed++; };
+            Action<ServeResult> onServed = r => { if (r.Band == PatienceBand.Yellow) pr.Yellow++; else if (r.Band == PatienceBand.Red) pr.Red++; };
+            Action<ShiftGuest> onLeft = g => { if (sh.IsRush || sh.Elapsed >= 58f) pr.RushMissed++; };
+            sh.OnServed += onServed; sh.OnGuestLeftUnserved += onLeft;
             Assert.IsTrue(sh.Start());
             seats = sh.Seats.Count;
             float think = 0f, pourTarget = 0f;
@@ -83,6 +88,8 @@ namespace TodayDangol.Tests
                 for (int h = sh.Hands.Count - 1; h >= 0; h--) if (!waiting.Any(g => g.Menu == sh.Hands[h].Menu)) sh.Drop(h);
             }
             Assert.AreEqual(ShiftPhase.Result, sh.Phase, "판이 끝나야 함");
+            sh.OnServed -= onServed; sh.OnGuestLeftUnserved -= onLeft;
+            sh.Dismiss();
             return sh.Stats;
         }
 
@@ -90,6 +97,55 @@ namespace TodayDangol.Tests
         {
             double u1 = 1.0 - r.NextDouble(), u2 = r.NextDouble();
             return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
+        }
+
+        /// <summary>
+        /// 정원 경제 (2026-11-09): 같은 봇이 8판을 정원 없이 / 정원 있이(영업 사이에 다 익은 밭은 거두고, 빈 밭엔 심고, 특별 메뉴를 고름).
+        /// 정원 봇 작물 고르기: 판당 이익(재료 × 특별 메뉴 값 − 씨앗) / 자라는 판 수가 가장 큰 것.
+        /// </summary>
+        [Test]
+        public void 정원_있고_없고_8판()
+        {
+            var bot = new Bot { Think = 0.9f, PourSd = 0.07f, Sloppy = 0.3f };
+            foreach (bool garden in new[] { false, true })
+            {
+                var perShift = new List<int>(); var specials = new List<int>(); var seeds = new List<long>();
+                for (int seed = 1; seed <= 10; seed++)
+                {
+                    var s = new GameSession(LoadDb(), seed);
+                    var rng = new Random(seed * 31 + 1);
+                    long seedSpent = 0;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        if (garden)
+                        {
+                            for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.IsPlotRipe(i)) s.HarvestPlot(i);
+                            var best = BestCrop(s);
+                            for (int i = 0; i < s.ShiftPlots.Count; i++)
+                                if (s.ShiftPlots[i].Crop == null && best != null && s.Coins >= best.seedCost + 20) { s.Plant(i, best.id); seedSpent += best.seedCost; }
+                            if (s.Shift.SpecialNow == null) { var av = s.AvailableSpecials(); if (av.Count > 0) s.SetTodaySpecial(av[0]); }
+                        }
+                        var st = RunShift(s, bot, rng, out _, new Pressure());
+                        perShift.Add(st.Coins); specials.Add(st.Specials);
+                    }
+                    seeds.Add(seedSpent);
+                }
+                TestContext.Progress.WriteLine($"[정원 {(garden ? "있음" : "없음")}] 판당 코인 평균 {perShift.Average():0} (최소 {perShift.Min()} 최대 {perShift.Max()}) · 판당 특별 메뉴 {specials.Average():0.0} · 8판 씨앗 값 평균 {seeds.Average():0} → 판당 순이익 {perShift.Average() - seeds.Average() / 8:0}");
+            }
+        }
+
+        private static ShiftCrop BestCrop(GameSession s)
+        {
+            ShiftCrop best = null; double bv = double.MinValue;
+            foreach (var c in s.Config.shift.crops)
+            {
+                var m = s.Config.shift.menus.Find(x => x.ingredient == c.ingredient);
+                var md = m != null ? s.Db.Menus.Find(x => x.id == m.id) : null;
+                if (md == null) continue;
+                double v = (c.yield * md.price - c.seedCost) / (double)Math.Max(1, c.shifts);
+                if (v > bv) { bv = v; best = c; }
+            }
+            return best;
         }
 
         [Test, Explicit]

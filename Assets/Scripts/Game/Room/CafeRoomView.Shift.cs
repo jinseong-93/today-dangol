@@ -61,6 +61,7 @@ namespace TodayDangol.Game
                     }
                 }
                 if (r.Grade == PourGrade.Perfect) PlayFx("sparkle", head - new Vector2(0f, 24f), 0.05f);
+                if (r.Special) { Sfx.I.Play("coin", 0.9f); PlayFx("coin", head - new Vector2(0f, 10f), 0.15f); Pop(head + new Vector2(0f, 40f), S.Db.Texts.Get("ui.special_served"), new Color(1f, 0.7f, 0.45f), 1.3f); }
             };
             sh.OnPoured += g =>
             {
