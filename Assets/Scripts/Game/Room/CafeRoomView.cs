@@ -191,6 +191,7 @@ namespace TodayDangol.Game
         {
             string Suffix(string it) => string.IsNullOrEmpty(it) || it == "basic" ? "" : "_" + it;
             if (S.EditSpace == CafeSpace.Home) return "home_td" + Suffix(S.HomeInterior);
+            if (V6Room && V6Depth != null) return V6Depth.day;                                                   // v6 마을 속 카페 (2026-11-09)
             if (V4Room) return $"room_v4_{S.Layout.Width}x{S.Layout.Height}" + Suffix(S.CafeInterior);   // v4: 방만 (바깥 숲·정원 없음)
             return $"room_td_{S.Layout.Width}x{S.Layout.Height}" + Suffix(S.CafeInterior);
         }
@@ -200,6 +201,7 @@ namespace TodayDangol.Game
             string key = RoomKey();
             if (key == _bgKey) return;
             _bgKey = key;
+            if (LoadV6Background(key)) return;
             var tex = Resources.Load<Texture2D>("Sprites/Room/" + key);
             var pv = _layout.rooms != null ? _layout.rooms.Find(r => r.key == key) : null;
             if (tex == null || pv == null)
@@ -343,6 +345,7 @@ namespace TodayDangol.Game
             PlaceCamera();
             _used = 0;
             float dt = Time.unscaledDeltaTime * Mathf.Clamp(_c.Time.Speed, 1f, 8f);
+            UpdateDusk(Time.unscaledDeltaTime);   // v6: 몰릴 무렵 해 질 녘으로
             UpdateActors(dt);
             UpdateShift(dt);     // v5 영업 손님 (2026-11-08)
             UpdateResters(dt);   // v4 머무는 손님 (2026-11-07)
@@ -407,7 +410,7 @@ namespace TodayDangol.Game
             float fit = Mathf.Max(0.5f, _guiRegion.width / ViewWidth(b));
             // 그림이 화면보다 짧으면(집) 높이에 맞춰 꽉 채움 — 아래가 빈 숲색으로 남았음 (2026-11-06 미리보기).
             // v4 카페 안은 방만 그려서 높이에 맞추면 4배로 커져 양옆이 잘림 → 둘레(짙은 나무색 틀)를 남김 (2026-11-07)
-            if (!V4Room) fit = Mathf.Max(fit, _guiRegion.height / b.size.y);
+            if (!V4Room && !V6Room) fit = Mathf.Max(fit, _guiRegion.height / b.size.y);   // v6도 폭 맞춤 (그림이 세로로 길어 위아래로 끌어 봄)
             _zoom = Mathf.Clamp(_zoom, MinZoomFor(fit, b), MaxZoom);
             _ppx = fit * _zoom;
             if (_panToTop) { _pan = new Vector2(0f, PanLimit.y); _panToTop = false; }
@@ -558,15 +561,17 @@ namespace TodayDangol.Game
 
             foreach (var kv in L.Walls)
             {
+                if (V6Room) break;                                                         // v6 배경 벽에 창·전구가 그려져 있음 (벽 장식 자리 없음)
                 if (V4Room && S.Config.town.builtInWall.Contains(kv.Value)) continue;   // v4 배경에 이미 그려짐 (메뉴판·창·컵 선반)
                 var sp = WallSprite(kv.Value);
                 if (sp != null) Put(sp, WallAnchor(kv.Key), -6000 + kv.Key.X, Color.white);
             }
 
             DrawLights(L);
-            DrawAmbient(home);
+            if (!V6Room) DrawAmbient(home);   // v6 배경은 나무·전구가 그림에 있음
+            DrawV6Garden();
 
-            if (!home && !V4Room) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
+            if (!home && !V4Room && !V6Room) { DrawGardenItems(); DrawVillage(); DrawFacilities(); }
             if (home) { DrawHomeVisitor(); return; }
             foreach (var a in _actors) DrawActor(a);
             DrawShift();
@@ -636,6 +641,7 @@ namespace TodayDangol.Game
             }
             foreach (var kv in L.Walls)
             {
+                if (V6Room) break;
                 if (V4Room && S.Config.town.builtInWall.Contains(kv.Value)) continue;   // v4: 배경에 그려진 창 — 빛도 그림에 있음
                 var d = LightOf(kv.Value + "_W");
                 if (d == null) continue;
@@ -1073,7 +1079,7 @@ namespace TodayDangol.Game
         private int _walkW = -1, _walkH = -1;
         private bool _walkV4;
         /// <summary>v4 (마을이 켜져 있음): 카페 안은 방만 그림 — 바깥은 마을 화면이 맡음 (2026-11-07 '카페 안이 다른 게임 같다').</summary>
-        private bool V4Room => S.TownEnabled && S.EditSpace == CafeSpace.Cafe;
+        private bool V4Room => S.TownEnabled && !S.CafeV6 && S.EditSpace == CafeSpace.Cafe;
         /// <summary>v4 카페 안 둘레 색 = 마을 화면 위·아래 띠와 같은 짙은 나무색.</summary>
         public static readonly Color FrameColor = new Color(0.25f, 0.20f, 0.17f);
 
@@ -1082,6 +1088,12 @@ namespace TodayDangol.Game
 
         private List<Vector2> GardenWalk()
         {
+            if (V6Room)
+            {
+                _cafeRoom = V6RoomPivot();
+                _walkW = -1;                                   // v6에서 나오면 다시 계산
+                return _walk = _cafeRoom != null ? _cafeRoom.walk : new List<Vector2>();
+            }
             if (_walkW != S.Layout.Width || _walkH != S.Layout.Height || _walkV4 != V4Room)
             {
                 _walkW = S.Layout.Width; _walkH = S.Layout.Height; _walkV4 = V4Room;

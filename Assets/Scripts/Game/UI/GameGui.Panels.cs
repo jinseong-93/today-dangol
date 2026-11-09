@@ -385,6 +385,10 @@ namespace TodayDangol.Game
             if (Button(new Rect(body.x, y, body.width, lh), T(S.TownGuests ? "ui.debug_mode_ops" : "ui.debug_mode_town"), new Color(0.55f, 0.40f, 0.65f)))
             { bool ops = _c.ToggleOpsMode(); GoTown(false); ClearSelection(); _panel = Panel.None; }
             y += lh * 1.2f;
+            // v6 마을 속 카페 켜기/끄기 (2026-11-09) — 바닥 크기가 바뀌어서 다시 시작해야 적용
+            if (S.ShiftMode && Button(new Rect(body.x, y, body.width, lh), T(S.CafeV6 ? "ui.debug_cafe_v6_off" : "ui.debug_cafe_v6_on"), new Color(0.45f, 0.6f, 0.45f)))
+            { _c.ToggleCafeV6(); _c.ShowToast("ui.debug_cafe_v6_restart"); }
+            y += lh * 1.2f;
             // 빠른 상태 (2026-11-06): 처음부터 몇 시간 하지 않고 중반·후반 화면을 바로 확인
             if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_mid"), new Color(0.35f, 0.5f, 0.65f)))
             { S.DebugPreset(1); ClearSelection(); _panel = Panel.None; }

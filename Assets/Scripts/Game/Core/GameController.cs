@@ -39,6 +39,14 @@ namespace TodayDangol.Game
 
         private float _autoSaveTimer;
         public const string OpsModeKey = "ops_mode";
+        /// <summary>v6 '마을 속 카페' 켜기/끄기 (디버그 창). 바닥 크기가 바뀌어 다음 실행부터 적용.</summary>
+        public const string CafeV6Key = "cafe_v6";
+
+        public void ToggleCafeV6()
+        {
+            bool on = !(Session.Config.cafeV6 != null && Session.Config.cafeV6.enabled);
+            PlayerPrefs.SetInt(CafeV6Key, on ? 1 : 0); PlayerPrefs.Save();
+        }
 
         /// <summary>운영 모드(v3: 손님이 카페로 와서 주문표·기구·직원) ↔ 마을 모드(v4) 바꾸기. 같은 저장을 그대로 씀. 반환 = 지금 운영 모드인지.</summary>
         public bool ToggleOpsMode()
@@ -60,6 +68,7 @@ namespace TodayDangol.Game
             var db = GameDataLoader.Load();
             // 운영 모드(v3) ↔ 마을 모드(v4) 비교 (2026-11-08, 사용자 "일반적인 카페 운영 + 하우징"): 고른 모드를 기억해 켤 때 맞춤
             if (db.Config.town != null && PlayerPrefs.HasKey(OpsModeKey)) db.Config.town.guestsInTown = PlayerPrefs.GetInt(OpsModeKey) == 0;
+            if (db.Config.cafeV6 != null && PlayerPrefs.HasKey(CafeV6Key)) db.Config.cafeV6.enabled = PlayerPrefs.GetInt(CafeV6Key) == 1;
             Session = new GameSession(db, Environment.TickCount);
             Session.OnMilestone += HandleMilestone;
             Session.OnAffectionLevelUp += HandleLevelUp;

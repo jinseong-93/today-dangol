@@ -221,9 +221,10 @@ namespace TodayDangol.Game
             var sh = S.Shift;
             // 카운터: tools/design/counter_px.py 손그림 (칸끼리 이어 붙고, 맨 끝 칸만 옆판). 그림이 없으면 예전처럼 아이콘을 키워 그림
             var xs = new HashSet<int>();
-            foreach (var sp in S.Config.shift.stations) if (sp.y == 0) xs.Add(sp.x);
-            foreach (var sp in S.Config.shift.stations)
+            foreach (var sp in S.ShiftStations) if (sp.y == 0) xs.Add(sp.x);
+            foreach (var sp in S.ShiftStations)
             {
+                if (V6Room) break;                     // v6 배경에 카운터·머신·오븐이 그려져 있음
                 var c = new Cell(sp.x, sp.y);
                 var pos = CellCenter(c);
                 bool left = !xs.Contains(sp.x - 1), right = !xs.Contains(sp.x + 1);
@@ -245,7 +246,7 @@ namespace TodayDangol.Game
                     var ic = IconSprite("menu_" + sh.Pickup[i]);
                     if (ic == null) continue;
                     float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
-                    Put(ic, pp + new Vector2(x - 4f, CounterTop + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(0.85f, 0.85f));
+                    Put(ic, pp + new Vector2(x - 4f, (V6Room ? CounterTopV6 : CounterTop) + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(V6Room ? 1.1f : 0.85f, V6Room ? 1.1f : 0.85f));
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
@@ -253,6 +254,8 @@ namespace TodayDangol.Game
 
         /// <summary>카운터 윗면 높이 (counter_px.TOP_H) — 픽업대 음식·잔 게이지를 그 위에 얹음.</summary>
         private const float CounterTop = 22f;
+        /// <summary>v6 배경 카운터 윗면 (그림에서 잰 값: 기구 칸 가운데 위 약 10px).</summary>
+        private const float CounterTopV6 = 10f;
 
         /// <summary>카운터 그림: 기준점 = 아래 가운데에서 5px 위 (그림자 줄), counter_px.anchored.</summary>
         private Sprite CounterSprite(string id)

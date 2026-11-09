@@ -2984,6 +2984,18 @@
     {
       "key": "crop.coffee_tree",
       "value": "커피나무"
+    },
+    {
+      "key": "ui.debug_cafe_v6_off",
+      "value": "새 카페(마을 속) 끄기 → 예전 방"
+    },
+    {
+      "key": "ui.debug_cafe_v6_on",
+      "value": "새 카페(마을 속) 켜기"
+    },
+    {
+      "key": "ui.debug_cafe_v6_restart",
+      "value": "게임을 다시 켜면 바뀌어요"
     }
   ]
 }

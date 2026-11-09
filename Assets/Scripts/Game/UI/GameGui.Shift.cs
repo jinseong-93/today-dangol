@@ -47,7 +47,7 @@ namespace TodayDangol.Game
             for (int i = 0; i < sh.Kitchen.Count && i < slots; i++)
             {
                 var j = sh.Kitchen[i];
-                var ks = S.Config.shift.stations.Find(x => x.role == "kitchen");
+                var ks = S.ShiftStations.Find(x => x.role == "kitchen");
                 if (ks == null) break;
                 var tip = _room.GuiAboveCell(new Cell(ks.x, ks.y), 44f + i * 18f);
                 float w = 18f * k, h = 3f * k;
@@ -119,6 +119,10 @@ namespace TodayDangol.Game
             if (!RoomPointer(region, modal, out var m)) return;
             foreach (var h in handHits)
                 if (h.r.Contains(m) && !sh.Guests.Exists(g => g.State == ShiftGuestState.Waiting && g.Menu == sh.Hands[h.i].Menu)) { sh.Drop(h.i); Sfx.I.Play("tap"); return; }
+            // v6: 배경 카운터 위 머신·오븐·픽업대 그림을 눌러도 (그림이 바닥 칸 위 벽까지 솟아 있음)
+            if (_room.IsV6Room)
+                foreach (var st in new[] { sh.MachineCell, sh.PickupCell, sh.KitchenCell })
+                    if (_room.GuiStationRect(st).Contains(m) && sh.TapCell(st)) { Sfx.I.Play("tap", 0.6f); return; }
             foreach (var h in seatHits) if (h.r.Contains(m) && sh.TapCell(h.seat)) { Sfx.I.Play("tap", 0.6f); return; }
             if (TryRoomCell(m, out var cell) && sh.TapCell(cell))
             {
@@ -307,6 +311,7 @@ namespace TodayDangol.Game
             }
             if (_decorate || IsHome) { _gardenOpen = false; return; }
             if (_gardenOpen) { DrawGardenPanel(region, modal); return; }
+            if (DrawV6PlotTaps(modal)) return;
             var b = new Rect(region.center.x - W * 0.17f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
             if (Button(b, string.Format(T("ui.shift_start"), sh.ShiftCount + 1), Orange, !modal))
             {
@@ -315,7 +320,7 @@ namespace TodayDangol.Game
             }
             // 정원 버튼 (왼쪽) — 다 익은 게 있으면 '!' 깜빡
             var gb = new Rect(b.x - W * 0.25f, b.y, W * 0.22f, b.height);
-            if (Button(gb, T("ui.garden"), new Color(0.62f, 0.78f, 0.5f), !modal)) { _gardenOpen = true; ClearSelection(); }
+            if (Button(gb, T("ui.garden"), new Color(0.62f, 0.78f, 0.5f), !modal)) { _gardenOpen = true; ClearSelection(); _room.ScrollToV6Garden(); }
             if (S.AnyRipe && Mathf.FloorToInt(Time.unscaledTime * 2f) % 2 == 0)
             {
                 var dot = new Rect(gb.xMax - 14 * BubbleScale() / 2f, gb.y - 6, 18, 18);
@@ -338,6 +343,37 @@ namespace TodayDangol.Game
         }
 
         private bool _gardenOpen;
+
+        /// <summary>
+        /// v6 '마을 속 카페': 영업 사이에 배경 텃밭 상자를 바로 누름 — 다 익었으면 수확, 비었으면 정원 창, 자라는 중이면 몇 판 남았는지.
+        /// 다 익은 밭 위엔 재료 말풍선. 누른 걸 썼으면 true (이번 이벤트는 끝).
+        /// </summary>
+        private bool DrawV6PlotTaps(bool modal)
+        {
+            if (!_room.HasV6Garden) return false;
+            int k = BubbleScale();
+            var e = Event.current;
+            for (int i = 0; i < S.ShiftPlots.Count; i++)
+            {
+                var r = _room.GuiPlotRect(i);
+                if (r.width <= 0f) continue;
+                var plot = S.ShiftPlots[i];
+                var c = plot.Crop != null ? S.ShiftCropDef(plot.Crop) : null;
+                if (c != null && S.IsPlotRipe(i)) DrawIconBubble(new Vector2(r.center.x, r.y), "ing_" + c.ingredient, k, "!");
+                if (modal || e.type != EventType.MouseDown || !r.Contains(e.mousePosition)) continue;
+                e.Use();
+                if (c != null && S.IsPlotRipe(i))
+                {
+                    int got = S.HarvestPlot(i);
+                    Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
+                    _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
+                }
+                else if (c != null) _c.ShowToastText(string.Format(T("ui.garden_growing"), T(c.nameKey), plot.Grown, c.shifts) + " · " + T("ui.garden_grow_hint"));
+                else { _gardenOpen = true; ClearSelection(); }
+                return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// 정원 창 (영업 사이): 밭마다 [작물 그림 · 이름 · 자란 판 수] + 빈 밭이면 심을 작물 버튼, 다 익으면 [수확].
