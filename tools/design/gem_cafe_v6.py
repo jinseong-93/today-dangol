@@ -55,29 +55,59 @@ def fix_day(im):
     return im
 
 
+DEPTHS = (11, 14, 18)          # 넓히기 단계별 바닥 줄 수 (기획 v6: 1단계 7×11 → 14 → 18)
+
+
+def deepen(im, ft, row, extra):
+    """바닥 가운데(7줄 아래)에서 잘라 판자 두 줄 띠(무늬 한 주기)를 extra줄만큼 끼움 → 카페만 아래로 깊어지고 정원은 밀려남."""
+    if extra <= 0: return im
+    cut = int(round(ft + 7 * row))
+    band = im.crop((0, int(round(ft + 5 * row)), im.width, cut))
+    add = int(round(extra * row))
+    out = Image.new('RGBA', (im.width, im.height + add))
+    out.alpha_composite(im.crop((0, 0, im.width, cut)), (0, 0))
+    y, left = cut, add
+    while left > 0:
+        piece = band.crop((0, 0, im.width, min(band.height, left)))
+        out.alpha_composite(piece, (0, y)); y += piece.height; left -= piece.height
+    out.alpha_composite(im.crop((0, cut, im.width, im.height)), (0, cut + add))
+    return out
+
+
 def build(preview=False):
     m = MEASURE
     ppu = (m['FLOOR_R'] - m['FLOOR_L']) / (COLS * CW)            # 그림 px / 월드 px
-    rows = round((m['FLOOR_B'] - m['FLOOR_T']) / (CD * ppu))
-    out = {'_note': '자동 생성 (tools/design/gem_cafe_v6.py). 그림은 원본 해상도, ppu = 그림 px / 월드 px',
-           'placeholder': m['placeholder'], 'ppu': round(ppu, 4), 'cols': COLS, 'rows': rows, 'keys': {}}
+    rows0 = round((m['FLOOR_B'] - m['FLOOR_T']) / (CD * ppu))
+    row = CD * ppu
+    ft = m['FLOOR_T'] - m['UI_CUT']
+    out = {'_note': '자동 생성 (tools/design/gem_cafe_v6.py). 그림은 원본 해상도, ppu = 그림 px / 월드 px. 월드 (0,0) = 바닥 뒤-왼쪽 모서리',
+           'ppu': round(ppu, 4), 'cols': COLS, 'baseRows': rows0, 'depths': []}
+    base = {}
     for tag in ('day', 'dusk'):
         im = Image.open(os.path.join(SRC, m[tag])).convert('RGBA')
         if tag == 'day': im = fix_day(im)
-        im = im.crop((0, m['UI_CUT'], im.width, im.height))
-        key = 'cafe_v6_' + tag
-        if not preview: im.save(os.path.join(OUT_SPR, key + '.png'))
-        out['keys'][tag] = key
-        out['imgW'], out['imgH'] = im.width, im.height
-    ft = m['FLOOR_T'] - m['UI_CUT']
-    # 기준점 = 바닥 뒤-왼쪽 모서리 (월드 (0,0)) — Unity 스프라이트 기준점은 아래에서부터
-    out['pivotX'] = m['FLOOR_L']; out['pivotY'] = out['imgH'] - ft
-    out['viewW'] = round(out['imgW'] / ppu, 1)                    # 화면 폭에 맞출 월드 폭 = 그림 전체 폭
+        base[tag] = im.crop((0, m['UI_CUT'], im.width, im.height))
+    for rows in DEPTHS:
+        extra = rows - rows0
+        d = {'rows': rows}
+        for tag in ('day', 'dusk'):
+            im = deepen(base[tag], ft, row, extra)
+            key = f'cafe_v6_{tag}_{rows}'
+            if not preview: im.save(os.path.join(OUT_SPR, key + '.png'), optimize=True)
+            d[tag] = key
+            d['imgW'], d['imgH'] = im.width, im.height
+        d['pivotX'] = m['FLOOR_L']; d['pivotY'] = d['imgH'] - ft          # 아래에서부터 (Unity 스프라이트 기준점)
+        d['viewW'] = round(d['imgW'] / ppu, 1)
+        shift_y = extra * row
+        # 텃밭·길: 바닥 아래쪽은 extra줄만큼 내려감 (월드 y는 아래가 음수)
+        d['plots'] = [{'x': round((x - m['FLOOR_L']) / ppu, 1), 'y': round(-(y - m['FLOOR_T'] + shift_y) / ppu, 1)} for x, y in m['plots']]
+        d['walkBottom'] = round(-(d['imgH'] - ft) / ppu + 8, 1)            # 그림 아래 끝 바로 위 (손님이 나타나는 곳)
+        out['depths'].append(d)
     out['stations'] = [dict(s, y=0) for s in m['stations']]
     out['blocked'] = [{'x': x, 'y': y} for x, y in m['blocked']]
-    out['plots'] = [{'x': round((x - m['FLOOR_L']) / ppu, 1), 'y': round(-(y - m['FLOOR_T']) / ppu, 1)} for x, y in m['plots']]
-    out['floorPxPerCell'] = round(CW * ppu, 1)
     if not preview:
+        for f in os.listdir(OUT_SPR):                                     # 예전 이름(깊이 없는) 지움
+            if f in ('cafe_v6_day.png', 'cafe_v6_dusk.png'): os.remove(os.path.join(OUT_SPR, f))
         json.dump(out, open(OUT_DATA, 'w'), ensure_ascii=False, indent=2)
     return out
 

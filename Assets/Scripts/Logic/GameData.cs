@@ -554,6 +554,8 @@ namespace TodayDangol.Logic
         public ShopConfig shop = new ShopConfig();
         /// <summary>v5 영업 한 판 (docs/game-design-v5.md). enabled면 v3 손님·주문표 대신.</summary>
         public ShiftConfig shift = new ShiftConfig();
+        /// <summary>v6 '마을 속 카페' 배경 (2026-11-09). 켜면 바닥 크기·카운터 기구 칸이 이 그림 기준.</summary>
+        public CafeV6Config cafeV6 = new CafeV6Config();
         public OfflineConfig offline = new OfflineConfig();
         public RewardedAdConfig rewardedAd = new RewardedAdConfig();
     }
@@ -627,6 +629,21 @@ namespace TodayDangol.Logic
         public List<ShiftCrop> crops = new List<ShiftCrop>();
         /// <summary>카운터 (뒷벽 줄): role = machine(커피 머신) · pickup(픽업대) · kitchen(주방 담당 자리). 그 칸엔 가구를 못 놓음.</summary>
         public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
+    }
+
+    /// <summary>v6 '마을 속 카페' (tools/design/gem_cafe_v6.py → Data/cafe_v6.json을 build_v3_data.py가 옮김).</summary>
+    [Serializable]
+    public class CafeV6Config
+    {
+        public bool enabled;
+        /// <summary>넓히기 단계별 바닥 줄 수 (가로는 7 고정).</summary>
+        public List<int> depths = new List<int>();
+        /// <summary>배경에 그려진 카운터 위 기구 → 영업 기구 칸.</summary>
+        public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
+        /// <summary>배경 카운터 앞판이 덮는 칸 (못 걷고 가구도 못 놓음).</summary>
+        public List<CellData> blocked = new List<CellData>();
+        /// <summary>영업 시작 뒤 이 초부터 해 질 녘으로 바뀌기 시작해 duskFull초에 다 바뀜.</summary>
+        public float duskFrom = 50f, duskFull = 72f;
     }
 
     [Serializable]

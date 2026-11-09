@@ -22,6 +22,8 @@ namespace TodayDangol.EditorTools
             ti.alphaIsTransparency = true;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.isReadable = false;
+            // v6 카페 배경(2026-11-09)은 원본 해상도라 세로 2316px까지 — 기본 상한 2048이면 몰래 줄어 크기 계산이 어긋남
+            ti.maxTextureSize = 4096;
         }
     }
 }

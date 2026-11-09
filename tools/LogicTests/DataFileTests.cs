@@ -43,7 +43,7 @@ namespace TodayDangol.Tests
             var db = LoadDb();
             var first = new GameSession(db, 1).Layout;
             Assert.AreEqual(7, first.Width, "탑다운: 가로 7칸 고정 (2026-11-04, 세로로 긴 카페)");
-            Assert.AreEqual(10, first.Height, "깊이 10칸에서 시작 → 14 → 18");
+            Assert.AreEqual(db.Config.cafeV6.enabled ? db.Config.cafeV6.depths[0] : 10, first.Height, "깊이: v6 마을 속 카페 11 → 14 → 18, 예전 10 → 14 → 18");
             Assert.IsFalse(first.SideWalls, "탑다운은 뒷벽만");
             Assert.AreEqual(24, db.Guests.Count);
             Assert.AreEqual(31 + 16 + 3 + 13 + 4 + 27, db.Furniture.Count, "가구 30 + 테이블 + 벽 장식 10 + 테이블 소품 6 + 세트 2·스툴 + 정원 가구 13 (C안) + 재배 밭 4 + v4 새 가구 27 (new_furniture_v4.py, 2026-11-07)");

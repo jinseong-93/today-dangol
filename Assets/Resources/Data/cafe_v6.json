@@ -1,18 +1,85 @@
 {
-  "_note": "자동 생성 (tools/design/gem_cafe_v6.py). 그림은 원본 해상도, ppu = 그림 px / 월드 px",
-  "placeholder": false,
+  "_note": "자동 생성 (tools/design/gem_cafe_v6.py). 그림은 원본 해상도, ppu = 그림 px / 월드 px. 월드 (0,0) = 바닥 뒤-왼쪽 모서리",
   "ppu": 2.625,
   "cols": 7,
-  "rows": 11,
-  "keys": {
-    "day": "cafe_v6_day",
-    "dusk": "cafe_v6_dusk"
-  },
-  "imgW": 1116,
-  "imgH": 1875,
-  "pivotX": 116,
-  "pivotY": 1288,
-  "viewW": 425.1,
+  "baseRows": 11,
+  "depths": [
+    {
+      "rows": 11,
+      "day": "cafe_v6_day_11",
+      "imgW": 1116,
+      "imgH": 1875,
+      "dusk": "cafe_v6_dusk_11",
+      "pivotX": 116,
+      "pivotY": 1288,
+      "viewW": 425.1,
+      "plots": [
+        {
+          "x": 35.0,
+          "y": -357.3
+        },
+        {
+          "x": 293.0,
+          "y": -355.4
+        },
+        {
+          "x": 253.7,
+          "y": -408.8
+        }
+      ],
+      "walkBottom": -482.7
+    },
+    {
+      "rows": 14,
+      "day": "cafe_v6_day_14",
+      "imgW": 1116,
+      "imgH": 2064,
+      "dusk": "cafe_v6_dusk_14",
+      "pivotX": 116,
+      "pivotY": 1477,
+      "viewW": 425.1,
+      "plots": [
+        {
+          "x": 35.0,
+          "y": -429.3
+        },
+        {
+          "x": 293.0,
+          "y": -427.4
+        },
+        {
+          "x": 253.7,
+          "y": -480.8
+        }
+      ],
+      "walkBottom": -554.7
+    },
+    {
+      "rows": 18,
+      "day": "cafe_v6_day_18",
+      "imgW": 1116,
+      "imgH": 2316,
+      "dusk": "cafe_v6_dusk_18",
+      "pivotX": 116,
+      "pivotY": 1729,
+      "viewW": 425.1,
+      "plots": [
+        {
+          "x": 35.0,
+          "y": -525.3
+        },
+        {
+          "x": 293.0,
+          "y": -523.4
+        },
+        {
+          "x": 253.7,
+          "y": -576.8
+        }
+      ],
+      "walkBottom": -650.7
+    }
+  ],
   "stations": [
     {
       "role": "machine",
@@ -61,20 +128,5 @@
       "x": 4,
       "y": 1
     }
-  ],
-  "plots": [
-    {
-      "x": 35.0,
-      "y": -357.3
-    },
-    {
-      "x": 293.0,
-      "y": -355.4
-    },
-    {
-      "x": 253.7,
-      "y": -408.8
-    }
-  ],
-  "floorPxPerCell": 126.0
+  ]
 }

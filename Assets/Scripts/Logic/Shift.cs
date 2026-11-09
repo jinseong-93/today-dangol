@@ -177,7 +177,7 @@ namespace TodayDangol.Logic
         private void ReadStations()
         {
             HasMachine = HasPickup = false;
-            foreach (var sp in C.stations)
+            foreach (var sp in S.ShiftStations)
             {
                 var c = new Cell(sp.x, sp.y);
                 switch (sp.role)
@@ -187,7 +187,7 @@ namespace TodayDangol.Logic
                     case "kitchen": KitchenCell = c; break;
                 }
             }
-            if (!HasPickup) { PickupCell = KitchenCell; HasPickup = C.stations.Exists(x => x.role == "kitchen"); }
+            if (!HasPickup) { PickupCell = KitchenCell; HasPickup = S.ShiftStations.Exists(x => x.role == "kitchen"); }
         }
 
         /// <summary>사장님 대기 자리: 머신 앞에서 가장 가까운 걸을 수 있는 칸.</summary>
@@ -195,7 +195,7 @@ namespace TodayDangol.Logic
         {
             get
             {
-                var want = HasMachine ? new Cell(MachineCell.X, MachineCell.Y + 1) : new Cell(L.Width / 2, L.Height - 1);
+                var want = HasMachine ? new Cell(MachineCell.X, MachineCell.Y + (S.CafeV6 ? 2 : 1)) : new Cell(L.Width / 2, L.Height - 1);
                 Cell best = new Cell(L.Width / 2, L.Height); int bd = int.MaxValue;
                 for (int y = 0; y <= L.Height; y++)
                     for (int x = 0; x < L.Width; x++)
@@ -591,9 +591,11 @@ namespace TodayDangol.Logic
 
         private bool SetGoal(OwnerGoal goal, Cell target)
         {
+            bool front = false;
             var path = goal == OwnerGoal.Seat ? PathBesideSeat(target) : GridPath.Find(OwnerCell, target, Walk);
+            if (path == null && (goal == OwnerGoal.Machine || goal == OwnerGoal.Pickup)) { path = PathInFrontOf(target); front = path != null; }
             if (path == null) return false;
-            if (goal != OwnerGoal.Move && goal != OwnerGoal.Seat && path.Count > 0) path.RemoveAt(path.Count - 1);   // 기구 바로 옆에서 멈춤
+            if (goal != OwnerGoal.Move && goal != OwnerGoal.Seat && !front && path.Count > 0) path.RemoveAt(path.Count - 1);   // 기구 바로 옆에서 멈춤
             if (Pouring) Pouring = false;
             OwnerPath.Clear();
             OwnerPath.AddRange(path);
@@ -604,6 +606,21 @@ namespace TodayDangol.Logic
         }
 
         private bool _goalDone;
+
+        /// <summary>
+        /// 카운터 앞판이 바로 앞 칸까지 덮을 때 (v6 마을 속 카페: 기구 0줄 + 앞판 1줄): 기구 아래로 내려가며 처음 걸을 수 있는 칸에 섬.
+        /// 거기서 손을 뻗어 일함 (2026-11-09 봇 시뮬: 바로 옆 칸이 없어 머신에 못 가 손님을 거의 못 받았음).
+        /// </summary>
+        private List<Cell> PathInFrontOf(Cell station)
+        {
+            for (int dy = 1; dy <= 3; dy++)
+            {
+                var c = new Cell(station.X, station.Y + dy);
+                if (!Walk(c)) continue;
+                return c == OwnerCell ? new List<Cell>() : GridPath.Find(OwnerCell, c, Walk);
+            }
+            return null;
+        }
 
         /// <summary>
         /// 손님 자리로 갈 때 설 칸: 자리 옆(좌우) 칸을 먼저, 뒤(위) 칸은 걸음 3칸만큼 손해로 침 (2026-11-09).

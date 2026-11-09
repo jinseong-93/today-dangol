@@ -336,7 +336,8 @@ namespace TodayDangol.Logic
             FloorLevel = Math.Max(0, Math.Min(FloorLevel, MaxFloorLevel));
             Layout = new CafeLayout(FloorWidth(FloorLevel), FloorDepth(FloorLevel), Config.favoriteRadius) { SideWalls = Config.sideWalls };
             if (TownEnabled && Config.town.windowWallSlots != null) foreach (var x in Config.town.windowWallSlots) Layout.BlockedWallX.Add(x);   // v4 카페 배경의 큰 창 앞 벽 칸
-            if (ShiftMode) foreach (var sp in Config.shift.stations) Layout.Reserved.Add(new Cell(sp.x, sp.y));   // v5 카운터 기구 칸
+            if (ShiftMode) foreach (var sp in ShiftStations) Layout.Reserved.Add(new Cell(sp.x, sp.y));   // 카운터 기구 칸
+            if (ShiftMode && CafeV6) foreach (var c in Config.cafeV6.blocked) Layout.Reserved.Add(new Cell(c.x, c.y));   // v6 배경 카운터 앞판
             _stationLevels.Clear();
             _staffLevels.Clear();
             _staffTimers.Clear();
@@ -1059,9 +1060,14 @@ namespace TodayDangol.Logic
         /// <summary>정사각형 바닥 크기 (예전 설정). 탑다운에선 FloorWidth·FloorDepth를 씀.</summary>
         public int FloorSize(int level) => Pick(Config.expansion.sizes, level, Config.grid.width);
         /// <summary>바닥 가로 칸 수 (탑다운: 고정 7).</summary>
-        public int FloorWidth(int level) => Pick(Config.expansion.widths, level, FloorSize(level));
-        /// <summary>바닥 깊이 칸 수 (탑다운: 넓히면 깊어짐 → 입구 쪽으로).</summary>
-        public int FloorDepth(int level) => Pick(Config.expansion.depths, level, FloorSize(level));
+        public int FloorWidth(int level) => CafeV6 ? 7 : Pick(Config.expansion.widths, level, FloorSize(level));
+        /// <summary>바닥 깊이 칸 수 (탑다운: 넓히면 깊어짐 → 입구 쪽으로). v6 카페는 배경 그림 단계(11 · 14 · 18).</summary>
+        public int FloorDepth(int level) => CafeV6 ? Pick(Config.cafeV6.depths, level, 11) : Pick(Config.expansion.depths, level, FloorSize(level));
+
+        /// <summary>v6 '마을 속 카페' 배경을 쓰는지 (영업 모드일 때만).</summary>
+        public bool CafeV6 => Config.cafeV6 != null && Config.cafeV6.enabled && Config.cafeV6.depths.Count > 0 && ShiftMode;
+        /// <summary>영업 카운터 기구 칸: v6면 배경 그림의 카운터 기준.</summary>
+        public List<ShiftStationSpot> ShiftStations => CafeV6 && Config.cafeV6.stations.Count > 0 ? Config.cafeV6.stations : Config.shift.stations;
 
         /// <summary>다음 바닥 크기로 넓히는 비용 (더 못 넓히면 -1).</summary>
         public int NextExpandCost => FloorLevel >= MaxFloorLevel ? -1 : Config.expansion.costs[Math.Min(FloorLevel + 1, Config.expansion.costs.Count - 1)];
