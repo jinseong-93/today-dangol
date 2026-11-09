@@ -31,7 +31,7 @@ for s in sorted(st, key=lambda s: s['x']):
     if s['role'] == 'pickup':
         for i, m in enumerate(('cookie', 'cookie')):
             ic = Image.open(os.path.join(R, f'Sprites/Icons/menu_{m}.png')).convert('RGBA')
-            ic = ic.resize((int(ic.width * 1.3), int(ic.height * 1.3)), Image.NEAREST)
+            ic = ic.resize((int(ic.width * 0.85), int(ic.height * 0.85)), Image.NEAREST)
             put(ic, wx + (i - 0.5) * 12 - 6, wy + 2 + (i % 2) * 4 + 22, ic.width / 2, 0)
 # 사장님 (머신 앞), 손님 하나 (테이블 쪽 앉은 자리 대신 서 있는 모습으로 크기 비교)
 own = Image.open(os.path.join(R, 'Sprites/Owner/owner_back.png')).convert('RGBA')

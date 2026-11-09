@@ -24,14 +24,14 @@ OUT = os.path.join(ROOT, 'Assets/Resources/Sprites/Counter')
 CW = 48
 TOP_H = 22          # 카운터 윗면 높이 (테이블 16보다 높게 — 서서 일하는 높이, 손님 48px 가슴께)
 DEPTH = 12          # 윗면 앞뒤 깊이 (칸 24의 반: 뒷벽에 붙음)
-MINT = [hx('#3E7A6E'), hx('#5E9E8E'), hx('#86C0AE'), hx('#B6E0CF')]      # 머신 몸통: 크림 벽·오크 카운터와 구분되는 민트
+MINT = [hx('#8A4A2E'), hx('#B8683E'), hx('#D88A56'), hx('#F0B27C')]      # 머신 몸통: 구리 (검토 2회차: 민트가 따뜻한 방과 부딪쳐 냉장고처럼 보였음)
 COFFEE = [hx('#3A2418'), hx('#5A3826'), hx('#7A5038'), hx('#9A6C4C')]
 
 
 SIDE = 4            # 오른쪽 끝 칸의 옆면 폭 (3/4 시점에서 보이는 오른쪽 면, 어둡게)
 
 
-def counter(s, cx, by, left_end=False, right_end=False):
+def counter(s, cx, by, left_end=False, right_end=False, plank=(0, 10, 21, 29, 40)):
     """칸 하나만큼의 카운터: 오크 앞판(폭이 들쭉날쭉한 판자 · 왼쪽 빛줄 · 결) + 꿀색 윗판 + 걸레받이.
     이어 붙는 쪽은 칸 밖까지 2px 더 그렸다가 나중에 잘라 냄(_trim) → 이음 자리에 외곽선이 안 생겨 긴 카운터 하나로 보임 (검토 1회차)."""
     x0, x1 = cx - CW // 2, cx + CW // 2 - 1
@@ -45,11 +45,11 @@ def counter(s, cx, by, left_end=False, right_end=False):
             c = OAK[1]
             if y >= yf - 4 and bayer(xx, y) < (0.35 if y == yf - 4 else 0.7): c = OAK[0]
             s.set(xx, y, c)
-    return _front_planks(s, gx0, gx1, top, yf, yb, left_end, right_end, x0, x1)
+    return _front_planks(s, gx0, gx1, top, yf, yb, left_end, right_end, x0, x1, plank)
 
 
-def _front_planks(s, gx0, gx1, top, yf, yb, left_end, right_end, x0, x1):
-    plank = [0, 10, 21, 29, 40]                      # 칸 안 판자 이음 (들쭉날쭉), 칸 왼쪽 기준
+def _front_planks(s, gx0, gx1, top, yf, yb, left_end, right_end, x0, x1, plank):
+    """판자 이음은 칸 종류마다 달리 줌 (검토 2회차: 같은 판자가 20개 넘게 되풀이돼 기계로 찍은 듯)."""
     for px_ in plank:
         xx = x0 + px_
         if not (gx0 <= xx <= gx1): continue
@@ -68,7 +68,7 @@ def _front_planks(s, gx0, gx1, top, yf, yb, left_end, right_end, x0, x1):
     # 윗판: 앞 가장자리 두께 2px
     top_face(s, gx0, yb - TOP_H, gx1, yf - TOP_H, HONEY, grain=True)
     for xx in range(gx0, gx1 + 1):
-        s.set(xx, yf - TOP_H + 1, HONEY[1]); s.set(xx, yf - TOP_H + 2, HONEY[0])
+        s.set(xx, yf - TOP_H + 1, HONEY[1]); s.set(xx, yf - TOP_H + 2, HONEY[0]); s.set(xx, yf - TOP_H + 3, OAK[0])
     if left_end:
         for y in range(yb - TOP_H, yf + 1): s.set(x0, y, OAK[3] if y <= yf - TOP_H else OAK[2])
     if right_end:                                     # 오른쪽 옆면 (어둡게, 위는 윗판 색)
@@ -93,7 +93,7 @@ def machine(left=False, right=False):
     """에스프레소 머신 (검토 1회차: 하얀 물받이 + 회색 잔이 '조는 얼굴'로 보였음 → 어두운 물받이 격자, 잔은 작게 손잡이 달고 어두운 바탕 위).
     민트 몸통(옆으로 넓고 낮게) + 은색 윗판 3px(빛 한 줄 · 아래 그늘) + 잔 데우는 난간의 엎어 둔 잔 + 놋쇠 압력계 + 그룹헤드 둘 + 스팀 막대."""
     s = Spr(); cx, by = ip.CX, ip.BY
-    tb, tf = counter(s, cx, by, left, right)
+    tb, tf = counter(s, cx, by, left, right, plank=(2, 13, 20, 33, 41))
     mx0, mx1 = cx - 18, cx + 17
     base = tf - 1
     s.sh_rect(mx1 - 1, tb + 2, mx1 + 4, base)
@@ -120,6 +120,9 @@ def machine(left=False, right=False):
     for (dx, dy) in ((-1, -2), (0, -2), (1, -2), (-2, -1), (2, -1), (-2, 0), (2, 0), (-1, 1), (0, 1), (1, 1)): s.set(gx + dx, gy + dy, BRASS[1])
     for (dx, dy) in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0)): s.set(gx + dx, gy + dy, WHITE[3])
     s.set(gx, gy, RED[1])
+    for y in range(base - 1 - H, base):                                     # 오른쪽 그늘 3px (디더)
+        for x in range(mx1 - 3, mx1 + 1):
+            if s.cv.p[x, y][3] and bayer(x, y) < (x - (mx1 - 4)) * 0.3: s.set(x, y, MINT[0])
     # 몸통 왼쪽 빛줄
     for y in range(base - 1 - H, cav0):
         if bayer(mx0 + 1, y) > 0.3: s.set(mx0 + 1, y, MINT[3])
@@ -140,29 +143,31 @@ def machine(left=False, right=False):
 def pickup(left=False, right=False):
     """픽업대: 나무 쟁반(음식은 화면이 그 위에 올림) + 오른쪽 놋쇠 종 + 작은 '픽업' 팻말 대신 체크 천."""
     s = Spr(); cx, by = ip.CX, ip.BY
-    tb, tf = counter(s, cx, by, left, right)
+    tb, tf = counter(s, cx, by, left, right, plank=(0, 8, 19, 31, 38))
     # 체크 천 깔개
     for y in range(tb + 2, tf - 1):
         for x in range(cx - 18, cx + 10):
             on = ((x // 3) + (y // 2)) % 2 == 0
             s.set(x, y, mix(CREAM[2], RED[2], 0.55) if on else CREAM[3])
-    for x in range(cx - 18, cx + 10): s.set(x, tf - 1, mix(CREAM[1], RED[1], 0.5))
-    # 종
+    for x in range(cx - 18, cx + 10): s.set(x, tf - 1, mix(CREAM[1], RED[1], 0.5)); s.set(x, tf - 2, mix(s.cv.p[x, tf - 2][:3], RED[0], 0.25))
+    for y in range(tb + 2, tf): s.set(cx + 9, y, mix(s.cv.p[cx + 9, y][:3], RED[0], 0.3))
+    # 종 (검토 2회차: 치즈 조각처럼 보였음 → 둥근 돔 + 왼쪽 위 빛 + 어두운 받침 + 꼭지)
     bx, bby = cx + 16, tf - 2
-    ellipse_fill(s, bx, bby, 4, 1, WALNUT)
-    for y in range(bby - 6, bby):
-        r = 1 + (y - (bby - 6)) * 0.5
+    for x in range(bx - 4, bx + 5): s.set(x, bby, WALNUT[0]); s.set(x, bby - 1, WALNUT[1])
+    for y in range(bby - 7, bby - 1):
+        v = (y - (bby - 2)) / 5.0
+        r = 4 * (1 - v * v) ** 0.5 if v > -1 else 0
         for x in range(int(bx - r), int(bx + r) + 1):
             u = (x - bx) / max(r, .5)
-            s.set(x, y, BRASS[3] if u < -0.4 else BRASS[2] if u < 0.4 else BRASS[1])
-    s.set(bx, bby - 7, BRASS[0]); s.set(bx, bby - 8, BRASS[1])
+            s.set(x, y, BRASS[3] if (u < -0.3 and v < -0.3) else BRASS[2] if u < 0.35 else BRASS[1])
+    s.set(bx, bby - 8, BRASS[0]); s.set(bx, bby - 9, BRASS[1])
     return _trim(s.finish(), cx, left, right), cx, by
 
 
 def kitchen(left=False, right=False):
     """주방 자리: 작은 벽돌 오븐(둥근 문 창에 따뜻한 불빛) + 위에 식힘 망과 쿠키 셋."""
     s = Spr(); cx, by = ip.CX, ip.BY
-    tb, tf = counter(s, cx, by, left, right)
+    tb, tf = counter(s, cx, by, left, right, plank=(5, 16, 24, 37, 45))
     ox0, ox1, base = cx - 16, cx + 14, tf - 1
     s.sh_rect(ox1 - 2, tb + 2, ox1 + 3, base)
     box(s, ox0, ox1, tb + 1, base - 1, 22, 0, BRICK)
@@ -202,7 +207,7 @@ def kitchen(left=False, right=False):
 def plain(left=False, right=False):
     """빈 카운터 판: 원두 유리병 + 쌓인 접시 (이어 붙인 칸이 비어 보이지 않게, 카페 소품)."""
     s = Spr(); cx, by = ip.CX, ip.BY
-    tb, tf = counter(s, cx, by, left, right)
+    tb, tf = counter(s, cx, by, left, right, plank=(3, 11, 26, 34, 44))
     base = tf - 2
     # 원두 유리병: 유리 테두리 + 안쪽 원두 점 + 나무 뚜껑
     jx = cx - 8
@@ -214,14 +219,11 @@ def plain(left=False, right=False):
     for x in range(jx - 3, jx + 4): s.set(x, base - 10, (220, 238, 240, 255))
     s.set(jx - 3, base - 8, (255, 255, 255, 220)); s.set(jx - 3, base - 7, (255, 255, 255, 220))
     for x in range(jx - 4, jx + 5): s.set(x, base - 11, WALNUT[2] if x < jx + 3 else WALNUT[1]); s.set(x, base - 12, WALNUT[3] if x < jx + 3 else WALNUT[2])
-    # 쌓인 접시 셋: 타원 1px 간격, 오른쪽 아래 옅은 파란 그늘
-    for i in range(3):
-        py_ = base - i * 2
-        for x in range(cx + 3, cx + 16):
-            u = (x - (cx + 9.5)) / 6.5
-            if abs(u) > 1: continue
-            s.set(x, py_, (176, 196, 210, 255) if u > 0.3 else WHITE[1])
-            s.set(x, py_ - 1, WHITE[3] if u < -0.2 else WHITE[2])
+    # 접시 둘 (검토 2회차: 흰 띠 = 종이 같았음 → 위에서 본 타원, 밝은 테 + 아래 그늘 + 가운데 오목)
+    for i, (dx, dy) in enumerate(((9, 0), (10, -3))):
+        ellipse_fill(s, cx + dx, base - 1 + dy, 6, 2.6, [hx('#9FB4C4'), WHITE[1], WHITE[2], WHITE[3]])
+        ellipse_fill(s, cx + dx, base - 1 + dy, 3, 1.2, [WHITE[0], WHITE[1], WHITE[1], WHITE[2]], light=False)
+        for x in range(cx + dx - 5, cx + dx + 6): s.set(x, base + 2 + dy, hx('#9FB4C4') if x > cx + dx else WHITE[0])
     return _trim(s.finish(), cx, left, right), cx, by
 
 

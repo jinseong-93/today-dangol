@@ -189,7 +189,7 @@ namespace TodayDangol.Game
                     var ic = IconSprite("menu_" + sh.Pickup[i]);
                     if (ic == null) continue;
                     float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
-                    Put(ic, pp + new Vector2(x - 4f, CounterTop + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(1.3f, 1.3f));
+                    Put(ic, pp + new Vector2(x - 4f, CounterTop + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(0.85f, 0.85f));
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
