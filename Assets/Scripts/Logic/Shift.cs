@@ -571,9 +571,9 @@ namespace TodayDangol.Logic
 
         private bool SetGoal(OwnerGoal goal, Cell target)
         {
-            var path = GridPath.Find(OwnerCell, target, Walk);
+            var path = goal == OwnerGoal.Seat ? PathBesideSeat(target) : GridPath.Find(OwnerCell, target, Walk);
             if (path == null) return false;
-            if (goal != OwnerGoal.Move && path.Count > 0) path.RemoveAt(path.Count - 1);   // 의자·기구 바로 옆에서 멈춤
+            if (goal != OwnerGoal.Move && goal != OwnerGoal.Seat && path.Count > 0) path.RemoveAt(path.Count - 1);   // 기구 바로 옆에서 멈춤
             if (Pouring) Pouring = false;
             OwnerPath.Clear();
             OwnerPath.AddRange(path);
@@ -584,6 +584,29 @@ namespace TodayDangol.Logic
         }
 
         private bool _goalDone;
+
+        /// <summary>
+        /// 손님 자리로 갈 때 설 칸: 자리 옆(좌우) 칸을 먼저, 뒤(위) 칸은 걸음 3칸만큼 손해로 침 (2026-11-09).
+        /// 왜: 손님 바로 뒤 칸에 서면 3/4 시점에서 사장님 하반신이 손님 머리에 가려졌음 (사용자 "사장 엉덩이랑 손님 얼굴이 겹치네").
+        /// 갈 수 있는 이웃 칸이 없으면 예전처럼 자리까지 길을 찾고 마지막 칸을 뺌.
+        /// </summary>
+        private List<Cell> PathBesideSeat(Cell seat)
+        {
+            List<Cell> best = null; int bestCost = int.MaxValue;
+            foreach (var (dx, dy, extra) in new[] { (-1, 0, 0), (1, 0, 0), (0, 1, 1), (0, -1, 3) })
+            {
+                var c = new Cell(seat.X + dx, seat.Y + dy);
+                if (!Walk(c)) continue;
+                var p = c == OwnerCell ? new List<Cell>() : GridPath.Find(OwnerCell, c, Walk);
+                if (p == null) continue;
+                int cost = p.Count + extra;
+                if (cost < bestCost) { bestCost = cost; best = p; }
+            }
+            if (best != null) return best;
+            var path = GridPath.Find(OwnerCell, seat, Walk);
+            if (path != null && path.Count > 0) path.RemoveAt(path.Count - 1);
+            return path;
+        }
 
         /// <summary>손에 든 것 하나 내려놓기 (아무도 안 시킨 것 — 화면 손 아이콘을 누름).</summary>
         public bool Drop(int index)

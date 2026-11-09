@@ -103,6 +103,19 @@ namespace TodayDangol.Game
             return sp ?? OwnerHatSprite(view);
         }
 
+        /// <summary>사장님 바로 앞 1~2줄에 손님이 있고 가로로 겹치면 가려진 것으로 봄 (손님 48px · 칸 깊이 24px).</summary>
+        private bool OwnerHiddenByGuest(int ownerRow)
+        {
+            foreach (var w in _shiftWalkers.Values)
+            {
+                if (w.Alpha < 0.5f) continue;
+                int row = w.Seated && w.Path.Count == 0 ? w.Seat.Y : Mathf.FloorToInt(-w.Pos.y / CD);
+                if (row <= ownerRow || row > ownerRow + 2) continue;
+                if (Mathf.Abs(w.Pos.x - _owner.Pos.x) < 30f) return true;
+            }
+            return false;
+        }
+
         // 화면 흔들림 (5·10·20콤보)
         private float _shakeAt = -9f, _shakeAmp;
         private const float ShakeSeconds = 0.3f;

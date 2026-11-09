@@ -267,6 +267,23 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 손님에게_갈_때는_뒤가_아니라_옆_칸에_선다()
+        {
+            // 의자 (1,2): 옆 (0,2) · 뒤 (1,1) · 앞 (1,3). 뒤 칸이 1걸음 더 가깝지만 3/4 시점에서 손님 머리에 가려지니 옆으로.
+            var s = Session();
+            var sh = s.Shift;
+            sh.Start();
+            var guest = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            sh.TapCell(guest.Seat);
+            RunUntil(s, () => guest.State == ShiftGuestState.Eating);
+            Assert.AreEqual(guest.Seat.Y, sh.OwnerCell.Y, $"자리 {guest.Seat} 옆 줄에 서야 함 (사장님 {sh.OwnerCell})");
+            Assert.AreEqual(1, System.Math.Abs(sh.OwnerCell.X - guest.Seat.X));
+        }
+
+        [Test]
         public void 아무도_안_시킨_것은_내려놓을_수_있다()
         {
             var s = Session("cookie");

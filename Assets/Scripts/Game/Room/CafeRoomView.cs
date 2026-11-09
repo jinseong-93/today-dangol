@@ -1474,6 +1474,8 @@ namespace TodayDangol.Game
                 if (drop != null) Put(drop, _owner.Pos + new Vector2(-20f, 2f), depth * 10 + 7, Color.white);
             }
             Put(sp, _owner.Pos + new Vector2(0f, lift), depth * 10 + 6, Color.white, null, flip);
+            // 영업 중 손님 뒤에 가려지면 위에 옅게 한 번 더 (실루엣) — 어디 있는지 잃지 않게 (2026-11-09)
+            if (ShiftOn && OwnerHiddenByGuest(depth)) Put(sp, _owner.Pos + new Vector2(0f, lift), FxOrder - 10, new Color(1f, 1f, 1f, 0.38f), null, flip);
         }
 
         private Vector2 _tapMark; private float _tapMarkTime = -10f;

@@ -25,7 +25,7 @@ def sprite(folder, name):
     return Image.open(R + f'Sprites/{folder}/{name}.png').convert('RGBA')
 
 
-def build_room(owner='owner_back', guests=(('cat_a', 1, 2), ('dog_b', 2, 2), ('rabbit_a', 4, 2), ('penguin_a', 5, 2)), dish=None, door=('owl_c',)):
+def build_room(owner='owner_back', guests=(('cat_a', 1, 3), ('dog_b', 2, 3), ('rabbit_a', 4, 3), ('penguin_a', 5, 3)), dish=None, door=('owl_c',)):
     r, bg = scene('room_v4_7x10')
     xs = {s['x'] for s in CFG['stations']}
     for s in sorted(CFG['stations'], key=lambda s: s['x']):
@@ -40,12 +40,12 @@ def build_room(owner='owner_back', guests=(('cat_a', 1, 2), ('dog_b', 2, 2), ('r
                 wx, wy = cellc(s['x'], s['y'])
                 put_world(bg, r, ic, wx + (i - 0.5) * 12 - 4, wy + 22 + (i % 2) * 3, ic.width / 2, 0)
     for f, x, y in (('monstera', 0, 0), ('wildflower', 6, 0)): place(bg, r, f, *cellc(x, y))
-    for (x, y) in ((1, 2), (2, 2), (4, 2), (5, 2)): place(bg, r, 'basic_chair_py', *cellc(x, y))
+    for (x, y) in ((1, 3), (2, 3), (4, 3), (5, 3)): place(bg, r, 'basic_chair_py', *cellc(x, y))
     gp = v.LAYOUT
     for gid, x, y in guests:
         g = sprite('Guests', gid); wx, wy = cellc(x, y)
         put_world(bg, r, g, wx, wy + 12 - 17, gp['guestPivotX'], gp['guestPivotY'])
-    for (x, y) in ((1, 3), (4, 3)): place(bg, r, 'table_wide', *cellc(x, y))
+    for (x, y) in ((1, 4), (4, 4)): place(bg, r, 'table_wide', *cellc(x, y))
     if dish:
         d = sprite('Icons', 'dish_dirty'); wx, wy = cellc(*dish); put_world(bg, r, d, wx + 8, wy - 2 + 16, d.width / 2, 0)
     for i, gid in enumerate(door):
@@ -97,7 +97,7 @@ def screen_shift():
     to, k = view(im, r, bg, top, bottom)
     kk = max(2, round(k))
     # 손님 말풍선 (초록·노랑·빨강)
-    for (x, y), menu, used, col in (((1, 2), 'coffee', 0.2, GREEN), ((2, 2), 'cookie', 0.55, YELLOW), ((4, 2), 'coffee', 0.82, RED), ((5, 2), 'coffee', 0.35, GREEN)):
+    for (x, y), menu, used, col in (((1, 3), 'coffee', 0.2, GREEN), ((2, 3), 'cookie', 0.55, YELLOW), ((4, 3), 'coffee', 0.82, RED), ((5, 3), 'coffee', 0.35, GREEN)):
         wx, wy = cellc(x, y)
         tip = to(wx, wy + 12 - 17 + 46)
         bubble(im, tip, menu, used, col, kk)
@@ -120,13 +120,13 @@ def screen_shift():
     nine(im, 'ui_paper', cr, 3, K, (0.35, 0.24, 0.16))
     text(im, (cr[0] + cr[2] / 2, cr[1] + cr[3] / 2), T['ui.shift_combo'].format(5), int(FS * 1.4), True, GOLD, 'mm')
     # 튀는 글자 (콤보 · 완벽) + 코인 풍선
-    gx, gy = cellc(1, 2); p = to(gx + 10, gy + 90); outlined(im, p, T['ui.shift_combo'].format(5), int(FS * 1.6), GOLD)
+    gx, gy = cellc(1, 3); p = to(gx + 10, gy + 90); outlined(im, p, T['ui.shift_combo'].format(5), int(FS * 1.6), GOLD)
     p = to(mx - 30, my + 112); outlined(im, p, T['ui.pour_perfect'], int(FS * 1.5), GOLD)
-    gx, gy = cellc(5, 2); p = to(gx - 70, gy + 120)
+    gx, gy = cellc(5, 3); p = to(gx - 70, gy + 120)
     b = (p[0], p[1], W * 0.17, h * 1.1); nine(im, 'ui_paper', b, 3, K, (1.0, 0.86, 0.5))
     v.put_icon(im, 'hud_coin', (b[0] + 4, b[1], b[3], b[3])); text(im, (b[0] + b[3] + 8, b[1] + b[3] / 2), '+18 ' + T['ui.tip_short'], SMALL, True)
     # 가는 곳 꺾쇠 (손님 자리)
-    a = to(*((4 * 48), -(2 * 24))); z = to(5 * 48, -(3 * 24)); l = (z[0] - a[0]) * 0.22
+    a = to(3 * 48, -(3 * 24)); z = to(4 * 48, -(4 * 24)); l = (z[0] - a[0]) * 0.22
     for (X, Y, sx, sy) in ((a[0], a[1], 1, 1), (z[0], a[1], -1, 1), (a[0], z[1], 1, -1), (z[0], z[1], -1, -1)):
         fill(im, (min(X, X + sx * l), Y - (0 if sy > 0 else kk), l, kk), GOLD); fill(im, (X - (0 if sx > 0 else kk), min(Y, Y + sy * l * 0.6), kk, l * 0.6), GOLD)
     # 꾹 버튼
