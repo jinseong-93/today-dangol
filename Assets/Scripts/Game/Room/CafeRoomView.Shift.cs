@@ -5,8 +5,8 @@ using UnityEngine;
 namespace TodayDangol.Game
 {
     /// <summary>
-    /// v5 영업 그리기 (docs/game-design-v5.md, 2026-11-08 재미 확인판): 카운터 기구 · 영업 손님(문 앞 → 자리 → 나감) · 사장님(규칙 위치 그대로) · 손에 든 것.
-    /// 사장님 위치는 Shift가 정함(걷는 시간이 게임). 손님 걸음은 연출이지만 속도는 Shift.guestCellsPerSecond에 맞춤.
+    /// v6 영업 그리기 (docs/game-design-v6.md, 2026-11-09 1분 확인판): 카운터(커피 머신 · 픽업대 · 주방) · 손님(문 앞 → 자리 → 나감) · 사장님(규칙 위치 그대로) · 손에 든 것.
+    /// 손맛: 서빙 코인·하트 · 완벽 반짝임 · 넘침 먼지 · 5·10·20콤보 색종이 · 효과음(Sfx). 규칙 코드는 이벤트만 내고, 이펙트·소리는 여기서 고름.
     /// </summary>
     public partial class CafeRoomView
     {
@@ -26,16 +26,78 @@ namespace TodayDangol.Game
 
         private readonly Dictionary<int, ShiftWalker> _shiftWalkers = new Dictionary<int, ShiftWalker>();
         private readonly List<int> _shiftGone = new List<int>();
+        private Shift _shiftHooked;
+
+        /// <summary>GameGui가 띄우는 글자 (콤보 숫자·완벽·넘침): 월드 위치, 문구, 색, 크기 배수.</summary>
+        public readonly List<(Vector2 world, string text, Color color, float size, float t0)> ShiftPops = new List<(Vector2, string, Color, float, float)>();
+        /// <summary>콤보가 오른 순간 (띠의 콤보 숫자를 통통 튀게).</summary>
+        public float ComboBumpAt { get; private set; } = -9f;
 
         private float ShiftGuestSpeed => Mathf.Max(1f, S.Config.shift.guestCellsPerSecond) * CW * 1.15f;
 
         /// <summary>문 앞 줄 자리 (앞 데크). 겹치지 않게 칸 가운데에서 살짝 아래.</summary>
         private Vector2 ShiftDoorPos(int slot) => CellCenter(S.Shift.DoorCell(Mathf.Max(0, slot))) + new Vector2(0f, -4f);
 
+        private void HookShift(Shift sh)
+        {
+            if (_shiftHooked == sh) return;
+            _shiftHooked = sh;
+            sh.OnServed += r =>
+            {
+                Sfx.I.Play("serve");
+                Sfx.I.Play("coin", 0.7f);
+                var head = SitPos(r.Guest.Seat) + new Vector2(0f, 64f);
+                if (r.Band == PatienceBand.Green && r.Combo >= 1)
+                {
+                    Sfx.I.Combo(r.Combo);
+                    ComboBumpAt = Time.unscaledTime;
+                    if (r.Combo >= 2) Pop(head + new Vector2(0f, 18f), string.Format(S.Db.Texts.Get("ui.shift_combo"), r.Combo), new Color(1f, 0.85f, 0.35f), 1.2f + Mathf.Min(0.8f, r.Combo * 0.06f));
+                    if (S.Config.shift.comboFx.Contains(r.Combo))
+                    {
+                        Sfx.I.ComboBig(r.Combo);
+                        PlayFx("confetti", head);
+                        if (_cam != null) PlayFx("confetti", (Vector2)_cam.transform.position + new Vector2(0f, 60f), 0.1f);
+                    }
+                }
+                if (r.Grade == PourGrade.Perfect) PlayFx("sparkle", head - new Vector2(0f, 24f), 0.05f);
+            };
+            sh.OnPoured += g =>
+            {
+                var at = CellCenter(sh.MachineCell) + new Vector2(0f, 40f);
+                if (g == PourGrade.Perfect) { Sfx.I.Play("perfect"); PlayFx("sparkle", at); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_perfect"), new Color(1f, 0.85f, 0.35f), 1.4f); }
+                else if (g == PourGrade.Good) { Sfx.I.Play("good"); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_good"), Color.white, 1f); }
+                else if (g == PourGrade.Spill) { Sfx.I.Play("spill"); PlayFx("poof", at - new Vector2(0f, 20f)); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_spill"), new Color(0.93f, 0.55f, 0.42f), 1f); }
+            };
+            sh.OnComboBroken += was =>
+            {
+                Sfx.I.Play("break");
+                var p = new Vector2((float)sh.OwnerX * CW, -(float)sh.OwnerY * CD) + new Vector2(0f, 80f);
+                Pop(p, S.Db.Texts.Get("ui.combo_break"), new Color(0.93f, 0.55f, 0.42f), 1f);
+            };
+            sh.OnGuestLeftUnserved += g => Sfx.I.Play("sad", 0.8f);
+            sh.OnCleaned += c => PlayFx("poof", CellCenter(c) + new Vector2(0f, -4f));
+        }
+
+        private void Pop(Vector2 world, string text, Color color, float size)
+        {
+            if (ShiftPops.Count > 12) ShiftPops.RemoveAt(0);
+            ShiftPops.Add((world, text, color, size, Time.unscaledTime));
+        }
+
+        private bool _wasRush;
+
         private void UpdateShift(float dt)
         {
-            if (!ShiftOn) return;
+            if (!ShiftOn) { Sfx.I.Pour(false, 0f); return; }
             var sh = S.Shift;
+            HookShift(sh);
+            Sfx.I.Pour(sh.Pouring, sh.PourFill);
+            bool rush = sh.IsRush;
+            if (rush && !_wasRush) Sfx.I.Play("rush");
+            _wasRush = rush;
+            // 서빙 결제 → 코인·하트 이펙트 (영업 중엔 UpdateOwner가 결제를 안 봐서 여기서)
+            foreach (var p in S.Payments) if (_seenPayments.Add(p)) FxForPayment(p);
+
             var seen = new HashSet<int>();
             foreach (var g in sh.Guests)
             {
@@ -54,9 +116,7 @@ namespace TodayDangol.Game
                         w.Path.Add(ShiftDoorPos(g.DoorSlot));
                         break;
                     case ShiftGuestState.Walking:
-                    case ShiftGuestState.Browsing:
-                    case ShiftGuestState.WantsOrder:
-                    case ShiftGuestState.Ordered:
+                    case ShiftGuestState.Waiting:
                     case ShiftGuestState.Eating:
                         if (!w.Seated)
                         {
@@ -103,16 +163,32 @@ namespace TodayDangol.Game
         {
             if (!ShiftOn) return;
             var sh = S.Shift;
-            // 카운터: 기구 칸에 나무 판 + 기구 그림 (그림은 아직 UI 아이콘 16px을 3배로 — 재미 확인판, 나중에 새로 그림)
+            // 카운터: 칸마다 나무 판 + 기구 그림 (아직 UI 아이콘 16px을 키움 — 확인판. 머신·픽업대 그림은 9장 '새로 필요한 것')
             foreach (var sp in S.Config.shift.stations)
             {
                 var c = new Cell(sp.x, sp.y);
                 var pos = CellCenter(c);
                 Put(_cellMark, pos, c.Y * 10 - 1, new Color(0.55f, 0.38f, 0.24f, 0.95f));
-                var def = S.Db.GetStation(sp.station);
-                bool owned = S.OwnsStation(sp.station);
-                var icon = def != null ? IconSprite(def.icon) : null;
-                if (icon != null) Put(icon, pos + new Vector2(0f, -6f), c.Y * 10 + 1, owned ? Color.white : new Color(1f, 1f, 1f, 0.35f), new Vector2(2.5f, 2.5f));
+                string icon = sp.role == "machine" ? "station_coffee" : sp.role == "kitchen" ? "station_oven" : null;
+                var ic = icon != null ? IconSprite(icon) : null;
+                if (ic != null)
+                {
+                    // 머신 앞에서 내리는 중이면 살짝 떨림
+                    var wob = sp.role == "machine" && sh.Pouring ? new Vector2(Mathf.Sin(Time.unscaledTime * 60f) * 0.6f, 0f) : Vector2.zero;
+                    Put(ic, pos + new Vector2(0f, -6f) + wob, c.Y * 10 + 1, Color.white, new Vector2(2.5f, 2.5f));
+                }
+            }
+            // 픽업대 위 다 된 음식 (한 줄로)
+            if (sh.HasPickup)
+            {
+                var pp = CellCenter(sh.PickupCell);
+                for (int i = 0; i < sh.Pickup.Count; i++)
+                {
+                    var ic = IconSprite("menu_" + sh.Pickup[i]);
+                    if (ic == null) continue;
+                    float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
+                    Put(ic, pp + new Vector2(x, 2f + (i % 2) * 4f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(1.3f, 1.3f));
+                }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
         }
@@ -134,6 +210,10 @@ namespace TodayDangol.Game
             float phase = (w.Traveled % HopLength) / HopLength;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
             var scale = moving && phase < 0.12f ? new Vector2(1.08f, 0.9f) : Vector2.one;
+            // 빨강(곧 감): 발을 동동 — 앉은 채로 위아래 1px 빠르게 (4-3)
+            var sg = seated ? S.Shift.GuestAtSeat(w.Seat) : null;
+            if (sg != null && sg.State == ShiftGuestState.Waiting && S.Shift.BandOf(sg) == PatienceBand.Red)
+                lift += Mathf.Floor(Time.unscaledTime * 10f) % 2 == 0 ? 1f : 0f;
             int depth = seated ? w.Seat.Y : Mathf.FloorToInt(-w.Pos.y / CD);
             var tint = Color.white; tint.a = w.Alpha;
             if (!seated) DrawGroundShadow(w.Pos, lift, depth * 10 + 4, w.Alpha);
@@ -160,7 +240,7 @@ namespace TodayDangol.Game
 
         private bool _shiftOwnerMoving;
 
-        /// <summary>사장님 손에 든 것: 머리 위에 메뉴 아이콘 (두 손 = 두 개).</summary>
+        /// <summary>사장님 손에 든 것: 머리 위에 메뉴 아이콘 (두 손 = 두 개). 완벽한 음료는 금색 점.</summary>
         private void DrawShiftHands()
         {
             if (!ShiftOn) return;
@@ -168,10 +248,12 @@ namespace TodayDangol.Game
             int depth = Mathf.FloorToInt(-_owner.Pos.y / CD);
             for (int i = 0; i < hands.Count; i++)
             {
-                var ic = IconSprite("menu_" + hands[i]);
+                var ic = IconSprite("menu_" + hands[i].Menu);
                 if (ic == null) continue;
                 float x = (i - (hands.Count - 1) / 2f) * 22f;
                 Put(ic, _owner.Pos + new Vector2(x, 60f), depth * 10 + 8, Color.white, new Vector2(1.25f, 1.25f));
+                if (hands[i].Grade == PourGrade.Perfect)
+                    Put(_cellMark, _owner.Pos + new Vector2(x + 9f, 72f), depth * 10 + 9, new Color(1f, 0.85f, 0.35f), new Vector2(4f / CW, 4f / CD));
             }
         }
 
@@ -200,7 +282,18 @@ namespace TodayDangol.Game
 
         public bool ShiftGuestArrived(ShiftGuest g) => _shiftWalkers.TryGetValue(g.Id, out var w) && w.Path.Count == 0 && w.Alpha > 0.5f;
 
-        /// <summary>기구 위 (IMGUI) — 진행 막대·다 됨 표시.</summary>
+        /// <summary>기구 위 (IMGUI) — 진행 막대·잔 게이지.</summary>
         public Vector2 GuiAboveCell(Cell c, float up) => WorldToGui(CellCenter(c) + new Vector2(0f, up));
+
+        public Vector2 GuiOfWorld(Vector2 world) => WorldToGui(world);
+
+        /// <summary>사장님 머리 위 손 아이콘 i번 자리 (IMGUI, 누르면 내려놓기).</summary>
+        public Rect GuiHandIcon(int i, int count)
+        {
+            float x = (i - (count - 1) / 2f) * 22f;
+            var a = WorldToGui(_owner.Pos + new Vector2(x - 12f, 72f));
+            var b = WorldToGui(_owner.Pos + new Vector2(x + 12f, 48f));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
     }
 }

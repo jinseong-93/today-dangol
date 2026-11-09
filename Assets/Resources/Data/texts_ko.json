@@ -2847,11 +2847,11 @@
     },
     {
       "key": "ui.shift_combo",
-      "value": "연속 ×{0}"
+      "value": "콤보 ×{0}"
     },
     {
       "key": "ui.shift_hint",
-      "value": "문 앞 손님을 누르고 자리를 누르면 앉아요 · 손님·기구·그릇을 누르면 사장님이 순서대로 해요 (번호를 누르면 취소)"
+      "value": "커피 머신을 누르고 가서 꾹 누르면 잔이 차요 · 선에서 떼면 완벽! · 쿠키는 픽업대에서 들고, 손님을 눌러 건네요 · 초록일 때 주면 콤보"
     },
     {
       "key": "ui.shift_pick_seat",
@@ -2867,15 +2867,51 @@
     },
     {
       "key": "ui.shift_result_line",
-      "value": "손님 {0}명 · 코인 +{1} · 하트 +{2}"
+      "value": "손님 {0}명 · 코인 +{1} (팁 {2})"
     },
     {
       "key": "ui.shift_result_more",
-      "value": "연속 최고 ×{0} · 좋아하는 자리 {1}번 · 그냥 간 손님 {2}"
+      "value": "최고 콤보 ×{0} · 완벽 {1}잔 · 그냥 간 손님 {2}"
     },
     {
       "key": "ui.shift_next",
       "value": "다음 영업 준비"
+    },
+    {
+      "key": "ui.shift_rush",
+      "value": "손님이 몰려와요!"
+    },
+    {
+      "key": "ui.shift_pour",
+      "value": "꾹 눌러 내리기"
+    },
+    {
+      "key": "ui.shift_pour_none",
+      "value": "주문이 들어오면 내려요"
+    },
+    {
+      "key": "ui.shift_hands_full",
+      "value": "손이 꽉 찼어요"
+    },
+    {
+      "key": "ui.pour_perfect",
+      "value": "완벽!"
+    },
+    {
+      "key": "ui.pour_good",
+      "value": "좋아요"
+    },
+    {
+      "key": "ui.pour_spill",
+      "value": "넘쳤어요… 다시!"
+    },
+    {
+      "key": "ui.combo_break",
+      "value": "콤보 끊김"
+    },
+    {
+      "key": "station.pickup",
+      "value": "픽업대"
     }
   ]
 }

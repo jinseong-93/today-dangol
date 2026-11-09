@@ -572,41 +572,81 @@ namespace TodayDangol.Logic
         public float sellRatio = 0.5f;
     }
 
-    /// <summary>v5 영업 (2026-11-08 '재미 확인판'). 시간은 초, 거리는 칸.</summary>
+    /// <summary>v6 영업 (2026-11-09 1분 확인판, docs/game-design-v6.md). 시간은 초, 거리는 칸.</summary>
     [Serializable]
     public class ShiftConfig
     {
         public bool enabled;
-        public float shiftSeconds = 180f;
-        public float firstGuestSeconds = 2f;
-        public float arrivalSeconds = 9f;
-        public float minArrivalSeconds = 3.5f;
-        public int refSeats = 4;
-        public float atmosphereHalf = 80f;
+        public float shiftSeconds = 90f;
+        /// <summary>손님 오는 템포 (기획 v6 4-5 표): 구간마다 every초에 groupMin~groupMax명. 구간 밖 = 새 손님 없음(마무리).</summary>
+        public List<ShiftWave> waves = new List<ShiftWave>();
         public int doorSlots = 3;
-        public float autoSeatSeconds = 10f;
         public float guestCellsPerSecond = 3f;
-        public float browseSeconds = 2.5f;
-        public float patienceSeconds = 60f;
-        public float eatSeconds = 9f;
+        /// <summary>인내심 (문 앞에 온 순간부터). 다 닳으면 그냥 감 — 벌점 없음, 콤보만 끊김.</summary>
+        public float patienceSeconds = 30f;
+        /// <summary>남은 비율이 이 이상이면 초록, patienceRed 미만이면 빨강.</summary>
+        public float patienceGreen = 0.55f;
+        public float patienceRed = 0.25f;
+        /// <summary>좋아하는 소품 곁에 앉은 손님의 인내심 배수.</summary>
+        public float favoritePatience = 1.3f;
+        public float eatSeconds = 8f;
         public float ownerCellsPerSecond = 3.2f;
-        public float actionSeconds = 0.35f;
+        public float actionSeconds = 0.25f;
         public int hands = 2;
-        public int maxTasks = 5;
-        public float cookSecondsFactor = 1f;
-        public float comboSeconds = 8f;
-        public float comboTipStep = 0.05f;
-        public float comboTipMax = 0.5f;
-        /// <summary>별 1·2·3에 필요한 그 영업의 하트.</summary>
-        public List<int> starHearts = new List<int>();
-        /// <summary>카운터 기구 자리 (뒷벽 줄). 첫 칸 앞이 사장님 대기 자리.</summary>
+        // ---- 음료 내리기 (꾹 누르면 차오름, 1 = 잔 가득)
+        public float pourPerSecond = 0.5f;
+        public float pourLine = 0.75f;
+        public float pourPerfectBand = 0.05f;
+        public float pourGoodBand = 0.2f;
+        public float pourOverflow = 1f;
+        public float pourSpillSeconds = 0.6f;
+        // ---- 주방 (자동)
+        public int kitchenSlots = 2;
+        public int pickupSlots = 4;
+        // ---- 팁 = 가격 × tipRate × 정확도 × (1 + min(comboTipMax, comboTipStep × 콤보)) × 인내심 색
+        public float tipRate = 0.5f;
+        public float perfectAccuracy = 1.5f;
+        public float goodAccuracy = 1f;
+        public float yellowTip = 0.5f;
+        public float comboTipStep = 0.1f;
+        public float comboTipMax = 1f;
+        /// <summary>큰 이펙트(색종이)가 터지는 콤보.</summary>
+        public List<int> comboFx = new List<int>();
+        /// <summary>별 1·2·3에 필요한 그 영업의 코인.</summary>
+        public List<int> starCoins = new List<int>();
+        /// <summary>오늘 메뉴판: pour = 사장님이 내림, 아니면 주방이 kitchenSeconds초에 만들어 픽업대에.</summary>
+        public List<ShiftMenu> menus = new List<ShiftMenu>();
+        /// <summary>카운터 (뒷벽 줄): role = machine(커피 머신) · pickup(픽업대) · kitchen(주방 담당 자리). 그 칸엔 가구를 못 놓음.</summary>
         public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
+    }
+
+    [Serializable]
+    public class ShiftWave
+    {
+        public string id;
+        public float from;
+        public float to;
+        public float every = 8f;
+        /// <summary>구간이 시작되고 첫 무리까지.</summary>
+        public float firstAfter = 1f;
+        public int groupMin = 1;
+        public int groupMax = 1;
+        public bool rush;
+    }
+
+    [Serializable]
+    public class ShiftMenu
+    {
+        public string id;
+        public bool pour;
+        public float kitchenSeconds = 5f;
     }
 
     [Serializable]
     public class ShiftStationSpot
     {
         public string station;
+        public string role;
         public int x;
         public int y;
     }

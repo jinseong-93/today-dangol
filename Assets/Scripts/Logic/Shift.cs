@@ -4,16 +4,24 @@ using System.Collections.Generic;
 namespace TodayDangol.Logic
 {
     /// <summary>
-    /// v5 영업 한 판 (docs/game-design-v5.md 2~6장, 2026-11-08 '재미 확인판').
-    /// 사장님이 직접 걷는다: 누른 곳이 '할 일 줄'에 쌓이고 순서대로 걸어가 일함 — 주문받기 · 기구 켜기/꺼내기 · 두 손으로 나르기 · 치우기(코인 줍기).
-    /// 손님: 문 앞 → (플레이어가 앉힘, 10초 지나면 알아서) → 메뉴 보기 → '!' → 주문 → 먹기 → 나가며 테이블에 코인·그릇.
+    /// v6 영업 한 판 (docs/game-design-v6.md 4장 · 10장 '1분 확인판', 2026-11-09).
+    /// 사장님이 하는 일은 두 가지: 나르기(픽업대 → 손님) + 음료 내리기(머신 앞에서 꾹 → 선에 맞춰 떼기).
+    /// 손님은 알아서 들어와 앉고 바로 주문 말풍선을 띄움. 쿠키 같은 음식은 주방이 알아서 만들어 픽업대에 올림.
+    /// 인내심(초록 → 노랑 → 빨강)을 보고 누구부터 줄지 고르는 게 판단. 초록에 주면 콤보 +1, 빨강이면 끊김 · 팁 없음.
+    /// v5(앉히기·주문받기·기구 켜기·할 일 줄)는 걷어냄 — 커밋 d29ab99에 있음.
     /// 걷는 시간이 곧 게임이라 사장님 위치·이동은 규칙(여기)에 있음. 화면은 이 값을 그대로 그림.
     /// </summary>
     public enum ShiftPhase { Ready, Open, Closing, Result }
 
-    public enum ShiftGuestState { AtDoor, Walking, Browsing, WantsOrder, Ordered, Eating, Gone }
+    public enum ShiftGuestState { AtDoor, Walking, Waiting, Eating, Gone }
 
-    public enum OwnerTaskKind { Guest, Station }
+    /// <summary>음료 판정. 음식(주방)은 Good과 같게 침.</summary>
+    public enum PourGrade { None, Good, Perfect, Spill }
+
+    /// <summary>인내심 색 (남은 비율): 초록 ≥ patienceGreen, 빨강 &lt; patienceRed.</summary>
+    public enum PatienceBand { Green, Yellow, Red }
+
+    public enum OwnerGoal { None, Move, Machine, Pickup, Seat }
 
     public class ShiftGuest
     {
@@ -22,31 +30,23 @@ namespace TodayDangol.Logic
         public ShiftGuestState State;
         public int DoorSlot = -1;
         public Cell Seat;
-        /// <summary>지금 단계에서 남은 시간 (걷기·메뉴 보기·먹기) 또는 문 앞에서 기다린 시간.</summary>
+        /// <summary>걷기·먹기 남은 시간.</summary>
         public float Timer;
-        /// <summary>'!'부터 받을 때까지 기다린 시간 (patienceSeconds가 차면 나감).</summary>
+        /// <summary>문 앞에 온 뒤 기다린 시간 (Patience가 차면 그냥 감).</summary>
         public float Waited;
+        /// <summary>이 손님의 인내심 (초). 좋아하는 소품 곁이면 더 김.</summary>
+        public float Patience = 30f;
         public string Menu;
         public bool Favorite;
         public bool Unserved;
-        /// <summary>받은 값 — 나갈 때 테이블에 남김.</summary>
-        public int Coins;
+
+        public float PatienceLeft => Patience <= 0f ? 1f : Math.Max(0f, 1f - Waited / Patience);
     }
 
-    public class ShiftStationSlot
+    public class HeldItem
     {
-        public string Product;
-        public float Remaining;
-        public float Total;
-        public bool Busy => Product != null && Remaining > 0f;
-        public bool Done => Product != null && Remaining <= 0f;
-    }
-
-    public class ShiftStation
-    {
-        public string Id;
-        public Cell Cell;
-        public readonly List<ShiftStationSlot> Slots = new List<ShiftStationSlot>();
+        public string Menu;
+        public PourGrade Grade;
     }
 
     public class ShiftSeat
@@ -54,19 +54,27 @@ namespace TodayDangol.Logic
         public Cell Cell;
         public ShiftGuest Guest;
         public bool Dirty;
-        public int Coins;
     }
 
-    public class OwnerTask
+    public class KitchenJob
     {
-        public OwnerTaskKind Kind;
-        public Cell Target;          // 손님 = 좌석 칸, 기구 = 기구 칸
-        public string StationId;
+        public string Menu;
+        public float Remaining;
+        public float Total;
+    }
+
+    /// <summary>한 번 서빙한 결과 (화면 이펙트·소리용).</summary>
+    public class ServeResult
+    {
+        public ShiftGuest Guest;
+        public int Coins, Tip, Hearts, Combo;
+        public PourGrade Grade;
+        public PatienceBand Band;
     }
 
     public class ShiftStats
     {
-        public int Served, LeftUnserved, Coins, Hearts, BestCombo, Favorites, Stars;
+        public int Served, LeftUnserved, Coins, Tips, Hearts, BestCombo, Favorites, Perfects, Spills, Stars;
     }
 
     public class Shift
@@ -78,12 +86,21 @@ namespace TodayDangol.Logic
 
         public ShiftPhase Phase { get; private set; } = ShiftPhase.Ready;
         public float TimeLeft { get; private set; }
+        public float Elapsed { get; private set; }
         public int ShiftCount { get; private set; }
         public ShiftStats Stats { get; private set; } = new ShiftStats();
 
         public readonly List<ShiftGuest> Guests = new List<ShiftGuest>();
-        public readonly List<ShiftStation> Stations = new List<ShiftStation>();
         public readonly Dictionary<Cell, ShiftSeat> Seats = new Dictionary<Cell, ShiftSeat>();
+        public readonly List<KitchenJob> Kitchen = new List<KitchenJob>();
+        /// <summary>픽업대 위에 다 된 음식.</summary>
+        public readonly List<string> Pickup = new List<string>();
+
+        public Cell MachineCell { get; private set; }
+        public Cell PickupCell { get; private set; }
+        public Cell KitchenCell { get; private set; }
+        public bool HasMachine { get; private set; }
+        public bool HasPickup { get; private set; }
 
         // ---- 사장님
         /// <summary>사장님 위치 (칸 단위, 칸 가운데 = x + 0.5, y + 0.5).</summary>
@@ -91,46 +108,61 @@ namespace TodayDangol.Logic
         public double OwnerY { get; private set; }
         public Cell OwnerCell => new Cell((int)Math.Floor(OwnerX), (int)Math.Floor(OwnerY));
         public readonly List<Cell> OwnerPath = new List<Cell>();
-        public readonly List<string> Hands = new List<string>();
-        public readonly List<OwnerTask> Tasks = new List<OwnerTask>();
-        public OwnerTask Current { get; private set; }
+        public readonly List<HeldItem> Hands = new List<HeldItem>();
+        public OwnerGoal Goal { get; private set; }
+        public Cell GoalCell { get; private set; }
         /// <summary>도착해서 일하는 중 남은 시간.</summary>
         public float Working { get; private set; }
         public bool OwnerFacingRight { get; private set; }
         public bool OwnerFacingAway { get; private set; }
         public double OwnerTraveled { get; private set; }
 
+        // ---- 음료 내리기
+        /// <summary>잔에 찬 양 (0..1, 선 = pourLine). 손을 떼도 모자라면 잔이 머신에 남아 이어서 내림.</summary>
+        public float PourFill { get; private set; }
+        public bool Pouring { get; private set; }
+        /// <summary>넘친 뒤 잔을 새로 놓는 시간.</summary>
+        public float PourBlocked { get; private set; }
+
         public int Combo { get; private set; }
-        private float _sinceServe = 999f;
         private float _spawnTimer;
         private int _nextId = 1;
+        private int _waveIndex = -1;
 
-        /// <summary>손님 하나 받음 (위치, 코인 0 — 코인은 치울 때, 하트, 연속). 화면 이펙트용.</summary>
-        public event Action<ShiftGuest, int, int> OnServed;
+        public event Action<ServeResult> OnServed;
+        public event Action<PourGrade> OnPoured;
+        /// <summary>콤보가 끊김 (끊기기 전 콤보 수). 1 이하는 안 알림.</summary>
+        public event Action<int> OnComboBroken;
+        public event Action<ShiftGuest> OnGuestLeftUnserved;
+        public event Action<Cell> OnCleaned;
         public event Action<ShiftStats> OnFinished;
 
         public Shift(GameSession s, Random rng)
         {
             S = s; _rng = rng;
+            ReadStations();
             PlaceOwnerHome();
         }
 
         public int HandsMax => Math.Max(1, C.hands);
         public float OwnerSpeed => Math.Max(0.5f, C.ownerCellsPerSecond);
+        public bool IsOpen => Phase == ShiftPhase.Open || Phase == ShiftPhase.Closing;
 
         // ================================================================ 영업 시작·끝
 
         public bool Start()
         {
-            if (Phase == ShiftPhase.Open || Phase == ShiftPhase.Closing) return false;
-            Guests.Clear(); Seats.Clear(); Tasks.Clear(); Hands.Clear(); OwnerPath.Clear();
-            Current = null; Working = 0f; Combo = 0; _sinceServe = 999f;
+            if (IsOpen) return false;
+            Guests.Clear(); Seats.Clear(); Hands.Clear(); OwnerPath.Clear(); Kitchen.Clear(); Pickup.Clear();
+            Goal = OwnerGoal.None; Working = 0f; Combo = 0;
+            PourFill = 0f; Pouring = false; PourBlocked = 0f;
             Stats = new ShiftStats();
-            BuildStations();
+            ReadStations();
             foreach (var c in S.SeatCells()) Seats[c] = new ShiftSeat { Cell = c };
             PlaceOwnerHome();
             TimeLeft = Math.Max(10f, C.shiftSeconds);
-            _spawnTimer = Math.Max(0f, ArrivalSeconds - C.firstGuestSeconds);
+            Elapsed = 0f;
+            _waveIndex = -1;
             Phase = ShiftPhase.Open;
             ShiftCount++;
             return true;
@@ -139,25 +171,28 @@ namespace TodayDangol.Logic
         /// <summary>결과를 보고 닫음 → 다음 영업 준비 (꾸미기·사기는 이때).</summary>
         public void Dismiss() { if (Phase == ShiftPhase.Result) Phase = ShiftPhase.Ready; }
 
-        private void BuildStations()
+        private void ReadStations()
         {
-            Stations.Clear();
+            HasMachine = HasPickup = false;
             foreach (var sp in C.stations)
             {
-                if (!S.OwnsStation(sp.station)) continue;
-                var st = new ShiftStation { Id = sp.station, Cell = new Cell(sp.x, sp.y) };
-                int n = Math.Max(1, S.StationSlots(sp.station));
-                for (int i = 0; i < n; i++) st.Slots.Add(new ShiftStationSlot());
-                Stations.Add(st);
+                var c = new Cell(sp.x, sp.y);
+                switch (sp.role)
+                {
+                    case "machine": MachineCell = c; HasMachine = true; break;
+                    case "pickup": PickupCell = c; HasPickup = true; break;
+                    case "kitchen": KitchenCell = c; break;
+                }
             }
+            if (!HasPickup) { PickupCell = KitchenCell; HasPickup = C.stations.Exists(x => x.role == "kitchen"); }
         }
 
-        /// <summary>사장님 대기 자리: 첫 기구 앞에서 가장 가까운 걸을 수 있는 칸 (2026-11-08 Unity: 그 칸에 테이블이 있으면 테이블 위에 서 있었음).</summary>
+        /// <summary>사장님 대기 자리: 머신 앞에서 가장 가까운 걸을 수 있는 칸.</summary>
         private Cell OwnerHome
         {
             get
             {
-                var want = C.stations.Count > 0 ? new Cell(C.stations[0].x, C.stations[0].y + 1) : new Cell(L.Width / 2, L.Height - 1);
+                var want = HasMachine ? new Cell(MachineCell.X, MachineCell.Y + 1) : new Cell(L.Width / 2, L.Height - 1);
                 Cell best = new Cell(L.Width / 2, L.Height); int bd = int.MaxValue;
                 for (int y = 0; y <= L.Height; y++)
                     for (int x = 0; x < L.Width; x++)
@@ -175,11 +210,9 @@ namespace TodayDangol.Logic
 
         private void Finish()
         {
-            // 남은 코인은 다 받음 (힐링: 마감했다고 잃지 않음)
-            foreach (var seat in Seats.Values) Collect(seat);
-            Hands.Clear(); Tasks.Clear(); Current = null; OwnerPath.Clear();
+            Hands.Clear(); OwnerPath.Clear(); Goal = OwnerGoal.None; Pouring = false;
             Stats.Stars = 0;
-            for (int i = 0; i < C.starHearts.Count; i++) if (Stats.Hearts >= C.starHearts[i]) Stats.Stars = i + 1;
+            for (int i = 0; i < C.starCoins.Count; i++) if (Stats.Coins >= C.starCoins[i]) Stats.Stars = i + 1;
             Phase = ShiftPhase.Result;
             OnFinished?.Invoke(Stats);
         }
@@ -188,42 +221,59 @@ namespace TodayDangol.Logic
 
         public void Tick(float dt)
         {
-            if (Phase == ShiftPhase.Ready || Phase == ShiftPhase.Result) return;
+            if (!IsOpen) return;
+            Elapsed += dt;
             if (Phase == ShiftPhase.Open)
             {
                 TimeLeft -= dt;
                 if (TimeLeft <= 0f) { TimeLeft = 0f; Phase = ShiftPhase.Closing; }
                 else TickSpawn(dt);
             }
-            _sinceServe += dt;
-            if (_sinceServe > C.comboSeconds) Combo = 0;
             TickGuests(dt);
-            TickStations(dt);
+            TickKitchen(dt);
+            TickPour(dt);
             TickOwner(dt);
             if (Phase == ShiftPhase.Closing && !Guests.Exists(g => g.State != ShiftGuestState.Gone)) Finish();
         }
 
-        public float ArrivalSeconds
+        // ================================================================ 손님 오기 (4-5 템포 표 = config.shift.waves)
+
+        /// <summary>지금 구간 (없으면 새 손님 없음 = 마무리).</summary>
+        public ShiftWave CurrentWave
         {
             get
             {
-                int seats = Math.Max(1, Seats.Count);
-                float k = (float)Math.Pow(Math.Max(1, C.refSeats) / (double)seats, 0.5);
-                float atm = 1f / (1f + S.Atmosphere / Math.Max(1f, C.atmosphereHalf));   // 분위기가 높을수록 자주
-                return Math.Max(C.minArrivalSeconds, C.arrivalSeconds * k * (0.6f + 0.4f * atm));
+                foreach (var w in C.waves) if (Elapsed >= w.from && Elapsed < w.to) return w;
+                return null;
             }
         }
 
+        public bool IsRush { get { var w = CurrentWave; return w != null && w.rush; } }
+
         private void TickSpawn(float dt)
         {
+            int wi = C.waves.FindIndex(w => Elapsed >= w.from && Elapsed < w.to);
+            if (wi < 0) return;
+            var wave = C.waves[wi];
+            if (wi != _waveIndex)
+            {
+                _waveIndex = wi;
+                _spawnTimer = Math.Max(0f, wave.every - Math.Max(0f, wave.firstAfter));   // 구간이 바뀌면 firstAfter초 뒤 첫 무리
+            }
             _spawnTimer += dt;
-            if (_spawnTimer < ArrivalSeconds) return;
-            int slot = FreeDoorSlot();
-            if (slot < 0) return;                       // 문 앞이 차면 기다렸다가
+            if (_spawnTimer < Math.Max(0.5f, wave.every)) return;
             _spawnTimer = 0f;
+            int n = wave.groupMin + _rng.Next(Math.Max(1, wave.groupMax - wave.groupMin + 1));
+            for (int i = 0; i < n; i++) SpawnGuest();
+        }
+
+        private void SpawnGuest()
+        {
+            int slot = FreeDoorSlot();
+            if (slot < 0) return;                       // 문 앞이 꽉 차면 이번엔 안 옴 (붐비면 손님이 안 옴 — 벌점 없음)
             var g = S.PickShiftGuest(id => Guests.Exists(x => x.Guest.id == id && x.State != ShiftGuestState.Gone));
             if (g == null) return;
-            Guests.Add(new ShiftGuest { Id = _nextId++, Guest = g, State = ShiftGuestState.AtDoor, DoorSlot = slot });
+            Guests.Add(new ShiftGuest { Id = _nextId++, Guest = g, State = ShiftGuestState.AtDoor, DoorSlot = slot, Patience = Math.Max(1f, C.patienceSeconds) });
         }
 
         private int FreeDoorSlot()
@@ -243,30 +293,26 @@ namespace TodayDangol.Logic
 
         private void TickGuests(float dt)
         {
+            // 문 앞 → 빈 자리 (먼저 온 손님부터, 좋아하는 소품 곁 먼저)
+            foreach (var g in Guests)
+            {
+                if (g.State != ShiftGuestState.AtDoor) continue;
+                if (Phase == ShiftPhase.Closing) { Leave(g, false); continue; }
+                var seat = BestFreeSeat(g.Guest);
+                if (seat.HasValue) SeatAt(g, seat.Value);
+            }
             foreach (var g in Guests)
             {
                 switch (g.State)
                 {
                     case ShiftGuestState.AtDoor:
-                        g.Timer += dt;
-                        if (Phase == ShiftPhase.Closing) { Leave(g, false); break; }
-                        if (g.Timer >= C.autoSeatSeconds)
-                        {
-                            var seat = BestFreeSeat(g.Guest);
-                            if (seat.HasValue) SeatAt(g, seat.Value);
-                            else if (g.Timer >= C.autoSeatSeconds + C.patienceSeconds) Leave(g, true);
-                        }
+                    case ShiftGuestState.Waiting:
+                        g.Waited += dt;
+                        if (g.Waited >= g.Patience) Leave(g, true);
                         break;
                     case ShiftGuestState.Walking:
-                        if ((g.Timer -= dt) <= 0f) { g.State = ShiftGuestState.Browsing; g.Timer = C.browseSeconds; }
-                        break;
-                    case ShiftGuestState.Browsing:
-                        if ((g.Timer -= dt) <= 0f) { g.State = ShiftGuestState.WantsOrder; g.Waited = 0f; }
-                        break;
-                    case ShiftGuestState.WantsOrder:
-                    case ShiftGuestState.Ordered:
                         g.Waited += dt;
-                        if (C.patienceSeconds > 0f && g.Waited >= C.patienceSeconds) Leave(g, true);
+                        if ((g.Timer -= dt) <= 0f) { g.State = ShiftGuestState.Waiting; PlaceOrder(g); }
                         break;
                     case ShiftGuestState.Eating:
                         if ((g.Timer -= dt) <= 0f) Leave(g, false);
@@ -276,45 +322,49 @@ namespace TodayDangol.Logic
             Guests.RemoveAll(g => g.State == ShiftGuestState.Gone && g.DoorSlot == -2);
         }
 
-        /// <summary>기다림 0..1 ('!'·주문 뒤). 화면 고리·깜빡임.</summary>
+        /// <summary>기다림 0..1 (화면 게이지). 먹는 중·간 손님은 0.</summary>
         public float Impatience(ShiftGuest g) =>
-            C.patienceSeconds <= 0f || (g.State != ShiftGuestState.WantsOrder && g.State != ShiftGuestState.Ordered) ? 0f : Math.Min(1f, g.Waited / C.patienceSeconds);
+            g.State == ShiftGuestState.Eating || g.State == ShiftGuestState.Gone ? 0f : 1f - g.PatienceLeft;
+
+        public PatienceBand BandOf(ShiftGuest g)
+        {
+            float left = g.PatienceLeft;
+            return left >= C.patienceGreen ? PatienceBand.Green : left < C.patienceRed ? PatienceBand.Red : PatienceBand.Yellow;
+        }
 
         private void Leave(ShiftGuest g, bool unserved)
         {
             if (g.State == ShiftGuestState.Gone) return;
             bool seated = g.State != ShiftGuestState.AtDoor;
+            bool ate = g.State == ShiftGuestState.Eating;
             g.Unserved = unserved;
             g.State = ShiftGuestState.Gone;
             g.DoorSlot = -2;
             if (seated && Seats.TryGetValue(g.Seat, out var seat) && seat.Guest == g)
             {
                 seat.Guest = null;
-                if (!unserved) { seat.Dirty = true; seat.Coins += g.Coins; g.Coins = 0; }      // 먹고 간 자리 = 그릇·코인
+                if (ate) seat.Dirty = true;      // 먹고 간 자리 = 그릇
             }
-            if (unserved) { Stats.LeftUnserved++; S.Metrics.guestsLeftUnserved++; }
+            if (unserved)
+            {
+                Stats.LeftUnserved++; S.Metrics.guestsLeftUnserved++;
+                BreakCombo();
+                OnGuestLeftUnserved?.Invoke(g);
+            }
         }
 
-        // ================================================================ 앉히기 (바로 하기 — 할 일 줄에 안 들어감)
+        private void BreakCombo()
+        {
+            int was = Combo;
+            Combo = 0;
+            if (was > 1) OnComboBroken?.Invoke(was);
+        }
+
+        // ================================================================ 자리 (자동)
 
         public int GuestsSeated { get { int n = 0; foreach (var s in Seats.Values) if (s.Guest != null) n++; return n; } }
 
         public bool IsSeatFree(Cell c) => Seats.TryGetValue(c, out var s) && s.Guest == null && !s.Dirty;
-
-        /// <summary>문 앞 손님을 좌석(또는 테이블 → 그 테이블의 빈 좌석)에 앉힘.</summary>
-        public bool SeatGuest(ShiftGuest g, Cell target)
-        {
-            if (g == null || g.State != ShiftGuestState.AtDoor) return false;
-            Cell? seat = IsSeatFree(target) ? target : (Cell?)null;
-            if (!seat.HasValue && L.IsTable(target))
-            {
-                foreach (var s in Seats.Values)
-                    if (s.Guest == null && !s.Dirty && IsNextTo(s.Cell, target)) { seat = s.Cell; if (S.IsFavoriteNear(g.Guest, s.Cell)) break; }
-            }
-            if (!seat.HasValue) return false;
-            SeatAt(g, seat.Value);
-            return true;
-        }
 
         private static bool IsNextTo(Cell a, Cell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1;
 
@@ -337,6 +387,7 @@ namespace TodayDangol.Logic
             g.DoorSlot = -1;
             g.State = ShiftGuestState.Walking;
             g.Favorite = S.IsFavoriteNear(g.Guest, seat);
+            if (g.Favorite) g.Patience *= Math.Max(1f, C.favoritePatience);    // 좋아하는 소품 곁이면 덜 지침 (6장)
             int dist = Math.Abs(door.X - seat.X) + Math.Abs(door.Y - seat.Y);
             g.Timer = Math.Max(0.5f, dist / Math.Max(0.5f, C.guestCellsPerSecond));
             Seats[seat].Guest = g;
@@ -344,77 +395,193 @@ namespace TodayDangol.Logic
 
         public ShiftGuest GuestAtSeat(Cell c) => Seats.TryGetValue(c, out var s) ? s.Guest : null;
 
-        // ================================================================ 기구
+        // ================================================================ 주문·주방
 
-        private void TickStations(float dt)
+        public ShiftMenu MenuRule(string id) => C.menus.Find(m => m.id == id);
+
+        public bool IsPour(string menu) { var r = MenuRule(menu); return r != null && r.pour; }
+
+        /// <summary>오늘 메뉴판 (config.shift.menus 중 메뉴 데이터가 있는 것).</summary>
+        public List<string> MenuBoard()
         {
-            foreach (var st in Stations)
-                foreach (var sl in st.Slots)
-                    if (sl.Busy) sl.Remaining = Math.Max(0f, sl.Remaining - dt);
+            var list = new List<string>();
+            foreach (var m in C.menus) if (S.Db.Menus.Exists(x => x.id == m.id) && (!m.pour || HasMachine)) list.Add(m.id);
+            return list;
         }
 
-        public ShiftStation StationAt(Cell c) => Stations.Find(s => s.Cell == c);
-
-        /// <summary>이 기구가 처음부터 만드는 것 (기구 = 그 메뉴의 첫 기구, 단계 없음). 토핑대처럼 없으면 null.</summary>
-        public MenuDef BaseProduct(string stationId) =>
-            S.Db.Menus.Find(m => m.station == stationId && m.StepCount == 1 && S.IsMenuAvailable(m));
-
-        /// <summary>손에 든 것 → 이 기구에서 바뀌는 메뉴 (라떼 = 커피 + 토핑대). 없으면 null.</summary>
-        public MenuDef UpgradeOf(string held, string stationId)
+        private void PlaceOrder(ShiftGuest g)
         {
-            var from = S.Db.Menus.Find(m => m.id == held);
-            if (from == null || from.StepCount != 1) return null;     // 다 된 라떼를 다시 토핑대에 넣지 않게 (2026-11-08 테스트에서 찾음)
-            return S.Db.Menus.Find(m => m.StepCount == 2 && m.station == from.station && m.StationAt(1) == stationId && S.IsMenuAvailable(m));
+            var board = MenuBoard();
+            if (board.Count == 0) return;
+            g.Menu = board[_rng.Next(board.Count)];
+            if (!IsPour(g.Menu) && KitchenSupply(g.Menu) < WaitingOrders(g.Menu))
+            {
+                float sec = Math.Max(0.5f, MenuRule(g.Menu)?.kitchenSeconds ?? 5f);
+                Kitchen.Add(new KitchenJob { Menu = g.Menu, Remaining = sec, Total = sec });
+            }
         }
 
-        private float SecondsFor(MenuDef m, int step, string stationId)
+        /// <summary>기다리는 손님 중 이 메뉴를 시킨 수.</summary>
+        public int WaitingOrders(string menu)
         {
-            float baseSec = step <= 0 ? m.cookSeconds : m.steps[step - 1].seconds;
-            return Math.Max(0.5f, baseSec * C.cookSecondsFactor * S.StationCookMultiplier(stationId));
+            int n = 0;
+            foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu == menu) n++;
+            return n;
         }
 
-        // ================================================================ 할 일 줄
+        private int HeldCount(string menu) { int n = 0; foreach (var h in Hands) if (h.Menu == menu) n++; return n; }
 
-        public bool Enqueue(OwnerTask t)
+        /// <summary>주방에서 도는 것 + 픽업대 + 손에 든 것.</summary>
+        private int KitchenSupply(string menu)
         {
-            if (Phase != ShiftPhase.Open && Phase != ShiftPhase.Closing) return false;
-            if (t == null || Tasks.Count >= Math.Max(1, C.maxTasks)) return false;
-            Tasks.Add(t);
+            int n = HeldCount(menu);
+            foreach (var j in Kitchen) if (j.Menu == menu) n++;
+            foreach (var p in Pickup) if (p == menu) n++;
+            return n;
+        }
+
+        private void TickKitchen(float dt)
+        {
+            int slots = Math.Max(1, C.kitchenSlots);
+            for (int i = 0; i < Kitchen.Count && i < slots; i++)
+            {
+                var j = Kitchen[i];
+                if (j.Remaining > 0f) j.Remaining = Math.Max(0f, j.Remaining - dt);
+            }
+            for (int i = 0; i < Kitchen.Count && i < slots; i++)
+            {
+                if (Kitchen[i].Remaining > 0f || Pickup.Count >= Math.Max(1, C.pickupSlots)) continue;
+                Pickup.Add(Kitchen[i].Menu);
+                Kitchen.RemoveAt(i); i--;
+            }
+        }
+
+        // ================================================================ 음료 내리기 (4-2)
+
+        /// <summary>내려야 할 음료 수 (기다리는 음료 주문 − 손에 든 음료).</summary>
+        public int PourDemand
+        {
+            get
+            {
+                int need = 0;
+                foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu)) need++;
+                foreach (var h in Hands) if (IsPour(h.Menu)) need--;
+                return need;
+            }
+        }
+
+        /// <summary>사장님이 머신 앞에 서 있음 (내리기 버튼이 뜸).</summary>
+        public bool AtMachine => HasMachine && Goal == OwnerGoal.Machine && OwnerPath.Count == 0;
+
+        /// <summary>지금 누르면 내려지나. 주문이 있을 때만 (2026-11-09 결정: 미리 내려 두기 없음).</summary>
+        public bool CanPour => IsOpen && AtMachine && PourBlocked <= 0f && Hands.Count < HandsMax && (PourDemand > 0 || PourFill > 0f);
+
+        /// <summary>처음 내리는 음료 (머신에 잔이 놓일 때 정해짐). 기다리는 음료 주문 중 가장 급한 것.</summary>
+        public string PourMenu
+        {
+            get
+            {
+                ShiftGuest worst = null;
+                foreach (var g in Guests)
+                    if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu) && (worst == null || g.PatienceLeft < worst.PatienceLeft)) worst = g;
+                return worst?.Menu ?? (_pourMenu ?? "coffee");
+            }
+        }
+
+        private string _pourMenu;
+
+        public bool BeginPour()
+        {
+            if (!CanPour) return false;
+            if (PourFill <= 0f) _pourMenu = PourMenu;
+            Pouring = true;
             return true;
         }
 
-        public bool CancelTask(int index)
+        /// <summary>손을 뗌: 선 근처면 완벽, 조금 모자라거나 살짝 넘치면 좋음, 너무 모자라면 잔이 그대로 남음(이어서 내림).</summary>
+        public PourGrade EndPour()
         {
-            if (index < 0 || index >= Tasks.Count) return false;
-            Tasks.RemoveAt(index);
-            return true;
+            if (!Pouring) return PourGrade.None;
+            Pouring = false;
+            float f = PourFill;
+            PourGrade g = Math.Abs(f - C.pourLine) <= C.pourPerfectBand ? PourGrade.Perfect
+                : f >= C.pourLine - C.pourGoodBand ? PourGrade.Good
+                : PourGrade.None;
+            if (g == PourGrade.None) return g;
+            Hands.Add(new HeldItem { Menu = _pourMenu ?? PourMenu, Grade = g });
+            PourFill = 0f; _pourMenu = null;
+            if (g == PourGrade.Perfect) Stats.Perfects++;
+            OnPoured?.Invoke(g);
+            return g;
         }
+
+        private void TickPour(float dt)
+        {
+            if (PourBlocked > 0f) PourBlocked = Math.Max(0f, PourBlocked - dt);
+            if (!Pouring) return;
+            if (!AtMachine) { Pouring = false; return; }
+            PourFill += Math.Max(0.05f, C.pourPerSecond) * dt;
+            if (PourFill >= C.pourOverflow)
+            {
+                Pouring = false; PourFill = 0f; _pourMenu = null;
+                PourBlocked = Math.Max(0f, C.pourSpillSeconds);
+                Stats.Spills++;
+                OnPoured?.Invoke(PourGrade.Spill);
+            }
+        }
+
+        // ================================================================ 사장님: 누른 곳으로 (할 일 줄 없음 — 마지막에 누른 곳이 목표)
 
         /// <summary>
-        /// 카페 칸을 누름 → 할 일로: 기구 칸이면 기구, 좌석(손님·그릇)이면 손님/치우기, 테이블이면 옆 좌석 중 일이 있는 곳.
-        /// 할 일이 없는 곳이면 false (화면은 '여긴 할 일이 없어요' 없이 그냥 무시).
+        /// 카페 칸을 누름: 머신 → 내리러 감 · 픽업대(주방) → 음식 들기 · 손님/그릇 자리(또는 그 테이블) → 주기·치우기 · 빈 바닥 → 그냥 걸어감.
+        /// 할 수 없는 곳이면 false.
         /// </summary>
         public bool TapCell(Cell c)
         {
-            var st = StationAt(c);
-            if (st != null) return Enqueue(new OwnerTask { Kind = OwnerTaskKind.Station, Target = c, StationId = st.Id });
-            if (Seats.ContainsKey(c)) return HasWork(Seats[c]) && Enqueue(new OwnerTask { Kind = OwnerTaskKind.Guest, Target = c });
+            if (!IsOpen) return false;
+            if (HasMachine && c == MachineCell) return SetGoal(OwnerGoal.Machine, c);
+            if (HasPickup && (c == PickupCell || c == KitchenCell)) return SetGoal(OwnerGoal.Pickup, PickupCell);
+            if (Seats.ContainsKey(c)) return SetGoal(OwnerGoal.Seat, c);
             if (L.IsTable(c))
             {
                 ShiftSeat best = null;
                 foreach (var s in Seats.Values)
-                    if (IsNextTo(s.Cell, c) && HasWork(s) && !Tasks.Exists(t => t.Kind == OwnerTaskKind.Guest && t.Target == s.Cell)) { best = s; break; }
-                if (best == null) foreach (var s in Seats.Values) if (IsNextTo(s.Cell, c) && HasWork(s)) { best = s; break; }
-                return best != null && Enqueue(new OwnerTask { Kind = OwnerTaskKind.Guest, Target = best.Cell });
+                {
+                    if (!IsNextTo(s.Cell, c)) continue;
+                    var g = s.Guest;
+                    bool canServe = g != null && g.State == ShiftGuestState.Waiting && HeldCount(g.Menu) > 0;
+                    if (canServe) { best = s; break; }
+                    if (best == null && (s.Dirty || g != null)) best = s;
+                }
+                return best != null && SetGoal(OwnerGoal.Seat, best.Cell);
             }
+            if (Walk(c)) return SetGoal(OwnerGoal.Move, c);
             return false;
         }
 
-        private static bool HasWork(ShiftSeat s) =>
-            s.Dirty || (s.Guest != null && (s.Guest.State == ShiftGuestState.WantsOrder || s.Guest.State == ShiftGuestState.Ordered
-                                                             || s.Guest.State == ShiftGuestState.Browsing || s.Guest.State == ShiftGuestState.Walking));
+        private bool SetGoal(OwnerGoal goal, Cell target)
+        {
+            var path = GridPath.Find(OwnerCell, target, Walk);
+            if (path == null) return false;
+            if (goal != OwnerGoal.Move && path.Count > 0) path.RemoveAt(path.Count - 1);   // 의자·기구 바로 옆에서 멈춤
+            if (Pouring) Pouring = false;
+            OwnerPath.Clear();
+            OwnerPath.AddRange(path);
+            Goal = goal; GoalCell = target;
+            Working = 0f;
+            _goalDone = false;
+            return true;
+        }
 
-        // ================================================================ 사장님 이동·일
+        private bool _goalDone;
+
+        /// <summary>손에 든 것 하나 내려놓기 (아무도 안 시킨 것 — 화면 손 아이콘을 누름).</summary>
+        public bool Drop(int index)
+        {
+            if (index < 0 || index >= Hands.Count) return false;
+            Hands.RemoveAt(index);
+            return true;
+        }
 
         private bool Walk(Cell c)
         {
@@ -431,25 +598,11 @@ namespace TodayDangol.Logic
                 Working -= dt;
                 if (Working > 0f) return;
                 Working = 0f;
-                if (Current != null)
-                {
-                    float wait = DoTask(Current);
-                    if (wait > 0f) { Working = wait; return; }      // 손님이 아직 메뉴를 보는 중: 옆에서 기다림
-                    Current = null;
-                }
+                float wait = DoGoal();
+                if (wait > 0f) { Working = wait; return; }       // 손님이 아직 걸어오는 중: 옆에서 기다림
+                _goalDone = true;
+                return;
             }
-            if (Current == null)
-            {
-                if (Tasks.Count == 0) return;
-                Current = Tasks[0];
-                Tasks.RemoveAt(0);
-                OwnerPath.Clear();
-                var path = GridPath.Find(OwnerCell, Current.Target, Walk);
-                if (path == null) { Current = null; return; }           // 갈 수 없는 곳: 건너뜀
-                if (path.Count > 0) path.RemoveAt(path.Count - 1);       // 목표 칸(의자·기구) 바로 옆에서 멈춤
-                OwnerPath.AddRange(path);
-            }
-            // 걷기
             double move = OwnerSpeed * dt;
             while (move > 0 && OwnerPath.Count > 0)
             {
@@ -458,110 +611,85 @@ namespace TodayDangol.Logic
                 double d = Math.Sqrt(dx * dx + dy * dy);
                 if (Math.Abs(dx) > 0.01) OwnerFacingRight = dx > 0;
                 if (Math.Abs(dy) > 0.01) OwnerFacingAway = dy < 0;
-                if (d <= move) { OwnerX = tx; OwnerY = ty; OwnerPath.RemoveAt(0); move -= d; OwnerTraveled += d; }
+                if (d <= move) { OwnerX = tx; OwnerY = ty; OwnerPath.RemoveAt(0); move -= d; OwnerTraveled += d; CleanNearby(); }
                 else { OwnerX += dx / d * move; OwnerY += dy / d * move; OwnerTraveled += move; move = 0; }
             }
-            if (OwnerPath.Count == 0 && Current != null && Working <= 0f) Working = Math.Max(0.05f, C.actionSeconds);
+            if (OwnerPath.Count == 0 && !_goalDone && (Goal == OwnerGoal.Pickup || Goal == OwnerGoal.Seat))
+                Working = Math.Max(0.05f, C.actionSeconds);
+            else if (OwnerPath.Count == 0 && Goal == OwnerGoal.Move) _goalDone = true;
+        }
+
+        /// <summary>지나가며 치우기: 사장님이 그릇 있는 자리 옆 칸을 지나면 저절로 치움 (2026-11-09, 일은 적고 굵게).</summary>
+        private void CleanNearby()
+        {
+            var me = OwnerCell;
+            foreach (var s in Seats.Values)
+                if (s.Dirty && Math.Abs(s.Cell.X - me.X) + Math.Abs(s.Cell.Y - me.Y) <= 1) Clean(s);
+        }
+
+        private void Clean(ShiftSeat s)
+        {
+            s.Dirty = false;
+            OnCleaned?.Invoke(s.Cell);
         }
 
         /// <summary>도착해서 할 일. 0보다 크면 그만큼 더 기다렸다 다시 함.</summary>
-        private float DoTask(OwnerTask t)
+        private float DoGoal()
         {
-            if (t.Kind == OwnerTaskKind.Station) return DoStation(StationAt(t.Target));
-            if (!Seats.TryGetValue(t.Target, out var seat)) return 0f;
+            if (Goal == OwnerGoal.Pickup) { TakeFromPickup(); return 0f; }
+            if (Goal != OwnerGoal.Seat || !Seats.TryGetValue(GoalCell, out var seat)) return 0f;
             var g = seat.Guest;
-            if (g != null && (g.State == ShiftGuestState.Walking || g.State == ShiftGuestState.Browsing)) return g.Timer + 0.05f;
-            if (g != null && g.State == ShiftGuestState.WantsOrder) { TakeOrder(g); return 0f; }
-            if (g != null && g.State == ShiftGuestState.Ordered) { TryServe(g); return 0f; }
-            if (seat.Dirty) Collect(seat);
+            if (g != null && g.State == ShiftGuestState.Walking) return g.Timer + 0.05f;
+            if (g != null && g.State == ShiftGuestState.Waiting) TryServe(g);
+            if (seat.Dirty) Clean(seat);
             return 0f;
         }
 
-        private void TakeOrder(ShiftGuest g)
+        /// <summary>픽업대에서 들기: 기다리는 주문이 있는 것부터, 손이 찰 때까지.</summary>
+        private void TakeFromPickup()
         {
-            var menus = S.AvailableMenus();
-            if (menus.Count == 0) return;
-            g.Menu = menus[_rng.Next(menus.Count)].id;
-            g.State = ShiftGuestState.Ordered;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < Pickup.Count && Hands.Count < HandsMax; i++)
+                {
+                    var m = Pickup[i];
+                    if (pass == 0 && WaitingOrders(m) <= HeldCount(m)) continue;
+                    Hands.Add(new HeldItem { Menu = m, Grade = PourGrade.Good });
+                    Pickup.RemoveAt(i); i--;
+                }
         }
 
         private void TryServe(ShiftGuest g)
         {
-            int i = Hands.IndexOf(g.Menu);
-            if (i < 0) return;
-            Hands.RemoveAt(i);
+            int best = -1;
+            for (int i = 0; i < Hands.Count; i++)
+                if (Hands[i].Menu == g.Menu && (best < 0 || Hands[i].Grade == PourGrade.Perfect)) best = i;
+            if (best < 0) return;
+            var item = Hands[best];
+            Hands.RemoveAt(best);
+
+            var band = BandOf(g);
+            if (band == PatienceBand.Green) Combo++;
+            else if (band == PatienceBand.Red) BreakCombo();
+            Stats.BestCombo = Math.Max(Stats.BestCombo, Combo);
+
+            var m = S.Db.Menus.Find(x => x.id == g.Menu);
+            int price = m != null ? m.price : 0;
+            int tip = Tip(price, item.Grade, band, Combo);
+            var r = S.SettleShiftServe(g.Guest, m, g.Favorite, tip, g.Seat);
             g.State = ShiftGuestState.Eating;
             g.Timer = C.eatSeconds;
-            Combo = _sinceServe <= C.comboSeconds ? Combo + 1 : 1;
-            _sinceServe = 0f;
-            Stats.BestCombo = Math.Max(Stats.BestCombo, Combo);
-            float tip = Math.Min(C.comboTipMax, C.comboTipStep * (Combo - 1));
-            var m = S.Db.Menus.Find(x => x.id == g.Menu);
-            var r = S.SettleShiftServe(g.Guest, m, g.Favorite, tip, g.Seat);
-            g.Coins += r.coins;                           // 코인은 나갈 때 테이블에 남김 → 치우며 받음
-            Stats.Served++; Stats.Hearts += r.hearts;
+            Stats.Served++; Stats.Hearts += r.hearts; Stats.Coins += r.coins; Stats.Tips += tip;
             if (g.Favorite) Stats.Favorites++;
-            OnServed?.Invoke(g, r.hearts, Combo);
+            OnServed?.Invoke(new ServeResult { Guest = g, Coins = r.coins, Tip = tip, Hearts = r.hearts, Combo = Combo, Grade = item.Grade, Band = band });
         }
 
-        private void Collect(ShiftSeat seat)
+        /// <summary>팁 = 가격 × 팁 비율 × 정확도(완벽·좋음, 음식은 좋음) × 콤보 배율 × 인내심 색(초록 1 · 노랑 · 빨강 0 — 늦으면 팁만 없음).</summary>
+        public int Tip(int price, PourGrade grade, PatienceBand band, int combo)
         {
-            if (seat.Coins > 0) { S.CollectShiftCoins(seat.Coins, seat.Cell); Stats.Coins += seat.Coins; seat.Coins = 0; }
-            seat.Dirty = false;
-        }
-
-        /// <summary>
-        /// 기구 앞에서: 다 된 것 꺼내기 → 손에 든 걸 다음 단계로(토핑대) → 기다리는 주문만큼 새로 켜기.
-        /// 아무것도 못 했는데 도는 중이면 다 될 때까지 옆에서 기다림 (미리 눌러 둔 '꺼내기'가 헛걸음이 안 되게). 반환 = 기다릴 시간.
-        /// </summary>
-        private float DoStation(ShiftStation st)
-        {
-            if (st == null) return 0f;
-            bool acted = false;
-            foreach (var sl in st.Slots)
-                if (sl.Done && Hands.Count < HandsMax) { Hands.Add(sl.Product); sl.Product = null; acted = true; }
-            for (int i = 0; i < Hands.Count; i++)
-            {
-                var up = UpgradeOf(Hands[i], st.Id);
-                var free = st.Slots.Find(x => x.Product == null);
-                if (up == null || free == null) continue;
-                Hands.RemoveAt(i); i--;
-                free.Product = up.id; free.Total = free.Remaining = SecondsFor(up, 1, st.Id);
-                acted = true;
-            }
-            var baseM = BaseProduct(st.Id);
-            if (baseM != null)
-            {
-                int want = Demand(baseM);
-                foreach (var sl in st.Slots)
-                {
-                    if (sl.Product != null) continue;
-                    if (want <= 0 && acted) break;          // 주문이 없으면 일부러 누른 한 번만
-                    sl.Product = baseM.id; sl.Total = sl.Remaining = SecondsFor(baseM, 0, st.Id);
-                    want--; acted = true;
-                }
-            }
-            if (acted || Hands.Count >= HandsMax) return 0f;
-            float soonest = float.MaxValue;
-            foreach (var sl in st.Slots) if (sl.Busy) soonest = Math.Min(soonest, sl.Remaining);
-            return soonest < float.MaxValue ? soonest + 0.05f : 0f;
-        }
-
-        /// <summary>주문 중 이 기본 메뉴가 필요한 수 − 이미 있는 것(손·기구).</summary>
-        public int Demand(MenuDef baseM)
-        {
-            int need = 0;
-            foreach (var g in Guests)
-            {
-                if (g.State != ShiftGuestState.Ordered || g.Menu == null) continue;
-                var m = S.Db.Menus.Find(x => x.id == g.Menu);
-                if (m != null && m.station == baseM.station) need++;
-            }
-            int have = 0;
-            foreach (var h in Hands) { var m = S.Db.Menus.Find(x => x.id == h); if (m != null && m.station == baseM.station) have++; }
-            foreach (var st in Stations) foreach (var sl in st.Slots)
-                { if (sl.Product == null) continue; var m = S.Db.Menus.Find(x => x.id == sl.Product); if (m != null && m.station == baseM.station) have++; }
-            return need - have;
+            float acc = grade == PourGrade.Perfect ? C.perfectAccuracy : C.goodAccuracy;
+            float comboMul = 1f + Math.Min(C.comboTipMax, C.comboTipStep * Math.Max(0, combo));
+            float bandMul = band == PatienceBand.Green ? 1f : band == PatienceBand.Yellow ? C.yellowTip : 0f;
+            return (int)Math.Round(price * C.tipRate * acc * comboMul * bandMul, MidpointRounding.AwayFromZero);
         }
     }
 }

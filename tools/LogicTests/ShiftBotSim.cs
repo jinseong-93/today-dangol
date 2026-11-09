@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using NUnit.Framework;
+using TodayDangol.Logic;
+
+namespace TodayDangol.Tests
+{
+    /// <summary>
+    /// v6 1분 확인판 봇 시뮬 (docs/game-design-v6.md 10-2 마지막 줄, 2026-11-09): 실제 데이터(config.shift)로 한 판을 돌려 코인·콤보·놓친 손님 범위를 봄.
+    /// 봇 2종: '부지런' = 0.3초마다 판단, 잔 오차 ±0.03 · '느긋' = 0.9초마다, 오차 ±0.07, 먼 손님부터 갈 때도 있음.
+    /// 봇이 해냈다고 사람에게 쉬운 건 아님 — "할 수 있다"와 수치 범위 확인용.
+    /// </summary>
+    public class ShiftBotSim
+    {
+        private static readonly JsonSerializerOptions Opt = new JsonSerializerOptions { IncludeFields = true };
+
+        private static T Read<T>(string name)
+        {
+            string dir = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../Assets/Resources/Data"));
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(dir, name)), Opt);
+        }
+
+        private static GameDatabase LoadDb() => new GameDatabase(
+            Read<GameConfig>("config.json"), Read<MenuList>("menus.json").menus, Read<StationList>("stations.json").stations,
+            Read<FurnitureList>("furniture.json").furniture, Read<GuestList>("guests.json").guests, new TextTable(Read<TextList>("texts_ko.json").entries));
+
+        public static bool Log;
+
+        private class Bot
+        {
+            public float Think = 0.3f, PourSd = 0.03f, Sloppy;
+        }
+
+        private static ShiftStats Play(int seed, Bot bot, out int seats)
+        {
+            var s = new GameSession(LoadDb(), seed);
+            var sh = s.Shift;
+            var rng = new Random(seed * 31 + 1);
+            Assert.IsTrue(sh.Start());
+            seats = sh.Seats.Count;
+            float think = 0f, pourTarget = 0f;
+            const float dt = 0.02f;
+            float logT = 0f;
+            for (int i = 0; i < 20000 && sh.IsOpen; i++)
+            {
+                s.Tick(dt);
+                if (Log && (logT += dt) >= 1f) { logT = 0f; TestContext.Progress.WriteLine($"{sh.Elapsed:0} 사장 {sh.OwnerCell} {sh.Goal} 손[{string.Join(",", sh.Hands.Select(h => h.Menu))}] 픽업[{string.Join(",", sh.Pickup)}] 주방{sh.Kitchen.Count} 잔{sh.PourFill:0.0} · " + string.Join(" ", sh.Guests.Select(g => g.State + ":" + g.Menu + ":" + g.PatienceLeft.ToString("0.0")))); }
+                if (sh.Pouring) { if (sh.PourFill >= pourTarget) sh.EndPour(); continue; }
+                think -= dt;
+                bool busy = sh.OwnerPath.Count > 0 || sh.Working > 0f;
+                if (busy || think > 0f) continue;
+                think = bot.Think;
+                var waiting = sh.Guests.Where(g => g.State == ShiftGuestState.Waiting).OrderBy(g => g.PatienceLeft).ToList();
+                if (bot.Sloppy > 0f && rng.NextDouble() < bot.Sloppy) waiting.Reverse();
+                // 1) 손에 든 걸 줄 손님
+                var give = waiting.FirstOrDefault(g => sh.Hands.Any(h => h.Menu == g.Menu));
+                if (give != null) { sh.TapCell(give.Seat); continue; }
+                // 2) 머신 앞이면 내리기
+                if (sh.AtMachine && sh.CanPour)
+                {
+                    pourTarget = s.Config.shift.pourLine + (float)(Gauss(rng) * bot.PourSd);
+                    sh.BeginPour();
+                    continue;
+                }
+                if (sh.PourDemand > 0 && sh.Hands.Count < sh.HandsMax && !sh.AtMachine) { sh.TapCell(sh.MachineCell); continue; }
+                // 3) 픽업대에 시킨 음식
+                if (sh.Hands.Count < sh.HandsMax && sh.Pickup.Any(p => waiting.Any(g => g.Menu == p))) { sh.TapCell(sh.PickupCell); continue; }
+                // 4) 그릇 치우기 (가까운 것부터 — 그릇이 있으면 다음 손님이 못 앉음)
+                var dirty = sh.Seats.Values.Where(x => x.Dirty).OrderBy(x => Math.Abs(x.Cell.X - sh.OwnerCell.X) + Math.Abs(x.Cell.Y - sh.OwnerCell.Y)).FirstOrDefault();
+                if (dirty != null) { sh.TapCell(dirty.Cell); continue; }
+                // 5) 아무도 안 시킨 걸 들고 있으면 내려놓기
+                for (int h = sh.Hands.Count - 1; h >= 0; h--) if (!waiting.Any(g => g.Menu == sh.Hands[h].Menu)) sh.Drop(h);
+            }
+            Assert.AreEqual(ShiftPhase.Result, sh.Phase, "판이 끝나야 함");
+            return sh.Stats;
+        }
+
+        private static double Gauss(Random r)
+        {
+            double u1 = 1.0 - r.NextDouble(), u2 = r.NextDouble();
+            return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
+        }
+
+        [Test, Explicit]
+        public void 한_판_기록() { Log = true; Play(1, new Bot(), out _); Log = false; }
+
+        [Test]
+        public void 확인판_한_판_봇_두_종류()
+        {
+            var bots = new (string name, Bot bot)[]
+            {
+                ("부지런", new Bot { Think = 0.3f, PourSd = 0.03f }),
+                ("느긋", new Bot { Think = 0.9f, PourSd = 0.07f, Sloppy = 0.3f }),
+            };
+            foreach (var (name, bot) in bots)
+            {
+                var runs = new List<ShiftStats>();
+                int seats = 0;
+                for (int seed = 1; seed <= 20; seed++) runs.Add(Play(seed, bot, out seats));
+                string R(Func<ShiftStats, int> f) => $"{runs.Min(f)}~{runs.Max(f)} (평균 {runs.Average(f):0.#})";
+                TestContext.Progress.WriteLine($"[{name}] 자리 {seats} · 손님 {R(x => x.Served)} · 놓침 {R(x => x.LeftUnserved)} · 코인 {R(x => x.Coins)} · 팁 {R(x => x.Tips)} · 최고 콤보 {R(x => x.BestCombo)} · 완벽 {R(x => x.Perfects)} · 넘침 {R(x => x.Spills)} · 별 {R(x => x.Stars)}");
+                Assert.Greater(runs.Average(x => x.Served), 5, name + ": 한 판에 손님을 받을 수 있어야 함");
+            }
+        }
+    }
+}
