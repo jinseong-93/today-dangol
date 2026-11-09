@@ -283,6 +283,123 @@ namespace TodayDangol.Tests
             Assert.AreEqual(1, System.Math.Abs(sh.OwnerCell.X - guest.Seat.X));
         }
 
+        // ---------------------------------------------------------------- 정원 · 특별 메뉴
+
+        private static GameSession GardenSession()
+        {
+            var s = Session("cookie");
+            var db = s.Db;
+            db.Menus.Add(new MenuDef { id = "strawberry_cake", nameKey = "menu.strawberry_cake", price = 40, station = "oven" });
+            var c = db.Config.shift;
+            c.menus.Add(new ShiftMenu { id = "strawberry_cake", pour = false, kitchenSeconds = 2f, ingredient = "strawberry" });
+            c.crops = new List<ShiftCrop> { new ShiftCrop { id = "strawberry_patch", ingredient = "strawberry", shifts = 2, yield = 3, seedCost = 40 } };
+            c.plots = 2; c.ingredientCap = 5; c.specialChance = 1f;
+            c.shiftSeconds = 10f;
+            var s2 = new GameSession(db, 7);
+            s2.DebugAddCoins(1000);
+            return s2;
+        }
+
+        private static void PlayOneShift(GameSession s)
+        {
+            var sh = s.Shift;
+            Assert.IsTrue(sh.Start());
+            RunUntil(s, () => sh.Phase == ShiftPhase.Result, 120f);
+            sh.Dismiss();
+        }
+
+        [Test]
+        public void 정원은_심고_영업_판_수만큼_자라면_거둬서_재료가_된다()
+        {
+            var s = GardenSession();
+            Assert.AreEqual(2, s.ShiftPlots.Count);
+            long coins = s.Coins;
+            Assert.IsTrue(s.Plant(0, "strawberry_patch"));
+            Assert.AreEqual(coins - 40, s.Coins, "씨앗 값");
+            Assert.IsFalse(s.Plant(0, "strawberry_patch"), "이미 심은 밭");
+            Assert.IsFalse(s.IsPlotRipe(0));
+            PlayOneShift(s);
+            Assert.IsFalse(s.IsPlotRipe(0), "1판");
+            Assert.AreEqual(0, s.HarvestPlot(0), "덜 익으면 못 거둠");
+            PlayOneShift(s);
+            Assert.IsTrue(s.IsPlotRipe(0), "2판이면 익음");
+            Assert.AreEqual(3, s.HarvestPlot(0));
+            Assert.AreEqual(3, s.Ingredient("strawberry"));
+            Assert.IsNull(s.ShiftPlots[0].Crop, "거두면 빈 밭");
+            Assert.AreEqual("strawberry_cake", s.TodaySpecial, "처음 거두면 알아서 오늘의 특별 메뉴");
+        }
+
+        [Test]
+        public void 재료는_상한까지만_쌓이고_영업_중에는_심거나_거두지_못한다()
+        {
+            var s = GardenSession();
+            s.DebugAddIngredient("strawberry", 4);
+            s.Plant(0, "strawberry_patch"); s.Plant(1, "strawberry_patch");
+            PlayOneShift(s); PlayOneShift(s);
+            Assert.AreEqual(1, s.HarvestPlot(0), "4 + 3 → 상한 5 (넘친 건 버림)");
+            Assert.AreEqual(5, s.Ingredient("strawberry"));
+            s.Shift.Start();
+            Assert.AreEqual(0, s.HarvestPlot(1), "영업 중엔 못 거둠");
+            Assert.IsFalse(s.Plant(0, "strawberry_patch"), "영업 중엔 못 심음");
+        }
+
+        [Test]
+        public void 오늘의_특별_메뉴는_주문_하나에_재료_하나를_쓰고_못_받고_가면_돌려준다()
+        {
+            var s = GardenSession();
+            s.DebugAddIngredient("strawberry", 2);
+            Assert.IsTrue(s.SetTodaySpecial("strawberry_cake"));
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            Assert.AreEqual("strawberry_cake", g.Menu, "확률 1이면 특별 메뉴");
+            Assert.IsTrue(g.Special);
+            Assert.AreEqual(1, s.Ingredient("strawberry"), "주문할 때 하나 씀");
+            Run(s, 25f);                                     // 아무도 안 가져다줌 → 그냥 감
+            Assert.AreEqual(ShiftGuestState.Gone, g.State);
+            Assert.GreaterOrEqual(s.Ingredient("strawberry"), 1, "못 받고 가면 돌려받음");
+        }
+
+        [Test]
+        public void 특별_메뉴를_건네면_비싸게_받고_결과에_센다()
+        {
+            var s = GardenSession();
+            s.Config.shift.shiftSeconds = 120f;
+            s.Config.shift.waves[0].every = 4f;               // 두 번째 손님도 오게
+            s.DebugAddIngredient("strawberry", 1);
+            s.SetTodaySpecial("strawberry_cake");
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            RunUntil(s, () => sh.Pickup.Contains("strawberry_cake"));
+            sh.TapCell(sh.PickupCell);
+            RunUntil(s, () => sh.Hands.Count == 1);
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            Assert.AreEqual(1, sh.Stats.Specials);
+            Assert.GreaterOrEqual(sh.Stats.Coins, 40);
+            Assert.AreEqual(0, s.Ingredient("strawberry"));
+            var g2 = WaitGuest(s);
+            Assert.AreEqual("cookie", g2.Menu, "재료가 떨어지면 기본 메뉴만");
+        }
+
+        [Test]
+        public void 정원과_특별_메뉴는_저장된다()
+        {
+            var s = GardenSession();
+            s.Plant(1, "strawberry_patch");
+            PlayOneShift(s);
+            s.DebugAddIngredient("strawberry", 2);
+            s.SetTodaySpecial("strawberry_cake");
+            var save = s.ToSaveData(0);
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(save);
+            Assert.AreEqual("strawberry_patch", s2.ShiftPlots[1].Crop);
+            Assert.AreEqual(1, s2.ShiftPlots[1].Grown);
+            Assert.AreEqual("strawberry_cake", s2.TodaySpecial);
+            Assert.AreEqual(1, s2.ShiftsPlayed);
+        }
+
         [Test]
         public void 아무도_안_시킨_것은_내려놓을_수_있다()
         {

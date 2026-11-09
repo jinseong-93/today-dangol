@@ -279,6 +279,52 @@
         "id": "cookie",
         "pour": false,
         "kitchenSeconds": 6
+      },
+      {
+        "id": "latte",
+        "pour": true,
+        "ingredient": "coffee_bean"
+      },
+      {
+        "id": "fruit_tea",
+        "pour": true,
+        "ingredient": "tea_leaf"
+      },
+      {
+        "id": "strawberry_cake",
+        "pour": false,
+        "kitchenSeconds": 8,
+        "ingredient": "strawberry"
+      }
+    ],
+    "_gardenNote": "정원(2026-11-09, 사용자 \"1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데\"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 5) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람",
+    "specialChance": 0.35,
+    "plots": 3,
+    "ingredientCap": 5,
+    "crops": [
+      {
+        "id": "tea_field",
+        "nameKey": "crop.tea_field",
+        "ingredient": "tea_leaf",
+        "shifts": 1,
+        "yield": 2,
+        "seedCost": 25
+      },
+      {
+        "id": "strawberry_patch",
+        "nameKey": "crop.strawberry_patch",
+        "ingredient": "strawberry",
+        "shifts": 2,
+        "yield": 3,
+        "seedCost": 40
+      },
+      {
+        "id": "coffee_tree",
+        "nameKey": "crop.coffee_tree",
+        "ingredient": "coffee_bean",
+        "shifts": 3,
+        "yield": 4,
+        "seedCost": 50
       }
     ],
     "stations": [

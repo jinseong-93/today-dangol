@@ -189,7 +189,14 @@ cfg = {
               'kitchenSlots': 2, 'pickupSlots': 4,
               'tipRate': 0.5, 'perfectAccuracy': 1.5, 'goodAccuracy': 1.0, 'yellowTip': 0.5, 'comboTipStep': 0.1, 'comboTipMax': 1.0,
               'comboFx': [5, 10, 20], 'starCoins': [150, 260, 380],
-              'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6}],
+              'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
+                        {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf'},
+                        {'id': 'strawberry_cake', 'pour': False, 'kitchenSeconds': 8, 'ingredient': 'strawberry'}],
+              '_gardenNote': '정원(2026-11-09, 사용자 "1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 5) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람',
+              'specialChance': 0.35, 'plots': 3, 'ingredientCap': 5,
+              'crops': [{'id': 'tea_field', 'nameKey': 'crop.tea_field', 'ingredient': 'tea_leaf', 'shifts': 1, 'yield': 2, 'seedCost': 25},
+                        {'id': 'strawberry_patch', 'nameKey': 'crop.strawberry_patch', 'ingredient': 'strawberry', 'shifts': 2, 'yield': 3, 'seedCost': 40},
+                        {'id': 'coffee_tree', 'nameKey': 'crop.coffee_tree', 'ingredient': 'coffee_bean', 'shifts': 3, 'yield': 4, 'seedCost': 50}],
               'stations': [{'station': 'coffee_machine', 'role': 'machine', 'x': 2, 'y': 0},
                            {'station': 'counter', 'role': 'counter', 'x': 3, 'y': 0},
                            {'station': 'pickup', 'role': 'pickup', 'x': 4, 'y': 0},
@@ -325,6 +332,24 @@ put('ui.shift_result_more', '최고 콤보 ×{0} · 완벽 {1}잔 · 그냥 간 
 put('ui.shift_next', '꾸미기·가게')
 put('ui.shift_again', '한 판 더 ▶')
 put('station.pickup', '픽업대')
+put('ui.garden', '정원')
+put('ui.garden_title', '정원 · 영업 사이에 심고 거둬요')
+put('ui.garden_empty', '빈 밭')
+put('ui.garden_growing', '{0} · {1}/{2}판')
+put('ui.garden_ripe', '{0} 다 익었어요!')
+put('ui.garden_harvest', '수확')
+put('ui.garden_plant', '{0} ({1})')
+put('ui.garden_storage', '재료 (하나에 최대 {0})')
+put('ui.garden_ripe_hint', '정원에 다 익은 게 있어요')
+put('ui.garden_grow_hint', '심은 건 영업을 하면 자라요')
+put('ui.special_title', '오늘의 특별 메뉴')
+put('ui.special_none', '없음')
+put('ui.special_tag', '특별')
+put('ui.special_served', '특별 메뉴!')
+put('ui.shift_result_special', '특별 메뉴 {0}개')
+put('crop.tea_field', '찻잎')
+put('crop.strawberry_patch', '딸기')
+put('crop.coffee_tree', '커피나무')
 put('ui.wall_swapped', '바꿔 걸었어요 · 걸려 있던 장식은 창고로')
 put('toast.furniture_tier', '공방에 새 가구가 들어왔어요: {0} {1}종')   # '소문이 퍼져 …'는 길어 '9종'이 다음 줄로 넘어감
 put('tier.forest', '숲 소품')

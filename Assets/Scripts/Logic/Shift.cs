@@ -37,6 +37,8 @@ namespace TodayDangol.Logic
         /// <summary>이 손님의 인내심 (초). 좋아하는 소품 곁이면 더 김.</summary>
         public float Patience = 30f;
         public string Menu;
+        /// <summary>오늘의 특별 메뉴를 시킴 (재료 1개를 이미 씀 — 못 받고 가면 돌려줌).</summary>
+        public bool Special;
         public bool Favorite;
         public bool Unserved;
 
@@ -68,13 +70,14 @@ namespace TodayDangol.Logic
     {
         public ShiftGuest Guest;
         public int Coins, Tip, Hearts, Combo;
+        public bool Special;
         public PourGrade Grade;
         public PatienceBand Band;
     }
 
     public class ShiftStats
     {
-        public int Served, LeftUnserved, Coins, Tips, Hearts, BestCombo, Favorites, Perfects, Spills, Stars;
+        public int Served, LeftUnserved, Coins, Tips, Hearts, BestCombo, Favorites, Perfects, Spills, Stars, Specials;
     }
 
     public class Shift
@@ -213,6 +216,7 @@ namespace TodayDangol.Logic
             Hands.Clear(); OwnerPath.Clear(); Goal = OwnerGoal.None; Pouring = false;
             Stats.Stars = 0;
             for (int i = 0; i < C.starCoins.Count; i++) if (Stats.Coins >= C.starCoins[i]) Stats.Stars = i + 1;
+            S.OnShiftFinished();          // 정원이 한 판만큼 자람
             Phase = ShiftPhase.Result;
             OnFinished?.Invoke(Stats);
         }
@@ -357,6 +361,7 @@ namespace TodayDangol.Logic
             }
             if (unserved)
             {
+                if (g.Special) { S.RefundSpecialIngredient(g.Menu); g.Special = false; }
                 Stats.LeftUnserved++; S.Metrics.guestsLeftUnserved++;
                 BreakCombo();
                 OnGuestLeftUnserved?.Invoke(g);
@@ -412,18 +417,33 @@ namespace TodayDangol.Logic
         public bool IsPour(string menu) { var r = MenuRule(menu); return r != null && r.pour; }
 
         /// <summary>오늘 메뉴판 (config.shift.menus 중 메뉴 데이터가 있는 것).</summary>
+        /// <summary>오늘 늘 파는 메뉴 (특별 메뉴 빼고).</summary>
         public List<string> MenuBoard()
         {
             var list = new List<string>();
-            foreach (var m in C.menus) if (S.Db.Menus.Exists(x => x.id == m.id) && (!m.pour || HasMachine)) list.Add(m.id);
+            foreach (var m in C.menus) if (!m.IsSpecial && S.Db.Menus.Exists(x => x.id == m.id) && (!m.pour || HasMachine)) list.Add(m.id);
             return list;
+        }
+
+        /// <summary>지금 시킬 수 있는 오늘의 특별 메뉴 (골랐고 재료가 남음). 없으면 null.</summary>
+        public string SpecialNow
+        {
+            get
+            {
+                var sp = S.TodaySpecial;
+                var r = sp != null ? MenuRule(sp) : null;
+                if (r == null || !r.IsSpecial || (r.pour && !HasMachine) || !S.Db.Menus.Exists(x => x.id == sp)) return null;
+                return S.Ingredient(r.ingredient) > 0 ? sp : null;
+            }
         }
 
         private void PlaceOrder(ShiftGuest g)
         {
             var board = MenuBoard();
-            if (board.Count == 0) return;
-            g.Menu = board[_rng.Next(board.Count)];
+            var sp = SpecialNow;
+            if (sp != null && _rng.NextDouble() < C.specialChance && S.UseSpecialIngredient(sp)) { g.Menu = sp; g.Special = true; }
+            else if (board.Count > 0) g.Menu = board[_rng.Next(board.Count)];
+            else return;
             if (!IsPour(g.Menu) && KitchenSupply(g.Menu) < WaitingOrders(g.Menu))
             {
                 float sec = Math.Max(0.5f, MenuRule(g.Menu)?.kitchenSeconds ?? 5f);
@@ -712,8 +732,10 @@ namespace TodayDangol.Logic
             g.State = ShiftGuestState.Eating;
             g.Timer = C.eatSeconds;
             Stats.Served++; Stats.Hearts += r.hearts; Stats.Coins += r.coins; Stats.Tips += tip;
+            if (g.Special) Stats.Specials++;
             if (g.Favorite) Stats.Favorites++;
-            OnServed?.Invoke(new ServeResult { Guest = g, Coins = r.coins, Tip = tip, Hearts = r.hearts, Combo = Combo, Grade = item.Grade, Band = band });
+            OnServed?.Invoke(new ServeResult { Guest = g, Coins = r.coins, Tip = tip, Hearts = r.hearts, Combo = Combo, Grade = item.Grade, Band = band, Special = g.Special });
+            g.Special = false;            // 받았으니 더는 돌려줄 재료 없음
         }
 
         /// <summary>팁 = 가격 × 팁 비율 × 정확도(완벽·좋음, 음식은 좋음) × 콤보 배율 × 인내심 색(초록 1 · 노랑 · 빨강 0 — 늦으면 팁만 없음).</summary>

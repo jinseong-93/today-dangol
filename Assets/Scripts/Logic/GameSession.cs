@@ -127,6 +127,10 @@ namespace TodayDangol.Logic
         /// <summary>단골 축하(2026-11-08): 지금까지 받은 축하 수 · 사장님이 쓴 모자("" = 없음).</summary>
         public int celebrationsDone;
         public string ownerHat = "";
+        /// <summary>v6 정원 (2026-11-09): 밭마다 작물 id("" = 빈 밭) · 자란 판 수, 오늘의 특별 메뉴, 지금까지 한 영업 판 수.</summary>
+        public List<CountData> shiftPlots = new List<CountData>();
+        public string todaySpecial = "";
+        public int shiftsPlayed;
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>
@@ -351,6 +355,7 @@ namespace TodayDangol.Logic
             GardenLevel = 0;
             for (int i = 0; i < _garden.Length; i++) { _garden[i] = null; _plotLevels[i] = 1; _cropLeft[i] = -1f; }
             _ingredients.Clear();
+            ResetShiftGarden();
             LoadKitchen(null);   // v4 주방·마을 손님 초기화 (저장이 있으면 아래에서 다시 채움)
             VillageLevel = 0;
             BeanGrade = 0;
@@ -408,6 +413,7 @@ namespace TodayDangol.Logic
                     for (int i = 0; i < save.cropLeft.Count && i < _cropLeft.Length; i++)
                         if (Db.GetFurniture(_garden[i])?.IsCrop == true) _cropLeft[i] = save.cropLeft[i];
                 if (save.ingredients != null) foreach (var c in save.ingredients) if (!string.IsNullOrEmpty(c.id) && c.n > 0) _ingredients[c.id] = c.n;
+                LoadShiftGarden(save);
                 LoadKitchen(save.kitchen, save.townBeds);
                 LoadWorkshop(save.workshopId, save.workshopLeft);
                 VillageLevel = Math.Max(0, Math.Min(save.villageLevel, Config.village.projects.Count));
@@ -522,6 +528,7 @@ namespace TodayDangol.Logic
             foreach (var l in _plotLevels) s.gardenPlotLevels.Add(l);
             foreach (var c in _cropLeft) s.cropLeft.Add(c);
             foreach (var kv in _ingredients) s.ingredients.Add(new CountData { id = kv.Key, n = kv.Value });
+            SaveShiftGarden(s);
             SaveKitchen(s.kitchen, s.townBeds);
             s.workshopId = _craftId ?? ""; s.workshopLeft = _craftLeft;
             s.villageLevel = VillageLevel;

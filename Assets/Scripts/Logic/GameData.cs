@@ -616,8 +616,15 @@ namespace TodayDangol.Logic
         public List<int> comboFx = new List<int>();
         /// <summary>별 1·2·3에 필요한 그 영업의 코인.</summary>
         public List<int> starCoins = new List<int>();
-        /// <summary>오늘 메뉴판: pour = 사장님이 내림, 아니면 주방이 kitchenSeconds초에 만들어 픽업대에.</summary>
+        /// <summary>오늘 메뉴판: pour = 사장님이 내림, 아니면 주방이 kitchenSeconds초에 만들어 픽업대에. ingredient가 있으면 '특별 메뉴'(재료 1개씩 씀).</summary>
         public List<ShiftMenu> menus = new List<ShiftMenu>();
+        /// <summary>오늘의 특별 메뉴가 있고 재료가 남았을 때 손님이 그걸 시킬 확률.</summary>
+        public float specialChance = 0.35f;
+        // ---- 정원 (2026-11-09, 기획 v6 '재료·수확'): 영업과 영업 사이에 심고 거둠. 실제 시간이 아니라 영업 판 수로 자람
+        public int plots = 3;
+        /// <summary>재료 하나당 최대 보관 수 (쌓이기만 하지 않게).</summary>
+        public int ingredientCap = 5;
+        public List<ShiftCrop> crops = new List<ShiftCrop>();
         /// <summary>카운터 (뒷벽 줄): role = machine(커피 머신) · pickup(픽업대) · kitchen(주방 담당 자리). 그 칸엔 가구를 못 놓음.</summary>
         public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
     }
@@ -642,6 +649,22 @@ namespace TodayDangol.Logic
         public string id;
         public bool pour;
         public float kitchenSeconds = 5f;
+        /// <summary>특별 메뉴 재료 (비어 있으면 기본 메뉴 — 늘 팖).</summary>
+        public string ingredient;
+        public bool IsSpecial => !string.IsNullOrEmpty(ingredient);
+    }
+
+    [Serializable]
+    public class ShiftCrop
+    {
+        /// <summary>그림 id (Sprites/Furniture/{id}_s0..s2, 다 자라면 {id}).</summary>
+        public string id;
+        public string nameKey;
+        public string ingredient;
+        /// <summary>익기까지 영업 판 수.</summary>
+        public int shifts = 2;
+        public int yield = 3;
+        public int seedCost = 40;
     }
 
     [Serializable]

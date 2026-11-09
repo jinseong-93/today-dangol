@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+
+namespace TodayDangol.Logic
+{
+    /// <summary>v6 정원 밭 하나. Crop == null이면 빈 밭.</summary>
+    public class ShiftPlot
+    {
+        public string Crop;
+        public int Grown;
+    }
+
+    /// <summary>
+    /// v6 정원 · 재료 · 오늘의 특별 메뉴 (2026-11-09, 사용자 "1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데").
+    /// 순환: 영업과 영업 사이에 밭에 심음(코인) → 영업 판 수로 자람 → 수확해 재료(최대 ingredientCap) → 메뉴판의 '오늘의 특별 메뉴'로 냄(주문 하나에 재료 하나).
+    /// 실제 시간으로 안 자람 — 기다리게 하는 장치 없이, 영업을 하면 자람. 재료 창고는 v3 텃밭과 같은 _ingredients(저장됨).
+    /// 영업 중에는 심고 거두지 않음 (사장님 일은 나르기 + 음료 두 가지로).
+    /// </summary>
+    public partial class GameSession
+    {
+        public readonly List<ShiftPlot> ShiftPlots = new List<ShiftPlot>();
+        /// <summary>오늘의 특별 메뉴 (메뉴 id, null = 없음). 영업 전에 고름.</summary>
+        public string TodaySpecial { get; private set; }
+        public int ShiftsPlayed { get; private set; }
+
+        private ShiftConfig SC => Config.shift;
+
+        private void ResetShiftGarden()
+        {
+            ShiftPlots.Clear();
+            for (int i = 0; i < Math.Max(0, SC?.plots ?? 0); i++) ShiftPlots.Add(new ShiftPlot());
+            TodaySpecial = null;
+            ShiftsPlayed = 0;
+        }
+
+        private void LoadShiftGarden(SaveData save)
+        {
+            ResetShiftGarden();
+            if (save.shiftPlots != null)
+                for (int i = 0; i < save.shiftPlots.Count && i < ShiftPlots.Count; i++)
+                {
+                    var c = save.shiftPlots[i];
+                    if (string.IsNullOrEmpty(c.id) || ShiftCropDef(c.id) == null) continue;
+                    ShiftPlots[i].Crop = c.id; ShiftPlots[i].Grown = Math.Max(0, c.n);
+                }
+            TodaySpecial = string.IsNullOrEmpty(save.todaySpecial) ? null : save.todaySpecial;
+            ShiftsPlayed = Math.Max(0, save.shiftsPlayed);
+            // v4 공방·텃밭에서 쌓인 재료(예: 커피콩 148개)는 v6 창고 상한으로 줄임 — 특별 메뉴가 끝없이 나오지 않게
+            if (ShiftMode && SC.menus != null)
+                foreach (var m in SC.menus)
+                    if (m.IsSpecial && Ingredient(m.ingredient) > IngredientCap) _ingredients[m.ingredient] = IngredientCap;
+        }
+
+        private void SaveShiftGarden(SaveData s)
+        {
+            foreach (var p in ShiftPlots) s.shiftPlots.Add(new CountData { id = p.Crop ?? "", n = p.Grown });
+            s.todaySpecial = TodaySpecial ?? "";
+            s.shiftsPlayed = ShiftsPlayed;
+        }
+
+        public ShiftCrop ShiftCropDef(string id) => SC?.crops?.Find(c => c.id == id);
+
+        public int IngredientCap => Math.Max(1, SC?.ingredientCap ?? 5);
+
+        private bool ShiftBusy => ShiftMode && Shift.IsOpen;
+
+        public bool IsPlotRipe(int plot)
+        {
+            if (plot < 0 || plot >= ShiftPlots.Count || ShiftPlots[plot].Crop == null) return false;
+            var c = ShiftCropDef(ShiftPlots[plot].Crop);
+            return c != null && ShiftPlots[plot].Grown >= Math.Max(1, c.shifts);
+        }
+
+        public bool CanPlant(int plot, string crop)
+        {
+            var c = ShiftCropDef(crop);
+            return c != null && !ShiftBusy && plot >= 0 && plot < ShiftPlots.Count && ShiftPlots[plot].Crop == null && Coins >= c.seedCost;
+        }
+
+        public bool Plant(int plot, string crop)
+        {
+            if (!CanPlant(plot, crop)) return false;
+            var c = ShiftCropDef(crop);
+            Coins -= c.seedCost;
+            ShiftPlots[plot].Crop = crop; ShiftPlots[plot].Grown = 0;
+            Metrics.cropsPlanted++;
+            return true;
+        }
+
+        /// <summary>다 익은 밭을 거둠 → 재료 (창고 상한까지). 밭은 비워짐. 돌려줌 = 창고에 들어간 수 (넘친 건 버림).</summary>
+        public int HarvestPlot(int plot)
+        {
+            if (ShiftBusy || !IsPlotRipe(plot)) return 0;
+            var c = ShiftCropDef(ShiftPlots[plot].Crop);
+            int have = Ingredient(c.ingredient);
+            int add = Math.Max(0, Math.Min(c.yield, IngredientCap - have));
+            if (add > 0) _ingredients[c.ingredient] = have + add;
+            ShiftPlots[plot].Crop = null; ShiftPlots[plot].Grown = 0;
+            Metrics.cropsHarvested++;
+            if (TodaySpecial == null) TodaySpecial = AvailableSpecials().Find(m => SpecialIngredient(m) == c.ingredient);   // 처음 거두면 알아서 오늘의 특별 메뉴로
+            return add;
+        }
+
+        public bool AnyRipe { get { for (int i = 0; i < ShiftPlots.Count; i++) if (IsPlotRipe(i)) return true; return false; } }
+
+        /// <summary>영업 한 판이 끝남 → 심은 밭이 한 판만큼 자람.</summary>
+        internal void OnShiftFinished()
+        {
+            ShiftsPlayed++;
+            foreach (var p in ShiftPlots) if (p.Crop != null) p.Grown++;
+        }
+
+        public string SpecialIngredient(string menu) => SC?.menus?.Find(m => m.id == menu)?.ingredient;
+
+        /// <summary>재료가 하나 이상 있는 특별 메뉴들.</summary>
+        public List<string> AvailableSpecials()
+        {
+            var list = new List<string>();
+            if (SC?.menus == null) return list;
+            foreach (var m in SC.menus) if (m.IsSpecial && Db.Menus.Exists(x => x.id == m.id) && Ingredient(m.ingredient) > 0) list.Add(m.id);
+            return list;
+        }
+
+        /// <summary>특별 메뉴 고르기 (영업 전). null = 없음. 재료가 없는 메뉴는 못 고름.</summary>
+        public bool SetTodaySpecial(string menu)
+        {
+            if (ShiftBusy) return false;
+            if (menu == null) { TodaySpecial = null; return true; }
+            var r = SC?.menus?.Find(m => m.id == menu);
+            if (r == null || !r.IsSpecial) return false;
+            TodaySpecial = menu;
+            return true;
+        }
+
+        /// <summary>특별 메뉴 주문 하나 = 재료 하나. 없으면 false.</summary>
+        internal bool UseSpecialIngredient(string menu)
+        {
+            var ing = SpecialIngredient(menu);
+            if (string.IsNullOrEmpty(ing) || Ingredient(ing) <= 0) return false;
+            _ingredients[ing] = Ingredient(ing) - 1;
+            Metrics.ingredientsUsed++;
+            return true;
+        }
+
+        /// <summary>특별 메뉴를 시킨 손님이 못 받고 가면 재료를 돌려줌 (벌점 없음).</summary>
+        internal void RefundSpecialIngredient(string menu)
+        {
+            var ing = SpecialIngredient(menu);
+            if (!string.IsNullOrEmpty(ing)) _ingredients[ing] = Ingredient(ing) + 1;
+        }
+    }
+}

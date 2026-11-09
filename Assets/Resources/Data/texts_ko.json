@@ -2916,6 +2916,74 @@
     {
       "key": "ui.shift_again",
       "value": "한 판 더 ▶"
+    },
+    {
+      "key": "ui.garden",
+      "value": "정원"
+    },
+    {
+      "key": "ui.garden_title",
+      "value": "정원 · 영업 사이에 심고 거둬요"
+    },
+    {
+      "key": "ui.garden_growing",
+      "value": "{0} · {1}/{2}판"
+    },
+    {
+      "key": "ui.garden_ripe",
+      "value": "{0} 다 익었어요!"
+    },
+    {
+      "key": "ui.garden_harvest",
+      "value": "수확"
+    },
+    {
+      "key": "ui.garden_plant",
+      "value": "{0} ({1})"
+    },
+    {
+      "key": "ui.garden_storage",
+      "value": "재료 (하나에 최대 {0})"
+    },
+    {
+      "key": "ui.garden_ripe_hint",
+      "value": "정원에 다 익은 게 있어요"
+    },
+    {
+      "key": "ui.garden_grow_hint",
+      "value": "심은 건 영업을 하면 자라요"
+    },
+    {
+      "key": "ui.special_title",
+      "value": "오늘의 특별 메뉴"
+    },
+    {
+      "key": "ui.special_none",
+      "value": "없음"
+    },
+    {
+      "key": "ui.special_tag",
+      "value": "특별"
+    },
+    {
+      "key": "ui.special_served",
+      "value": "특별 메뉴!"
+    },
+    {
+      "key": "ui.shift_result_special",
+      "value": "특별 메뉴 {0}개"
+    },
+    {
+      "key": "crop.tea_field",
+      "value": "찻잎"
+    },
+    {
+      "key": "crop.strawberry_patch",
+      "value": "딸기"
+    },
+    {
+      "key": "crop.coffee_tree",
+      "value": "커피나무"
     }
   ]
 }
