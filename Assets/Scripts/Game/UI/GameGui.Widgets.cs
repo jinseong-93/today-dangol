@@ -47,6 +47,8 @@ namespace TodayDangol.Game
             SetTextColor(_button, Color.white);
             _buttonText = Make(GUI.skin.label, fs, TextAnchor.MiddleCenter, false, _fontBold);
             _buttonText.clipping = TextClipping.Overflow;
+            _buttonTextSmall = Make(GUI.skin.label, small, TextAnchor.MiddleCenter, false, _fontBold);   // 좁은 버튼 (v6 정원 창, 2026-11-09 글자가 버튼 밖으로 넘쳤음)
+            _buttonTextSmall.clipping = TextClipping.Clip;
             _box = new GUIStyle(GUI.skin.box);
             _bubble = Make(GUI.skin.box, small, TextAnchor.MiddleLeft);
             SetTextColor(_bubble, Ink);
@@ -116,6 +118,15 @@ namespace TodayDangol.Game
         /// 도트 버튼: 밝은 조각에 색을 곱해 칠하고, 누르는 동안은 눌린 조각 + 글자 2도트 아래로.
         /// GUI.Button 대신 직접 컨트롤 ID로 처리해 눌림 상태를 알 수 있게 함 (터치도 같은 이벤트).
         /// </summary>
+        private GUIStyle _buttonTextSmall;
+
+        /// <summary>글자가 작은 버튼 (좁은 칸에 여러 개 놓을 때).</summary>
+        private bool SmallButton(Rect r, string text, Color color, bool enabled = true)
+        {
+            var keep = _buttonText; _buttonText = _buttonTextSmall ?? _buttonText;
+            try { return Button(r, text, color, enabled); } finally { _buttonText = keep; }
+        }
+
         private bool Button(Rect r, string text, Color color, bool enabled = true)
         {
             int id = GUIUtility.GetControlID(FocusType.Passive);

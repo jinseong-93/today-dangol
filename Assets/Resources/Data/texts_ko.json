@@ -2996,6 +2996,110 @@
     {
       "key": "ui.debug_cafe_v6_restart",
       "value": "게임을 다시 켜면 바뀌어요"
+    },
+    {
+      "key": "ui.sg",
+      "value": "정원"
+    },
+    {
+      "key": "ui.sg_title",
+      "value": "정원 · 영업 사이에 심고 거둬요"
+    },
+    {
+      "key": "ui.sg_empty",
+      "value": "빈 밭"
+    },
+    {
+      "key": "ui.sg_growing",
+      "value": "{0} · {1}/{2}판"
+    },
+    {
+      "key": "ui.sg_ripe",
+      "value": "{0} 다 익었어요!"
+    },
+    {
+      "key": "ui.sg_harvest",
+      "value": "수확"
+    },
+    {
+      "key": "ui.sg_plant",
+      "value": "{0} {1}"
+    },
+    {
+      "key": "ui.sg_storage",
+      "value": "재료 (하나에 최대 {0})"
+    },
+    {
+      "key": "ui.sg_ripe_hint",
+      "value": "정원에 다 익은 게 있어요"
+    },
+    {
+      "key": "ui.sg_grow_hint",
+      "value": "심은 건 영업을 하면 자라요"
+    },
+    {
+      "key": "ui.sg_coin_unit",
+      "value": "코인"
+    },
+    {
+      "key": "ui.guide_give",
+      "value": "{0} 들고 있어요 → 주문한 손님을 눌러 건네요"
+    },
+    {
+      "key": "ui.guide_pour",
+      "value": "[꾹 눌러 내리기]를 누르고 있다가, 잔이 금색 선에 닿으면 손을 떼요"
+    },
+    {
+      "key": "ui.guide_machine",
+      "value": "{0} 주문이에요 → 커피 머신을 눌러요"
+    },
+    {
+      "key": "ui.guide_pickup",
+      "value": "{0} 나왔어요 → 픽업대를 눌러 들어요"
+    },
+    {
+      "key": "ui.guide_kitchen",
+      "value": "{0} 굽는 중 → 다 되면 픽업대에 올라와요"
+    },
+    {
+      "key": "ui.guide_dish",
+      "value": "다 먹은 그릇 → 눌러서 치워요 (옆을 지나가도 치워져요)"
+    },
+    {
+      "key": "ui.guide_wait",
+      "value": "손님이 앉으면 머리 위에 주문이 떠요"
+    },
+    {
+      "key": "ui.howto_title",
+      "value": "영업 방법"
+    },
+    {
+      "key": "ui.howto_order",
+      "value": "손님이 앉으면 머리 위에 주문이 떠요. 아래 막대가 기다릴 수 있는 시간이에요 (초록 → 노랑 → 빨강)"
+    },
+    {
+      "key": "ui.howto_coffee",
+      "value": "커피·라떼·과일차: 커피 머신을 누르면 사장님이 가요 → 아래 [꾹 눌러 내리기]를 누르고 있다가 금색 선에서 떼면 완벽!"
+    },
+    {
+      "key": "ui.howto_cookie",
+      "value": "쿠키·케이크: 주문이 들어오면 오븐이 알아서 구워 픽업대에 올려요 → 픽업대를 눌러 들어요"
+    },
+    {
+      "key": "ui.howto_give",
+      "value": "손에 든 걸 주문한 손님을 눌러 건네요. 초록일 때 주면 콤보가 올라가고 팁이 커져요"
+    },
+    {
+      "key": "ui.howto_dish",
+      "value": "다 먹은 그릇은 눌러서(또는 옆을 지나가며) 치워요. 그릇이 있으면 다음 손님이 못 앉아요"
+    },
+    {
+      "key": "ui.howto_garden",
+      "value": "영업 사이: 정원 텃밭에 심고, 영업을 하면 자라요. 거둔 재료로 오늘의 특별 메뉴를 내요"
+    },
+    {
+      "key": "ui.howto_ok",
+      "value": "알겠어요"
     }
   ]
 }
