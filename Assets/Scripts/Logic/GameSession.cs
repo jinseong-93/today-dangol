@@ -390,7 +390,7 @@ namespace TodayDangol.Logic
                 Metrics = save.metrics ?? new PlayMetrics();
                 Inventory = save.inventory ?? new List<string>();
                 if (save.tableIds != null && save.tableIds.Count > 0) foreach (var t in save.tableIds) PlaceTableLoaded(Layout, t);
-                else if (save.tables != null) foreach (var t in save.tables) Layout.AddTable(new Cell(t.x, t.y), TableId);
+                else if (save.tables != null) foreach (var t in save.tables) PlaceTableLoaded(Layout, new PlacedData { id = TableId, x = t.x, y = t.y });
                 if (save.placed != null) foreach (var p in save.placed) PlaceLoaded(Layout, p);
                 if (save.homeTableIds != null && save.homeTableIds.Count > 0) foreach (var t in save.homeTableIds) PlaceTableLoaded(Home, t);
                 else if (save.homeTables != null) foreach (var t in save.homeTables) Home.AddTable(new Cell(t.x, t.y), TableId);
@@ -462,6 +462,8 @@ namespace TodayDangol.Logic
             if (def == null) return;
             var c = new Cell(t.x, t.y);
             if (def.IsTableSet && layout.PlaceSet(def.id, c, SeatsOf(def), ExtrasOf(def))) return;
+            // 카운터·기구 칸(v6 배경 카운터 앞판 포함) 위에는 안 놓고 보관함으로 (2026-11-09 코드 검토: 옛 저장을 v6로 열면 테이블이 카운터 안에 놓였음)
+            if (layout.Reserved.Contains(c) || !layout.InBounds(c)) { Inventory.Add(def.id); return; }
             layout.AddTable(c, def.id);
         }
 

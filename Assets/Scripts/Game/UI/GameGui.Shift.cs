@@ -311,7 +311,6 @@ namespace TodayDangol.Game
             }
             if (_decorate || IsHome) { _gardenOpen = false; return; }
             if (_gardenOpen) { DrawGardenPanel(region, modal); return; }
-            if (DrawV6PlotTaps(modal)) return;
             var b = new Rect(region.center.x - W * 0.17f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
             if (Button(b, string.Format(T("ui.shift_start"), sh.ShiftCount + 1), Orange, !modal))
             {
@@ -326,6 +325,8 @@ namespace TodayDangol.Game
                 var dot = new Rect(gb.xMax - 14 * BubbleScale() / 2f, gb.y - 6, 18, 18);
                 Fill(dot, Ink); Fill(new Rect(dot.x + 2, dot.y + 2, dot.width - 4, dot.height - 4), ShiftGold);
             }
+            // v6 텃밭 바로 누르기 — 버튼을 먼저 그려 버튼 위 누르기는 버튼이 가져감
+            DrawV6PlotTaps(region, modal);
             // 오늘의 특별 메뉴 (버튼 위 작은 띠)
             var sp = S.TodaySpecial;
             if (sp != null)
@@ -348,19 +349,33 @@ namespace TodayDangol.Game
         /// v6 '마을 속 카페': 영업 사이에 배경 텃밭 상자를 바로 누름 — 다 익었으면 수확, 비었으면 정원 창, 자라는 중이면 몇 판 남았는지.
         /// 다 익은 밭 위엔 재료 말풍선. 누른 걸 썼으면 true (이번 이벤트는 끝).
         /// </summary>
-        private bool DrawV6PlotTaps(bool modal)
+        private int _plotDown = -1;
+        private Vector2 _plotDownPos;
+
+        /// <summary>누르기 = 밭 안에서 눌렀다가 거의 안 움직이고 뗌 (끌기는 화면 이동 그대로). 버튼이 먼저 쓴 이벤트는 무시.</summary>
+        private bool DrawV6PlotTaps(Rect region, bool modal)
         {
             if (!_room.HasV6Garden) return false;
             int k = BubbleScale();
             var e = Event.current;
+            if (e.type == EventType.MouseDown)
+            {
+                _plotDown = -1;
+                if (!modal && !_room.Pinching && region.Contains(e.mousePosition))
+                    for (int i = 0; i < S.ShiftPlots.Count; i++)
+                        if (_room.GuiPlotRect(i).Contains(e.mousePosition)) { _plotDown = i; _plotDownPos = e.mousePosition; break; }
+                // 쓰지 않음 — 끌어서 화면을 옮길 수도 있으니 방 누르기 처리로 그대로 넘김
+            }
             for (int i = 0; i < S.ShiftPlots.Count; i++)
             {
                 var r = _room.GuiPlotRect(i);
                 if (r.width <= 0f) continue;
                 var plot = S.ShiftPlots[i];
                 var c = plot.Crop != null ? S.ShiftCropDef(plot.Crop) : null;
-                if (c != null && S.IsPlotRipe(i)) DrawIconBubble(new Vector2(r.center.x, r.y), "ing_" + c.ingredient, k, "!");
-                if (modal || e.type != EventType.MouseDown || !r.Contains(e.mousePosition)) continue;
+                if (c != null && S.IsPlotRipe(i) && e.type == EventType.Repaint) DrawIconBubble(new Vector2(r.center.x, r.y), "ing_" + c.ingredient, k, "!");
+                if (modal || e.type != EventType.MouseUp || _plotDown != i || !r.Contains(e.mousePosition) || _room.Pinching
+                    || (e.mousePosition - _plotDownPos).magnitude > DragThreshold) continue;
+                _plotDown = -1;
                 e.Use();
                 if (c != null && S.IsPlotRipe(i))
                 {

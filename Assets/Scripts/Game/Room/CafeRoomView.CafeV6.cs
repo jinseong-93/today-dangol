@@ -84,7 +84,8 @@ namespace TodayDangol.Game
             if (_sprites.TryGetValue("v6:" + key, out var s)) return s;
             var tex = Resources.Load<Texture2D>("Sprites/Room/" + key);
             if (tex == null) { Debug.LogWarning($"[오늘의 단골] v6 카페 그림 {key}이(가) 없어요. tools/design/gem_cafe_v6.py를 돌려 주세요."); return null; }
-            tex.filterMode = FilterMode.Point;
+            // 화면 배율(폭 맞춤 ≈ 2.5)이 그림 밀도(2.625)와 달라 점 필터면 3%쯤 줄·칸이 빠져 들쭉날쭉 (2026-11-09 코드 검토) → 부드럽게
+            tex.filterMode = FilterMode.Bilinear;
             // 그림이 줄어 들어왔으면(가져오기 상한) 기준점·배율도 같은 비율로
             float k = tex.width / Mathf.Max(1f, d.imgW);
             s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(d.pivotX / d.imgW, d.pivotY / d.imgH), V6.ppu * k, 0, SpriteMeshType.FullRect);
@@ -100,7 +101,7 @@ namespace TodayDangol.Game
             var d = V6Depth;
             if (d == null) return false;
             var day = V6Sprite(d.day, d);
-            if (day == null) return false;
+            if (day == null) { _bgKey = null; return false; }   // 다음 프레임에 다시 (예전 방으로 떨어지지 않게)
             _bg.sprite = day;
             if (_bgDusk == null) { _bgDusk = NewRenderer("RoomDusk"); _bgDusk.sortingOrder = -9999; }
             _bgDusk.sprite = V6Sprite(d.dusk, d);

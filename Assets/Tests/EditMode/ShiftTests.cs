@@ -401,6 +401,19 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 저장된_테이블이_카운터_칸에_있으면_보관함으로_간다()
+        {
+            // 옛 저장을 v6 마을 속 카페로 열면 카운터 앞판 칸에 테이블이 놓일 수 있었음 (2026-11-09 코드 검토)
+            var s = Session();
+            var save = s.ToSaveData(0);
+            save.tableIds.Add(new PlacedData { id = "table", x = 2, y = 0 });   // 커피 머신 칸 (Reserved)
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(save);
+            Assert.IsFalse(s2.Layout.IsTable(new Cell(2, 0)), "카운터 칸엔 안 놓임");
+            Assert.Contains("table", s2.Inventory, "보관함으로");
+        }
+
+        [Test]
         public void 아무도_안_시킨_것은_내려놓을_수_있다()
         {
             var s = Session("cookie");
