@@ -54,6 +54,7 @@ namespace TodayDangol.Game
                     if (r.Combo >= 2) Pop(head + new Vector2(0f, 18f), string.Format(S.Db.Texts.Get("ui.shift_combo"), r.Combo), new Color(1f, 0.85f, 0.35f), 1.2f + Mathf.Min(0.8f, r.Combo * 0.06f));
                     if (S.Config.shift.comboFx.Contains(r.Combo))
                     {
+                        _shakeAt = Time.unscaledTime; _shakeAmp = r.Combo >= 20 ? 3f : r.Combo >= 10 ? 2f : 1.5f;
                         Sfx.I.ComboBig(r.Combo);
                         PlayFx("confetti", head);
                         if (_cam != null) PlayFx("confetti", (Vector2)_cam.transform.position + new Vector2(0f, 60f), 0.1f);
@@ -64,7 +65,7 @@ namespace TodayDangol.Game
             sh.OnPoured += g =>
             {
                 var at = CellCenter(sh.MachineCell) + new Vector2(0f, 40f);
-                if (g == PourGrade.Perfect) { Sfx.I.Play("perfect"); PlayFx("sparkle", at); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_perfect"), new Color(1f, 0.85f, 0.35f), 1.4f); }
+                if (g == PourGrade.Perfect) { _cheerAt = Time.unscaledTime; Sfx.I.Play("perfect"); PlayFx("sparkle", at); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_perfect"), new Color(1f, 0.85f, 0.35f), 1.4f); }
                 else if (g == PourGrade.Good) { Sfx.I.Play("good"); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_good"), Color.white, 1f); }
                 else if (g == PourGrade.Spill) { Sfx.I.Play("spill"); PlayFx("poof", at - new Vector2(0f, 20f)); Pop(at + new Vector2(0f, 20f), S.Db.Texts.Get("ui.pour_spill"), new Color(0.93f, 0.55f, 0.42f), 1f); }
             };
@@ -76,6 +77,42 @@ namespace TodayDangol.Game
             };
             sh.OnGuestLeftUnserved += g => Sfx.I.Play("sad", 0.8f);
             sh.OnCleaned += c => PlayFx("poof", CellCenter(c) + new Vector2(0f, -4f));
+        }
+
+        // ---------------------------------------------------------------- 사장님 영업 모습 (Gemini 요청서 docs/design/gemini-request-v6-shift.md)
+        // 그림 파일이 생기면 바로 쓰임, 없으면 지금 그림 그대로: owner_tray_{front,back,side} · owner_walk2_{front,back,side} · owner_tray_walk2_* · owner_pour · owner_cheer
+
+        private float _cheerAt = -9f;
+        private const float CheerSeconds = 0.6f;
+
+        /// <summary>영업 중 사장님 그림. view는 뒤집기 판단용으로 고쳐 돌려줌. null이면 예전 규칙.</summary>
+        private Sprite ShiftOwnerSprite(ref string view, bool moving, float phase)
+        {
+            var sh = S.Shift;
+            if (Time.unscaledTime - _cheerAt < CheerSeconds) { var c = OwnerHatSprite("owner_cheer"); if (c != null) { view = "owner_cheer"; return c; } }
+            if (sh.Pouring || (sh.AtMachine && !moving)) { view = "owner_back"; return OwnerHatSprite("owner_pour") ?? OwnerHatSprite("owner_back"); }
+            // 서 있을 땐 앉은 옆모습(owner_base) 대신 서 있는 앞모습 — 영업 중엔 늘 서서 일함
+            if (view == null) view = "owner_front";
+            string dir = view.Substring("owner_".Length);
+            bool tray = sh.Hands.Count > 0;
+            bool step2 = moving && phase >= 0.5f;
+            Sprite sp = null;
+            if (tray && step2) sp = OwnerHatSprite("owner_tray_walk2_" + dir);
+            if (sp == null && tray) sp = OwnerHatSprite("owner_tray_" + dir);
+            if (sp == null && step2) sp = OwnerHatSprite("owner_walk2_" + dir);
+            return sp ?? OwnerHatSprite(view);
+        }
+
+        // 화면 흔들림 (5·10·20콤보)
+        private float _shakeAt = -9f, _shakeAmp;
+        private const float ShakeSeconds = 0.3f;
+
+        private Vector2 ShakeOffset()
+        {
+            float t = Time.unscaledTime - _shakeAt;
+            if (t >= ShakeSeconds || !ShiftOn) return Vector2.zero;
+            float a = _shakeAmp * (1f - t / ShakeSeconds);
+            return new Vector2(Mathf.Sin(t * 90f) * a, Mathf.Cos(t * 70f) * a * 0.6f);
         }
 
         private void Pop(Vector2 world, string text, Color color, float size)
@@ -120,8 +157,10 @@ namespace TodayDangol.Game
                     case ShiftGuestState.Eating:
                         if (!w.Seated)
                         {
-                            w.Path.Clear();
-                            AddPath(w, CellOf(w.Pos), g.Seat, SitPos(g.Seat));
+                            // 아직 정원 길·문 앞으로 걸어오는 중이면 그 길을 두고 입구에서 자리로 이어 감 (2026-11-09 코드 검토:
+                            // 자동 착석이라 처음 보는 상태가 Walking → 길을 지우면 정원에서 벽을 뚫고 대각선으로 미끄러졌음)
+                            if (w.Path.Count > 0) AddPath(w, EntranceCell, g.Seat, SitPos(g.Seat));
+                            else { w.Path.Clear(); AddPath(w, CellOf(w.Pos), g.Seat, SitPos(g.Seat)); }
                             w.Seat = g.Seat; w.Seated = true;
                         }
                         break;
@@ -132,6 +171,9 @@ namespace TodayDangol.Game
                 w.LastState = st; w.LastSlot = g.DoorSlot;
             }
             foreach (var kv in _shiftWalkers) if (!seen.Contains(kv.Key) && !kv.Value.Leaving) StartLeaving(kv.Value);
+            // 자리에 실제로 닿은 손님 → 주문 (인내심은 이때부터 말풍선과 함께)
+            foreach (var g in sh.Guests)
+                if (g.State == ShiftGuestState.Walking && _shiftWalkers.TryGetValue(g.Id, out var aw) && aw.Seated && aw.Path.Count == 0) sh.Arrive(g);
 
             _shiftGone.Clear();
             foreach (var kv in _shiftWalkers)
@@ -220,6 +262,9 @@ namespace TodayDangol.Game
                 var face = FaceOf(S.Layout, w.Seat);
                 var sp = face == SeatFace.Back ? GuestSprite(w.GuestId + "_back") : face == SeatFace.Front ? null : GuestSprite(w.GuestId + "_side");
                 if (sp != null) { g = sp; flip = face == SeatFace.Right; }
+                // 먹는 모습 (Gemini 요청서 4번): 앞을 보고 앉은 자리에서 먹는 동안, 그림이 있으면
+                var eg = S.Shift.GuestAtSeat(w.Seat);
+                if (face == SeatFace.Front && eg != null && eg.State == ShiftGuestState.Eating) g = GuestSprite(w.GuestId + "_eat") ?? g;
             }
             if (g == null || w.Alpha <= 0f) return;
             float phase = (w.Traveled % HopLength) / HopLength;

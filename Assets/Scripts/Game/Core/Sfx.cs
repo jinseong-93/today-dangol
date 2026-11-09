@@ -12,7 +12,11 @@ namespace TodayDangol.Game
     {
         private const int Rate = 44100;
         private static Sfx _instance;
-        public static Sfx I => _instance ?? (_instance = new Sfx());
+        /// <summary>Play를 다시 눌러도 안전하게: 이 프로젝트는 도메인 리로드를 꺼 둬서(EditorSettings) static이 남지만 GameObject는 지워짐 (2026-11-09 코드 검토).</summary>
+        public static Sfx I => _instance != null && _instance._one != null ? _instance : (_instance = new Sfx());
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => _instance = null;
 
         private readonly AudioSource _one, _loop;
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();

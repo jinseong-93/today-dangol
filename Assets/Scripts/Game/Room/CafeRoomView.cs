@@ -416,6 +416,7 @@ namespace TodayDangol.Game
             var target = new Vector2(_guiRegion.center.x, Screen.height - _guiRegion.center.y);
             var screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
             Vector2 p = (Vector2)b.center - (target - screenCenter) / _ppx + _pan;
+            p += ShakeOffset();                                          // 큰 콤보 때 살짝 흔들림 (v6, CafeRoomView.Shift)
             p.x = Mathf.Round(p.x * _ppx) / _ppx;
             p.y = Mathf.Round(p.y * _ppx) / _ppx;
             _cam.transform.position = new Vector3(p.x, p.y, -10f);
@@ -1457,10 +1458,12 @@ namespace TodayDangol.Game
             bool moving = ShiftOn ? _shiftOwnerMoving : _owner.Path.Count > 0;
             // 걸을 때: 옆 → 걷는 옆모습(왼쪽을 봄), 위로 → 뒷모습, 아래로 → 앞모습 (Gemini, 2026-11-05). 서 있을 땐 앉은 옆모습 그대로
             string view = !moving ? null : _owner.Sideways ? "owner_side" : _owner.FacingAway ? "owner_back" : "owner_front";
-            var sp = (view != null ? OwnerHatSprite(view) : null) ?? OwnerHatSprite("owner_base");   // 단골 축하 모자 (2026-11-08)
-            if (sp == null) return;
-            bool flip = moving && _owner.FacingRight && (view == null || view == "owner_side");
             float phase = (_owner.Traveled % HopLength) / HopLength;
+            Sprite sp = null;
+            if (ShiftOn) sp = ShiftOwnerSprite(ref view, moving, phase);   // v6 영업: 쟁반·걷기 두 번째 발·내리기·기뻐하기 (그림이 있으면)
+            sp = sp ?? (view != null ? OwnerHatSprite(view) : null) ?? OwnerHatSprite("owner_base");   // 단골 축하 모자 (2026-11-08)
+            if (sp == null) return;
+            bool flip = (moving || ShiftOn) && _owner.FacingRight && (view == null || view.EndsWith("side"));
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : Bob(3, 0.8f);
             int depth = Mathf.FloorToInt(-_owner.Pos.y / CD);
             // 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집기

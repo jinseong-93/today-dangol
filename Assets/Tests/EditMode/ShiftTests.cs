@@ -245,6 +245,28 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 화면이_그리는_중이면_손님이_자리에_닿았을_때_주문하고_그때부터_인내심이_닳는다()
+        {
+            var s = Session();
+            s.ViewDrivesArrival = true;
+            s.Config.shift.walkInGrace = 5f;
+            var sh = s.Shift;
+            sh.Start();
+            RunUntil(s, () => sh.Guests.Any(g => g.State == ShiftGuestState.Walking));
+            var g = sh.Guests.First();
+            Run(s, 2f);
+            Assert.AreEqual(ShiftGuestState.Walking, g.State, "정원 길을 걷는 동안은 주문 안 함");
+            Assert.AreEqual(1f, g.PatienceLeft, 1e-3, "걷는 동안 인내심 그대로");
+            sh.Arrive(g);
+            Assert.AreEqual(ShiftGuestState.Waiting, g.State);
+            Assert.IsNotNull(g.Menu);
+
+            var s2 = Session(); s2.ViewDrivesArrival = true; s2.Config.shift.walkInGrace = 5f;
+            s2.Shift.Start();
+            RunUntil(s2, () => s2.Shift.Guests.Any(x => x.State == ShiftGuestState.Waiting), 20f);   // 화면이 끝내 안 알려 줘도 걷는 시간 + 5초 뒤엔 앉음
+        }
+
+        [Test]
         public void 아무도_안_시킨_것은_내려놓을_수_있다()
         {
             var s = Session("cookie");

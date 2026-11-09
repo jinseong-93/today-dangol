@@ -582,6 +582,8 @@ namespace TodayDangol.Logic
         public List<ShiftWave> waves = new List<ShiftWave>();
         public int doorSlots = 3;
         public float guestCellsPerSecond = 3f;
+        /// <summary>화면이 도착을 알려 줄 때, 걷는 시간이 지나고도 이만큼은 기다려 줌 (정원 길이 김).</summary>
+        public float walkInGrace = 12f;
         /// <summary>인내심 (문 앞에 온 순간부터). 다 닳으면 그냥 감 — 벌점 없음, 콤보만 끊김.</summary>
         public float patienceSeconds = 30f;
         /// <summary>남은 비율이 이 이상이면 초록, patienceRed 미만이면 빨강.</summary>

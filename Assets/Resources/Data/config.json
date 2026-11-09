@@ -237,6 +237,7 @@
     ],
     "doorSlots": 3,
     "guestCellsPerSecond": 3,
+    "walkInGrace": 12,
     "patienceSeconds": 30,
     "patienceGreen": 0.55,
     "patienceRed": 0.25,

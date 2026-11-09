@@ -311,8 +311,10 @@ namespace TodayDangol.Logic
                         if (g.Waited >= g.Patience) Leave(g, true);
                         break;
                     case ShiftGuestState.Walking:
-                        g.Waited += dt;
-                        if ((g.Timer -= dt) <= 0f) { g.State = ShiftGuestState.Waiting; PlaceOrder(g); }
+                        // 화면이 그리는 중이면 손님이 실제로 자리에 닿았을 때(Arrive) 주문 — 정원 길을 걸어오는 동안 인내심이 닳지 않게.
+                        // 화면이 끝내 안 알려 주면(길이 막힘 등) 걷는 시간 + walkInGrace 뒤에 알아서 앉음. 테스트·봇은 화면이 없어 시간대로.
+                        g.Timer -= dt;
+                        if (g.Timer <= (S.ViewDrivesArrival ? -Math.Max(0f, C.walkInGrace) : 0f)) Arrive(g);
                         break;
                     case ShiftGuestState.Eating:
                         if ((g.Timer -= dt) <= 0f) Leave(g, false);
@@ -320,6 +322,14 @@ namespace TodayDangol.Logic
                 }
             }
             Guests.RemoveAll(g => g.State == ShiftGuestState.Gone && g.DoorSlot == -2);
+        }
+
+        /// <summary>손님이 자리에 앉음 → 바로 주문 (화면이 걸음이 끝난 걸 보고 부름).</summary>
+        public void Arrive(ShiftGuest g)
+        {
+            if (g == null || g.State != ShiftGuestState.Walking) return;
+            g.State = ShiftGuestState.Waiting;
+            PlaceOrder(g);
         }
 
         /// <summary>기다림 0..1 (화면 게이지). 먹는 중·간 손님은 0.</summary>

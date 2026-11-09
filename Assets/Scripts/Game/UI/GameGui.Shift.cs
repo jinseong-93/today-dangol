@@ -13,6 +13,20 @@ namespace TodayDangol.Game
     {
         private bool ShiftOpen => S.ShiftMode && S.Shift.IsOpen;
 
+        private int _pourId;
+
+        /// <summary>
+        /// 누르는 중에 영업이 끝나거나(결과 창) 앱이 멈추면 손을 뗀 이벤트가 '꾹' 버튼에 안 옴 → hotControl이 남아 다른 버튼이 다 안 눌림 (2026-11-09 코드 검토).
+        /// 영업이 닫힌 화면에서 부르면 풀어 줌.
+        /// </summary>
+        private void OnApplicationPause(bool paused) { if (paused) ReleasePour(); }
+
+        public void ReleasePour()
+        {
+            if (_pourId != 0 && GUIUtility.hotControl == _pourId) GUIUtility.hotControl = 0;
+            if (S.ShiftMode && S.Shift.Pouring) S.Shift.EndPour();
+        }
+
         private GUIStyle _titleCenter;
         private GUIStyle TitleCenter => _titleCenter != null && _titleCenter.fontSize == _title.fontSize ? _titleCenter : (_titleCenter = new GUIStyle(_title) { alignment = TextAnchor.MiddleCenter });
         private GUIStyle _popStyle;
@@ -140,6 +154,7 @@ namespace TodayDangol.Game
         private void DrawPourUi(Rect region, Shift sh, bool modal, int k)
         {
             int id = GUIUtility.GetControlID(FocusType.Passive);
+            _pourId = id;
             if (!sh.HasMachine) return;
             var e = Event.current;
             if (!sh.AtMachine)
@@ -184,21 +199,19 @@ namespace TodayDangol.Game
             var top = _room.GuiAboveCell(sh.MachineCell, 84f);
             float cw = 14f * k, ch = 24f * k;
             var cup = new Rect(Mathf.Round(top.x + 10 * k), Mathf.Round(top.y), cw, ch);
-            var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            Fill(new Rect(cup.x - k, cup.y - k, cup.width + 2 * k, cup.height + 2 * k), Ink);
-            Fill(cup, new Color(1f, 0.97f, 0.9f));
+            Color A(Color c) => new Color(c.r, c.g, c.b, c.a * alpha);   // Fill이 GUI.color를 덮어써서 알파는 색에 곱함
+            Fill(new Rect(cup.x - k, cup.y - k, cup.width + 2 * k, cup.height + 2 * k), A(Ink));
+            Fill(cup, A(new Color(1f, 0.97f, 0.9f)));
             float of = Mathf.Max(0.01f, cfg.pourOverflow);
             // 완벽 칸 (선 ± 폭) 옅게, 선은 금색
             float lineY = cup.yMax - ch * (cfg.pourLine / of);
             float band = ch * (cfg.pourPerfectBand / of);
-            Fill(new Rect(cup.x, lineY - band, cw, band * 2f), new Color(1f, 0.9f, 0.55f, 0.6f));
+            Fill(new Rect(cup.x, lineY - band, cw, band * 2f), A(new Color(1f, 0.9f, 0.55f, 0.6f)));
             float fill = Mathf.Clamp01(sh.PourFill / of);
-            Fill(new Rect(cup.x + k, cup.yMax - ch * fill, cw - 2 * k, ch * fill), CoffeeBrown);
-            Fill(new Rect(cup.x - 3 * k, Mathf.Round(lineY - k / 2f), cw + 6 * k, Mathf.Max(1, k)), ShiftGold);
+            Fill(new Rect(cup.x + k, cup.yMax - ch * fill, cw - 2 * k, ch * fill), A(CoffeeBrown));
+            Fill(new Rect(cup.x - 3 * k, Mathf.Round(lineY - k / 2f), cw + 6 * k, Mathf.Max(1, k)), A(ShiftGold));
             // 넘침 중 잠깐 막힘
-            if (sh.PourBlocked > 0f) Fill(cup, new Color(0.93f, 0.55f, 0.42f, 0.4f));
-            GUI.color = old;
+            if (sh.PourBlocked > 0f) Fill(cup, A(new Color(0.93f, 0.55f, 0.42f, 0.4f)));
         }
 
         /// <summary>콤보 숫자·완벽·넘침 글자: 튀어 올랐다가 위로 사라짐 (0.9초).</summary>
@@ -265,6 +278,7 @@ namespace TodayDangol.Game
         /// <summary>영업 전(시작 버튼)·뒤(결과). 꾸미기·가게·집은 이때 평소대로.</summary>
         private void DrawShiftIdle(Rect region, bool modal)
         {
+            ReleasePour();
             var sh = S.Shift;
             float W = Screen.width, H = Screen.height;
             if (sh.Phase == ShiftPhase.Result)

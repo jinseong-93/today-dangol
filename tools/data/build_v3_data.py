@@ -182,7 +182,7 @@ cfg = {
                   {'id': 'normal', 'from': 15, 'to': 58, 'every': 8, 'firstAfter': 3, 'groupMin': 1, 'groupMax': 2},
                   {'id': 'rush', 'from': 58, 'to': 74, 'every': 7, 'firstAfter': 0.5, 'groupMin': 2, 'groupMax': 3, 'rush': True},
               ],
-              'doorSlots': 3, 'guestCellsPerSecond': 3,
+              'doorSlots': 3, 'guestCellsPerSecond': 3, 'walkInGrace': 12,
               'patienceSeconds': 30, 'patienceGreen': 0.55, 'patienceRed': 0.25, 'favoritePatience': 1.3,
               'eatSeconds': 8, 'ownerCellsPerSecond': 3.4, 'actionSeconds': 0.25, 'hands': 2,
               'pourPerSecond': 0.5, 'pourLine': 0.75, 'pourPerfectBand': 0.05, 'pourGoodBand': 0.2, 'pourOverflow': 1.0, 'pourSpillSeconds': 0.6,
