@@ -163,20 +163,22 @@ namespace TodayDangol.Game
         {
             if (!ShiftOn) return;
             var sh = S.Shift;
-            // 카운터: 칸마다 나무 판 + 기구 그림 (아직 UI 아이콘 16px을 키움 — 확인판. 머신·픽업대 그림은 9장 '새로 필요한 것')
+            // 카운터: tools/design/counter_px.py 손그림 (칸끼리 이어 붙고, 맨 끝 칸만 옆판). 그림이 없으면 예전처럼 아이콘을 키워 그림
+            var xs = new HashSet<int>();
+            foreach (var sp in S.Config.shift.stations) if (sp.y == 0) xs.Add(sp.x);
             foreach (var sp in S.Config.shift.stations)
             {
                 var c = new Cell(sp.x, sp.y);
                 var pos = CellCenter(c);
+                bool left = !xs.Contains(sp.x - 1), right = !xs.Contains(sp.x + 1);
+                string name = sp.role == "machine" ? "counter_machine" : sp.role == "pickup" ? "counter_pickup" : sp.role == "kitchen" ? "counter_kitchen" : "counter_plain";
+                var csp = CounterSprite(name + (left && right ? "_lr" : left ? "_l" : right ? "_r" : ""));
+                var wob = sp.role == "machine" && sh.Pouring ? new Vector2(Mathf.Sin(Time.unscaledTime * 60f) * 0.6f, 0f) : Vector2.zero;   // 내리는 중 살짝 떨림
+                if (csp != null) { Put(csp, pos + wob, c.Y * 10, Color.white); continue; }
                 Put(_cellMark, pos, c.Y * 10 - 1, new Color(0.55f, 0.38f, 0.24f, 0.95f));
                 string icon = sp.role == "machine" ? "station_coffee" : sp.role == "kitchen" ? "station_oven" : null;
                 var ic = icon != null ? IconSprite(icon) : null;
-                if (ic != null)
-                {
-                    // 머신 앞에서 내리는 중이면 살짝 떨림
-                    var wob = sp.role == "machine" && sh.Pouring ? new Vector2(Mathf.Sin(Time.unscaledTime * 60f) * 0.6f, 0f) : Vector2.zero;
-                    Put(ic, pos + new Vector2(0f, -6f) + wob, c.Y * 10 + 1, Color.white, new Vector2(2.5f, 2.5f));
-                }
+                if (ic != null) Put(ic, pos + new Vector2(0f, -6f) + wob, c.Y * 10 + 1, Color.white, new Vector2(2.5f, 2.5f));
             }
             // 픽업대 위 다 된 음식 (한 줄로)
             if (sh.HasPickup)
@@ -187,10 +189,23 @@ namespace TodayDangol.Game
                     var ic = IconSprite("menu_" + sh.Pickup[i]);
                     if (ic == null) continue;
                     float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
-                    Put(ic, pp + new Vector2(x, 2f + (i % 2) * 4f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(1.3f, 1.3f));
+                    Put(ic, pp + new Vector2(x - 4f, CounterTop + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(1.3f, 1.3f));
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
+        }
+
+        /// <summary>카운터 윗면 높이 (counter_px.TOP_H) — 픽업대 음식·잔 게이지를 그 위에 얹음.</summary>
+        private const float CounterTop = 22f;
+
+        /// <summary>카운터 그림: 기준점 = 아래 가운데에서 5px 위 (그림자 줄), counter_px.anchored.</summary>
+        private Sprite CounterSprite(string id)
+        {
+            if (_sprites.TryGetValue("c:" + id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Counter/" + id);
+            s = tex == null ? null : MakeSprite("c:" + id, tex, tex.width / 2f, 5f);
+            _sprites["c:" + id] = s;
+            return s;
         }
 
         private void DrawShiftGuest(ShiftWalker w)

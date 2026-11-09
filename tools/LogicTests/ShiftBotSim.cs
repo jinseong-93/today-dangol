@@ -34,11 +34,18 @@ namespace TodayDangol.Tests
             public float Think = 0.3f, PourSd = 0.03f, Sloppy;
         }
 
-        private static ShiftStats Play(int seed, Bot bot, out int seats)
+        /// <summary>판 하나의 압박 지표: 동시에 기다린 손님 최대 · 노랑/빨강에 받은 손님 · 몰림 구간에 놓친 손님.</summary>
+        private class Pressure { public int MaxWaiting, Yellow, Red, RushMissed; }
+
+        private static ShiftStats Play(int seed, Bot bot, out int seats) => Play(seed, bot, out seats, new Pressure());
+
+        private static ShiftStats Play(int seed, Bot bot, out int seats, Pressure pr)
         {
             var s = new GameSession(LoadDb(), seed);
             var sh = s.Shift;
             var rng = new Random(seed * 31 + 1);
+            sh.OnServed += r => { if (r.Band == PatienceBand.Yellow) pr.Yellow++; else if (r.Band == PatienceBand.Red) pr.Red++; };
+            sh.OnGuestLeftUnserved += g => { if (sh.IsRush || sh.Elapsed >= 58f) pr.RushMissed++; };
             Assert.IsTrue(sh.Start());
             seats = sh.Seats.Count;
             float think = 0f, pourTarget = 0f;
@@ -47,6 +54,7 @@ namespace TodayDangol.Tests
             for (int i = 0; i < 20000 && sh.IsOpen; i++)
             {
                 s.Tick(dt);
+                pr.MaxWaiting = Math.Max(pr.MaxWaiting, sh.Guests.Count(g => g.State == ShiftGuestState.Waiting || g.State == ShiftGuestState.AtDoor));
                 if (Log && (logT += dt) >= 1f) { logT = 0f; TestContext.Progress.WriteLine($"{sh.Elapsed:0} 사장 {sh.OwnerCell} {sh.Goal} 손[{string.Join(",", sh.Hands.Select(h => h.Menu))}] 픽업[{string.Join(",", sh.Pickup)}] 주방{sh.Kitchen.Count} 잔{sh.PourFill:0.0} · " + string.Join(" ", sh.Guests.Select(g => g.State + ":" + g.Menu + ":" + g.PatienceLeft.ToString("0.0")))); }
                 if (sh.Pouring) { if (sh.PourFill >= pourTarget) sh.EndPour(); continue; }
                 think -= dt;
@@ -94,14 +102,18 @@ namespace TodayDangol.Tests
             {
                 ("부지런", new Bot { Think = 0.3f, PourSd = 0.03f }),
                 ("느긋", new Bot { Think = 0.9f, PourSd = 0.07f, Sloppy = 0.3f }),
+                ("사람 어림", new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f }),
             };
             foreach (var (name, bot) in bots)
             {
                 var runs = new List<ShiftStats>();
+                var prs = new List<Pressure>();
                 int seats = 0;
-                for (int seed = 1; seed <= 20; seed++) runs.Add(Play(seed, bot, out seats));
+                for (int seed = 1; seed <= 20; seed++) { var pr = new Pressure(); runs.Add(Play(seed, bot, out seats, pr)); prs.Add(pr); }
+                string P(Func<Pressure, int> f) => $"{prs.Min(f)}~{prs.Max(f)} (평균 {prs.Average(f):0.#})";
                 string R(Func<ShiftStats, int> f) => $"{runs.Min(f)}~{runs.Max(f)} (평균 {runs.Average(f):0.#})";
                 TestContext.Progress.WriteLine($"[{name}] 자리 {seats} · 손님 {R(x => x.Served)} · 놓침 {R(x => x.LeftUnserved)} · 코인 {R(x => x.Coins)} · 팁 {R(x => x.Tips)} · 최고 콤보 {R(x => x.BestCombo)} · 완벽 {R(x => x.Perfects)} · 넘침 {R(x => x.Spills)} · 별 {R(x => x.Stars)}");
+                TestContext.Progress.WriteLine($"    압박: 동시에 기다림 최대 {P(x => x.MaxWaiting)} · 노랑에 받음 {P(x => x.Yellow)} · 빨강에 받음 {P(x => x.Red)} · 몰림 때 놓침 {P(x => x.RushMissed)}");
                 Assert.Greater(runs.Average(x => x.Served), 5, name + ": 한 판에 손님을 받을 수 있어야 함");
             }
         }

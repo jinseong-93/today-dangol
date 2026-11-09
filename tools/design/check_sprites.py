@@ -131,6 +131,20 @@ def main():
             n = stray_pixels(load(os.path.join(FURN, fn)))
             if n > 3: fails.append(f'sprite_no_stray_pixels: {fn} 잡티 {n}개')
 
+    # v6 카운터 (2026-11-09, counter_px.py): 칸 폭 48(이어 붙임), 키는 손님 정도, 외곽선·잡티
+    cd = os.path.join(R, 'Sprites', 'Counter')
+    if os.path.isdir(cd):
+        for fn in sorted(os.listdir(cd)):
+            if not fn.endswith('.png'): continue
+            im = load(os.path.join(cd, fn)); bb = opaque_bbox(im)
+            if not bb: fails.append(f'empty: Counter/{fn}'); continue
+            w, h = bb[2] - bb[0], bb[3] - bb[1]
+            if w > MAX_ONE_CELL_W: fails.append(f'counter_size: {fn} 폭 {w}px > {MAX_ONE_CELL_W}')
+            if h > MAX_DECOR_H: fails.append(f'counter_size: {fn} 키 {h}px > {MAX_DECOR_H}')
+            if stray_pixels(im): fails.append(f'sprite_no_stray_pixels: Counter/{fn} 잡티 {stray_pixels(im)}개')
+            r = outline_ratio(im)
+            if r < 0.7: fails.append(f'sprite_has_outline: Counter/{fn} 외곽선 비율 {r:.2f} < 0.70')
+
     if fails:
         print('그림 검사 실패 %d건' % len(fails)); [print(' -', f) for f in fails]
         sys.exit(1)

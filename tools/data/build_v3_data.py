@@ -191,6 +191,7 @@ cfg = {
               'comboFx': [5, 10, 20], 'starCoins': [150, 260, 380],
               'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6}],
               'stations': [{'station': 'coffee_machine', 'role': 'machine', 'x': 2, 'y': 0},
+                           {'station': 'counter', 'role': 'counter', 'x': 3, 'y': 0},
                            {'station': 'pickup', 'role': 'pickup', 'x': 4, 'y': 0},
                            {'station': 'oven', 'role': 'kitchen', 'x': 5, 'y': 0}]},
     'shop': {'_note': '운영 모드 가게 값 배수(2026-11-08, 사용자 "응, 맞춰줘"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀',

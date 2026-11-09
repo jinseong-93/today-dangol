@@ -288,6 +288,12 @@
         "y": 0
       },
       {
+        "station": "counter",
+        "role": "counter",
+        "x": 3,
+        "y": 0
+      },
+      {
         "station": "pickup",
         "role": "pickup",
         "x": 4,
