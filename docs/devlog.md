@@ -861,3 +861,8 @@ Unity 6.3 LTS(모든 컴퓨터 동일 버전), Universal 2D, 세로 1080×1920. 
 ## 2026-11-09 · 카페 분위기 시안 요청서
 - `docs/design/gemini-request-cafe-concept.md`: A 마을 속 카페(낮) · B 같은 구도 해 질 녘 · C 카페만의 새 분위기(밝은 크림·민트). 모두 정면 시점 · 낮은 벽 · 깊은 바닥 · 둘레 정원 밭 3칸 · 손님·가구가 돋보이게 배경은 차분하게.
 - 배치 안내 `gem_refs/interior/guide_concept_v6.png`(9:16). `gemini-request-room-v6.md`는 '대체됨' 표시.
+
+## 2026-11-09 · 카페 분위기 시안 1차 결과
+- 사용자가 세 대화에서 따로 받음 → `gem_refs/interior/results/concept_{A_day,C_fresh,B_dusk}_try1.webp`.
+- A(가로 그림 · 원근 옆벽으로 바닥 사다리꼴) · C(사다리꼴 · 앞벽·문 · 다른 세계) → 우리 칸에 안 맞음. **B 해 질 녘이 곧은 바닥 · 낮은 벽 · 깊은 바닥 · 마을 둘레 · 우리 작물** → 기준으로.
+- 2차: B 대화에서 이어서 같은 구도로 낮(A′) · 산뜻(C′), 선택으로 B′('해질녘' 글자·여우·주황빛 줄이기). 요청 글은 `gemini-request-cafe-concept.md` 끝.
