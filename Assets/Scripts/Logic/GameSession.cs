@@ -131,6 +131,7 @@ namespace TodayDangol.Logic
         public List<CountData> shiftPlots = new List<CountData>();
         public string todaySpecial = "";
         public int shiftsPlayed;
+        public int shiftBest;
     }
 
     /// <summary>꾸미는 공간: 카페(장사) / 사장님 집(규칙 없음).</summary>

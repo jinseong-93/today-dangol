@@ -12,7 +12,7 @@ namespace TodayDangol.Game
         /// 가게 창 (v3-M4): 바닥 넓히기 → 조리 기구(들이기·레벨) → 직원(고용·레벨) → 가구 목록. 코인을 쓰는 곳을 한 창에 모음.
         /// </summary>
         private int _shopTab;
-        private static readonly int[] AllShopTabs = { 0, 1, 2, 3, 4, 5 }, ShiftShopTabs = { 0, 2, 5 };
+        private static readonly int[] AllShopTabs = { 0, 1, 2, 3, 4, 5 }, ShiftShopTabs = { 0, 2, 3, 5 };
 
         private void DrawShop(float W, float H)
         {
@@ -21,7 +21,7 @@ namespace TodayDangol.Game
             var items = S.ShopFurniture;
             // 탭 (UI v4, 2026-11-06): 바닥 · 정원 · 조리 기구 · 직원 · 마을 · 가구 — 한 번에 한 묶음만 보여 덜 복잡하게
             string[] tabs = { "ui.tab_floor", "ui.tab_garden", "ui.tab_stations", "ui.tab_staff", "ui.tab_village", "ui.tab_furniture" };   // 짧은 이름 (6개가 한 줄에)
-            // v6 영업 (2026-11-10): 영업에 닿는 것만 — 바닥 · 기구(머신·오븐) · 가구. 예전 정원·직원·마을은 사도 영업이 안 달라져 숨김
+            // v6 영업 (2026-11-10): 영업에 닿는 것만 — 바닥 · 기구(머신·오븐) · 직원(영업에 나오는 치우기·서빙) · 가구. 예전 정원·마을은 사도 영업이 안 달라져 숨김
             int[] shown = S.ShiftMode ? ShiftShopTabs : AllShopTabs;
             if (System.Array.IndexOf(shown, _shopTab) < 0) _shopTab = shown[0];
             float tabH = H * 0.042f, tabW = (frame.width - (shown.Length - 1) * 4f) / shown.Length;
@@ -57,7 +57,8 @@ namespace TodayDangol.Game
                     if (cost < 0) GUI.Label(TextL(r, ix), string.Format(T("ui.expand_max"), w0, d0), _label);
                     else
                     {
-                        GUI.Label(TextL(r, ix), string.Format(T("ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
+                        // v6 영업: 넓히면 손님이 더 자주 옴 → 직원 없이는 손이 모자람 (값을 치르기 전에 알려 줌)
+                        FitLabel(TextL(r, ix), string.Format(T(S.ShiftMode ? "ui.expand_row_shift" : "ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
                         GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
                         if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
                             _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
@@ -151,24 +152,30 @@ namespace TodayDangol.Game
                 Head("ui.sec_staff");
                 foreach (var d in S.Config.staff)
                 {
+                    var sd = S.ShiftMode ? S.Config.shift.staff.Find(x => x.id == d.id) : null;
+                    if (S.ShiftMode && sd == null) continue;   // 영업에 안 나오는 직원(주방 알바)은 안 보임
                     var r = Row();
                     PaperPanel(r);
                     DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
                     int lv = S.StaffLevel(d.id);
                     // 1줄 = 이름 + "Lv 1 · 2.5초"(짧게, 줄바꿈 없이 넘치면 글자를 줄임), 2줄 = 하는 일, 값은 버튼에
                     // (2026-11-06 Unity 확인: "Lv 1 · 2.5초마다"가 길어 두 줄로 넘치며 위가 잘렸음)
-                    FitLabel(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + (lv > 0 ? string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0")) : ""), _label);
+                    // v6 영업: 빠르기를 사장님 대비 %로 (레벨을 올려도 사장님보다 빨라지지 않음)
+                    string lvText = lv <= 0 ? "" : sd != null ? string.Format(T("ui.staff_row_shift"), lv, Mathf.RoundToInt(S.Shift.StaffSpeed(d.id) / S.Shift.OwnerSpeed * 100f))
+                                                              : string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0"));
+                    string descKey = sd != null ? "staff_desc.shift_" + sd.job : "staff_desc." + d.job;
+                    FitLabel(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + lvText, _label);
                     if (lv <= 0)
                     {
                         bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
-                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) : T("staff_desc." + d.job);
+                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) : T(descKey);
                         FitLabel(TextS(r, ix), sub, _small);
                         if (Button(Btn(r), $"{d.hireCost:N0}", Orange, S.CanHire(d)) && S.Hire(d.id))
                             _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
                         continue;
                     }
                     int cost = S.StaffUpgradeCost(d.id);
-                    FitLabel(TextS(r, ix), T("staff_desc." + d.job), _small);
+                    FitLabel(TextS(r, ix), T(descKey), _small);
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
                     else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
                 }

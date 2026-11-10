@@ -191,6 +191,12 @@ cfg = {
               'kitchenSlots': 2, 'pickupSlots': 4,
               'tipRate': 0.5, 'perfectAccuracy': 1.5, 'goodAccuracy': 1.0, 'yellowTip': 0.5, 'comboTipStep': 0.1, 'comboTipMax': 1.0,
               'comboFx': [5, 10, 20], 'starCoins': [150, 260, 380],
+              '_starNote': '별 = 목표 3개(2026-11-10, 사용자 "추천하는 방식으로"): 코인 기준(150·260·380)은 3판부터 늘 별 3 → 놓친 손님 1명 이하 · 최고 콤보 6 이상 · 완벽 4잔 이상. 사람 어림 봇 첫 판 평균: 놓침 1.1 · 콤보 5.7 · 완벽 3.2 → 별 1~2에서 시작',
+              'starGoals': {'enabled': True, 'maxMissed': 1, 'combo': 6, 'perfects': 4},
+              '_staffNote': '영업 직원(2026-11-10, 기획 5장): 치우기 = 그릇 · 서빙 = 픽업대 음식만(음료는 사장님). 고용·레벨 값은 config.staff(busser 500 · server 800). look = 직원 그림이 올 때까지 쓰는 손님 그림. floorArrival = 넓힌 카페일수록 손님이 자주 옴(간격 배수) — 직원 없이 넓히면 손이 모자람',
+              'staff': [{'id': 'busser', 'job': 'clean', 'look': 'hedgehog_b'}, {'id': 'server', 'job': 'serve', 'look': 'squirrel_b'}],
+              'staffSpeedRatio': 0.6, 'staffSpeedPerLevel': 0.05, 'staffSpeedMax': 0.9, 'staffActionSeconds': 0.5, 'staffTipRate': 0.5,
+              'floorArrival': [1.0, 0.8, 0.65],
               'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
                         {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf'},
                         {'id': 'strawberry_cake', 'pour': False, 'kitchenSeconds': 8, 'ingredient': 'strawberry'}],
@@ -338,6 +344,15 @@ put('ui.shift_result_title', '{0}번째 영업 끝!')
 put('ui.shift_result_line', '손님 {0}명 · 코인 +{1} (팁 {2})')
 put('ui.shift_result_more', '최고 콤보 ×{0} · 완벽 {1}잔 · 그냥 간 손님 {2}')
 put('ui.shift_next', '꾸미기·가게')
+put('ui.shift_best', '내 최고 기록 {0}코인')
+put('ui.shift_best_new', '새 기록!  (지난 최고 {0})')
+put('ui.star_missed', '그냥 간 손님 {0}명 이하  (이번 {1}명)')
+put('ui.star_combo', '최고 콤보 {0} 이상  (이번 {1})')
+put('ui.star_perfect', '완벽 {0}잔 이상  (이번 {1}잔)')
+put('ui.expand_row_shift', '{0}×{1} → {2}×{3}  ·  손님이 더 자주 와요 (직원이 있으면 좋아요)')
+put('ui.staff_row_shift', 'Lv {0} · 빠르기 {1}%')
+put('staff_desc.shift_clean', '영업 중 다 먹은 그릇을 치워요')
+put('staff_desc.shift_serve', '픽업대의 쿠키·케이크를 날라요 (음료는 사장님만)')
 put('ui.shift_blocked_seats', '가구에 길이 막힌 자리 {0}개 · 손님이 못 앉아요')
 put('ui.station_row_machine', '음료 값 +{0}% · 완벽 폭 ±{1}%')
 put('ui.station_row_oven', '음식 값 +{0}% · {1}% 빨리 구움')

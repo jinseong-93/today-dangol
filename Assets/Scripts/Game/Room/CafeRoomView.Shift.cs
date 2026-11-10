@@ -44,8 +44,8 @@ namespace TodayDangol.Game
             _shiftHooked = sh;
             sh.OnServed += r =>
             {
-                Sfx.I.Play("serve");
-                Sfx.I.Play("coin", 0.7f);
+                Sfx.I.Play("serve", r.ByStaff ? 0.5f : 1f);   // 직원이 건넨 건 작게 (콤보 소리 없음)
+                Sfx.I.Play("coin", r.ByStaff ? 0.4f : 0.7f);
                 var head = SitPos(r.Guest.Seat) + new Vector2(0f, 64f);
                 if (r.Band == PatienceBand.Green && r.Combo >= 1)
                 {
@@ -250,6 +250,36 @@ namespace TodayDangol.Game
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
+            foreach (var st in sh.Staff) DrawShiftStaff(st);
+        }
+
+        /// <summary>
+        /// 영업 직원 (2026-11-10): 규칙 위치 그대로. 그림 = Sprites/Staff/{id}(_back · _side)가 있으면 그것, 없으면 임시로 손님 그림(look) —
+        /// 손님과 헷갈리지 않게 머리 위에 직원 아이콘을 띄움. 서빙 직원이 든 음식은 아이콘 자리에.
+        /// </summary>
+        private void DrawShiftStaff(ShiftStaff st)
+        {
+            var pos = new Vector2((float)st.X * CW, -(float)st.Y * CD);
+            bool moving = st.Moving;
+            var g = (moving && st.FacingAway ? StaffSprite(st, "_back") : null) ?? StaffSprite(st, "");
+            if (g == null) return;
+            float phase = (Time.unscaledTime * 2.2f) % 1f;
+            float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
+            int depth = Mathf.FloorToInt(-pos.y / CD);
+            DrawGroundShadow(pos, lift, depth * 10 + 4, 1f);
+            Put(g, pos + new Vector2(0f, lift), depth * 10 + 5, Color.white, Vector2.one, moving && st.FacingRight);
+            var badge = IconSprite(st.Carry != null ? "menu_" + st.Carry : st.Job == "clean" ? "staff_busser" : "staff_server");
+            if (badge != null) Put(badge, pos + new Vector2(0f, 56f + lift), depth * 10 + 8, Color.white, st.Carry != null ? new Vector2(1.1f, 1.1f) : new Vector2(0.8f, 0.8f));
+        }
+
+        private Sprite StaffSprite(ShiftStaff st, string suffix)
+        {
+            string key = "staff:" + st.Id + suffix;
+            if (_sprites.TryGetValue(key, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Staff/" + st.Id + suffix);
+            s = tex != null ? MakeSprite(key, tex, tex.width / 2f, 1f) : GuestSprite(st.Look + suffix);
+            _sprites[key] = s;
+            return s;
         }
 
         /// <summary>카운터 윗면 높이 (counter_px.TOP_H) — 픽업대 음식·잔 게이지를 그 위에 얹음.</summary>

@@ -3112,6 +3112,42 @@
     {
       "key": "ui.station_row_oven",
       "value": "음식 값 +{0}% · {1}% 빨리 구움"
+    },
+    {
+      "key": "ui.shift_best",
+      "value": "내 최고 기록 {0}코인"
+    },
+    {
+      "key": "ui.shift_best_new",
+      "value": "새 기록!  (지난 최고 {0})"
+    },
+    {
+      "key": "ui.star_missed",
+      "value": "그냥 간 손님 {0}명 이하  (이번 {1}명)"
+    },
+    {
+      "key": "ui.star_combo",
+      "value": "최고 콤보 {0} 이상  (이번 {1})"
+    },
+    {
+      "key": "ui.star_perfect",
+      "value": "완벽 {0}잔 이상  (이번 {1}잔)"
+    },
+    {
+      "key": "ui.expand_row_shift",
+      "value": "{0}×{1} → {2}×{3}  ·  손님이 더 자주 와요 (직원이 있으면 좋아요)"
+    },
+    {
+      "key": "ui.staff_row_shift",
+      "value": "Lv {0} · 빠르기 {1}%"
+    },
+    {
+      "key": "staff_desc.shift_clean",
+      "value": "영업 중 다 먹은 그릇을 치워요"
+    },
+    {
+      "key": "staff_desc.shift_serve",
+      "value": "픽업대의 쿠키·케이크를 날라요 (음료는 사장님만)"
     }
   ]
 }

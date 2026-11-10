@@ -276,6 +276,36 @@
       260,
       380
     ],
+    "_starNote": "별 = 목표 3개(2026-11-10, 사용자 \"추천하는 방식으로\"): 코인 기준(150·260·380)은 3판부터 늘 별 3 → 놓친 손님 1명 이하 · 최고 콤보 6 이상 · 완벽 4잔 이상. 사람 어림 봇 첫 판 평균: 놓침 1.1 · 콤보 5.7 · 완벽 3.2 → 별 1~2에서 시작",
+    "starGoals": {
+      "enabled": true,
+      "maxMissed": 1,
+      "combo": 6,
+      "perfects": 4
+    },
+    "_staffNote": "영업 직원(2026-11-10, 기획 5장): 치우기 = 그릇 · 서빙 = 픽업대 음식만(음료는 사장님). 고용·레벨 값은 config.staff(busser 500 · server 800). look = 직원 그림이 올 때까지 쓰는 손님 그림. floorArrival = 넓힌 카페일수록 손님이 자주 옴(간격 배수) — 직원 없이 넓히면 손이 모자람",
+    "staff": [
+      {
+        "id": "busser",
+        "job": "clean",
+        "look": "hedgehog_b"
+      },
+      {
+        "id": "server",
+        "job": "serve",
+        "look": "squirrel_b"
+      }
+    ],
+    "staffSpeedRatio": 0.6,
+    "staffSpeedPerLevel": 0.05,
+    "staffSpeedMax": 0.9,
+    "staffActionSeconds": 0.5,
+    "staffTipRate": 0.5,
+    "floorArrival": [
+      1.0,
+      0.8,
+      0.65
+    ],
     "menus": [
       {
         "id": "coffee",

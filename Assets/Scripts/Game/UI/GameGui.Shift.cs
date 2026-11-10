@@ -291,15 +291,36 @@ namespace TodayDangol.Game
             if (sh.Phase == ShiftPhase.Result)
             {
                 var st = sh.Stats;
-                var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.22f, region.width * 0.8f, region.height * 0.42f);
+                var goals = S.Config.shift.starGoals;
+                bool byGoals = goals != null && goals.enabled;
+                var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.54f : 0.42f));
                 PaperPanel(p);
                 float y = p.y + 14, lh = H * 0.04f;
                 GUI.Label(new Rect(p.x, y, p.width, lh), string.Format(T("ui.shift_result_title"), sh.ShiftCount), TitleCenter); y += lh * 1.2f;
                 string stars = "";
-                for (int i = 0; i < Mathf.Max(3, S.Config.shift.starCoins.Count); i++) stars += i < st.Stars ? "★" : "☆";
+                for (int i = 0; i < 3; i++) stars += i < st.Stars ? "★" : "☆";
                 GUI.Label(new Rect(p.x, y, p.width, lh * 1.3f), stars, TitleCenter); y += lh * 1.4f;
                 GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_line"), st.Served, st.Coins.ToString("N0"), st.Tips.ToString("N0")), _labelCenter); y += lh;
-                GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh;
+                // 내 최고 기록 (2026-11-10): 넘었으면 금색으로
+                {
+                    var old = GUI.contentColor;
+                    if (st.NewBest) GUI.contentColor = new Color(0.78f, 0.5f, 0.1f);
+                    string best = st.NewBest ? string.Format(T("ui.shift_best_new"), st.PrevBest.ToString("N0")) : string.Format(T("ui.shift_best"), S.ShiftBestCoins.ToString("N0"));
+                    GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh * 0.85f), best, _smallCenter); y += lh * 0.95f;
+                    GUI.contentColor = old;
+                }
+                if (byGoals)   // 별 목표 3개: 이룬 건 ★, 못 이룬 건 ☆ + 이번 판 값
+                {
+                    void Goal(bool ok, string key, int need, int got)
+                    {
+                        FitLabel(new Rect(p.x + 16, y, p.width - 32, lh * 0.85f), (ok ? "★  " : "☆  ") + string.Format(T(key), need, got), _smallCenter);
+                        y += lh * 0.85f;
+                    }
+                    Goal(st.StarMissed, "ui.star_missed", goals.maxMissed, st.LeftUnserved);
+                    Goal(st.StarCombo, "ui.star_combo", goals.combo, st.BestCombo);
+                    Goal(st.StarPerfect, "ui.star_perfect", goals.perfects, st.Perfects);
+                }
+                else { GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh; }
                 string extra = (st.Specials > 0 ? string.Format(T("ui.shift_result_special"), st.Specials) : "")
                              + (S.AnyRipe ? (st.Specials > 0 ? "  ·  " : "") + T("ui.sg_ripe_hint") : "");
                 if (extra.Length > 0) GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), extra, _smallCenter);

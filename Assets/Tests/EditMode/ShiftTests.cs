@@ -555,5 +555,153 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s.ShopFurniture.Exists(f => f.IsWall || f.IsGarden));
             Assert.IsTrue(s.ShopFurniture.Exists(f => f.id == "plant"));
         }
+        // ---------------------------------------------------------------- 2026-11-10 직원 · 별 목표 · 최고 기록
+
+        private static GameSession StaffSession(string menu, params string[] hire)
+        {
+            var s = Session(menu);
+            s.Config.shift.staff = new List<ShiftStaffDef> { new ShiftStaffDef { id = "busser", job = "clean", look = "dog_a" }, new ShiftStaffDef { id = "server", job = "serve", look = "cat_a" } };
+            s.Config.shift.staffSpeedRatio = 0.6f; s.Config.shift.staffSpeedPerLevel = 0.1f; s.Config.shift.staffSpeedMax = 0.9f; s.Config.shift.staffActionSeconds = 0.2f; s.Config.shift.staffTipRate = 0.5f;
+            s.DebugAddCoins(1000);
+            foreach (var id in hire) Assert.IsTrue(s.Hire(id), id);
+            return s;
+        }
+
+        [Test]
+        public void 고용한_직원만_영업에_나오고_사장님보다_느리다()
+        {
+            var s = StaffSession("coffee", "busser");
+            var sh = s.Shift;
+            sh.Start();
+            Assert.AreEqual(1, sh.Staff.Count);
+            Assert.AreEqual("clean", sh.Staff[0].Job);
+            Assert.AreEqual(sh.OwnerSpeed * 0.6f, sh.StaffSpeed("busser"), 1e-4);
+            Assert.Less(sh.StaffSpeed("server"), sh.OwnerSpeed);
+        }
+
+        [Test]
+        public void 치우기_직원은_다_먹은_그릇을_알아서_치운다()
+        {
+            var s = StaffSession("coffee", "busser");
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            sh.TapCell(sh.MachineCell);                      // 사장님은 자리에서 떨어져 있음
+            RunUntil(s, () => g.State == ShiftGuestState.Gone);
+            Assert.IsTrue(sh.Seats[g.Seat].Dirty || sh.Stats.StaffCleaned > 0);
+            RunUntil(s, () => !sh.Seats[g.Seat].Dirty, 20f);
+            Assert.AreEqual(1, sh.Stats.StaffCleaned);
+        }
+
+        [Test]
+        public void 서빙_직원은_픽업대_음식을_날라_주고_콤보는_그대로_팁은_절반이다()
+        {
+            var s = StaffSession("cookie", "server");
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating, 30f);   // 사장님은 아무것도 안 함
+            Assert.AreEqual(1, sh.Stats.StaffServed);
+            Assert.AreEqual(1, sh.Stats.Served);
+            Assert.AreEqual(0, sh.Combo, "직원 서빙은 콤보를 안 올림");
+            Assert.AreEqual(sh.Tip(15, PourGrade.Good, PatienceBand.Green, 0) / 2, sh.Stats.Tips, 1);
+            Assert.AreEqual(0, sh.Pickup.Count);
+            Assert.IsNull(sh.Staff[0].Carry);
+        }
+
+        [Test]
+        public void 서빙_직원은_음료를_안_나른다()
+        {
+            var s = StaffSession("coffee", "server");
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            Run(s, 8f);
+            Assert.AreEqual(ShiftGuestState.Waiting, g.State);
+            Assert.AreEqual(0, sh.Stats.StaffServed);
+        }
+
+        [Test]
+        public void 사장님이_먼저_건네면_직원은_든_걸_다음_손님에게_준다()
+        {
+            var s = StaffSession("cookie", "server");
+            s.Config.shift.waves[0].every = 100f;
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            RunUntil(s, () => sh.Pickup.Count == 1);
+            sh.TapCell(sh.PickupCell);                       // 사장님이 먼저 듦
+            RunUntil(s, () => sh.Hands.Count == 1 || sh.Staff[0].Carry != null);
+            if (sh.Hands.Count == 1)
+            {
+                sh.TapCell(g.Seat);
+                RunUntil(s, () => g.State == ShiftGuestState.Eating);
+                Assert.AreEqual(0, sh.Stats.StaffServed);
+            }
+            Run(s, 5f);
+            Assert.AreEqual(1, sh.Stats.Served, "한 손님을 두 번 받지 않음");
+        }
+
+        [Test]
+        public void 별은_놓친_손님과_콤보와_완벽_잔_목표_세_개다()
+        {
+            var s = Session();
+            s.Config.shift.starGoals = new ShiftStarGoals { enabled = true, maxMissed = 0, combo = 1, perfects = 2 };
+            s.Config.shift.shiftSeconds = 12f;
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            Assert.AreEqual(PourGrade.Perfect, PourTo(s, 0.75f));
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            RunUntil(s, () => sh.Phase == ShiftPhase.Result);
+            Assert.IsTrue(sh.Stats.StarMissed, "놓친 손님 0");
+            Assert.IsTrue(sh.Stats.StarCombo, "콤보 1");
+            Assert.IsFalse(sh.Stats.StarPerfect, "완벽 1잔 < 2");
+            Assert.AreEqual(2, sh.Stats.Stars);
+        }
+
+        [Test]
+        public void 최고_기록은_넘을_때만_새_기록이고_저장된다()
+        {
+            var s = Session();
+            s.Config.shift.shiftSeconds = 12f;
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => sh.Phase == ShiftPhase.Result);
+            Assert.Greater(s.ShiftBestCoins, 0);
+            Assert.IsFalse(sh.Stats.NewBest, "첫 판은 기록만");
+            int best = s.ShiftBestCoins;
+            sh.Dismiss(); sh.Start();
+            RunUntil(s, () => sh.Phase == ShiftPhase.Result);   // 아무것도 안 함 → 0코인
+            Assert.IsFalse(sh.Stats.NewBest);
+            Assert.AreEqual(best, s.ShiftBestCoins);
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(s.ToSaveData(0));
+            Assert.AreEqual(best, s2.ShiftBestCoins);
+        }
+
+        [Test]
+        public void 넓힌_카페는_손님이_더_자주_온다()
+        {
+            var s = Session();
+            s.Config.shift.floorArrival = new List<float> { 1f, 0.5f };
+            Assert.AreEqual(1f, s.Shift.FloorArrival, 1e-4);
+            s.DebugAddCoins(100000);
+            Assert.IsTrue(s.Expand());
+            Assert.AreEqual(0.5f, s.Shift.FloorArrival, 1e-4);
+        }
     }
 }

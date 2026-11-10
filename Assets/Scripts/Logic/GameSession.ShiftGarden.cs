@@ -22,6 +22,16 @@ namespace TodayDangol.Logic
         /// <summary>오늘의 특별 메뉴 (메뉴 id, null = 없음). 영업 전에 고름.</summary>
         public string TodaySpecial { get; private set; }
         public int ShiftsPlayed { get; private set; }
+        /// <summary>한 판 최고 코인 (2026-11-10 '내 최고 기록 넘기').</summary>
+        public int ShiftBestCoins { get; private set; }
+
+        /// <summary>이 판 코인을 기록. 지난 최고를 넘었으면 true (첫 판은 기록만 하고 false).</summary>
+        internal bool RecordShiftCoins(int coins)
+        {
+            bool beat = ShiftBestCoins > 0 && coins > ShiftBestCoins;
+            if (coins > ShiftBestCoins) ShiftBestCoins = coins;
+            return beat;
+        }
 
         private ShiftConfig SC => Config.shift;
 
@@ -31,6 +41,7 @@ namespace TodayDangol.Logic
             for (int i = 0; i < Math.Max(0, SC?.plots ?? 0); i++) ShiftPlots.Add(new ShiftPlot());
             TodaySpecial = null;
             ShiftsPlayed = 0;
+            ShiftBestCoins = 0;
         }
 
         private void LoadShiftGarden(SaveData save)
@@ -45,6 +56,7 @@ namespace TodayDangol.Logic
                 }
             TodaySpecial = string.IsNullOrEmpty(save.todaySpecial) ? null : save.todaySpecial;
             ShiftsPlayed = Math.Max(0, save.shiftsPlayed);
+            ShiftBestCoins = Math.Max(0, save.shiftBest);
             // v4 공방·텃밭에서 쌓인 재료(예: 커피콩 148개)는 v6 창고 상한으로 줄임 — 특별 메뉴가 끝없이 나오지 않게
             if (ShiftMode && SC.menus != null)
                 foreach (var m in SC.menus)
@@ -56,6 +68,7 @@ namespace TodayDangol.Logic
             foreach (var p in ShiftPlots) s.shiftPlots.Add(new CountData { id = p.Crop ?? "", n = p.Grown });
             s.todaySpecial = TodaySpecial ?? "";
             s.shiftsPlayed = ShiftsPlayed;
+            s.shiftBest = ShiftBestCoins;
         }
 
         public ShiftCrop ShiftCropDef(string id) => SC?.crops?.Find(c => c.id == id);

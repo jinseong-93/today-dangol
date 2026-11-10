@@ -629,8 +629,19 @@ namespace TodayDangol.Logic
         public float comboTipMax = 1f;
         /// <summary>큰 이펙트(색종이)가 터지는 콤보.</summary>
         public List<int> comboFx = new List<int>();
-        /// <summary>별 1·2·3에 필요한 그 영업의 코인.</summary>
+        /// <summary>별 1·2·3에 필요한 그 영업의 코인 (starGoals가 꺼져 있을 때만).</summary>
         public List<int> starCoins = new List<int>();
+        /// <summary>별 = 목표 3개 (2026-11-10): 코인 기준은 3판부터 늘 별 3이라 목표가 못 됐음. 솜씨만 재서 기구·장식으로 벌이가 늘어도 그대로.</summary>
+        public ShiftStarGoals starGoals = new ShiftStarGoals();
+        /// <summary>영업에 나오는 직원 (id는 config.staff의 id — 고용·레벨·값은 거기 것을 씀).</summary>
+        public List<ShiftStaffDef> staff = new List<ShiftStaffDef>();
+        /// <summary>직원 빠르기 = 사장님 × min(staffSpeedMax, staffSpeedRatio + staffSpeedPerLevel × (레벨 − 1)). 사장님보다 빨라지지 않음.</summary>
+        public float staffSpeedRatio = 0.6f, staffSpeedPerLevel = 0.05f, staffSpeedMax = 0.9f;
+        public float staffActionSeconds = 0.5f;
+        /// <summary>직원이 건넨 주문의 팁 배수 (콤보 배율 없이).</summary>
+        public float staffTipRate = 0.5f;
+        /// <summary>바닥 단계별 손님 오는 간격 배수 (넓힌 카페일수록 자주 옴). 비면 1.</summary>
+        public List<float> floorArrival = new List<float>();
         /// <summary>오늘 메뉴판: pour = 사장님이 내림, 아니면 주방이 kitchenSeconds초에 만들어 픽업대에. ingredient가 있으면 '특별 메뉴'(재료 1개씩 씀).</summary>
         public List<ShiftMenu> menus = new List<ShiftMenu>();
         /// <summary>오늘의 특별 메뉴가 있고 재료가 남았을 때 손님이 그걸 시킬 확률.</summary>
@@ -642,6 +653,26 @@ namespace TodayDangol.Logic
         public List<ShiftCrop> crops = new List<ShiftCrop>();
         /// <summary>카운터 (뒷벽 줄): role = machine(커피 머신) · pickup(픽업대) · kitchen(주방 담당 자리). 그 칸엔 가구를 못 놓음.</summary>
         public List<ShiftStationSpot> stations = new List<ShiftStationSpot>();
+    }
+
+    [Serializable]
+    public class ShiftStarGoals
+    {
+        public bool enabled;
+        /// <summary>그냥 간 손님이 이 수 이하.</summary>
+        public int maxMissed = 1;
+        /// <summary>최고 콤보가 이 수 이상.</summary>
+        public int combo = 6;
+        /// <summary>완벽하게 내린 잔이 이 수 이상.</summary>
+        public int perfects = 4;
+    }
+
+    [Serializable]
+    public class ShiftStaffDef
+    {
+        public string id;
+        public string job;
+        public string look;
     }
 
     /// <summary>v6 '마을 속 카페' (tools/design/gem_cafe_v6.py → Data/cafe_v6.json을 build_v3_data.py가 옮김).</summary>

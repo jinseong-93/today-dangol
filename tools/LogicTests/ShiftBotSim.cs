@@ -138,7 +138,7 @@ namespace TodayDangol.Tests
 
         /// <summary>
         /// 판을 거듭하면 뭐가 달라지나 (2026-11-10 전체 점검): '사람 어림' 봇이 40판을 하며 영업 사이에 코인을 씀.
-        /// 사는 순서: 씨앗 → 테이블 세트 2개 더(자리 8) → 기구 레벨(싼 것부터) → 가장 싼 안 가진 장식(벽 옆 줄에 놓음) → 남으면 넓히기.
+        /// 사는 순서: 씨앗 → 테이블 세트(자리 8, 넓히면 +4) → 직원(서빙 · 치우기) → 직원이 다 있으면 넓히기 → 기구 레벨(싼 것부터) · 가장 싼 안 가진 장식(벽 옆 줄에 놓음).
         /// 보는 것: 1판과 20판이 다른가 · 판마다 살 게 있는가 · 코인이 쌓이기만 하지 않는가.
         /// 처음 돌렸을 때(가게 값 ×70 · 기구 레벨 안 닿음): 3판부터 40판까지 같은 판(손님 14 · 별 3), 12판 동안 산 게 씨앗뿐, 40판 뒤 코인 12,800이 남음.
         /// </summary>
@@ -159,7 +159,12 @@ namespace TodayDangol.Tests
                 for (int i = 0; i < s.ShiftPlots.Count; i++)
                     if (s.ShiftPlots[i].Crop == null && crop != null && s.Plant(i, crop.id)) seedsBought++;
                 if (s.Shift.SpecialNow == null) { var av = s.AvailableSpecials(); if (av.Count > 0) s.SetTodaySpecial(av[0]); }
-                if (s.SeatCount < 8 && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
+                int wantSeats = 8 + 4 * s.FloorLevel;
+                if (s.SeatCount < wantSeats && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
+                // 직원: 자리 8이 되면 서빙 → 치우기. 둘 다 있으면 넓히기를 모음 (넓히면 손님이 더 와서 직원이 필요)
+                foreach (var id in new[] { "server", "busser" })
+                    if (s.SeatCount >= 8 && s.StaffLevel(id) <= 0 && s.Hire(id)) bought.Add("직원 " + id);
+                if (s.StaffLevel("server") > 0 && s.StaffLevel("busser") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
                 for (int guard = 0; guard < 8; guard++)
                 {
                     // 기구 레벨(머신·오븐 중 싼 것)과 가장 싼 안 가진 장식 중 더 싼 쪽. 장식 놓을 벽 옆 칸이 다 차면 넓히기.
@@ -170,14 +175,13 @@ namespace TodayDangol.Tests
                     int stCost = st != null ? s.StationUpgradeCost(st) : int.MaxValue, dCost = decor != null ? s.PriceOf(decor) : int.MaxValue;
                     if (stCost <= dCost && stCost <= s.Coins && s.UpgradeStation(st)) { bought.Add($"{st} Lv{s.StationLevel(st)}"); continue; }
                     if (dCost <= s.Coins && s.Buy(decor.id) && s.PlaceFromInventory(s.Inventory.Count - 1, SideSpot(s).Value)) { bought.Add(decor.id); continue; }
-                    if (!room && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) { bought.Add($"넓히기 7×{s.Layout.Height}"); continue; }
                     break;
                 }
                 if (bought.Count == 0) emptyShops++;
                 var pr = new Pressure();
                 var stt = RunShift(s, bot, rng, out int seats, pr);
                 if (k <= 10) firstTen += stt.Coins; if (k > 30) lastTen += stt.Coins;
-                lines.Add($"{k,2}판 | 자리 {seats,2} | 손님 {stt.Served,2} 놓침 {stt.LeftUnserved} | 코인 +{stt.Coins,4} (팁 {stt.Tips,3}) | 별 {stt.Stars} | 콤보 {stt.BestCombo,2} | 완벽 {stt.Perfects,2} | 분위기 {s.Atmosphere,3} | 남은 코인 {s.Coins,5} | 산 것: {(seedsBought > 0 ? "씨앗 " : "")}{string.Join(", ", bought)}");
+                lines.Add($"{k,2}판 | 자리 {seats,2} | 손님 {stt.Served,2} 놓침 {stt.LeftUnserved} | 코인 +{stt.Coins,4} (팁 {stt.Tips,3}) | 별 {stt.Stars} | 콤보 {stt.BestCombo,2} | 완벽 {stt.Perfects,2} | 직원 서빙 {stt.StaffServed} | 분위기 {s.Atmosphere,3} | 남은 코인 {s.Coins,5} | 산 것: {(seedsBought > 0 ? "씨앗 " : "")}{string.Join(", ", bought)}");
             }
             foreach (var l in lines) TestContext.Progress.WriteLine(l);
             TestContext.Progress.WriteLine($"[40판] 씨앗 말고 산 게 없는 판 {emptyShops} · 처음 10판 평균 {firstTen / 10} → 마지막 10판 평균 {lastTen / 10} · 남은 코인 {s.Coins}");
@@ -214,16 +218,17 @@ namespace TodayDangol.Tests
         }
 
         /// <summary>
-        /// 자리 수에 따라 (2026-11-10): 자리를 늘리고 넓히면 영업이 달라지는가.
-        /// 결과: 사장님 혼자 받는 수가 한계(사람 어림 판당 13~14명)라 8 → 12 → 16석이어도 손님 수는 그대로, 걷는 길만 길어짐.
-        /// 손님을 더 오게 하면(간격 × (4/자리)^0.35~0.7 시험) 놓치는 손님·콤보 끊김이 늘어 코인이 오히려 줄었음 → 직원이 생기기 전엔 안 넣음.
+        /// 넓히기 × 직원 (2026-11-10): 바닥 단계마다 자리 8 · 12 · 16, 직원 없음 / 치우기 / 치우기 + 서빙.
+        /// 보는 것: 넓히면 손님이 늘어 직원 없이는 놓침이 늘고, 직원을 들이면 넓히기 전보다 더 버는가 (기획 v6 5장).
+        /// 처음(손님 빈도 고정 · 직원 없음): 8 → 12 → 16석이어도 손님 13~14명 그대로, 걷는 길만 길어졌음.
         /// </summary>
-        [Test, Explicit]
-        public void 자리_수에_따라()
+        [Test]
+        public void 넓히기와_직원()
         {
-            var bots = new (string name, Bot bot)[] { ("사람 어림", new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f }), ("부지런", new Bot { Think = 0.3f, PourSd = 0.03f }) };
-            foreach (var (name, bot) in bots)
-                foreach (int level in new[] { -1, 0, 1, 2 })
+            var bot = new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f };
+            var coins = new Dictionary<string, double>();
+            foreach (int level in new[] { 0, 1, 2 })
+                foreach (int staff in new[] { 0, 1, 2 })
                 {
                     var runs = new List<ShiftStats>(); var prs = new List<Pressure>(); int seats = 0;
                     for (int seed = 1; seed <= 20; seed++)
@@ -231,11 +236,17 @@ namespace TodayDangol.Tests
                         var s = new GameSession(LoadDb(), seed);
                         s.DebugAddCoins(50000);
                         for (int l = 0; l < level; l++) s.Expand();
-                        if (level >= 0) AddSets(s, level == 0 ? 2 : level == 1 ? 4 : 6);
+                        AddSets(s, level == 0 ? 2 : level == 1 ? 4 : 6);
+                        if (staff >= 1) s.Hire("busser");
+                        if (staff >= 2) s.Hire("server");
                         var pr = new Pressure(); runs.Add(RunShift(s, bot, new Random(seed * 31 + 1), out seats, pr)); prs.Add(pr);
                     }
-                    TestContext.Progress.WriteLine($"[{name} · 자리 {seats,2}] 손님 {runs.Average(x => x.Served):0.0} · 놓침 {runs.Average(x => x.LeftUnserved):0.0} · 코인 {runs.Average(x => x.Coins):0} · 콤보 {runs.Average(x => x.BestCombo):0.0} · 동시 최대 {prs.Average(x => x.MaxWaiting):0.0} · 할 일 없음 {prs.Average(x => x.Idle / Math.Max(1f, x.Open)) * 100:0}%");
+                    coins[level + "-" + staff] = runs.Average(x => x.Coins);
+                    TestContext.Progress.WriteLine($"[바닥 {level} · 자리 {seats,2} · 직원 {staff}] 손님 {runs.Average(x => x.Served):0.0} (직원이 {runs.Average(x => x.StaffServed):0.0}) · 놓침 {runs.Average(x => x.LeftUnserved):0.0} · 코인 {runs.Average(x => x.Coins):0} · 콤보 {runs.Average(x => x.BestCombo):0.0} · 치움 {runs.Average(x => x.StaffCleaned):0.0} · 별 {runs.Average(x => x.Stars):0.0} · 동시 최대 {prs.Average(x => x.MaxWaiting):0.0}");
                 }
+            Assert.Greater(coins["0-2"], coins["0-0"], "직원을 들이면 더 벌어야 함");
+            Assert.Greater(coins["1-2"], coins["0-2"], "직원이 있으면 넓힌 카페가 더 벌어야 함");
+            Assert.Greater(coins["2-2"], coins["1-2"] * 0.97, "두 번째 넓히기가 손해면 안 됨");
         }
 
         private static ShiftCrop BestCrop(GameSession s)

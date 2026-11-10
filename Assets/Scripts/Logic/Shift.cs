@@ -71,6 +71,8 @@ namespace TodayDangol.Logic
         public ShiftGuest Guest;
         public int Coins, Tip, Hearts, Combo;
         public bool Special;
+        /// <summary>직원이 건넴 (콤보는 그대로, 팁은 적게).</summary>
+        public bool ByStaff;
         public PourGrade Grade;
         public PatienceBand Band;
     }
@@ -78,9 +80,16 @@ namespace TodayDangol.Logic
     public class ShiftStats
     {
         public int Served, LeftUnserved, Coins, Tips, Hearts, BestCombo, Favorites, Perfects, Spills, Stars, Specials;
+        /// <summary>직원이 한 일 (건넨 수 · 치운 그릇).</summary>
+        public int StaffServed, StaffCleaned;
+        /// <summary>별 목표 3개 (2026-11-10): 놓친 손님 · 최고 콤보 · 완벽 잔. 목표 설정이 없으면 예전처럼 코인 기준.</summary>
+        public bool StarMissed, StarCombo, StarPerfect;
+        /// <summary>이 판 코인이 내 최고 기록을 넘음 (PrevBest = 넘기 전 기록).</summary>
+        public bool NewBest;
+        public int PrevBest;
     }
 
-    public class Shift
+    public partial class Shift
     {
         private readonly GameSession S;
         private readonly Random _rng;
@@ -164,6 +173,7 @@ namespace TodayDangol.Logic
             PlaceOwnerHome();
             var reach = Reachable();
             foreach (var c in S.SeatCells()) if (SeatReachable(c, reach)) Seats[c] = new ShiftSeat { Cell = c };   // 길이 막힌 자리엔 손님을 안 앉힘 (못 받고 돌려보내지 않게)
+            PlaceStaff();
             TimeLeft = Math.Max(10f, C.shiftSeconds);
             Elapsed = 0f;
             _waveIndex = -1;
@@ -192,22 +202,22 @@ namespace TodayDangol.Logic
         }
 
         /// <summary>사장님 대기 자리: 머신 앞에서 가장 가까운 걸을 수 있는 칸.</summary>
-        private Cell OwnerHome
+        private Cell OwnerHome =>
+            NearestWalk(HasMachine ? new Cell(MachineCell.X, MachineCell.Y + (S.CafeV6 ? 2 : 1)) : new Cell(L.Width / 2, L.Height - 1));
+
+        /// <summary>want에서 가장 가까운 걸을 수 있는 칸.</summary>
+        private Cell NearestWalk(Cell want)
         {
-            get
-            {
-                var want = HasMachine ? new Cell(MachineCell.X, MachineCell.Y + (S.CafeV6 ? 2 : 1)) : new Cell(L.Width / 2, L.Height - 1);
-                Cell best = new Cell(L.Width / 2, L.Height); int bd = int.MaxValue;
-                for (int y = 0; y <= L.Height; y++)
-                    for (int x = 0; x < L.Width; x++)
-                    {
-                        var c = new Cell(x, y);
-                        if (!Walk(c)) continue;
-                        int d = Math.Abs(c.X - want.X) + Math.Abs(c.Y - want.Y);
-                        if (d < bd) { bd = d; best = c; }
-                    }
-                return best;
-            }
+            Cell best = new Cell(L.Width / 2, L.Height); int bd = int.MaxValue;
+            for (int y = 0; y <= L.Height; y++)
+                for (int x = 0; x < L.Width; x++)
+                {
+                    var c = new Cell(x, y);
+                    if (!Walk(c)) continue;
+                    int d = Math.Abs(c.X - want.X) + Math.Abs(c.Y - want.Y);
+                    if (d < bd) { bd = d; best = c; }
+                }
+            return best;
         }
 
         /// <summary>사장님 대기 자리에서 걸어서 닿는 칸들.</summary>
@@ -250,7 +260,18 @@ namespace TodayDangol.Logic
         {
             Hands.Clear(); OwnerPath.Clear(); Goal = OwnerGoal.None; Pouring = false;
             Stats.Stars = 0;
-            for (int i = 0; i < C.starCoins.Count; i++) if (Stats.Coins >= C.starCoins[i]) Stats.Stars = i + 1;
+            var goals = C.starGoals;
+            if (goals != null && goals.enabled)
+            {
+                Stats.StarMissed = Stats.LeftUnserved <= goals.maxMissed && Stats.Served > 0;
+                Stats.StarCombo = Stats.BestCombo >= goals.combo;
+                Stats.StarPerfect = Stats.Perfects >= goals.perfects;
+                Stats.Stars = (Stats.StarMissed ? 1 : 0) + (Stats.StarCombo ? 1 : 0) + (Stats.StarPerfect ? 1 : 0);
+            }
+            else for (int i = 0; i < C.starCoins.Count; i++) if (Stats.Coins >= C.starCoins[i]) Stats.Stars = i + 1;
+            Stats.PrevBest = S.ShiftBestCoins;
+            Stats.NewBest = S.RecordShiftCoins(Stats.Coins);
+            Staff.Clear();
             S.OnShiftFinished();          // 정원이 한 판만큼 자람
             Phase = ShiftPhase.Result;
             OnFinished?.Invoke(Stats);
@@ -272,6 +293,7 @@ namespace TodayDangol.Logic
             TickKitchen(dt);
             TickPour(dt);
             TickOwner(dt);
+            TickStaff(dt);
             if (Phase == ShiftPhase.Closing && !Guests.Exists(g => g.State != ShiftGuestState.Gone)) Finish();
         }
 
@@ -294,7 +316,7 @@ namespace TodayDangol.Logic
             int wi = C.waves.FindIndex(w => Elapsed >= w.from && Elapsed < w.to);
             if (wi < 0) return;
             var wave = C.waves[wi];
-            float every = Math.Max(0.5f, wave.every);
+            float every = Math.Max(0.5f, wave.every * FloorArrival);
             if (wi != _waveIndex)
             {
                 _waveIndex = wi;
@@ -306,6 +328,10 @@ namespace TodayDangol.Logic
             int n = wave.groupMin + _rng.Next(Math.Max(1, wave.groupMax - wave.groupMin + 1));
             for (int i = 0; i < n; i++) SpawnGuest();
         }
+
+        /// <summary>넓힌 카페일수록 손님이 자주 옴 (오는 간격 배수, config.shift.floorArrival[바닥 단계]). 직원과 짝 — 기획 v6 5장.</summary>
+        public float FloorArrival =>
+            C.floorArrival == null || C.floorArrival.Count == 0 ? 1f : Math.Max(0.2f, C.floorArrival[Math.Max(0, Math.Min(S.FloorLevel, C.floorArrival.Count - 1))]);
 
         private void SpawnGuest()
         {
@@ -500,7 +526,7 @@ namespace TodayDangol.Logic
         /// <summary>주방에서 도는 것 + 픽업대 + 손에 든 것.</summary>
         private int KitchenSupply(string menu)
         {
-            int n = HeldCount(menu);
+            int n = HeldCount(menu) + StaffCarry(menu);
             foreach (var j in Kitchen) if (j.Menu == menu) n++;
             foreach (var p in Pickup) if (p == menu) n++;
             return n;
@@ -651,13 +677,15 @@ namespace TodayDangol.Logic
         /// 카운터 앞판이 바로 앞 칸까지 덮을 때 (v6 마을 속 카페: 기구 0줄 + 앞판 1줄): 기구 아래로 내려가며 처음 걸을 수 있는 칸에 섬.
         /// 거기서 손을 뻗어 일함 (2026-11-09 봇 시뮬: 바로 옆 칸이 없어 머신에 못 가 손님을 거의 못 받았음).
         /// </summary>
-        private List<Cell> PathInFrontOf(Cell station)
+        private List<Cell> PathInFrontOf(Cell station) => PathInFrontOf(OwnerCell, station);
+
+        private List<Cell> PathInFrontOf(Cell from, Cell station)
         {
             for (int dy = 1; dy <= 3; dy++)
             {
                 var c = new Cell(station.X, station.Y + dy);
                 if (!Walk(c)) continue;
-                return c == OwnerCell ? new List<Cell>() : GridPath.Find(OwnerCell, c, Walk);
+                return c == from ? new List<Cell>() : GridPath.Find(from, c, Walk);
             }
             return null;
         }
@@ -667,20 +695,22 @@ namespace TodayDangol.Logic
         /// 왜: 손님 바로 뒤 칸에 서면 3/4 시점에서 사장님 하반신이 손님 머리에 가려졌음 (사용자 "사장 엉덩이랑 손님 얼굴이 겹치네").
         /// 갈 수 있는 이웃 칸이 없으면 예전처럼 자리까지 길을 찾고 마지막 칸을 뺌.
         /// </summary>
-        private List<Cell> PathBesideSeat(Cell seat)
+        private List<Cell> PathBesideSeat(Cell seat) => PathBesideSeat(OwnerCell, seat);
+
+        private List<Cell> PathBesideSeat(Cell from, Cell seat)
         {
             List<Cell> best = null; int bestCost = int.MaxValue;
             foreach (var (dx, dy, extra) in new[] { (-1, 0, 0), (1, 0, 0), (0, 1, 1), (0, -1, 3) })
             {
                 var c = new Cell(seat.X + dx, seat.Y + dy);
                 if (!Walk(c)) continue;
-                var p = c == OwnerCell ? new List<Cell>() : GridPath.Find(OwnerCell, c, Walk);
+                var p = c == from ? new List<Cell>() : GridPath.Find(from, c, Walk);
                 if (p == null) continue;
                 int cost = p.Count + extra;
                 if (cost < bestCost) { bestCost = cost; best = p; }
             }
             if (best != null) return best;
-            var path = GridPath.Find(OwnerCell, seat, Walk);
+            var path = GridPath.Find(from, seat, Walk);
             if (path != null && path.Count > 0) path.RemoveAt(path.Count - 1);
             return path;
         }
@@ -762,7 +792,7 @@ namespace TodayDangol.Logic
                 for (int i = 0; i < Pickup.Count && Hands.Count < HandsMax; i++)
                 {
                     var m = Pickup[i];
-                    if (pass == 0 && WaitingOrders(m) <= HeldCount(m)) continue;
+                    if (pass == 0 && WaitingOrders(m) <= HeldCount(m) + StaffCarry(m)) continue;
                     Hands.Add(new HeldItem { Menu = m, Grade = PourGrade.Good });
                     Pickup.RemoveAt(i); i--;
                 }
@@ -776,22 +806,34 @@ namespace TodayDangol.Logic
             if (best < 0) return;
             var item = Hands[best];
             Hands.RemoveAt(best);
+            Serve(g, item, false);
+        }
 
+        /// <summary>
+        /// 건넴 = 결제. 사장님: 초록이면 콤보 +1, 빨강이면 끊김, 팁 = 정확도 × 콤보 × 색.
+        /// 직원: 콤보는 안 건드리고(올리지도 끊지도 않음) 팁은 staffTipRate만큼 — 급한 손님·단골은 사장님이 직접 가는 게 이득 (기획 v6 5장).
+        /// </summary>
+        private void Serve(ShiftGuest g, HeldItem item, bool byStaff)
+        {
             var band = BandOf(g);
-            if (band == PatienceBand.Green) Combo++;
-            else if (band == PatienceBand.Red) BreakCombo();
-            Stats.BestCombo = Math.Max(Stats.BestCombo, Combo);
-
+            if (!byStaff)
+            {
+                if (band == PatienceBand.Green) Combo++;
+                else if (band == PatienceBand.Red) BreakCombo();
+                Stats.BestCombo = Math.Max(Stats.BestCombo, Combo);
+            }
             var m = S.Db.Menus.Find(x => x.id == g.Menu);
             int price = m != null ? m.price : 0;
-            int tip = Tip(price, item.Grade, band, Combo);
+            int tip = byStaff ? (int)Math.Round(Tip(price, PourGrade.Good, band, 0) * Math.Max(0f, C.staffTipRate), MidpointRounding.AwayFromZero)
+                              : Tip(price, item.Grade, band, Combo);
             var r = S.SettleShiftServe(g.Guest, m, g.Favorite, tip, g.Seat);
             g.State = ShiftGuestState.Eating;
             g.Timer = C.eatSeconds;
             Stats.Served++; Stats.Hearts += r.hearts; Stats.Coins += r.coins; Stats.Tips += tip;
+            if (byStaff) Stats.StaffServed++;
             if (g.Special) Stats.Specials++;
             if (g.Favorite) Stats.Favorites++;
-            OnServed?.Invoke(new ServeResult { Guest = g, Coins = r.coins, Tip = tip, Hearts = r.hearts, Combo = Combo, Grade = item.Grade, Band = band, Special = g.Special });
+            OnServed?.Invoke(new ServeResult { Guest = g, Coins = r.coins, Tip = tip, Hearts = r.hearts, Combo = byStaff ? 0 : Combo, Grade = item.Grade, Band = band, Special = g.Special, ByStaff = byStaff });
             g.Special = false;            // 받았으니 더는 돌려줄 재료 없음
         }
 
