@@ -164,14 +164,15 @@ namespace TodayDangol.Game
                     string lvText = lv <= 0 ? "" : sd != null ? string.Format(T("ui.staff_row_shift"), lv, Mathf.RoundToInt(S.Shift.StaffSpeed(d.id) / S.Shift.OwnerSpeed * 100f))
                                                               : string.Format(T("ui.staff_row"), lv, S.StaffInterval(d.id).ToString("0.0"));
                     string descKey = sd != null ? "staff_desc.shift_" + sd.job : "staff_desc." + d.job;
-                    FitLabel(TextL(r, ix), $"<b>{T(d.nameKey)}</b>  " + lvText, _label);
+                    string staffName = T(sd != null && !string.IsNullOrEmpty(sd.nameKey) ? sd.nameKey : d.nameKey);
+                    FitLabel(TextL(r, ix), $"<b>{staffName}</b>  " + lvText, _label);
                     if (lv <= 0)
                     {
                         bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
-                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) : T(descKey);
+                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) + " · " + T(descKey) : T(descKey);
                         FitLabel(TextS(r, ix), sub, _small);
                         if (Button(Btn(r), $"{d.hireCost:N0}", Orange, S.CanHire(d)) && S.Hire(d.id))
-                            _c.ShowToastText(string.Format(T("toast.hired"), T(d.nameKey)));
+                            _c.ShowToastText(string.Format(T("toast.hired"), staffName));
                         continue;
                     }
                     int cost = S.StaffUpgradeCost(d.id);

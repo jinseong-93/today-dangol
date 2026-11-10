@@ -273,7 +273,7 @@ namespace TodayDangol.Game
             Put(g, pos + new Vector2(0f, lift), depth * 10 + 5, Color.white, Vector2.one, flip);
             // 직원 그림(앞치마)이 있으면 직원 아이콘은 안 띄움 — 임시 손님 그림일 때만. 든 음식은 늘 보임
             bool ownArt = Resources.Load<Texture2D>("Sprites/Staff/" + st.Id) != null;
-            var badge = st.Carry != null ? IconSprite("menu_" + st.Carry) : ownArt ? null : IconSprite(st.Job == "clean" ? "staff_busser" : "staff_server");
+            var badge = st.Carry != null ? IconSprite("menu_" + st.Carry) : ownArt ? null : IconSprite(st.Job == "clean" ? "staff_busser" : st.Job == "pour" ? "staff_cook" : "staff_server");
             if (badge != null) Put(badge, pos + new Vector2(0f, 56f + lift), depth * 10 + 8, Color.white, st.Carry != null ? new Vector2(1.1f, 1.1f) : new Vector2(0.8f, 0.8f));
         }
 

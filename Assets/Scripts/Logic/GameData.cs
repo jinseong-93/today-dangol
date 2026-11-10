@@ -638,6 +638,8 @@ namespace TodayDangol.Logic
         /// <summary>직원 빠르기 = 사장님 × min(staffSpeedMax, staffSpeedRatio + staffSpeedPerLevel × (레벨 − 1)). 사장님보다 빨라지지 않음.</summary>
         public float staffSpeedRatio = 0.6f, staffSpeedPerLevel = 0.05f, staffSpeedMax = 0.9f;
         public float staffActionSeconds = 0.5f;
+        /// <summary>바리스타 보조가 음료 한 잔을 내리는 시간 (레벨 1 기준).</summary>
+        public float baristaSeconds = 6f;
         /// <summary>직원이 건넨 주문의 팁 배수 (콤보 배율 없이).</summary>
         public float staffTipRate = 0.5f;
         /// <summary>바닥 단계별 손님 오는 간격 배수 (넓힌 카페일수록 자주 옴). 비면 1.</summary>
@@ -673,6 +675,8 @@ namespace TodayDangol.Logic
         public string id;
         public string job;
         public string look;
+        /// <summary>영업 모드 가게에 보일 이름 (없으면 config.staff의 이름).</summary>
+        public string nameKey;
     }
 
     /// <summary>v6 '마을 속 카페' (tools/design/gem_cafe_v6.py → Data/cafe_v6.json을 build_v3_data.py가 옮김).</summary>

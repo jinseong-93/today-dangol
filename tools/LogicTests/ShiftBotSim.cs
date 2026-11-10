@@ -162,9 +162,9 @@ namespace TodayDangol.Tests
                 int wantSeats = 8 + 4 * s.FloorLevel;
                 if (s.SeatCount < wantSeats && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
                 // 직원: 자리 8이 되면 서빙 → 치우기. 둘 다 있으면 넓히기를 모음 (넓히면 손님이 더 와서 직원이 필요)
-                foreach (var id in new[] { "server", "busser" })
+                foreach (var id in new[] { "server", "busser", "cook" })
                     if (s.SeatCount >= 8 && s.StaffLevel(id) <= 0 && s.Hire(id)) bought.Add("직원 " + id);
-                if (s.StaffLevel("server") > 0 && s.StaffLevel("busser") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+                if (s.StaffLevel("cook") > 0 && s.StaffLevel("busser") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
                 for (int guard = 0; guard < 8; guard++)
                 {
                     // 기구 레벨(머신·오븐 중 싼 것)과 가장 싼 안 가진 장식 중 더 싼 쪽. 장식 놓을 벽 옆 칸이 다 차면 넓히기.
@@ -228,7 +228,7 @@ namespace TodayDangol.Tests
             var bot = new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f };
             var coins = new Dictionary<string, double>();
             foreach (int level in new[] { 0, 1, 2 })
-                foreach (int staff in new[] { 0, 1, 2 })
+                foreach (int staff in new[] { 0, 1, 2, 3 })
                 {
                     var runs = new List<ShiftStats>(); var prs = new List<Pressure>(); int seats = 0;
                     for (int seed = 1; seed <= 20; seed++)
@@ -236,17 +236,21 @@ namespace TodayDangol.Tests
                         var s = new GameSession(LoadDb(), seed);
                         s.DebugAddCoins(50000);
                         for (int l = 0; l < level; l++) s.Expand();
+                        // 넓힐 즈음이면 소문이 쌓여 손님 무리가 더 열려 있음 (600 · 2,400) — 처음 8명뿐이면 동시에 8명까지만 와서 넓힌 효과가 가려짐
+                        if (level > 0) foreach (var gd in s.Db.Guests.Where(x => x.unlockStage == 0)) s.DebugAddHearts(gd.id, level == 1 ? 80 : 310);
                         AddSets(s, level == 0 ? 2 : level == 1 ? 4 : 6);
                         if (staff >= 1) s.Hire("busser");
                         if (staff >= 2) s.Hire("server");
+                        if (staff >= 3) s.Hire("cook");
                         var pr = new Pressure(); runs.Add(RunShift(s, bot, new Random(seed * 31 + 1), out seats, pr)); prs.Add(pr);
                     }
                     coins[level + "-" + staff] = runs.Average(x => x.Coins);
-                    TestContext.Progress.WriteLine($"[바닥 {level} · 자리 {seats,2} · 직원 {staff}] 손님 {runs.Average(x => x.Served):0.0} (직원이 {runs.Average(x => x.StaffServed):0.0}) · 놓침 {runs.Average(x => x.LeftUnserved):0.0} · 코인 {runs.Average(x => x.Coins):0} · 콤보 {runs.Average(x => x.BestCombo):0.0} · 치움 {runs.Average(x => x.StaffCleaned):0.0} · 별 {runs.Average(x => x.Stars):0.0} · 동시 최대 {prs.Average(x => x.MaxWaiting):0.0}");
+                    TestContext.Progress.WriteLine($"[바닥 {level} · 자리 {seats,2} · 직원 {staff}] 손님 {runs.Average(x => x.Served):0.0} (직원이 {runs.Average(x => x.StaffServed):0.0}) · 놓침 {runs.Average(x => x.LeftUnserved):0.0} · 코인 {runs.Average(x => x.Coins):0} · 콤보 {runs.Average(x => x.BestCombo):0.0} · 치움 {runs.Average(x => x.StaffCleaned):0.0} · 별 {runs.Average(x => x.Stars):0.0} · 동시 최대 {prs.Average(x => x.MaxWaiting):0.0} · 할 일 없음 {prs.Average(x => x.Idle / Math.Max(1f, x.Open)) * 100:0}%");
                 }
             Assert.Greater(coins["0-2"], coins["0-0"], "직원을 들이면 더 벌어야 함");
-            Assert.Greater(coins["1-2"], coins["0-2"], "직원이 있으면 넓힌 카페가 더 벌어야 함");
-            Assert.Greater(coins["2-2"], coins["1-2"] * 0.97, "두 번째 넓히기가 손해면 안 됨");
+            Assert.Greater(coins["1-3"], coins["0-3"] * 1.08, "직원이 다 있으면 넓힌 카페가 눈에 띄게 더 벌어야 함");
+            Assert.Greater(coins["2-3"], coins["1-3"] * 1.05, "두 번째 넓히기도");
+            Assert.Less(coins["1-0"], coins["0-0"], "직원 없이 넓히면 손이 모자람 (가게가 미리 알려 줌)");
         }
 
         private static ShiftCrop BestCrop(GameSession s)

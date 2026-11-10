@@ -12,7 +12,7 @@
 - 목표 템포: **하루 30분씩 2주**. 사람 시간은 봇 시뮬 × 2.5로 어림한다.
 - 지금 단계: v6 확인판을 **사용자가 Unity에서 3판 해 보고 재미를 판정하기 전**이다(기획 v6 10-3).
   - 확인 순서: `docs/unity-check-v6.md`. v3·v4 기능(마을·직원·예전 정원)은 영업 모드에서 숨겨져 있다(지우지 않음). 예전 확인 순서는 `docs/unity-check-v3.md`.
-  - 영업 모드 가게는 영업에 닿는 것만 판다(바닥 · 머신·오븐 레벨 · 직원 2명 · 가구). 사도 영업·화면이 안 달라지는 건 숨긴다. — 이유: 2026-11-10 점검에서 안 움직이는 직원·안 보이는 벽 장식을 팔고 있었다.
+  - 영업 모드 가게는 영업에 닿는 것만 판다(바닥 · 머신·오븐 레벨 · 직원 3명 · 가구). 사도 영업·화면이 안 달라지는 건 숨긴다. — 이유: 2026-11-10 점검에서 안 움직이는 직원·안 보이는 벽 장식을 팔고 있었다.
   - 맥 Claude Code가 Unity MCP로 확인을 대신 하게: `docs/unity-mcp-setup.md`(연결 단계는 '확인 필요' — 클라우드에서 Unity 문서 접속 불가).
   - 폰 빌드: `docs/phone-build.md`.
 
@@ -43,6 +43,7 @@
   3. 확인하지 못한 것: Unity·폰에서만 보이는 것
 - **자동 검사 통과는 재미·미술 승인이 아니다.** 재미와 어울림은 사용자가 직접 보고 정한다.
 - **재미는 한 판이 아니라 판을 이어서 잰다.** 수치·가게를 바꾸면 40판 봇으로 '1판과 20판이 다른가 · 판마다 살 게 있는가'를 본다. — 이유: 한 판 수치는 좋았는데 3판부터 40판까지 똑같고 살 게 없던 걸 2026-11-10에야 찾았다.
+- 영업은 이름 있는 손님만 오고 같은 손님은 동시에 한 번만 온다 → **동시에 오는 손님 수 ≤ 열린 손님 수(8 · 16 · 24)**. 넓힌 카페를 시뮬할 땐 소문 단계도 같이 올린다. — 이유: 8명 상한에 가려진 수치로 넓히기를 맞췄다가 다시 쟀다.
 - **같은 실수가 두 번 나오면 검사로 만든다.** 코드로 잴 수 있으면 테스트나 `check_sprites.py`에 넣는다. — 이유: 한 번 겪은 문제를 두 번 겪지 않으려고.
 - 사용자가 손으로 고친 파일(그림·설정)은 덮어쓰지 않는다.
   - `export_topdown.py`는 가구 그림을 전부 다시 만든다.
@@ -78,7 +79,7 @@
 
 ## 구현 구조 (지도 — 세부는 devlog)
 - `Assets/Scripts/Logic` (TodayDangol.Logic):
-  - `Shift`(v6 영업 한 판: 손님 오기·인내심·내리기·주방·콤보·팁·사장님 이동) · `Shift.Staff`(치우기·서빙 직원) · `GameSession.Shift`/`.ShiftGarden`(결제·정원·특별 메뉴).
+  - `Shift`(v6 영업 한 판: 손님 오기·인내심·내리기·주방·콤보·팁·사장님 이동) · `Shift.Staff`(치우기·서빙·바리스타 보조) · `GameSession.Shift`/`.ShiftGarden`(결제·정원·특별 메뉴).
   - `GameSession`: 손님 입장·좌석·주문표·조리 기구·선반·서빙 결제·호감도·재화·확장·직원·하우징(카페/집)·정원 빈터·텃밭·마을·원두·지도 시설·처음 안내(GuideStep)·손님 이야기·디버그 프리셋·저장.
   - 그 밖에 `CafeLayout`(바닥·벽·테이블 세트·소품) · `GridPath` · `Economy` · `GameData`(JSON 클래스).
 - `Assets/Scripts/Game`: `GameBootstrap`이 자동으로 만들어서 Play만 누르면 된다.
@@ -100,7 +101,7 @@
 - 저장: `persistentDataPath/save.json` version 3. 새 필드는 없으면 기본값으로 둔다.
 
 ## 검사·도구 명령
-- 로직 테스트: `dotnet test tools/LogicTests` (156개, 약 3분). 클라우드에 dotnet이 없으면 `apt-get update && apt-get install -y dotnet-sdk-8.0`.
+- 로직 테스트: `dotnet test tools/LogicTests` (158개, 약 3분). 클라우드에 dotnet이 없으면 `apt-get update && apt-get install -y dotnet-sdk-8.0`.
 - v6 영업 봇 시뮬: `ShiftBotSim` — 한 판 봇 3종 · 정원 8판 · **40판 이어 하기**(`판을_거듭하면_40판`: 판마다 살 게 있는지·벌이가 느는지·코인이 안 쌓이는지) · `넓히기와_직원`(바닥 단계 × 직원 수). 수치를 바꾸면 이걸로 다시 잰다. 출력은 `--logger "console;verbosity=detailed"`.
 - 240분 봇 시뮬(Explicit): `SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"`.
   - 봇이 해냈다고 사람에게 쉬운 건 아니다. "할 수 있다" 확인용으로만 쓴다.

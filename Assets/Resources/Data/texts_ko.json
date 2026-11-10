@@ -3148,6 +3148,14 @@
     {
       "key": "staff_desc.shift_serve",
       "value": "픽업대의 쿠키·케이크를 날라요 (음료는 사장님만)"
+    },
+    {
+      "key": "staff.barista",
+      "value": "바리스타 보조"
+    },
+    {
+      "key": "staff_desc.shift_pour",
+      "value": "음료를 천천히 내려 날라요 (늘 좋음 · 콤보 없음)"
     }
   ]
 }

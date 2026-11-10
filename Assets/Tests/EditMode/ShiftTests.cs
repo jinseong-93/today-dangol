@@ -560,7 +560,9 @@ namespace TodayDangol.Tests
         private static GameSession StaffSession(string menu, params string[] hire)
         {
             var s = Session(menu);
-            s.Config.shift.staff = new List<ShiftStaffDef> { new ShiftStaffDef { id = "busser", job = "clean", look = "dog_a" }, new ShiftStaffDef { id = "server", job = "serve", look = "cat_a" } };
+            s.Config.shift.staff = new List<ShiftStaffDef> { new ShiftStaffDef { id = "busser", job = "clean", look = "dog_a" }, new ShiftStaffDef { id = "server", job = "serve", look = "cat_a" },
+                                                           new ShiftStaffDef { id = "cook", job = "pour", look = "owl_a" } };
+            s.Config.shift.baristaSeconds = 2f;
             s.Config.shift.staffSpeedRatio = 0.6f; s.Config.shift.staffSpeedPerLevel = 0.1f; s.Config.shift.staffSpeedMax = 0.9f; s.Config.shift.staffActionSeconds = 0.2f; s.Config.shift.staffTipRate = 0.5f;
             s.DebugAddCoins(1000);
             foreach (var id in hire) Assert.IsTrue(s.Hire(id), id);
@@ -702,6 +704,42 @@ namespace TodayDangol.Tests
             s.DebugAddCoins(100000);
             Assert.IsTrue(s.Expand());
             Assert.AreEqual(0.5f, s.Shift.FloorArrival, 1e-4);
+        }
+        [Test]
+        public void 바리스타_보조는_음료를_천천히_내려_건네고_늘_좋음이며_콤보를_안_올린다()
+        {
+            var s = StaffSession("coffee", "server", "cook");   // 바리스타 보조는 서빙 알바 다음 (requires)
+            var sh = s.Shift;
+            sh.Start();
+            Assert.IsTrue(sh.Staff.Exists(x => x.Job == "pour"));
+            Assert.AreNotEqual(sh.OwnerCell, sh.Staff.Find(x => x.Job == "pour").Cell, "사장님이 서는 머신 앞 칸은 비워 둠");
+            var g = WaitGuest(s);
+            Run(s, 1f);
+            Assert.AreEqual(ShiftGuestState.Waiting, g.State, "내리는 데 시간이 걸림");
+            RunUntil(s, () => g.State == ShiftGuestState.Eating, 30f);   // 사장님은 아무것도 안 함
+            Assert.AreEqual(1, sh.Stats.StaffServed);
+            Assert.AreEqual(0, sh.Combo);
+            Assert.AreEqual(0, sh.Stats.Perfects);
+            Assert.AreEqual(sh.Tip(10, PourGrade.Good, PatienceBand.Green, 0) / 2, sh.Stats.Tips, 1);
+        }
+
+        [Test]
+        public void 사장님이_먼저_음료를_건네면_바리스타_보조는_한_손님을_두_번_받지_않는다()
+        {
+            var s = StaffSession("coffee", "server", "cook");
+            s.Config.shift.baristaSeconds = 6f;
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            Assert.AreEqual(1, sh.Combo, "사장님이 건넴");
+            Run(s, 12f);
+            Assert.AreEqual(1, sh.Stats.Served);
+            Assert.AreEqual(0, sh.Stats.StaffServed);
         }
     }
 }
