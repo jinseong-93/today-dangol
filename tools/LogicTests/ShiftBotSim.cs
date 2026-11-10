@@ -138,7 +138,7 @@ namespace TodayDangol.Tests
 
         /// <summary>
         /// 판을 거듭하면 뭐가 달라지나 (2026-11-10 전체 점검): '사람 어림' 봇이 40판을 하며 영업 사이에 코인을 씀.
-        /// 사는 순서: 씨앗 → 테이블 세트(자리 8, 넓히면 +4) → 직원(서빙 · 치우기) → 직원이 다 있으면 넓히기 → 기구 레벨(싼 것부터) · 가장 싼 안 가진 장식(벽 옆 줄에 놓음).
+        /// 사는 순서: 씨앗 → 테이블 세트(자리 8, 넓히면 +4) → 서빙 · 치우기 → 넓히기 1 → 바리스타 보조 → 넓히기 2 (큰 목표가 남아 있으면 코인의 절반은 모음) → 기구 레벨(싼 것부터) · 가장 싼 안 가진 장식(벽 옆 줄에 놓음).
         /// 보는 것: 1판과 20판이 다른가 · 판마다 살 게 있는가 · 코인이 쌓이기만 하지 않는가.
         /// 처음 돌렸을 때(가게 값 ×70 · 기구 레벨 안 닿음): 3판부터 40판까지 같은 판(손님 14 · 별 3), 12판 동안 산 게 씨앗뿐, 40판 뒤 코인 12,800이 남음.
         /// </summary>
@@ -162,9 +162,16 @@ namespace TodayDangol.Tests
                 int wantSeats = 8 + 4 * s.FloorLevel;
                 if (s.SeatCount < wantSeats && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
                 // 직원: 자리 8이 되면 서빙 → 치우기. 둘 다 있으면 넓히기를 모음 (넓히면 손님이 더 와서 직원이 필요)
-                foreach (var id in new[] { "server", "busser", "cook" })
+                // 큰 것 사는 순서: 서빙 → 치우기 → 넓히기 1 → 바리스타 보조(넓혀서 바빠지면) → 넓히기 2
+                foreach (var id in new[] { "server", "busser" })
                     if (s.SeatCount >= 8 && s.StaffLevel(id) <= 0 && s.Hire(id)) bought.Add("직원 " + id);
-                if (s.StaffLevel("cook") > 0 && s.StaffLevel("busser") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+                bool two = s.StaffLevel("server") > 0 && s.StaffLevel("busser") > 0;
+                if (two && s.FloorLevel == 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+                if (s.FloorLevel >= 1 && s.StaffLevel("cook") <= 0 && s.Hire("cook")) bought.Add("직원 cook");
+                if (s.FloorLevel == 1 && s.StaffLevel("cook") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+                // 큰 목표(다음 직원 · 넓히기)가 남아 있으면 가진 코인의 절반만 작은 것(기구 레벨·장식)에 씀 — 사람도 모으면서 삼
+                bool bigGoal = s.StaffLevel("cook") <= 0 || s.StaffLevel("busser") <= 0 || s.NextExpandCost >= 0;
+                long keep = bigGoal ? s.Coins / 2 : 0;
                 for (int guard = 0; guard < 8; guard++)
                 {
                     // 기구 레벨(머신·오븐 중 싼 것)과 가장 싼 안 가진 장식 중 더 싼 쪽. 장식 놓을 벽 옆 칸이 다 차면 넓히기.
@@ -173,8 +180,8 @@ namespace TodayDangol.Tests
                     bool room = SideSpot(s).HasValue;
                     var decor = !room ? null : s.ShopFurniture.Where(f => !f.IsSeat && !f.IsTable && !f.IsTabletop && s.IsFurnitureUnlocked(f) && !Owns(s, f.id)).OrderBy(f => s.PriceOf(f)).FirstOrDefault();
                     int stCost = st != null ? s.StationUpgradeCost(st) : int.MaxValue, dCost = decor != null ? s.PriceOf(decor) : int.MaxValue;
-                    if (stCost <= dCost && stCost <= s.Coins && s.UpgradeStation(st)) { bought.Add($"{st} Lv{s.StationLevel(st)}"); continue; }
-                    if (dCost <= s.Coins && s.Buy(decor.id) && s.PlaceFromInventory(s.Inventory.Count - 1, SideSpot(s).Value)) { bought.Add(decor.id); continue; }
+                    if (stCost <= dCost && stCost <= s.Coins - keep && s.UpgradeStation(st)) { bought.Add($"{st} Lv{s.StationLevel(st)}"); continue; }
+                    if (dCost <= s.Coins - keep && s.Buy(decor.id) && s.PlaceFromInventory(s.Inventory.Count - 1, SideSpot(s).Value)) { bought.Add(decor.id); continue; }
                     break;
                 }
                 if (bought.Count == 0) emptyShops++;
@@ -228,7 +235,7 @@ namespace TodayDangol.Tests
             var bot = new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f };
             var coins = new Dictionary<string, double>();
             foreach (int level in new[] { 0, 1, 2 })
-                foreach (int staff in new[] { 0, 1, 2, 3 })
+                foreach (int staff in new[] { 0, 1, 2, 3, 4 })   // 4 = 셋 다 Lv 3
                 {
                     var runs = new List<ShiftStats>(); var prs = new List<Pressure>(); int seats = 0;
                     for (int seed = 1; seed <= 20; seed++)
@@ -242,6 +249,7 @@ namespace TodayDangol.Tests
                         if (staff >= 1) s.Hire("busser");
                         if (staff >= 2) s.Hire("server");
                         if (staff >= 3) s.Hire("cook");
+                        if (staff >= 4) foreach (var id in new[] { "busser", "server", "cook" }) { s.UpgradeStaff(id); s.UpgradeStaff(id); }
                         var pr = new Pressure(); runs.Add(RunShift(s, bot, new Random(seed * 31 + 1), out seats, pr)); prs.Add(pr);
                     }
                     coins[level + "-" + staff] = runs.Average(x => x.Coins);
