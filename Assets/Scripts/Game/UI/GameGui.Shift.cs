@@ -213,7 +213,7 @@ namespace TodayDangol.Game
             float of = Mathf.Max(0.01f, cfg.pourOverflow);
             // 완벽 칸 (선 ± 폭) 옅게, 선은 금색
             float lineY = cup.yMax - ch * (cfg.pourLine / of);
-            float band = ch * (cfg.pourPerfectBand / of);
+            float band = ch * (sh.PerfectBand / of);   // 머신 레벨이 오르면 넓어짐
             Fill(new Rect(cup.x, lineY - band, cw, band * 2f), A(new Color(1f, 0.9f, 0.55f, 0.6f)));
             float fill = Mathf.Clamp01(sh.PourFill / of);
             Fill(new Rect(cup.x + k, cup.yMax - ch * fill, cw - 2 * k, ch * fill), A(CoffeeBrown));
@@ -334,6 +334,14 @@ namespace TodayDangol.Game
             }
             // v6 텃밭 바로 누르기 — 버튼을 먼저 그려 버튼 위 누르기는 버튼이 가져감
             DrawV6PlotTaps(region, modal);
+            // 가구에 길이 막힌 자리 (2026-11-10): 그런 자리엔 영업 때 손님이 안 앉음 → 왜 손님이 적은지 알려 줌. 0.5초마다 다시 셈.
+            if (Time.unscaledTime >= _blockedSeatsAt) { _blockedSeats = sh.UnreachableSeatCount(); _blockedSeatsAt = Time.unscaledTime + 0.5f; }
+            if (_blockedSeats > 0)
+            {
+                var warn = new Rect(gb.x, b.y - H * (S.TodaySpecial != null ? 0.082f : 0.037f), b.xMax - gb.x, H * 0.032f);   // 버튼 위 (특별 메뉴 띠가 있으면 그 위)
+                PaperPanel(warn, new Color(1f, 0.8f, 0.72f), 1);
+                FitLabel(warn, string.Format(T("ui.shift_blocked_seats"), _blockedSeats), _smallCenter);
+            }
             // 오늘의 특별 메뉴 (버튼 위 작은 띠)
             var sp = S.TodaySpecial;
             if (sp != null)
@@ -350,6 +358,8 @@ namespace TodayDangol.Game
             }
         }
 
+        private int _blockedSeats;
+        private float _blockedSeatsAt;
         private bool _gardenOpen;
 
         // ---------------------------------------------------------------- 영업 방법 (2026-11-09, 사용자 "게임을 어떻게 하는지 모르겠다 — 쿠키는 어떻게 전달하는지, 커피는 어떻게 뽑고 주는지")

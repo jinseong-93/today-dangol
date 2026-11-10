@@ -572,6 +572,12 @@ namespace TodayDangol.Logic
         public float interiorMultiplier = 1f;
         /// <summary>되팔기: 보관함의 가구를 지금 가게 코인 값 × 이 비율로 팖 (재화는 안 돌려줌). 카페가 꽉 차면 싼 걸 팔고 더 좋은 걸 들임.</summary>
         public float sellRatio = 0.5f;
+        /// <summary>
+        /// v6 영업 모드 가게 값 배수 (2026-11-10). 영업 한 판이 300~500코인이라 운영 모드 배수(70)면 가장 싼 장식이 2,100 = 6판 —
+        /// 3판부터 넓히기(4,000)까지 살 게 없었음 (40판 봇 시뮬). 0 이하면 위 배수를 그대로 씀.
+        /// </summary>
+        public float shiftDecorMultiplier = 0f;
+        public float shiftPremiumMultiplier = 0f;
     }
 
     /// <summary>v6 영업 (2026-11-09 1분 확인판, docs/game-design-v6.md). 시간은 초, 거리는 칸.</summary>
@@ -604,6 +610,13 @@ namespace TodayDangol.Logic
         public float pourGoodBand = 0.2f;
         public float pourOverflow = 1f;
         public float pourSpillSeconds = 0.6f;
+        /// <summary>기구 레벨 (2026-11-10, 기획 v6 6장): 머신 레벨마다 완벽 폭이 이만큼 넓어짐(상한 pourPerfectBandMax), 오븐 레벨은 주방 시간을 줄임(stationUpgrade.cookSpeedPerLevel).</summary>
+        public float pourBandPerLevel = 0f;
+        public float pourPerfectBandMax = 0.12f;
+        public string machineStation = "coffee_machine";
+        public string kitchenStation = "oven";
+        /// <summary>테마 재화를 안 씀 (기획 v6 8장 '재화는 코인 하나'): 상위 가구도 코인만, 손님이 재화를 안 줌.</summary>
+        public bool coinsOnly = false;
         // ---- 주방 (자동)
         public int kitchenSlots = 2;
         public int pickupSlots = 4;

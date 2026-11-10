@@ -161,8 +161,9 @@ namespace TodayDangol.Logic
             PourFill = 0f; Pouring = false; PourBlocked = 0f;
             Stats = new ShiftStats();
             ReadStations();
-            foreach (var c in S.SeatCells()) Seats[c] = new ShiftSeat { Cell = c };
             PlaceOwnerHome();
+            var reach = Reachable();
+            foreach (var c in S.SeatCells()) if (SeatReachable(c, reach)) Seats[c] = new ShiftSeat { Cell = c };   // 길이 막힌 자리엔 손님을 안 앉힘 (못 받고 돌려보내지 않게)
             TimeLeft = Math.Max(10f, C.shiftSeconds);
             Elapsed = 0f;
             _waveIndex = -1;
@@ -207,6 +208,40 @@ namespace TodayDangol.Logic
                     }
                 return best;
             }
+        }
+
+        /// <summary>사장님 대기 자리에서 걸어서 닿는 칸들.</summary>
+        private HashSet<Cell> Reachable()
+        {
+            var seen = new HashSet<Cell>(); var q = new Queue<Cell>();
+            var h = OwnerHome;
+            seen.Add(h); q.Enqueue(h);
+            while (q.Count > 0)
+            {
+                var c = q.Dequeue();
+                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
+                {
+                    var n = new Cell(c.X + dx, c.Y + dy);
+                    if (n.X < 0 || n.X >= L.Width || n.Y < 0 || n.Y > L.Height || seen.Contains(n) || !Walk(n)) continue;
+                    seen.Add(n); q.Enqueue(n);
+                }
+            }
+            return seen;
+        }
+
+        private static bool SeatReachable(Cell seat, HashSet<Cell> reach) =>
+            reach.Contains(new Cell(seat.X - 1, seat.Y)) || reach.Contains(new Cell(seat.X + 1, seat.Y))
+            || reach.Contains(new Cell(seat.X, seat.Y + 1)) || reach.Contains(new Cell(seat.X, seat.Y - 1));
+
+        /// <summary>
+        /// 가구에 길이 막혀 사장님이 못 가는 자리 수 (2026-11-10). 영업 전 화면이 알려 줌 — 이런 자리는 영업 때 손님이 안 앉음.
+        /// 머신·픽업대 앞 칸은 CafeLayout.KeepClear라 가구로 못 막음.
+        /// </summary>
+        public int UnreachableSeatCount()
+        {
+            var reach = Reachable(); int n = 0;
+            foreach (var c in S.SeatCells()) if (!SeatReachable(c, reach)) n++;
+            return n;
         }
 
         private void PlaceOwnerHome() { var h = OwnerHome; OwnerX = h.X + 0.5; OwnerY = h.Y + 0.5; }
@@ -259,13 +294,14 @@ namespace TodayDangol.Logic
             int wi = C.waves.FindIndex(w => Elapsed >= w.from && Elapsed < w.to);
             if (wi < 0) return;
             var wave = C.waves[wi];
+            float every = Math.Max(0.5f, wave.every);
             if (wi != _waveIndex)
             {
                 _waveIndex = wi;
-                _spawnTimer = Math.Max(0f, wave.every - Math.Max(0f, wave.firstAfter));   // 구간이 바뀌면 firstAfter초 뒤 첫 무리
+                _spawnTimer = Math.Max(0f, every - Math.Max(0f, wave.firstAfter));   // 구간이 바뀌면 firstAfter초 뒤 첫 무리
             }
             _spawnTimer += dt;
-            if (_spawnTimer < Math.Max(0.5f, wave.every)) return;
+            if (_spawnTimer < every) return;
             _spawnTimer = 0f;
             int n = wave.groupMin + _rng.Next(Math.Max(1, wave.groupMax - wave.groupMin + 1));
             for (int i = 0; i < n; i++) SpawnGuest();
@@ -446,7 +482,7 @@ namespace TodayDangol.Logic
             else return;
             if (!IsPour(g.Menu) && KitchenSupply(g.Menu) < WaitingOrders(g.Menu))
             {
-                float sec = Math.Max(0.5f, MenuRule(g.Menu)?.kitchenSeconds ?? 5f);
+                float sec = Math.Max(0.5f, (MenuRule(g.Menu)?.kitchenSeconds ?? 5f) * S.StationCookMultiplier(C.kitchenStation));   // 오븐 레벨이 오르면 빨리 나옴
                 Kitchen.Add(new KitchenJob { Menu = g.Menu, Remaining = sec, Total = sec });
             }
         }
@@ -520,6 +556,10 @@ namespace TodayDangol.Logic
 
         private string _pourMenu;
 
+        /// <summary>완벽 폭 (선 위아래). 머신 레벨이 오르면 넓어짐 — 화면의 금색 띠도 이 값.</summary>
+        public float PerfectBand =>
+            Math.Min(Math.Max(C.pourPerfectBand, C.pourPerfectBandMax), C.pourPerfectBand + C.pourBandPerLevel * Math.Max(0, S.StationLevel(C.machineStation) - 1));
+
         public bool BeginPour()
         {
             if (!CanPour) return false;
@@ -534,7 +574,7 @@ namespace TodayDangol.Logic
             if (!Pouring) return PourGrade.None;
             Pouring = false;
             float f = PourFill;
-            PourGrade g = Math.Abs(f - C.pourLine) <= C.pourPerfectBand ? PourGrade.Perfect
+            PourGrade g = Math.Abs(f - C.pourLine) <= PerfectBand ? PourGrade.Perfect
                 : f >= C.pourLine - C.pourGoodBand ? PourGrade.Good
                 : PourGrade.None;
             if (g == PourGrade.None) return g;

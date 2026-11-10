@@ -3100,6 +3100,18 @@
     {
       "key": "ui.howto_ok",
       "value": "알겠어요"
+    },
+    {
+      "key": "ui.shift_blocked_seats",
+      "value": "가구에 길이 막힌 자리 {0}개 · 손님이 못 앉아요"
+    },
+    {
+      "key": "ui.station_row_machine",
+      "value": "음료 값 +{0}% · 완벽 폭 ±{1}%"
+    },
+    {
+      "key": "ui.station_row_oven",
+      "value": "음식 값 +{0}% · {1}% 빨리 구움"
     }
   ]
 }

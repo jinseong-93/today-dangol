@@ -12,18 +12,25 @@ namespace TodayDangol.Game
         /// 가게 창 (v3-M4): 바닥 넓히기 → 조리 기구(들이기·레벨) → 직원(고용·레벨) → 가구 목록. 코인을 쓰는 곳을 한 창에 모음.
         /// </summary>
         private int _shopTab;
+        private static readonly int[] AllShopTabs = { 0, 1, 2, 3, 4, 5 }, ShiftShopTabs = { 0, 2, 5 };
 
         private void DrawShop(float W, float H)
         {
             var frame = PanelFrame(W, H, $"{T("ui.shop")}   ({T("ui.coins")} {S.Coins:N0})");
             float rowH = H * 0.075f, headH = H * 0.04f;
-            var items = S.Db.Furniture;
+            var items = S.ShopFurniture;
             // 탭 (UI v4, 2026-11-06): 바닥 · 정원 · 조리 기구 · 직원 · 마을 · 가구 — 한 번에 한 묶음만 보여 덜 복잡하게
             string[] tabs = { "ui.tab_floor", "ui.tab_garden", "ui.tab_stations", "ui.tab_staff", "ui.tab_village", "ui.tab_furniture" };   // 짧은 이름 (6개가 한 줄에)
-            float tabH = H * 0.042f, tabW = (frame.width - 5 * 4f) / tabs.Length;
-            for (int t = 0; t < tabs.Length; t++)
-                if (Button(new Rect(frame.x + t * (tabW + 4f), frame.y, tabW, tabH), T(tabs[t]), t == _shopTab ? Orange : WoodLight))
+            // v6 영업 (2026-11-10): 영업에 닿는 것만 — 바닥 · 기구(머신·오븐) · 가구. 예전 정원·직원·마을은 사도 영업이 안 달라져 숨김
+            int[] shown = S.ShiftMode ? ShiftShopTabs : AllShopTabs;
+            if (System.Array.IndexOf(shown, _shopTab) < 0) _shopTab = shown[0];
+            float tabH = H * 0.042f, tabW = (frame.width - (shown.Length - 1) * 4f) / shown.Length;
+            for (int i = 0; i < shown.Length; i++)
+            {
+                int t = shown[i];
+                if (Button(new Rect(frame.x + i * (tabW + 4f), frame.y, tabW, tabH), T(tabs[t]), t == _shopTab ? Orange : WoodLight))
                 { _shopTab = t; _scroll = Vector2.zero; }
+            }
             var body = new Rect(frame.x, frame.y + tabH + 8f, frame.width, frame.height - tabH - 8f);
             int[] tabRows = { 1, 1, S.Db.Stations.Count, S.Config.staff.Count, 1, items.Count };
             int rows = tabRows[Mathf.Clamp(_shopTab, 0, tabRows.Length - 1)];
@@ -110,6 +117,8 @@ namespace TodayDangol.Game
                 Head("ui.sec_stations");
                 foreach (var st in S.Db.Stations)
                 {
+                    bool machine = S.ShiftMode && st.id == S.Config.shift.machineStation, oven = S.ShiftMode && st.id == S.Config.shift.kitchenStation;
+                    if (S.ShiftMode && !machine && !oven) continue;   // v6 영업에 없는 기구(주전자·토핑대)는 안 보임
                     var r = Row();
                     PaperPanel(r);
                     DrawIconIn(st.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
@@ -125,7 +134,11 @@ namespace TodayDangol.Game
                     int faster = Mathf.RoundToInt((1f - S.StationCookMultiplier(st.id)) * 100);
                     int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
                     int cost = S.StationUpgradeCost(st.id);
-                    GUI.Label(TextS(r, ix), string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id)), _small);
+                    // v6 영업: 머신 = 값 + 완벽 폭, 오븐 = 값 + 굽는 속도 (칸 수는 영업에 없음)
+                    string row = machine ? string.Format(T("ui.station_row_machine"), bonus, Mathf.RoundToInt(S.Shift.PerfectBand * 100))
+                               : oven ? string.Format(T("ui.station_row_oven"), bonus, faster)
+                               : string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id));
+                    FitLabel(TextS(r, ix), row, _small);
                     // 비용은 버튼 위에 (UI v4 미리보기에서 설명 줄이 버튼 밑으로 잘려서, 2026-11-06)
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
                     else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
@@ -193,7 +206,7 @@ namespace TodayDangol.Game
 
         /// <summary>가격 글자: 기본 가구는 코인, 상위 가구는 '코인 + 재화 N 도토리'.</summary>
         private string PriceText(FurnitureDef f) =>
-            f.IsPremium ? string.Format(T("ui.premium_cost"), CoinCost(f).ToString("N0"), TokenCost(f), T("token." + f.theme)) : CoinCost(f).ToString("N0");
+            f.IsPremium && S.UsesTokens ? string.Format(T("ui.premium_cost"), CoinCost(f).ToString("N0"), TokenCost(f), T("token." + f.theme)) : CoinCost(f).ToString("N0");
 
         // 보이는 가구 값 (2026-11-07 전체 확인: 마을이 켜지면 가구는 공방에서 만드는데 꾸미기 줄은 v3 가격(테이블 120)을 보여
         // 공방 값(840)과 달랐음) → 마을이 켜져 있으면 공방 값(코인 × 배수, 상위 재화 × 배수)

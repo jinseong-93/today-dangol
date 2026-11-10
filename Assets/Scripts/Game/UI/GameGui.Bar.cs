@@ -90,7 +90,7 @@ namespace TodayDangol.Game
             {
                 int spare = CountInInventory(fd.id);
                 string line = $"<b>{T(fd.nameKey)}</b>  {Describe(fd)}\n" +
-                              (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{PriceText(fd)} {(fd.IsPremium ? "" : T("ui.coins"))}");
+                              (spare > 0 ? string.Format(T("ui.bar_place"), spare) : $"{PriceText(fd)} {(fd.IsPremium && S.UsesTokens ? "" : T("ui.coins"))}");
                 ScrollLabel(text, line);
                 // v4(마을 켜짐): 가구는 공방에서 만듦 — 꾸미기 줄에서 바로 사면 공방을 건너뜀 (2026-11-07 Unity 확인)
                 if (spare == 0 && S.TownGuests)
@@ -129,7 +129,7 @@ namespace TodayDangol.Game
         private void DrawBarRow(float W, float H, float y, float pad, bool modal)
         {
             // ---- 칸 줄 (화살표로 넘김) — 꾸미기·집에서만 (2026-11-05)
-            var items = S.Db.Furniture;
+            var items = S.ShopFurniture;   // v6 카페는 그림에 안 보이는 벽 장식·정원 가구를 뺌
             float barH = H * BarH;
             var bar = new Rect(pad, y, W - pad * 2, barH);
             Mark("bar", bar);
@@ -160,7 +160,7 @@ namespace TodayDangol.Game
                 string badge = spare > 0 ? $"×{spare}" : $"{CoinCost(f):N0}";
                 GUI.Label(new Rect(slot.x, slot.yMax - slot.height * 0.3f, slot.width, slot.height * 0.3f), badge, _smallCenter);
                 // 상위 가구: 왼쪽 위에 재화 아이콘 + 개수
-                if (f.IsPremium && spare == 0)
+                if (f.IsPremium && spare == 0 && S.UsesTokens)
                 {
                     var tok = _sprites.Icon("token_" + f.theme);
                     float ts = slot.height * 0.26f;

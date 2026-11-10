@@ -426,5 +426,134 @@ namespace TodayDangol.Tests
             Assert.IsTrue(sh.Drop(0));
             Assert.AreEqual(0, sh.Hands.Count);
         }
+        // ---------------------------------------------------------------- 2026-11-10 전체 점검: 길 막힘 · 기구 레벨 · 코인 하나 · 가게 값
+
+        [Test]
+        public void 사장님이_서는_머신과_픽업대_앞_칸에는_가구를_못_놓는다()
+        {
+            // 40판 봇 시뮬: 테이블 세트 의자가 머신 앞 칸을 막자 그 뒤로 손님을 한 명도 못 받았음
+            var s = Session();
+            s.DebugAddCoins(1000);
+            Assert.IsTrue(s.Buy("plant"));
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(2, 1)), "머신 앞 칸");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(4, 1)), "픽업대 앞 칸");
+            Assert.IsTrue(s.Buy("set2"));   // 의자 (-1, 0) · (0, -1)
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.Count - 1, new Cell(5, 1)), "세트 의자가 픽업대 앞 칸(4,1)에 걸림");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 1)), "다른 칸엔 놓임");
+            var sh = s.Shift;
+            sh.Start();
+            Assert.IsTrue(sh.TapCell(sh.MachineCell), "머신으로 갈 수 있음");
+        }
+
+        [Test]
+        public void 저장된_가구가_사장님이_서는_칸에_있으면_보관함으로_간다()
+        {
+            var s = Session();
+            var save = s.ToSaveData(0);
+            save.placed.Add(new PlacedData { id = "plant", x = 2, y = 1 });
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(save);
+            Assert.IsNull(s2.Layout.FurnitureAt(new Cell(2, 1)));
+            Assert.Contains("plant", s2.Inventory);
+        }
+
+        [Test]
+        public void 가구로_길이_막힌_자리에는_손님을_안_앉힌다()
+        {
+            var s = Session(every: 1f, group: 2);
+            s.DebugAddCoins(1000);
+            foreach (var c in new[] { new Cell(0, 2), new Cell(1, 1), new Cell(1, 3) })   // 의자 (1,2) 둘레를 막음 (오른쪽은 테이블)
+            {
+                Assert.IsTrue(s.Buy("plant"));
+                Assert.IsTrue(s.PlaceFromInventory(s.Inventory.Count - 1, c));
+            }
+            var sh = s.Shift;
+            Assert.AreEqual(1, sh.UnreachableSeatCount());
+            sh.Start();
+            Assert.IsFalse(sh.Seats.ContainsKey(new Cell(1, 2)), "막힌 자리는 영업에서 빠짐");
+            Assert.IsTrue(sh.Seats.ContainsKey(new Cell(3, 2)));
+            Run(s, 10f);
+            Assert.IsNull(sh.GuestAtSeat(new Cell(1, 2)));
+            Assert.AreEqual(0, sh.Stats.LeftUnserved, "못 받을 자리에 앉혀 놓고 돌려보내지 않음");
+        }
+
+        [Test]
+        public void 머신_레벨이_오르면_완벽_폭이_넓어지고_오븐_레벨이_오르면_주방이_빨라진다()
+        {
+            var s = Session("cookie");
+            var c = s.Config.shift;
+            c.pourBandPerLevel = 0.02f; c.pourPerfectBandMax = 0.08f; c.machineStation = "coffee_machine"; c.kitchenStation = "coffee_machine";
+            s.Config.stationUpgrade.costs = new List<int> { 10, 10, 10 }; s.Config.stationUpgrade.cookSpeedPerLevel = 0.25f;
+            s.DebugAddCoins(100);
+            var sh = s.Shift;
+            Assert.AreEqual(0.05f, sh.PerfectBand, 1e-4);
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(0.07f, sh.PerfectBand, 1e-4);
+            Assert.IsTrue(s.UpgradeStation("coffee_machine")); Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(0.08f, sh.PerfectBand, 1e-4, "상한");
+            sh.Start();
+            WaitGuest(s);
+            Assert.AreEqual(1, sh.Kitchen.Count + sh.Pickup.Count);
+            if (sh.Kitchen.Count > 0) Assert.AreEqual(2f * 0.3f, sh.Kitchen[0].Total, 1e-3, "주방 2초 × (1 − 0.25 × 3레벨, 하한 0.3)");
+        }
+
+        [Test]
+        public void 넓어진_완벽_폭_안이면_완벽이다()
+        {
+            var s = Session();
+            s.Config.shift.pourBandPerLevel = 0.04f; s.Config.shift.pourPerfectBandMax = 0.12f;
+            s.Config.stationUpgrade.costs = new List<int> { 10 };
+            s.DebugAddCoins(100);
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));   // 폭 0.09
+            var sh = s.Shift;
+            sh.Start();
+            WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            Assert.AreEqual(PourGrade.Perfect, PourTo(s, 0.82f), "선 0.75에서 0.07 넘음 — 레벨 1이면 좋음");
+        }
+
+        [Test]
+        public void 코인만_쓰는_영업에서는_상위_가구도_코인으로_사고_손님이_재화를_안_준다()
+        {
+            var s = Session(every: 5f);
+            s.Config.shift.coinsOnly = true;
+            s.Config.shop.decorMultiplier = 70f; s.Config.shop.premiumMultiplier = 50f;
+            s.Config.shop.shiftDecorMultiplier = 6f; s.Config.shop.shiftPremiumMultiplier = 12f;
+            Assert.IsFalse(s.UsesTokens);
+            Assert.AreEqual(600, s.PriceOf(s.Db.GetFurniture("plant")), "장식 100 × 6");
+            Assert.AreEqual(600, s.PriceOf(s.Db.GetFurniture("hearth")), "상위 50 × 12");
+            Assert.AreEqual(40, s.PriceOf(s.Db.GetFurniture("chair")), "의자·테이블은 그대로");
+            s.DebugAddCoins(600);
+            Assert.AreEqual(0, s.Tokens("forest"));
+            Assert.IsTrue(s.Buy("hearth"), "재화 없이 코인만");
+            Assert.AreEqual(0, s.Tokens("forest"));
+            foreach (var gd in s.Db.Guests) s.DebugAddHearts(gd.id, 500);   // 모두 단짝 — 예전 규칙이면 방문마다 재화
+            s.Config.affection.tokenEveryVisits = 1;
+            var sh = s.Shift;
+            sh.Start();
+            for (int i = 0; i < 2; i++)
+            {
+                var g = WaitGuest(s);
+                sh.TapCell(sh.MachineCell);
+                RunUntil(s, () => sh.AtMachine);
+                PourTo(s, 0.75f);
+                sh.TapCell(g.Seat);
+                RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            }
+            Assert.AreEqual(2, sh.Stats.Served);
+            Assert.AreEqual(0, s.Tokens("forest") + s.Tokens("ocean") + s.Tokens("retro"));
+        }
+
+        [Test]
+        public void 마을_속_카페_가게에는_그림에_안_보이는_벽_장식과_정원_가구가_없다()
+        {
+            var s = Session();
+            Assert.IsTrue(s.ShopFurniture.Exists(f => f.IsWall), "예전 방은 벽 장식을 팖");
+            s.Config.cafeV6 = new CafeV6Config { enabled = true, depths = new List<int> { 8, 10, 12 } };
+            Assert.IsTrue(s.CafeV6);
+            Assert.IsFalse(s.ShopFurniture.Exists(f => f.IsWall || f.IsGarden));
+            Assert.IsTrue(s.ShopFurniture.Exists(f => f.id == "plant"));
+        }
     }
 }

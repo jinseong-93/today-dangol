@@ -123,6 +123,7 @@ namespace TodayDangol.Logic
             SideWalls = o.SideWalls;
             BlockedWallX.Clear(); foreach (var x in o.BlockedWallX) BlockedWallX.Add(x);
             Reserved.Clear(); foreach (var c in o.Reserved) Reserved.Add(c);
+            KeepClear.Clear(); foreach (var c in o.KeepClear) KeepClear.Add(c);
         }
 
         // ---- 테이블 세트: 테이블 + 의자를 한 덩어리로 놓고·옮기고·치움
@@ -249,7 +250,24 @@ namespace TodayDangol.Logic
             return _furniture.TryGetValue(c, out id) ? id : null;
         }
 
-        public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c) && !Reserved.Contains(c);
+        public bool IsEmpty(Cell c) => InBounds(c) && !IsTable(c) && !_furniture.ContainsKey(c) && !Reserved.Contains(c) && !KeepClear.Contains(c);
+
+        /// <summary>
+        /// v6 영업(2026-11-10): 사장님이 머신·픽업대 앞에 서는 칸. 걸을 수는 있지만 가구·테이블·의자는 못 놓음.
+        /// 왜: 테이블 세트를 카운터 가까이 놓으면 의자가 이 칸을 막아 머신에 못 가고 그 뒤로 손님을 한 명도 못 받았음 (40판 봇 시뮬).
+        /// </summary>
+        public HashSet<Cell> KeepClear { get; } = new HashSet<Cell>();
+
+        /// <summary>기구 칸 아래로 내려가며 처음 만나는 카운터가 아닌 칸 (사장님이 서서 일하는 칸). 없으면 null.</summary>
+        public Cell? StandCellBelow(Cell station)
+        {
+            for (int dy = 1; dy <= 3; dy++)
+            {
+                var c = new Cell(station.X, station.Y + dy);
+                if (InBounds(c) && !Reserved.Contains(c)) return c;
+            }
+            return null;
+        }
 
         /// <summary>v5 영업(2026-11-08): 기구가 놓인 카운터 칸. 가구를 못 놓고 사장님·손님이 못 지나감.</summary>
         public HashSet<Cell> Reserved { get; } = new HashSet<Cell>();

@@ -186,6 +186,8 @@ cfg = {
               'patienceSeconds': 30, 'patienceGreen': 0.55, 'patienceRed': 0.25, 'favoritePatience': 1.3,
               'eatSeconds': 8, 'ownerCellsPerSecond': 3.4, 'actionSeconds': 0.25, 'hands': 2,
               'pourPerSecond': 0.5, 'pourLine': 0.75, 'pourPerfectBand': 0.05, 'pourGoodBand': 0.2, 'pourOverflow': 1.0, 'pourSpillSeconds': 0.6,
+              '_levelNote': '기구 레벨이 영업에 닿음(2026-11-10, 기획 v6 6장): 머신 레벨마다 완벽 폭 +1%p(±5% → 상한 ±12%, Lv8) · 오븐 레벨마다 주방 7% 빨리(stationUpgrade.cookSpeedPerLevel) · 값 +15%는 예전 그대로. coinsOnly = 테마 재화 안 씀(8장 "재화는 코인 하나")',
+              'pourBandPerLevel': 0.01, 'pourPerfectBandMax': 0.12, 'machineStation': 'coffee_machine', 'kitchenStation': 'oven', 'coinsOnly': True,
               'kitchenSlots': 2, 'pickupSlots': 4,
               'tipRate': 0.5, 'perfectAccuracy': 1.5, 'goodAccuracy': 1.0, 'yellowTip': 0.5, 'comboTipStep': 0.1, 'comboTipMax': 1.0,
               'comboFx': [5, 10, 20], 'starCoins': [150, 260, 380],
@@ -207,6 +209,8 @@ cfg = {
                           'duskFrom': 50, 'duskFull': 72})(json.load(open(D + 'cafe_v6.json', encoding='utf-8'))),
     'shop': {'_note': '운영 모드 가게 값 배수(2026-11-08, 사용자 "응, 맞춰줘"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀',
              'decorMultiplier': 70, 'premiumMultiplier': 50, 'interiorMultiplier': 15,
+             '_shiftNote': 'v6 영업 모드 값(2026-11-10 전체 점검): 한 판 300~500코인인데 ×70이면 가장 싼 장식이 2,100(6판) — 봇 40판에서 3판부터 넓히기(4,000)까지 살 게 없고 코인만 쌓였음. ×6이면 장식 180~840(한두 판에 하나), 상위 가구는 재화 없이 코인만 ×12 = 2,400~3,600(대여섯 판 목표)',
+             'shiftDecorMultiplier': 6, 'shiftPremiumMultiplier': 12,
              '_sellNote': '되팔기(2026-11-08, 사용자 "자리 문제 고쳐줘"): 카페 바닥이 장식 42종쯤에서 꽉 차 상위 가구를 들일 자리가 없었음 → [회수] 후 보관함에서 [팔기] = 가게 값 × sellRatio, 재화는 안 돌려줌', 'sellRatio': 0.5},
     'start': {
         'coins': 30,
@@ -334,6 +338,9 @@ put('ui.shift_result_title', '{0}번째 영업 끝!')
 put('ui.shift_result_line', '손님 {0}명 · 코인 +{1} (팁 {2})')
 put('ui.shift_result_more', '최고 콤보 ×{0} · 완벽 {1}잔 · 그냥 간 손님 {2}')
 put('ui.shift_next', '꾸미기·가게')
+put('ui.shift_blocked_seats', '가구에 길이 막힌 자리 {0}개 · 손님이 못 앉아요')
+put('ui.station_row_machine', '음료 값 +{0}% · 완벽 폭 ±{1}%')
+put('ui.station_row_oven', '음식 값 +{0}% · {1}% 빨리 구움')
 put('ui.shift_again', '한 판 더 ▶')
 put('station.pickup', '픽업대')
 put('ui.sg', '정원')

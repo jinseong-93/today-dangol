@@ -68,7 +68,8 @@ namespace TodayDangol.Game
                 if (!S.Undo()) _c.ShowToast("ui.undo_blocked");
             }
             if (Button(Next(), T("ui.photo"), Brown, !modal)) { _photoMode = true; _photoFrames = 0; _photoPath = null; ClearSelection(); }
-            if (Button(Next(), T("ui.interior"), Brown, !modal)) { _panel = Panel.Interior; _scroll = Vector2.zero; }
+            // v6 마을 속 카페는 벽·바닥이 배경 그림이라 벽지를 바꿔도 안 보임 → 카페에서는 버튼을 끔 (집에서는 그대로)
+            if (Button(Next(), T("ui.interior"), Brown, !modal && !(S.CafeV6 && !IsHome))) { _panel = Panel.Interior; _scroll = Vector2.zero; }
             if (Button(Next(), T("ui.decorate_done"), Orange, !modal)) { _decorate = false; ClearSelection(); }
         }
 

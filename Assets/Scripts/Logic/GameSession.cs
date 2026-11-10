@@ -338,6 +338,9 @@ namespace TodayDangol.Logic
             if (TownEnabled && Config.town.windowWallSlots != null) foreach (var x in Config.town.windowWallSlots) Layout.BlockedWallX.Add(x);   // v4 카페 배경의 큰 창 앞 벽 칸
             if (ShiftMode) foreach (var sp in ShiftStations) Layout.Reserved.Add(new Cell(sp.x, sp.y));   // 카운터 기구 칸
             if (ShiftMode && CafeV6) foreach (var c in Config.cafeV6.blocked) Layout.Reserved.Add(new Cell(c.x, c.y));   // v6 배경 카운터 앞판
+            if (ShiftMode)   // 사장님이 서는 칸은 비워 둠 (가구로 막으면 영업이 안 됨)
+                foreach (var sp in ShiftStations)
+                    if (sp.role != "counter") { var stand = Layout.StandCellBelow(new Cell(sp.x, sp.y)); if (stand.HasValue) Layout.KeepClear.Add(stand.Value); }
             _stationLevels.Clear();
             _staffLevels.Clear();
             _staffTimers.Clear();
@@ -463,7 +466,7 @@ namespace TodayDangol.Logic
             var c = new Cell(t.x, t.y);
             if (def.IsTableSet && layout.PlaceSet(def.id, c, SeatsOf(def), ExtrasOf(def))) return;
             // 카운터·기구 칸(v6 배경 카운터 앞판 포함) 위에는 안 놓고 보관함으로 (2026-11-09 코드 검토: 옛 저장을 v6로 열면 테이블이 카운터 안에 놓였음)
-            if (layout.Reserved.Contains(c) || !layout.InBounds(c)) { Inventory.Add(def.id); return; }
+            if (layout.Reserved.Contains(c) || layout.KeepClear.Contains(c) || !layout.InBounds(c)) { Inventory.Add(def.id); return; }
             layout.AddTable(c, def.id);
         }
 
@@ -914,7 +917,7 @@ namespace TodayDangol.Logic
 
             int tokens = before - 1 < cfg.tokensPerVisit.Count ? cfg.tokensPerVisit[before - 1] : 0;
             if (cfg.tokenEveryVisits > 1 && a.visits % cfg.tokenEveryVisits != 0) tokens = 0;
-            if (tokens > 0 && !string.IsNullOrEmpty(v.Guest.theme))
+            if (tokens > 0 && UsesTokens && !string.IsNullOrEmpty(v.Guest.theme))
             {
                 _tokens[v.Guest.theme] = Tokens(v.Guest.theme) + tokens;
                 Metrics.tokensEarned += tokens;
@@ -1281,14 +1284,27 @@ namespace TodayDangol.Logic
 
         /// <summary>코인(상위 가구는 그 테마 재화도)이 충분한지.</summary>
         public bool CanAfford(FurnitureDef def) =>
-            def != null && IsFurnitureUnlocked(def) && Coins >= PriceOf(def) && (!def.IsPremium || Tokens(def.theme) >= def.tokenCost);
+            def != null && IsFurnitureUnlocked(def) && Coins >= PriceOf(def) && (!def.IsPremium || !UsesTokens || Tokens(def.theme) >= def.tokenCost);
+
+        /// <summary>테마 재화를 쓰는지. v6 영업은 코인 하나 (기획 v6 8장) — 상위 가구도 코인만, 손님이 재화를 안 줌.</summary>
+        public bool UsesTokens => !(ShiftMode && Config.shift.coinsOnly);
+
+        /// <summary>
+        /// 지금 가게·꾸미기 줄에 보일 가구. v6 '마을 속 카페'는 벽이 배경 그림이라 벽 장식이 안 보이고, 예전 정원 빈터도 없음 →
+        /// 사도 안 보이는 것(벽 장식·정원 가구)은 안 팖 (2026-11-10).
+        /// </summary>
+        public List<FurnitureDef> ShopFurniture =>
+            CafeV6 && EditSpace == CafeSpace.Cafe ? (_shopV6 ?? (_shopV6 = Db.Furniture.FindAll(f => !f.IsWall && !f.IsGarden))) : Db.Furniture;
+        private List<FurnitureDef> _shopV6;
 
         /// <summary>가게 코인 값. 운영 모드는 장식만 shop 배수(ShopConfig), 좌석·테이블은 그대로.</summary>
         public int PriceOf(FurnitureDef def)
         {
             if (def == null) return 0;
             var sh = Config.shop;
-            float m = TownGuests || (!def.IsPremium && (def.IsSeat || def.IsTable)) ? 1f : def.IsPremium ? sh.premiumMultiplier : sh.decorMultiplier;
+            float decor = ShiftMode && sh.shiftDecorMultiplier > 0f ? sh.shiftDecorMultiplier : sh.decorMultiplier;
+            float premium = ShiftMode && sh.shiftPremiumMultiplier > 0f ? sh.shiftPremiumMultiplier : sh.premiumMultiplier;
+            float m = TownGuests || (!def.IsPremium && (def.IsSeat || def.IsTable)) ? 1f : def.IsPremium ? premium : decor;
             return (int)Math.Round(def.price * Math.Max(0f, m));
         }
 
@@ -1320,7 +1336,7 @@ namespace TodayDangol.Logic
             Coins -= PriceOf(def);
             if (def.IsPremium)
             {
-                _tokens[def.theme] = Tokens(def.theme) - def.tokenCost;
+                if (UsesTokens) _tokens[def.theme] = Tokens(def.theme) - def.tokenCost;
                 if (Metrics.firstPremiumAt < 0) Metrics.firstPremiumAt = PlaySeconds;
             }
             Inventory.Add(def.id);

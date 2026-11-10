@@ -133,9 +133,12 @@ namespace TodayDangol.Game
             x = DrawPill(new Rect(x, y1, W * 0.22f, h1), "hud_coin", $"{S.Coins:N0}") + gap;
             x = DrawPill(new Rect(x, y1, W * 0.25f, h1), "hud_atmos",
                 IsHome ? string.Format(T("ui.cozy_chip"), S.Coziness) : string.Format(T("ui.atmosphere_chip"), S.Atmosphere)) + gap;
-            string[] themes = { "forest", "ocean", "retro" };
-            float tw = (W - pad - x - gap * (themes.Length - 1)) / themes.Length;
-            foreach (var th in themes) x = DrawPill(new Rect(x, y1, tw, h1), "token_" + th, $"{S.Tokens(th)}") + gap;
+            if (S.UsesTokens)   // v6 영업은 코인 하나 (기획 v6 8장) — 안 쓰는 재화 3칸은 안 보임
+            {
+                string[] themes = { "forest", "ocean", "retro" };
+                float tw = (W - pad - x - gap * (themes.Length - 1)) / themes.Length;
+                foreach (var th in themes) x = DrawPill(new Rect(x, y1, tw, h1), "token_" + th, $"{S.Tokens(th)}") + gap;
+            }
 
             // 소문 막대: 다음 손님 무리까지 (마지막이면 가득) + 오른쪽에 지금 손님 수
             float h2 = H * 0.03f, y2 = y1 + h1 + H * 0.006f;
