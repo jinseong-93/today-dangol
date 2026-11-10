@@ -1,7 +1,7 @@
 """v6 '마을 속 카페'에 직원을 세워 본 그림 (2026-11-10, 사용자 "추천하는 방향으로 진행해줘" — 확대 그림 말고 게임 크기에서 어색한지 보려고).
 Unity 없이 게임과 같은 숫자로: 배경 cafe_v6_day_11(ppu 2.625 · 기준점은 Data/cafe_v6.json) · 칸 48×24 · 손님 SitPos(+12 −17) · 직원·사장님 기준점 = 아래 가운데 1px 위.
 폰 화면처럼 폭 1080에 맞춰 약 2.54배 → 여기서는 월드 1px = 3px(도트는 점 그대로, 배경은 부드럽게).
-직원 6장을 다 보이게 세움: 수달 앞(픽업대 앞) · 옆(쿠키를 들고 가는 중) · 뒤 / 너구리 앞(그릇 옆) · 옆 · 뒤.
+직원 9장을 다 보이게 세움: 여우 앞(머신 왼쪽) · 옆(커피를 들고) · 뒤 / 수달 앞(픽업대 앞) · 옆(쿠키를 들고 가는 중) · 뒤 / 너구리 앞(그릇 옆) · 옆 · 뒤.
 사용: python3 tools/design/v6_staff_preview.py [out.png]
 """
 import json, os, sys
@@ -49,12 +49,15 @@ for gid, x in (('cat_a', 1), ('rabbit_a', 2), ('penguin_a', 4), ('bear_b', 5)):
     items.append((5, 1, g))
 items.append((2, 2, lambda: actor('Owner', 'owner_back', 1, 2)))
 items.append((2, 2, lambda: actor('Staff', 'server', 4, 2)))
+items.append((2, 2, lambda: actor('Staff', 'cook', 0, 2)))
+items.append((4, 2, lambda: actor('Staff', 'cook_side', 3, 9, icon='menu_coffee')))
+items.append((9, 2, lambda: actor('Staff', 'cook_back', 5.5, 9.3)))
 items.append((3, 2, lambda: actor('Staff', 'server_side', 3, 4, icon='menu_cookie')))
 items.append((3, 2, lambda: actor('Staff', 'server_back', 6, 3)))
 items.append((7, 2, lambda: actor('Staff', 'busser', 6, 7)))
 items.append((8, 2, lambda: actor('Staff', 'busser_side', 3, 8, flip=True)))
 items.append((8, 2, lambda: actor('Staff', 'busser_back', 0, 8)))
-items.append((9, 2, lambda: actor('Guests', 'owl_c', 3, 10)))
+items.append((9, 2, lambda: actor('Guests', 'owl_c', 1, 10)))
 for _, _, f in sorted(items, key=lambda t: (t[0], t[1])): f()
 
 out = bg.resize((W1 * K, H1 * K), Image.LANCZOS)

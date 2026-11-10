@@ -163,4 +163,6 @@
 배경은 단색 연한 초록, 바닥 그림자 없이, 세 장이 서로 떨어지게 한 줄로.
 ```
 
+**→ 2026-11-10 받음** (`gem_refs/staff_cook_fox.webp`).
+
 받으면 `Sprites/Staff/cook.png · cook_back.png · cook_side.png` (id가 cook인 건 예전 주방 알바 자리를 그대로 써서). `import_staff_views.py`의 SHEETS에 한 줄 추가.

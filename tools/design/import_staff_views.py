@@ -1,5 +1,5 @@
 """Gemini에서 받은 영업 직원 앞·뒤·옆모습 → 게임 그림 (2026-11-10, 요청서 gemini-request-v6-shift.md 5번).
-- 받은 시트: docs/design/gem_refs/staff_busser_raccoon.webp (너구리 = 치우기), staff_server_otter.webp (수달 = 서빙). 한 줄에 앞 · 뒤 · 왼쪽 보는 옆.
+- 받은 시트: docs/design/gem_refs/staff_busser_raccoon.webp (너구리 = 치우기), staff_server_otter.webp (수달 = 서빙), staff_cook_fox.webp (여우 = 바리스타 보조). 한 줄에 앞 · 뒤 · 왼쪽 보는 옆.
 - sheet_to_px로 48×54 · 키 52px (손님 46 < 직원 52 < 사장님 56) · 색 32개 → 안쪽 구멍 메움 → 초록 번짐 고침 → 명암(shade_sprites)
 - 초록 번짐: 연한 초록 배경이 접시·행주·귀 끝에 섞여 옅은 민트색이 됨 → 옅은 민트(밝고 초록이 살짝 센 색)만 같은 밝기의 크림색으로. 앞치마 초록(더 어둡고 진함)은 그대로
 - 결과: Assets/Resources/Sprites/Staff/{busser,server}(_back · _side).png (기준점 = 아래 가운데에서 1px 위, 사장님과 같음), 명암 전 그림은 docs/design/drafts/staff/
@@ -14,7 +14,7 @@ from import_owner_views import fill_holes
 REF = 'docs/design/gem_refs'
 DRAFT = 'docs/design/drafts/staff'
 GAME = 'Assets/Resources/Sprites/Staff'
-SHEETS = {'busser': 'staff_busser_raccoon.webp', 'server': 'staff_server_otter.webp'}
+SHEETS = {'busser': 'staff_busser_raccoon.webp', 'server': 'staff_server_otter.webp', 'cook': 'staff_cook_fox.webp'}   # cook = 바리스타 보조(여우)
 VIEWS = (('front', ''), ('back', '_back'), ('side', '_side'))
 UNMINT = {'busser'}   # 흰 접시·행주가 있는 너구리만 — 수달은 앞치마 밝은 면이 같은 색대라 건드리면 앞치마가 크림색이 됨
 
@@ -33,6 +33,30 @@ def touch(sid, v, im):
                 r, g, b, a = p[x, y]
                 if a and g >= r - 6 and r > 90: p[x, y] = (184, 137, 102, 255) if r < 190 else RIM
         return im
+    if sid == 'cook' and v == 'side':
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)            # 여우도 받은 그림이 오른쪽을 봄
+        p = im.load()
+        for y in range(42, 46): p[25, y] = p[27, y]          # 다리 안에 박힌 흰 줄
+        return im
+    if sid == 'cook' and v == 'front':
+        WHITE = (247, 242, 232, 255)
+        # 꼬리 끝 흰 털: 크림색이 바닥 그림자로 걸러져 테두리만 남고 비어 있었음 → 채우고 위쪽 테두리를 이음
+        for y, (x0, x1) in {43: (34, 38), 44: (34, 38), 45: (34, 38), 46: (34, 38), 47: (34, 37), 48: (34, 36), 49: (33, 34)}.items():
+            for x in range(x0, x1 + 1): p[x, y] = WHITE
+        for x in range(35, 38): p[x, 42] = DARK
+        for y in range(43, 49): p[33, y] = p[31, y]          # 주황 털과 흰 끝 사이의 진한 줄 → 털색
+        # 눈: 왼쪽 2칸 · 오른쪽 1칸 폭 → 양쪽 2×2 점 눈 + 반짝임
+        fur = p[19, 12]
+        p[15, 13] = fur; p[22, 13] = fur
+        for ex in (15, 21):
+            for dx in (0, 1):
+                for dy in (0, 1): p[ex + dx, 14 + dy] = DARK
+            p[ex, 14] = WHITE
+        # 귀 안쪽 흰 털에 섞인 배경 민트색
+        for y in range(4, 12):
+            for x in range(48):
+                r, g, b, a_ = p[x, y]
+                if a_ and g > r + 12 and g > b + 12: p[x, y] = WHITE
     if sid == 'server' and v == 'front':
         # 눈: 한쪽은 3점·다른 쪽은 1점에 배경 민트색 반짝임 → 양쪽 2×2 점 눈 + 왼쪽 위 반짝임 (손님 눈과 같은 모양)
         for ex in (13, 22):
