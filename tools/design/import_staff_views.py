@@ -50,6 +50,46 @@ def touch(sid, v, im):
     return im
 
 
+APRON, APRON_SH, APRON_DK = (136, 178, 125, 255), (113, 145, 104, 255), (80, 101, 73, 255)
+
+
+def busser_side_apron(im):
+    """너구리 옆모습 앞치마 (2026-11-10 사용자 "너구리 옆모습 앞치마 더 고쳐줘"): 치마만 네모로 떠 있어 초록 가방처럼 보였음 →
+    목 끈에서 가슴 판(bib)을 허리까지 잇고, 허리선을 진한 초록 띠로, 치마가 옆구리를 2px 감싸게, 아랫단 모서리를 둥글게."""
+    p = im.load()
+    bib = {24: (19, 20), 25: (18, 20), 26: (17, 20), 27: (17, 20), 28: (19, 21), 29: (18, 21), 30: (17, 22), 31: (17, 22), 32: (17, 22)}
+    for y, (x0, x1) in bib.items():
+        for x in range(x0, x1 + 1):
+            if p[x, y][3] and sum(p[x, y][:3]) > 200: p[x, y] = APRON_SH if x == x1 else APRON     # 팔·손(진한 색)은 그대로
+    for y in range(34, 45):                                                                         # 치마 안에 박힌 회색 털 점
+        for x in range(15, 23):
+            r, g, b_, al = p[x, y]
+            if al and not (g > r + 15 and g > b_ + 15): p[x, y] = APRON
+    for x in range(13, 24): p[x, 33] = APRON_DK                                                     # 허리 띠
+    for y in range(34, 45):
+        p[23, y] = APRON_SH; p[24, y] = APRON_SH                                                    # 옆구리로 감김
+        if y < 43: p[25, y] = APRON_DK
+    p[24, 43] = APRON_DK; p[24, 44] = APRON_DK
+    p[14, 45] = (0, 0, 0, 0); p[14, 44] = APRON_DK; p[15, 45] = APRON_DK                             # 아랫단 앞 모서리
+    return im
+
+
+def outline(im):
+    """외곽선을 사장님·손님처럼 이어진 진한 한 줄로 (검토자: 너구리는 회색 테두리, 수달은 귀·팔만 진함).
+    바깥과 닿은 점을 같은 계열의 진한 색으로 — 이미 진한 점은 그대로, 흰 접시·행주는 덜 진하게."""
+    src = im.copy(); q = src.load(); p = im.load(); w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = q[x, y]
+            if not a: continue
+            if not any(not (0 <= x + i < w and 0 <= y + j < h) or q[x + i, y + j][3] == 0 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))): continue
+            lum = r + g + b
+            if lum < 230: continue
+            k = 0.5 if lum > 600 else 0.46
+            p[x, y] = (int(r * k * 1.04), int(g * k * 0.96), int(b * k * 0.9), a)
+    return im
+
+
 def unmint(im):
     p = im.load()
     for y in range(im.height):
@@ -69,6 +109,8 @@ if __name__ == '__main__':
             im = fill_holes(Image.open(os.path.join(tmp, f'guest_{v}_sit.png')).convert('RGBA'))
             if sid in UNMINT: im = unmint(im)
             im = touch(sid, v, im)
+            if sid == 'busser' and v == 'side': im = busser_side_apron(im)
+            im = outline(im)
             im.save(os.path.join(DRAFT, f'{sid}{suf}.png'))
             ss.shade(im).save(os.path.join(GAME, f'{sid}{suf}.png'))
     print('staff views ok')
