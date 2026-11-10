@@ -261,14 +261,19 @@ namespace TodayDangol.Game
         {
             var pos = new Vector2((float)st.X * CW, -(float)st.Y * CD);
             bool moving = st.Moving;
-            var g = (moving && st.FacingAway ? StaffSprite(st, "_back") : null) ?? StaffSprite(st, "");
+            // 옆모습 그림은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집음. 앞·뒷모습은 안 뒤집음 (행주·접시 손이 바뀌어 보임)
+            Sprite side = moving && st.Sideways ? StaffSprite(st, "_side") : null;
+            var g = side ?? (moving && st.FacingAway ? StaffSprite(st, "_back") : null) ?? StaffSprite(st, "");
             if (g == null) return;
+            bool flip = side != null && st.FacingRight;
             float phase = (Time.unscaledTime * 2.2f) % 1f;
             float lift = moving ? Mathf.Sin(phase * Mathf.PI) * HopHeight : 0f;
             int depth = Mathf.FloorToInt(-pos.y / CD);
             DrawGroundShadow(pos, lift, depth * 10 + 4, 1f);
-            Put(g, pos + new Vector2(0f, lift), depth * 10 + 5, Color.white, Vector2.one, moving && st.FacingRight);
-            var badge = IconSprite(st.Carry != null ? "menu_" + st.Carry : st.Job == "clean" ? "staff_busser" : "staff_server");
+            Put(g, pos + new Vector2(0f, lift), depth * 10 + 5, Color.white, Vector2.one, flip);
+            // 직원 그림(앞치마)이 있으면 직원 아이콘은 안 띄움 — 임시 손님 그림일 때만. 든 음식은 늘 보임
+            bool ownArt = Resources.Load<Texture2D>("Sprites/Staff/" + st.Id) != null;
+            var badge = st.Carry != null ? IconSprite("menu_" + st.Carry) : ownArt ? null : IconSprite(st.Job == "clean" ? "staff_busser" : "staff_server");
             if (badge != null) Put(badge, pos + new Vector2(0f, 56f + lift), depth * 10 + 8, Color.white, st.Carry != null ? new Vector2(1.1f, 1.1f) : new Vector2(0.8f, 0.8f));
         }
 

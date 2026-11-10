@@ -145,5 +145,7 @@
 배경은 단색 연한 초록, 바닥 그림자 없이, 여섯 장이 서로 떨어지게 한 줄에 3장씩 두 줄로.
 ```
 
+**→ 2026-11-10 받음.** 변환은 `python3 tools/design/import_staff_views.py` (원본 `gem_refs/staff_*.webp`).
+
 받으면 `Assets/Resources/Sprites/Staff/busser.png · busser_back.png · busser_side.png`, `server*.png`로 넣어요 (파일이 있으면 게임이 임시 그림 대신 바로 씀).
 동물은 바꿔도 돼요 — 손님 8종(고양이·개·토끼·펭귄·곰·부엉이·고슴도치·다람쥐)과 사장님(카피바라)만 피하면 돼요.

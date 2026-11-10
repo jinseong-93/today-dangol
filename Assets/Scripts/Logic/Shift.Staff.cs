@@ -19,6 +19,8 @@ namespace TodayDangol.Logic
         public string Carry;
         public float Working;
         public bool FacingRight, FacingAway;
+        /// <summary>옆으로 걷는 중 (옆모습 그림).</summary>
+        public bool Sideways;
         public Cell Cell => new Cell((int)Math.Floor(X), (int)Math.Floor(Y));
         public bool Moving => Path.Count > 0;
     }
@@ -76,6 +78,7 @@ namespace TodayDangol.Logic
                     double d = Math.Sqrt(dx * dx + dy * dy);
                     if (Math.Abs(dx) > 0.01) st.FacingRight = dx > 0;
                     if (Math.Abs(dy) > 0.01) st.FacingAway = dy < 0;
+                    st.Sideways = Math.Abs(dx) > Math.Abs(dy);
                     if (d <= move) { st.X = tx; st.Y = ty; st.Path.RemoveAt(0); move -= d; }
                     else { st.X += dx / d * move; st.Y += dy / d * move; move = 0; }
                 }

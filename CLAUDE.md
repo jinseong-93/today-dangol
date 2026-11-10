@@ -96,7 +96,7 @@
     - `.Widgets`: 도트 UI 부품
 - 데이터:
   - `Resources/Data/`: config · menus · stations · furniture · guests · texts_ko · sprite_layout(기준점·방·빛, `export_topdown.py`가 만듦).
-  - 그림: `Resources/Sprites/{Guests,Owner,Furniture,Room,Icons,Fx,UI}`.
+  - 그림: `Resources/Sprites/{Guests,Owner,Staff,Furniture,Room,Icons,Fx,UI}`. 직원 그림은 `tools/design/import_staff_views.py`.
 - 저장: `persistentDataPath/save.json` version 3. 새 필드는 없으면 기본값으로 둔다.
 
 ## 검사·도구 명령
