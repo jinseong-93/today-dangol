@@ -834,5 +834,39 @@ namespace TodayDangol.Tests
             Assert.AreEqual(b.Menu, sh.Hands[1].Menu);
             Assert.IsNull(sh.PourTarget);
         }
+        [Test]
+        public void 임자_없는_커피를_들고_있어도_홍차_손님_것은_내릴_수_있다()
+        {
+            // 코드 검토(2026-11-11): 내려야 할 음료 수를 종류를 안 가리고 세어, 임자 없는 커피 한 잔을 들고 있으면 홍차 주문이 있어도 버튼이 안 눌렸음
+            var s = Session(every: 100f);
+            s.Db.Menus.Add(new MenuDef { id = "tea", nameKey = "menu.tea", price = 12, station = "teapot" });
+            s.Config.shift.menus.Add(new ShiftMenu { id = "tea", pour = true });
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            g.Menu = "coffee";
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            g.Menu = "tea";                         // 손에는 커피, 기다리는 손님은 홍차 (커피 손님이 가 버린 상황)
+            Assert.AreEqual(1, sh.PourDemand);
+            Assert.IsTrue(sh.CanPour);
+            Assert.AreSame(g, sh.PourTarget);
+            Assert.AreEqual("tea", sh.PourMenu);
+        }
+
+        [Test]
+        public void 저장된_테이블_세트가_통째로_안_들어가면_보관함으로_간다()
+        {
+            // 코드 검토(2026-11-11): 세트 의자 칸이 '사장님이 서는 칸'이면 테이블 한 칸만 놓이고 의자가 말없이 사라졌음
+            var s = Session();
+            var save = s.ToSaveData(0);
+            save.tableIds.Add(new PlacedData { id = "set2", x = 2, y = 3 });   // 의자 (-1,0) = (1,3) · (0,-1) = (2,2) → (2,2)는 이미 테이블
+            save.tableIds.Add(new PlacedData { id = "set2", x = 5, y = 1 });   // 의자 (4,1) = 픽업대 앞 서는 칸
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(save);
+            Assert.IsFalse(s2.Layout.IsTable(new Cell(5, 1)), "반쪽만 놓이지 않음");
+            Assert.GreaterOrEqual(s2.Inventory.Count(id => id == "set2"), 1, "보관함으로");
+        }
     }
 }

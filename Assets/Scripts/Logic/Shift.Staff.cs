@@ -84,7 +84,14 @@ namespace TodayDangol.Logic
                     StaffArrived(st);
                     continue;
                 }
-                if (st.Path.Count == 0 && st.Step == 0) { StaffAssign(st); if (st.Path.Count == 0 && st.Step != 0) st.Working = StaffWorkSeconds(st); continue; }
+                if (st.Step == 0)
+                {
+                    StaffAssign(st);       // 일이 생기면 대기 자리로 돌아가던 길에도 바로 감
+                    // 할 일이 없으면 대기 자리로 (2026-11-11 코드 검토: 서빙 직원이 픽업대 앞 칸에 그대로 서서 사장님과 겹쳤음)
+                    if (st.Step == 0 && st.Path.Count == 0 && st.Cell != st.Home) { var back = GridPath.Find(st.Cell, st.Home, Walk); if (back != null) st.Path.AddRange(back); }
+                    if (st.Step != 0 && st.Path.Count == 0) { st.Working = StaffWorkSeconds(st); continue; }
+                    if (st.Path.Count == 0) continue;
+                }
                 double move = StaffSpeed(st.Id) * dt;
                 while (move > 0 && st.Path.Count > 0)
                 {
@@ -133,14 +140,17 @@ namespace TodayDangol.Logic
             }
             if (st.Job == "pour")
             {
-                // 아직 아무도 안 내린 음료 주문 중 가장 느긋한 손님 (급한 손님은 사장님이 직접 — 겹치지 않게)
-                ShiftGuest calm = null;
+                // 아직 아무도 안 내린 음료 주문 중 가장 느긋한 손님. 사장님이 지금 맡을 손님(PourTarget, 금색 꺾쇠)은 피함 —
+                // 음료 손님이 그 한 명뿐일 때만 그 손님 것도 내림 (사장님이 다른 일로 바쁠 수 있으니). 2026-11-11 코드 검토: 둘이 같은 손님 잔을 내렸음
+                ShiftGuest calm = null, ownerPick = PourTarget, only = null;
                 foreach (var g in Guests)
                 {
                     if (g.State != ShiftGuestState.Waiting || g.Menu == null || !IsPour(g.Menu) || !HasMachine) continue;
                     if (WaitingOrders(g.Menu) <= HeldCount(g.Menu) + StaffCarry(g.Menu)) continue;
+                    if (g == ownerPick) { only = g; continue; }
                     if (calm == null || g.PatienceLeft > calm.PatienceLeft) calm = g;
                 }
+                if (calm == null) calm = only;
                 if (calm == null) return;
                 var path = st.Cell == st.Home ? new List<Cell>() : GridPath.Find(st.Cell, st.Home, Walk);
                 if (StaffGo(st, path, 1, calm.Seat)) st.Brewing = calm.Menu;

@@ -84,7 +84,9 @@ namespace TodayDangol.Game
             // 소문으로 새 가구 묶음이 공방에 들어옴 (2026-11-07)
             Session.OnFurnitureTier += t =>
             {
-                ShowToastText(string.Format(Session.Db.Texts.Get(Session.ShiftMode ? "toast.furniture_tier_shop" : "toast.furniture_tier"), Session.Db.Texts.Get(t.nameKey), t.items.Count));
+                // 가게에 실제로 보이는 것만 셈 (v6 카페는 벽 장식이 빠져 9종이 아니라 7~8종)
+                int shown = t.items.FindAll(id => Session.ShopFurniture.Exists(f => f.id == id)).Count;
+                ShowToastText(string.Format(Session.Db.Texts.Get(Session.ShiftMode ? "toast.furniture_tier_shop" : "toast.furniture_tier"), Session.Db.Texts.Get(t.nameKey), shown));
                 Save();
             };
             // 영업 새 메뉴 (2026-11-11)

@@ -272,9 +272,18 @@ namespace TodayDangol.Game
             DrawGroundShadow(pos, lift, depth * 10 + 4, 1f);
             Put(g, pos + new Vector2(0f, lift), depth * 10 + 5, Color.white, Vector2.one, flip);
             // 직원 그림(앞치마)이 있으면 직원 아이콘은 안 띄움 — 임시 손님 그림일 때만. 든 음식은 늘 보임
-            bool ownArt = Resources.Load<Texture2D>("Sprites/Staff/" + st.Id) != null;
+            bool ownArt = StaffHasOwnArt(st.Id);
             var badge = st.Carry != null ? IconSprite("menu_" + st.Carry) : ownArt ? null : IconSprite(st.Job == "clean" ? "staff_busser" : st.Job == "pour" ? "staff_cook" : "staff_server");
             if (badge != null) Put(badge, pos + new Vector2(0f, 56f + lift), depth * 10 + 8, Color.white, st.Carry != null ? new Vector2(1.1f, 1.1f) : new Vector2(0.8f, 0.8f));
+        }
+
+        private readonly Dictionary<string, bool> _staffOwnArt = new Dictionary<string, bool>();
+
+        /// <summary>직원 그림 파일이 있는지 (한 번만 찾아 봄 — 매 프레임 Resources.Load를 부르지 않게).</summary>
+        private bool StaffHasOwnArt(string id)
+        {
+            if (!_staffOwnArt.TryGetValue(id, out bool has)) _staffOwnArt[id] = has = Resources.Load<Texture2D>("Sprites/Staff/" + id) != null;
+            return has;
         }
 
         private Sprite StaffSprite(ShiftStaff st, string suffix)

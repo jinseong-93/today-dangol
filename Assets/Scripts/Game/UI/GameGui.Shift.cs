@@ -322,13 +322,11 @@ namespace TodayDangol.Game
                 for (int i = 0; i < 3; i++) stars += i < st.Stars ? "★" : "☆";
                 GUI.Label(new Rect(p.x, y, p.width, lh * 1.3f), stars, TitleCenter); y += lh * 1.4f;
                 GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_line"), st.Served, st.Coins.ToString("N0"), st.Tips.ToString("N0")), _labelCenter); y += lh;
-                // 내 최고 기록 (2026-11-10): 넘었으면 금색으로
+                // 내 최고 기록 (2026-11-10): 넘었으면 금색으로 — 글자색 태그로 (contentColor는 잉크색에 곱해져 거의 검정이 됐음, 2026-11-11 코드 검토)
                 {
-                    var old = GUI.contentColor;
-                    if (st.NewBest) GUI.contentColor = new Color(0.78f, 0.5f, 0.1f);
-                    string best = st.NewBest ? string.Format(T("ui.shift_best_new"), st.PrevBest.ToString("N0")) : string.Format(T("ui.shift_best"), S.ShiftBestCoins.ToString("N0"));
+                    string best = st.NewBest ? "<color=#C7801A><b>" + string.Format(T("ui.shift_best_new"), st.PrevBest.ToString("N0")) + "</b></color>"
+                                             : string.Format(T("ui.shift_best"), S.ShiftBestCoins.ToString("N0"));
                     GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh * 0.85f), best, _smallCenter); y += lh * 0.95f;
-                    GUI.contentColor = old;
                 }
                 if (byGoals)   // 별 목표 3개: 이룬 건 ★, 못 이룬 건 ☆ + 이번 판 값
                 {

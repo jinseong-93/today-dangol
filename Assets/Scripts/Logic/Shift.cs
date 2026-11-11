@@ -183,7 +183,7 @@ namespace TodayDangol.Logic
         }
 
         /// <summary>결과를 보고 닫음 → 다음 영업 준비 (꾸미기·사기는 이때).</summary>
-        public void Dismiss() { if (Phase == ShiftPhase.Result) Phase = ShiftPhase.Ready; }
+        public void Dismiss() { if (Phase == ShiftPhase.Result) { Phase = ShiftPhase.Ready; Staff.Clear(); } }   // 직원은 결과 창이 떠 있는 동안 그 자리에 서 있다가 닫으면 퇴근
 
         private void ReadStations()
         {
@@ -271,7 +271,6 @@ namespace TodayDangol.Logic
             else for (int i = 0; i < C.starCoins.Count; i++) if (Stats.Coins >= C.starCoins[i]) Stats.Stars = i + 1;
             Stats.PrevBest = S.ShiftBestCoins;
             Stats.NewBest = S.RecordShiftCoins(Stats.Coins);
-            Staff.Clear();
             S.OnShiftFinished();          // 정원이 한 판만큼 자람
             Phase = ShiftPhase.Result;
             OnFinished?.Invoke(Stats);
@@ -550,14 +549,28 @@ namespace TodayDangol.Logic
 
         // ================================================================ 음료 내리기 (4-2)
 
-        /// <summary>내려야 할 음료 수 (기다리는 음료 주문 − 손에 든 음료).</summary>
+        /// <summary>
+        /// 이 음료 손님의 잔이 이미 사장님 손에 있는지 (2026-11-11 코드 검토). 같은 음료를 기다리는 손님끼리 급한 순으로 세워,
+        /// 급한 쪽부터 사장님 손에 든 그 음료 잔 수만큼은 맡은 것으로 봄. 음료 종류별로 셈 — 전에는 종류를 안 가려, 임자 없는 커피를 들고 있으면 홍차를 못 내렸음.
+        /// 바리스타 보조가 내리는 잔은 안 셈: 사장님은 보이는 음료 주문을 늘 내릴 수 있어야 함(보조는 느림). 겹치지 않게 보조 쪽이 사장님이 맡을 손님을 피함.
+        /// 목록을 만들지 않고 셈 — 화면이 한 프레임에 여러 번 부름.
+        /// </summary>
+        private bool PourCovered(ShiftGuest g)
+        {
+            int rank = 0;
+            foreach (var o in Guests)
+                if (o != g && o.State == ShiftGuestState.Waiting && o.Menu == g.Menu
+                    && (o.PatienceLeft < g.PatienceLeft || (o.PatienceLeft == g.PatienceLeft && o.Id < g.Id))) rank++;
+            return rank < HeldCount(g.Menu);
+        }
+
+        /// <summary>내려야 할 음료 수: 기다리는 음료 손님 중 사장님이 아직 잔을 안 든 손님 수 (음료 종류별로 셈).</summary>
         public int PourDemand
         {
             get
             {
                 int need = 0;
-                foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu)) need++;
-                foreach (var h in Hands) if (IsPour(h.Menu)) need--;
+                foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu) && !PourCovered(g)) need++;
                 return need;
             }
         }
@@ -569,25 +582,21 @@ namespace TodayDangol.Logic
         public bool CanPour => IsOpen && AtMachine && PourBlocked <= 0f && Hands.Count < HandsMax && (PourDemand > 0 || PourFill > 0f);
 
         /// <summary>
-        /// 지금 내리면 누구 것인가: 기다리는 음료 손님 중 가장 급한 손님 — 단, 사장님이 이미 그 음료를 들고 있는 손님은 건너뜀 (2026-11-11).
+        /// 지금 내리면 누구 것인가: 사장님이 아직 잔을 안 든 음료 손님 중 가장 급한 손님 (2026-11-11).
         /// 왜: 음료가 여러 종이 되자, 급한 손님의 커피를 든 채 머신에 서면 또 커피가 내려져 홍차 손님 것을 못 내렸음.
-        /// 없으면 null (내릴 주문이 없음).
+        /// 없으면 null (내릴 주문이 없음). PourDemand > 0 과 늘 같이 감.
         /// </summary>
         public ShiftGuest PourTarget
         {
             get
             {
-                var waiting = new List<ShiftGuest>();
-                foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu)) waiting.Add(g);
-                waiting.Sort((a, b) => a.PatienceLeft.CompareTo(b.PatienceLeft));
-                var held = new Dictionary<string, int>();
-                foreach (var h in Hands) { held.TryGetValue(h.Menu, out int n); held[h.Menu] = n + 1; }
-                foreach (var g in waiting)
+                ShiftGuest best = null;
+                foreach (var g in Guests)
                 {
-                    if (held.TryGetValue(g.Menu, out int n) && n > 0) { held[g.Menu] = n - 1; continue; }   // 이 손님 것은 이미 손에 있음
-                    return g;
+                    if (g.State != ShiftGuestState.Waiting || g.Menu == null || !IsPour(g.Menu) || PourCovered(g)) continue;
+                    if (best == null || g.PatienceLeft < best.PatienceLeft) best = g;
                 }
-                return null;
+                return best;
             }
         }
 

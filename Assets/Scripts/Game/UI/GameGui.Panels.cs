@@ -32,7 +32,9 @@ namespace TodayDangol.Game
                 { _shopTab = t; _scroll = Vector2.zero; }
             }
             var body = new Rect(frame.x, frame.y + tabH + 8f, frame.width, frame.height - tabH - 8f);
-            int[] tabRows = { 1, 1, S.Db.Stations.Count, S.Config.staff.Count, 1, items.Count };
+            // 영업 모드는 기구 2줄(머신·오븐) · 직원은 영업에 나오는 수만 — 안 그리는 줄만큼 빈 칸으로 스크롤되지 않게
+            int stationRows = S.ShiftMode ? 2 : S.Db.Stations.Count, staffRows = S.ShiftMode ? S.Config.shift.staff.Count : S.Config.staff.Count;
+            int[] tabRows = { 1, 1, stationRows, staffRows, 1, items.Count };
             int rows = tabRows[Mathf.Clamp(_shopTab, 0, tabRows.Length - 1)];
             var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 2);
             _scroll = GUI.BeginScrollView(body, _scroll, view);

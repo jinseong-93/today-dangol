@@ -466,7 +466,13 @@ namespace TodayDangol.Logic
             var def = Db.GetFurniture(t.id) ?? Db.GetFurniture(TableId);
             if (def == null) return;
             var c = new Cell(t.x, t.y);
-            if (def.IsTableSet && layout.PlaceSet(def.id, c, SeatsOf(def), ExtrasOf(def))) return;
+            if (def.IsTableSet)
+            {
+                if (layout.PlaceSet(def.id, c, SeatsOf(def), ExtrasOf(def))) return;
+                // 세트가 통째로 안 들어가면 보관함으로 (2026-11-11 코드 검토: 의자 칸이 '사장님이 서는 칸'이 된 옛 저장에서
+                // 테이블 한 칸만 놓이고 의자·옆 테이블이 말없이 사라졌음)
+                Inventory.Add(def.id); return;
+            }
             // 카운터·기구 칸(v6 배경 카운터 앞판 포함) 위에는 안 놓고 보관함으로 (2026-11-09 코드 검토: 옛 저장을 v6로 열면 테이블이 카운터 안에 놓였음)
             if (layout.Reserved.Contains(c) || layout.KeepClear.Contains(c) || !layout.InBounds(c)) { Inventory.Add(def.id); return; }
             layout.AddTable(c, def.id);
