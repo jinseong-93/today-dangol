@@ -329,6 +329,7 @@
     ],
     "celebrationEvery": 1200,
     "celebrationCoins": 500,
+    "_menuUnlockNote": "새 메뉴 해금(2026-11-11, 사용자 \"새 메뉴 해금 추천대로\"): 2주 봇에서 5일째 뒤로 영업이 같은 판 → 소문으로 기본 메뉴가 늘어남. 머핀 250(2일) · 홍차 850(4일) · 애플파이 1,800(6~7일) · 핫초코 3,000(10일). 음식 → 음료 번갈아: 음료는 사장님 손이라 음료 비율이 절반을 넘으면(홍차·핫초코를 먼저 열었더니 7~10일째 놓침 4.5 · 별 1.3) 너무 벅참. 값은 뒤로 갈수록 조금씩 높게",
     "menus": [
       {
         "id": "coffee",
@@ -338,6 +339,28 @@
         "id": "cookie",
         "pour": false,
         "kitchenSeconds": 6
+      },
+      {
+        "id": "muffin",
+        "pour": false,
+        "kitchenSeconds": 6,
+        "unlockHearts": 250
+      },
+      {
+        "id": "tea",
+        "pour": true,
+        "unlockHearts": 850
+      },
+      {
+        "id": "pie",
+        "pour": false,
+        "kitchenSeconds": 8,
+        "unlockHearts": 1800
+      },
+      {
+        "id": "hot_choco",
+        "pour": true,
+        "unlockHearts": 3000
       },
       {
         "id": "latte",

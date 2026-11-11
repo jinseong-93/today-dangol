@@ -770,5 +770,44 @@ namespace TodayDangol.Tests
             Assert.AreEqual(before + 500, s.Coins);
             Assert.AreEqual(0, s.Tokens("forest"));
         }
+        [Test]
+        public void 새_메뉴는_소문이_쌓이면_메뉴판에_오르고_알린다()
+        {
+            var s = Session();
+            s.Db.Menus.Add(new MenuDef { id = "muffin", nameKey = "menu.muffin", price = 16, station = "oven", unlockStage = 99 });
+            s.Config.shift.menus.Add(new ShiftMenu { id = "muffin", pour = false, kitchenSeconds = 2f, unlockHearts = 30 });
+            var sh = s.Shift;
+            CollectionAssert.AreEqual(new[] { "coffee" }, sh.MenuBoard());
+            Assert.IsFalse(s.IsMenuAvailable(s.Db.Menus.Find(m => m.id == "muffin")), "예전 모드 주문표에는 안 나옴");
+            var opened = new List<string>(); s.OnShiftMenuUnlocked += m => opened.Add(m.id);
+            s.DebugAddHearts("cat_a", 29);
+            CollectionAssert.AreEqual(new[] { "coffee" }, sh.MenuBoard());
+            s.DebugAddHearts("cat_a", 1);
+            CollectionAssert.AreEqual(new[] { "coffee", "muffin" }, sh.MenuBoard());
+            CollectionAssert.AreEqual(new[] { "muffin" }, opened);
+            s.DebugAddHearts("cat_a", 5);
+            Assert.AreEqual(1, opened.Count, "한 번만 알림");
+            Assert.AreEqual(30, s.ReputationGoal.from, "소문 막대의 목표에도 들어감");
+            // 불러온 직후엔 알림 없이 열려 있음
+            var s2 = new GameSession(s.Db, 3); int n = 0; s2.OnShiftMenuUnlocked += m => n++;
+            s2.Load(s.ToSaveData(0));
+            CollectionAssert.Contains(s2.Shift.MenuBoard(), "muffin");
+            Assert.AreEqual(0, n);
+        }
+
+        [Test]
+        public void 영업_메뉴_값은_음료는_머신_음식은_오븐_레벨을_따른다()
+        {
+            var s = Session();
+            s.Db.Menus.Add(new MenuDef { id = "tea", nameKey = "menu.tea", price = 12, station = "teapot" });   // 영업에 없는 기구
+            s.Config.shift.menus.Add(new ShiftMenu { id = "tea", pour = true });
+            s.Config.shift.machineStation = "coffee_machine";
+            s.Config.stationUpgrade.costs = new List<int> { 10 }; s.Config.stationUpgrade.priceBonusPerLevel = 0.5f;
+            s.DebugAddCoins(100);
+            var tea = s.Db.Menus.Find(m => m.id == "tea");
+            Assert.AreEqual(1f, s.ShiftPriceMultiplier(tea), 1e-4);
+            Assert.IsTrue(s.UpgradeStation("coffee_machine"));
+            Assert.AreEqual(1.5f, s.ShiftPriceMultiplier(tea), 1e-4, "홍차(주전자)도 머신 레벨로 값이 오름");
+        }
     }
 }

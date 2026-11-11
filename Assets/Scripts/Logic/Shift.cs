@@ -483,7 +483,7 @@ namespace TodayDangol.Logic
         public List<string> MenuBoard()
         {
             var list = new List<string>();
-            foreach (var m in C.menus) if (!m.IsSpecial && S.Db.Menus.Exists(x => x.id == m.id) && (!m.pour || HasMachine)) list.Add(m.id);
+            foreach (var m in C.menus) if (!m.IsSpecial && S.Reputation >= m.unlockHearts && S.Db.Menus.Exists(x => x.id == m.id) && (!m.pour || HasMachine)) list.Add(m.id);
             return list;
         }
 

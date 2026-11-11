@@ -437,6 +437,7 @@ namespace TodayDangol.Logic
             }
             _townStageSeen = TownStage;      // 불러온 마을 단계는 알림 없이 (마을 넓히기, 2026-11-07)
             _tiersOpen = null; CheckFurnitureTiers();   // 가구 묶음도 불러온 상태 그대로(알림 없이) 맞춤
+            _shiftMenusOpen = null; CheckShiftMenus();
             LoadCelebrations(save);                     // 단골 축하·사장님 모자 (2026-11-08)
         }
 
@@ -893,6 +894,7 @@ namespace TodayDangol.Logic
         {
             CheckTownStage();                                // 마을 넓히기도 소문으로 열림 (2026-11-07)
             CheckFurnitureTiers();                           // 새 가구 묶음도 소문으로 (2026-11-07)
+            CheckShiftMenus();                               // 영업 새 메뉴도 소문으로 (2026-11-11)
             CheckCelebrations();                             // 단골 축하 (2026-11-08)
             int after = GuestStage;
             if (after <= before) return;

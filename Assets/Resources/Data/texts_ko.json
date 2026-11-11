@@ -3180,6 +3180,22 @@
     {
       "key": "toast.celebrate_hat_shift",
       "value": "단골 축하! 사장님이 {0}를 받았어요"
+    },
+    {
+      "key": "menu.muffin",
+      "value": "블루베리 머핀"
+    },
+    {
+      "key": "menu.hot_choco",
+      "value": "핫초코"
+    },
+    {
+      "key": "menu.pie",
+      "value": "애플파이"
+    },
+    {
+      "key": "toast.shift_menu",
+      "value": "소문이 나서 새 메뉴가 생겼어요: {0}"
     }
   ]
 }

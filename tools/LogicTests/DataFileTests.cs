@@ -68,7 +68,8 @@ namespace TodayDangol.Tests
             Assert.IsTrue(s.AvailableMenus().TrueForAll(m => m.StepCount == 1));
             s.DebugAddCoins(10000);
             Assert.IsTrue(s.BuyStation("topping"));
-            Assert.AreEqual(db.Menus.Count, s.AvailableMenus().Count);
+            // unlockStage 99 = v6 영업 전용 메뉴(머핀·핫초코·애플파이, 2026-11-11) — 예전 주문표에는 안 나옴
+            Assert.AreEqual(db.Menus.FindAll(m => m.unlockStage <= 0).Count, s.AvailableMenus().Count);
         }
 
         [Test]

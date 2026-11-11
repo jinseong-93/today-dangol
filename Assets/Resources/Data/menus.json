@@ -18,6 +18,30 @@
       "unlockStage": 0
     },
     {
+      "id": "muffin",
+      "nameKey": "menu.muffin",
+      "price": 16,
+      "station": "oven",
+      "cookSeconds": 6,
+      "unlockStage": 99
+    },
+    {
+      "id": "hot_choco",
+      "nameKey": "menu.hot_choco",
+      "price": 18,
+      "station": "coffee_machine",
+      "cookSeconds": 4,
+      "unlockStage": 99
+    },
+    {
+      "id": "pie",
+      "nameKey": "menu.pie",
+      "price": 20,
+      "station": "oven",
+      "cookSeconds": 6,
+      "unlockStage": 99
+    },
+    {
       "id": "cookie",
       "nameKey": "menu.cookie",
       "price": 15,

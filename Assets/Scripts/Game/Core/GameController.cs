@@ -87,6 +87,12 @@ namespace TodayDangol.Game
                 ShowToastText(string.Format(Session.Db.Texts.Get(Session.ShiftMode ? "toast.furniture_tier_shop" : "toast.furniture_tier"), Session.Db.Texts.Get(t.nameKey), t.items.Count));
                 Save();
             };
+            // 영업 새 메뉴 (2026-11-11)
+            Session.OnShiftMenuUnlocked += m =>
+            {
+                ShowToastText(string.Format(Session.Db.Texts.Get("toast.shift_menu"), Session.Db.Texts.Get(m.nameKey)));
+                Save();
+            };
             // 단골 축하 (2026-11-08): 사장님 모자 / 손님들 선물(테마 재화)
             Session.OnCelebration += (c, tokens) =>
             {

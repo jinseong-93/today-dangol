@@ -289,6 +289,7 @@ namespace TodayDangol.Tests
                     for (int seed = 1; seed <= 20; seed++)
                     {
                         var s = new GameSession(LoadDb(), seed);
+                        s.Config.shift.menus.RemoveAll(m => m.unlockHearts > 0);   // 소문으로 열리는 새 메뉴는 뺌 — 바닥 단계마다 소문이 달라 메뉴 값 차이가 섞임
                         s.DebugAddCoins(50000);
                         for (int l = 0; l < level; l++) s.Expand();
                         // 넓힐 즈음이면 소문이 쌓여 손님 무리가 더 열려 있음 (600 · 2,400) — 처음 8명뿐이면 동시에 8명까지만 와서 넓힌 효과가 가려짐

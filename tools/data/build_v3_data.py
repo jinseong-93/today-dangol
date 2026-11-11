@@ -116,6 +116,10 @@ dump('furniture.json', {'_source': SRC, '_kinds': 'table = 테이블(상하좌�
 dump('menus.json', {'_source': SRC, 'menus': [
     {'id': 'coffee', 'nameKey': 'menu.coffee', 'price': 10, 'station': 'coffee_machine', 'cookSeconds': 4, 'unlockStage': 0},
     {'id': 'tea', 'nameKey': 'menu.tea', 'price': 12, 'station': 'teapot', 'cookSeconds': 5, 'unlockStage': 0},
+    # v6 영업 새 메뉴 (2026-11-11): unlockStage 99 = 예전 모드(v3 주문표·v4 주방)에는 안 나옴. 영업에서 여는 소문은 config.shift.menus의 unlockHearts
+    {'id': 'muffin', 'nameKey': 'menu.muffin', 'price': 16, 'station': 'oven', 'cookSeconds': 6, 'unlockStage': 99},
+    {'id': 'hot_choco', 'nameKey': 'menu.hot_choco', 'price': 18, 'station': 'coffee_machine', 'cookSeconds': 4, 'unlockStage': 99},
+    {'id': 'pie', 'nameKey': 'menu.pie', 'price': 20, 'station': 'oven', 'cookSeconds': 6, 'unlockStage': 99},
     {'id': 'cookie', 'nameKey': 'menu.cookie', 'price': 15, 'station': 'oven', 'cookSeconds': 6, 'unlockStage': 0},
     # 레시피(v3-M3): 첫 기구 → 토핑대. 토핑대를 들이면 주문에 나옴. 단계마다 +3초 (8장)
     {'id': 'latte', 'nameKey': 'menu.latte', 'price': 28, 'station': 'coffee_machine', 'cookSeconds': 4,
@@ -203,7 +207,10 @@ cfg = {
               'floorArrival': [1.0, 0.78, 0.7],
               '_repNote': '영업 모드 소문 목표(2026-11-11 2주 봇: 소문이 하루 약 340 — 4일 900 · 7일 1,950 · 10일 3,100 · 14일 4,800). 예전 값은 마을 모드 기준(가구 묶음 3,300·5,600·8,000 · 모자 10,000~)이라 가구 18종·모자가 2주 안에 안 열렸음. 이틀에 하나쯤 열리게: 모자 400 → 손님 무리 600 → 숲+ 1,100 → 모자 1,500 → 바다+ 2,000 → 손님 무리 2,400 → 모자 2,800 → 레트로+ 3,300 → 모자 3,900 → 그 뒤 1,200마다 코인 선물',
               'tierHearts': [1100, 2000, 3300], 'celebrationHearts': [400, 1500, 2800, 3900], 'celebrationEvery': 1200, 'celebrationCoins': 500,
+              '_menuUnlockNote': '새 메뉴 해금(2026-11-11, 사용자 "새 메뉴 해금 추천대로"): 2주 봇에서 5일째 뒤로 영업이 같은 판 → 소문으로 기본 메뉴가 늘어남. 머핀 250(2일) · 홍차 850(4일) · 애플파이 1,800(6~7일) · 핫초코 3,000(10일). 음식 → 음료 번갈아: 음료는 사장님 손이라 음료 비율이 절반을 넘으면(홍차·핫초코를 먼저 열었더니 7~10일째 놓침 4.5 · 별 1.3) 너무 벅참. 값은 뒤로 갈수록 조금씩 높게',
               'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
+                        {'id': 'muffin', 'pour': False, 'kitchenSeconds': 6, 'unlockHearts': 250}, {'id': 'tea', 'pour': True, 'unlockHearts': 850},
+                        {'id': 'pie', 'pour': False, 'kitchenSeconds': 8, 'unlockHearts': 1800}, {'id': 'hot_choco', 'pour': True, 'unlockHearts': 3000},
                         {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf'},
                         {'id': 'strawberry_cake', 'pour': False, 'kitchenSeconds': 8, 'ingredient': 'strawberry'}],
               '_gardenNote': '정원(2026-11-09, 사용자 "1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 9) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람',
@@ -363,6 +370,10 @@ put('ui.staff_row_shift', 'Lv {0} · 빠르기 {1}%')
 put('toast.celebrate_hat_shift', '단골 축하! 사장님이 {0}를 받았어요')
 put('toast.celebrate_gift_coins', '단골들이 선물을 줬어요! 코인 +{0}')
 put('toast.furniture_tier_shop', '소문이 나서 가게에 {0} 가구 {1}종이 들어왔어요')
+put('menu.muffin', '블루베리 머핀')
+put('menu.hot_choco', '핫초코')
+put('menu.pie', '애플파이')
+put('toast.shift_menu', '소문이 나서 새 메뉴가 생겼어요: {0}')
 put('staff.barista', '바리스타 보조')
 put('staff_desc.shift_pour', '음료를 천천히 내려 날라요')
 put('staff_desc.shift_clean', '다 먹은 그릇을 치워요')
