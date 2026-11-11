@@ -868,5 +868,29 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s2.Layout.IsTable(new Cell(5, 1)), "반쪽만 놓이지 않음");
             Assert.GreaterOrEqual(s2.Inventory.Count(id => id == "set2"), 1, "보관함으로");
         }
+        [Test]
+        public void 그릇은_누르면_사장님이_걸어가지_않고_바로_치워진다()
+        {
+            var s = Session();
+            var sh = s.Shift;
+            sh.Start();
+            var g = WaitGuest(s);
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            PourTo(s, 0.75f);
+            sh.TapCell(g.Seat);
+            RunUntil(s, () => g.State == ShiftGuestState.Eating);
+            sh.TapCell(sh.MachineCell);                        // 자리에서 떨어져 머신 앞으로
+            RunUntil(s, () => g.State == ShiftGuestState.Gone);
+            RunUntil(s, () => sh.AtMachine);
+            Assert.IsTrue(sh.Seats[g.Seat].Dirty);
+            var at = sh.OwnerCell; int cleaned = 0; sh.OnCleaned += c => cleaned++;
+            Assert.IsTrue(sh.TapCell(g.Seat));
+            Assert.IsFalse(sh.Seats[g.Seat].Dirty, "누른 순간 치워짐");
+            Assert.AreEqual(1, cleaned);
+            Assert.AreEqual(OwnerGoal.Machine, sh.Goal, "하던 일은 그대로");
+            Run(s, 1f);
+            Assert.AreEqual(at, sh.OwnerCell, "걸어가지 않음");
+        }
     }
 }
