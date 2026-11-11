@@ -35,8 +35,17 @@ namespace TodayDangol.Game
 
         private float ShiftGuestSpeed => Mathf.Max(1f, S.Config.shift.guestCellsPerSecond) * CW * 1.15f;
 
-        /// <summary>문 앞 줄 자리 (앞 데크). 겹치지 않게 칸 가운데에서 살짝 아래.</summary>
-        private Vector2 ShiftDoorPos(int slot) => CellCenter(S.Shift.DoorCell(Mathf.Max(0, slot))) + new Vector2(0f, -4f);
+        /// <summary>
+        /// 문 앞 줄 자리. 예전 방은 앞 데크 줄에 옆으로 (칸 가운데에서 살짝 아래).
+        /// v6 '마을 속 카페'는 문 양옆이 벽 밑단·꽃밭이라 (2026-11-09부터 적어 둔 한계) 문 → 발매트 → 디딤돌로 아래로 한 줄, 좌우로 조금 어긋나게.
+        /// 규칙의 문 칸(DoorCell)은 걷는 시간 어림에만 쓰여 그대로.
+        /// </summary>
+        private Vector2 ShiftDoorPos(int slot)
+        {
+            slot = Mathf.Max(0, slot);
+            if (V6Room) return MatPos + new Vector2(slot == 0 ? 0f : slot % 2 == 1 ? -10f : 10f, -4f - slot * 42f);
+            return CellCenter(S.Shift.DoorCell(slot)) + new Vector2(0f, -4f);
+        }
 
         private void HookShift(Shift sh)
         {
