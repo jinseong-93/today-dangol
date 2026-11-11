@@ -395,7 +395,16 @@ namespace TodayDangol.Game
             y += lh * 1.5f;
 
             // 호감도·재화 시험용 (v3-M3)
-            if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_hearts"), Brown))
+            // 영업 모드: 예전 버튼은 '카페에 있는 손님'(v3 방문)에게 줘서 아무 일도 없었음 → 열린 손님 모두에게 나눠 소문 +200쯤 (새 메뉴·모자·가구 묶음 확인용)
+            if (S.ShiftMode)
+            {
+                if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_rep"), Brown))
+                {
+                    var open = S.Db.Guests.FindAll(S.IsGuestUnlocked);
+                    foreach (var g in open) S.DebugAddHearts(g.id, Mathf.Max(1, 200 / Mathf.Max(1, open.Count)));
+                }
+            }
+            else if (Button(new Rect(body.x, y, bw, lh), T("ui.debug_hearts"), Brown))
                 foreach (var v in S.Visits) S.DebugAddHearts(v.Guest.id, 5);
             if (Button(new Rect(body.x + bw + 6, y, bw, lh), T("ui.debug_tokens"), Brown))
                 foreach (var th in new[] { "forest", "ocean", "retro" }) S.DebugAddTokens(th, 10);
