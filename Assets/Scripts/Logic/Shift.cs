@@ -660,24 +660,9 @@ namespace TodayDangol.Logic
             if (!IsOpen) return false;
             if (HasMachine && c == MachineCell) return SetGoal(OwnerGoal.Machine, c);
             if (HasPickup && (c == PickupCell || c == KitchenCell)) return SetGoal(OwnerGoal.Pickup, PickupCell);
-            if (Seats.TryGetValue(c, out var tapped))
-            {
-                // 그릇만 있는 자리: 누르면 바로 치움 — 사장님이 걸어가지 않음 (2026-11-11 사용자 "사장이 앞까지 안 가고 클릭하면 치워지도록").
-                // 가던 길·하던 일은 그대로. 손님이 있으면 예전처럼 걸어가서 건넴.
-                if (tapped.Dirty && tapped.Guest == null) { Clean(tapped); return true; }
-                return SetGoal(OwnerGoal.Seat, c);
-            }
+            if (Seats.ContainsKey(c)) return SetGoal(OwnerGoal.Seat, c);
             if (L.IsTable(c))
             {
-                // 테이블을 눌렀는데 건넬 손님이 없고 옆자리에 그릇이 있으면 그 그릇들을 바로 치움
-                bool serveHere = false, cleaned = false;
-                foreach (var s in Seats.Values)
-                    if (IsNextTo(s.Cell, c) && s.Guest != null && s.Guest.State == ShiftGuestState.Waiting && HeldCount(s.Guest.Menu) > 0) serveHere = true;
-                if (!serveHere)
-                {
-                    foreach (var s in Seats.Values) if (IsNextTo(s.Cell, c) && s.Dirty && s.Guest == null) { Clean(s); cleaned = true; }
-                    if (cleaned) return true;
-                }
                 ShiftSeat best = null;
                 foreach (var s in Seats.Values)
                 {
