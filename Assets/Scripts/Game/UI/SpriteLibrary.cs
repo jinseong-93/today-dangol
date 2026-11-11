@@ -21,6 +21,8 @@ namespace TodayDangol.Game
         /// <summary>도트 UI 조각 (Sprites/UI/{name}): ui_button, ui_button_down, ui_wood, ui_paper.</summary>
         public Texture2D Ui(string name) => Load("Sprites/UI/" + name);
         public Texture2D Owner(string id) => Load("Sprites/Owner/" + id);
+        /// <summary>영업 직원 (Sprites/Staff/{직원 id}[_back|_side]). 없으면 null.</summary>
+        public Texture2D Staff(string id) => Load("Sprites/Staff/" + id);
 
         private Texture2D Load(string path)
         {

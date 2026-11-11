@@ -3135,7 +3135,7 @@
     },
     {
       "key": "ui.expand_row_shift",
-      "value": "{0}×{1} → {2}×{3}  ·  손님이 더 자주 와요 (직원이 있으면 좋아요)"
+      "value": "{0}×{1} → {2}×{3}"
     },
     {
       "key": "ui.staff_row_shift",
@@ -3143,11 +3143,11 @@
     },
     {
       "key": "staff_desc.shift_clean",
-      "value": "영업 중 다 먹은 그릇을 치워요"
+      "value": "다 먹은 그릇을 치워요"
     },
     {
       "key": "staff_desc.shift_serve",
-      "value": "픽업대의 쿠키·케이크를 날라요 (음료는 사장님만)"
+      "value": "쿠키·케이크를 날라요"
     },
     {
       "key": "staff.barista",
@@ -3155,7 +3155,19 @@
     },
     {
       "key": "staff_desc.shift_pour",
-      "value": "음료를 천천히 내려 날라요 (늘 좋음 · 콤보 없음)"
+      "value": "음료를 천천히 내려 날라요"
+    },
+    {
+      "key": "ui.expand_hint_shift",
+      "value": "더 붐벼요 · 직원 추천"
+    },
+    {
+      "key": "ui.station_row_machine_next",
+      "value": "올리면 값 +{0}% · 완벽이 쉬워져요"
+    },
+    {
+      "key": "ui.station_row_oven_next",
+      "value": "올리면 값 +{0}% · {1}% 빨리 구움"
     }
   ]
 }

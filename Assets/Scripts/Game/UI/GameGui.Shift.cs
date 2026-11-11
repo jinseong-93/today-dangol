@@ -293,7 +293,7 @@ namespace TodayDangol.Game
                 var st = sh.Stats;
                 var goals = S.Config.shift.starGoals;
                 bool byGoals = goals != null && goals.enabled;
-                var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.54f : 0.42f));
+                var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.5f : 0.42f));
                 PaperPanel(p);
                 float y = p.y + 14, lh = H * 0.04f;
                 GUI.Label(new Rect(p.x, y, p.width, lh), string.Format(T("ui.shift_result_title"), sh.ShiftCount), TitleCenter); y += lh * 1.2f;

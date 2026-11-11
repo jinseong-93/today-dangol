@@ -73,6 +73,7 @@
   4. 마지막에 묻는다: **"이걸 다른 사람이 봤을 때도 퀄리티가 떨어지지 않는가?"** 걸리면 보여 주지 않고 고친다.
 - 미리보기는 게임 코드와 같은 배치 숫자로 그린다.
   - `tools/design/ui_preview_v4.py`: 화면 미리보기. 인자를 1~5개 주면 장 수가 는다.
+  - `tools/design/v6_ui_preview.py`: v6 영업 모드 화면(영업 전·결과 창·가게 탭) + `v6_staff_preview.py`(카페 안 직원). **가게·결과 창 문구를 바꾸면 돌린다** — 칸에 안 들어가 글자가 12px까지 줄면 실패한다. — 이유: 가게 줄 문구가 넘쳐 읽을 수 없는 크기가 된 걸 2026-11-11에 찾았다.
   - `full_map_preview.py`: 전체 지도 완성 상태.
   - `map_preview.py`·`motion_preview.py`·`walk_views_preview.py`: GIF.
   - 결과는 `docs/design/drafts/`에 둔다.

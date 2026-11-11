@@ -59,7 +59,8 @@ namespace TodayDangol.Game
                     {
                         // v6 영업: 넓히면 손님이 더 자주 옴 → 직원 없이는 손이 모자람 (값을 치르기 전에 알려 줌)
                         FitLabel(TextL(r, ix), string.Format(T(S.ShiftMode ? "ui.expand_row_shift" : "ui.expand_row"), w0, d0, S.FloorWidth(S.FloorLevel + 1), S.FloorDepth(S.FloorLevel + 1)), _label);
-                        GUI.Label(TextS(r, ix), $"{cost:N0} {T("ui.coins")}", _small);
+                        // 영업 모드는 값 옆에 짧은 알림 (첫 줄에 넣었더니 칸에 안 들어가 글자가 12px까지 줄었음 — 2026-11-11 미리보기)
+                        FitLabel(TextS(r, ix), $"{cost:N0} {T("ui.coins")}" + (S.ShiftMode ? " · " + T("ui.expand_hint_shift") : ""), _small);
                         if (Button(Btn(r), T("ui.expand"), Orange, S.Coins >= cost) && S.Expand())
                             _c.ShowToastText(string.Format(T("toast.expanded"), S.Layout.Width, S.Layout.Height));
                     }
@@ -136,7 +137,11 @@ namespace TodayDangol.Game
                     int bonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * (lv - 1) * 100);
                     int cost = S.StationUpgradeCost(st.id);
                     // v6 영업: 머신 = 값 + 완벽 폭, 오븐 = 값 + 굽는 속도 (칸 수는 영업에 없음)
-                    string row = machine ? string.Format(T("ui.station_row_machine"), bonus, Mathf.RoundToInt(S.Shift.PerfectBand * 100))
+                    // Lv 1은 '+0% · 0%'로 보여 살 이유가 안 보였음 → 올리면 얻는 것을 보여 줌
+                    int upBonus = Mathf.RoundToInt(S.Config.stationUpgrade.priceBonusPerLevel * 100), upFast = Mathf.RoundToInt(S.Config.stationUpgrade.cookSpeedPerLevel * 100);
+                    string row = machine && lv == 1 ? string.Format(T("ui.station_row_machine_next"), upBonus)
+                               : oven && lv == 1 ? string.Format(T("ui.station_row_oven_next"), upBonus, upFast)
+                               : machine ? string.Format(T("ui.station_row_machine"), bonus, Mathf.RoundToInt(S.Shift.PerfectBand * 100))
                                : oven ? string.Format(T("ui.station_row_oven"), bonus, faster)
                                : string.Format(T("ui.station_row"), lv, faster, bonus, S.StationSlots(st.id));
                     FitLabel(TextS(r, ix), row, _small);
@@ -156,7 +161,11 @@ namespace TodayDangol.Game
                     if (S.ShiftMode && sd == null) continue;   // 영업에 안 나오는 직원(주방 알바)은 안 보임
                     var r = Row();
                     PaperPanel(r);
-                    DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
+                    // 영업 직원은 영업에 나오는 그 그림(너구리·수달·여우)으로 — 예전 아이콘(토끼·고양이·요리사)과 달라 누군지 안 이어졌음
+                    var staffTex = sd != null ? _sprites.Staff(d.id) : null;
+                    var iconBox = new Rect(r.x + 8, r.y + 4, ix - 16, r.height - 8);
+                    if (staffTex != null) GUI.DrawTexture(SpriteLibrary.FitBottom(staffTex, iconBox), staffTex);
+                    else DrawIconIn(d.icon, new Rect(r.x + 8, r.y + 6, ix - 16, r.height - 12));
                     int lv = S.StaffLevel(d.id);
                     // 1줄 = 이름 + "Lv 1 · 2.5초"(짧게, 줄바꿈 없이 넘치면 글자를 줄임), 2줄 = 하는 일, 값은 버튼에
                     // (2026-11-06 Unity 확인: "Lv 1 · 2.5초마다"가 길어 두 줄로 넘치며 위가 잘렸음)
@@ -169,7 +178,7 @@ namespace TodayDangol.Game
                     if (lv <= 0)
                     {
                         bool locked = !string.IsNullOrEmpty(d.requires) && S.StaffLevel(d.requires) <= 0;
-                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) + " · " + T(descKey) : T(descKey);
+                        string sub = locked ? string.Format(T("ui.staff_requires"), T(S.StaffDefOf(d.requires)?.nameKey)) : T(descKey);   // 잠긴 줄은 조건만 (설명까지 붙이면 칸을 넘침)
                         FitLabel(TextS(r, ix), sub, _small);
                         if (Button(Btn(r), $"{d.hireCost:N0}", Orange, S.CanHire(d)) && S.Hire(d.id))
                             _c.ShowToastText(string.Format(T("toast.hired"), staffName));
