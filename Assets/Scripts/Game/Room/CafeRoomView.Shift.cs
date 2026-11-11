@@ -249,13 +249,16 @@ namespace TodayDangol.Game
             // 픽업대 위 다 된 음식 (한 줄로)
             if (sh.HasPickup)
             {
-                var pp = CellCenter(sh.PickupCell);
+                var pp = StationCenter(sh.PickupCell);
+                // v6: 빈 카운터 위에 체크 깔개 + 종 (tools/design/pickup_mat_px.py) — 그림만으로는 어디가 픽업대인지 안 보였음 (2026-11-11 사용자 스크린샷)
+                var mat = V6Room ? CounterSprite("pickup_mat") : null;
+                if (mat != null) Put(mat, pp + new Vector2(0f, CounterTopV6 - 2f), sh.PickupCell.Y * 10 + 1, Color.white);
                 for (int i = 0; i < sh.Pickup.Count; i++)
                 {
                     var ic = IconSprite("menu_" + sh.Pickup[i]);
                     if (ic == null) continue;
                     float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
-                    Put(ic, pp + new Vector2(x - 4f, (V6Room ? CounterTopV6 : CounterTop) + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(V6Room ? 1.1f : 0.85f, V6Room ? 1.1f : 0.85f));
+                    Put(ic, pp + new Vector2(x - (V6Room ? 3f : 4f), (V6Room ? CounterTopV6 + 1f : CounterTop) + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(V6Room ? 1.1f : 0.85f, V6Room ? 1.1f : 0.85f));
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
@@ -414,6 +417,27 @@ namespace TodayDangol.Game
 
         /// <summary>기구 위 (IMGUI) — 진행 막대·잔 게이지.</summary>
         public Vector2 GuiAboveCell(Cell c, float up) => WorldToGui(CellCenter(c) + new Vector2(0f, up));
+
+        private ShiftStationSpot StationSpot(Cell c) => S.ShiftStations.Find(s => s.x == c.X && s.y == c.Y);
+
+        /// <summary>기구 그림의 가운데 (월드). v6 배경은 그림에서 잰 x(ax), 아니면 칸 가운데.</summary>
+        private Vector2 StationCenter(Cell c)
+        {
+            var p = CellCenter(c);
+            var sp = V6Room ? StationSpot(c) : null;
+            if (sp != null && sp.ax > 0f) p.x = sp.ax;
+            return p;
+        }
+
+        /// <summary>
+        /// 기구 그림 위 (IMGUI) — 진행 막대·잔 게이지·안내 화살표. v6 배경은 그림 윗끝(top)에서 aboveTop만큼 위, 아니면 칸 가운데에서 upDefault만큼 위.
+        /// </summary>
+        public Vector2 GuiAboveStation(Cell c, float upDefault, float aboveTop)
+        {
+            var sp = V6Room ? StationSpot(c) : null;
+            float up = sp != null && sp.top > 0f ? sp.top + aboveTop : upDefault;
+            return WorldToGui(StationCenter(c) + new Vector2(0f, up));
+        }
 
         public Vector2 GuiOfWorld(Vector2 world) => WorldToGui(world);
 

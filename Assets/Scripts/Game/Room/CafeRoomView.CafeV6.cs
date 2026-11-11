@@ -181,8 +181,12 @@ namespace TodayDangol.Game
         public Rect GuiStationRect(Cell c)
         {
             if (_cam == null) return new Rect();
-            var a = WorldToGui(new Vector2(c.X * CW, -c.Y * CD + 56f));
-            var b = WorldToGui(new Vector2((c.X + 1) * CW, -(c.Y + 2) * CD));
+            // 그림에서 잰 자리(ax ± hw)가 있으면 그 폭 — 오븐이 3·4칸에 걸쳐 있어 칸 폭으로는 반만 눌렸음 (2026-11-11)
+            var sp = StationSpot(c);
+            float x0 = c.X * CW, x1 = (c.X + 1) * CW;
+            if (sp != null && sp.ax > 0f && sp.hw > 0f) { x0 = sp.ax - sp.hw; x1 = sp.ax + sp.hw; }
+            var a = WorldToGui(new Vector2(x0, -c.Y * CD + 56f));
+            var b = WorldToGui(new Vector2(x1, -(c.Y + 2) * CD));
             return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
 

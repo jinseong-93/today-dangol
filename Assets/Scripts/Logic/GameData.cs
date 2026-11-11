@@ -752,6 +752,11 @@ namespace TodayDangol.Logic
         public string role;
         public int x;
         public int y;
+        /// <summary>
+        /// 배경 그림에서 잰 기구 자리 (v6 '마을 속 카페', 월드 px, 0 = 칸 기준): ax = 그림 가운데 x · top = 칸 가운데에서 그림 윗끝까지 · hw = 누르는 반폭.
+        /// 그림의 오븐·빈 카운터가 칸 눈금과 반 칸씩 어긋나, 게이지·음식·누르는 자리는 칸이 아니라 이 값으로 그림 (2026-11-11).
+        /// </summary>
+        public float ax, top, hw;
     }
 
     [Serializable]

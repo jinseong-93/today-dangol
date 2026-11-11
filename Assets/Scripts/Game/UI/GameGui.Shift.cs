@@ -60,9 +60,12 @@ namespace TodayDangol.Game
                 var j = sh.Kitchen[i];
                 var ks = S.ShiftStations.Find(x => x.role == "kitchen");
                 if (ks == null) break;
-                var tip = _room.GuiAboveCell(new Cell(ks.x, ks.y), 44f + i * 18f);
+                var tip = _room.GuiAboveStation(new Cell(ks.x, ks.y), 44f + i * 18f, 6f + i * 18f);   // 오븐 그림 바로 위
                 float w = 18f * k, h = 3f * k;
-                var bar = new Rect(Mathf.Round(tip.x - w / 2f), Mathf.Round(tip.y - h - 2 * k), w, h);
+                // 아이콘 + 막대 묶음이 오븐 가운데에 오게 (막대만 가운데면 아이콘만큼 왼쪽으로 치우쳐 보였음)
+                var kic = _sprites.Icon("menu_" + j.Menu);
+                float iconW = kic != null ? kic.width * k + 2 : 0f;
+                var bar = new Rect(Mathf.Round(tip.x - (w + iconW) / 2f + iconW), Mathf.Round(tip.y - h - 2 * k), w, h);
                 Fill(new Rect(bar.x - k, bar.y - k, bar.width + 2 * k, bar.height + 2 * k), new Color(0.3f, 0.2f, 0.14f));
                 Fill(new Rect(bar.x, bar.y, bar.width * (1f - j.Remaining / Mathf.Max(0.01f, j.Total)), bar.height), PatYellow);
                 var ic = _sprites.Icon("menu_" + j.Menu);
@@ -227,7 +230,7 @@ namespace TodayDangol.Game
         private void DrawCup(Shift sh, int k, float alpha)
         {
             var cfg = S.Config.shift;
-            var top = _room.GuiAboveCell(sh.MachineCell, 84f);
+            var top = _room.GuiAboveStation(sh.MachineCell, 84f, 28f);
             float cw = 14f * k, ch = 24f * k;
             var cup = new Rect(Mathf.Round(top.x + 10 * k), Mathf.Round(top.y), cw, ch);
             Color A(Color c) => new Color(c.r, c.g, c.b, c.a * alpha);   // Fill이 GUI.color를 덮어써서 알파는 색에 곱함
@@ -452,20 +455,20 @@ namespace TodayDangol.Game
             {
                 var drink = waiting.Find(g => sh.IsPour(g.Menu));
                 _guideText = string.Format(T("ui.guide_machine"), drink != null ? MenuName(drink.Menu) : "");
-                _guideTarget = _room.GuiAboveCell(sh.MachineCell, _room.IsV6Room ? 64f : 52f);
+                _guideTarget = _room.GuiAboveStation(sh.MachineCell, 52f, 8f);
                 return;
             }
             var ready = sh.Pickup.Find(m => waiting.Exists(g => g.Menu == m));
             if (ready != null && sh.Hands.Count < sh.HandsMax)
             {
                 _guideText = string.Format(T("ui.guide_pickup"), MenuName(ready));
-                _guideTarget = _room.GuiAboveCell(sh.PickupCell, _room.IsV6Room ? 40f : 36f);
+                _guideTarget = _room.GuiAboveStation(sh.PickupCell, 36f, 30f);
                 return;
             }
             if (sh.Kitchen.Count > 0)
             {
                 _guideText = string.Format(T("ui.guide_kitchen"), MenuName(sh.Kitchen[0].Menu));
-                _guideTarget = _room.GuiAboveCell(sh.KitchenCell, _room.IsV6Room ? 60f : 52f);
+                _guideTarget = _room.GuiAboveStation(sh.KitchenCell, 52f, 24f);
                 return;
             }
             foreach (var seat in sh.Seats.Values)

@@ -454,21 +454,30 @@
       {
         "role": "machine",
         "x": 1,
-        "y": 0
-      },
-      {
-        "role": "pickup",
-        "x": 2,
-        "y": 0
-      },
-      {
-        "role": "kitchen",
-        "x": 3,
+        "ax": 72,
+        "top": 56,
+        "hw": 28,
         "y": 0
       },
       {
         "role": "counter",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "role": "pickup",
+        "x": 3,
+        "ax": 148,
+        "top": 10,
+        "hw": 22,
+        "y": 0
+      },
+      {
+        "role": "kitchen",
         "x": 4,
+        "ax": 191,
+        "top": 48,
+        "hw": 22,
         "y": 0
       },
       {
