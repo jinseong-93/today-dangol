@@ -14,6 +14,8 @@ namespace TodayDangol.Game
         private bool ShiftOpen => S.ShiftMode && S.Shift.IsOpen;
 
         private int _pourId;
+        /// <summary>'꾹' 버튼을 실제로 누르고 있는 중인지. 이때만 ReleasePour가 hotControl을 풂.</summary>
+        private bool _pourHeld;
 
         /// <summary>
         /// 누르는 중에 영업이 끝나거나(결과 창) 앱이 멈추면 손을 뗀 이벤트가 '꾹' 버튼에 안 옴 → hotControl이 남아 다른 버튼이 다 안 눌림 (2026-11-09 코드 검토).
@@ -21,9 +23,18 @@ namespace TodayDangol.Game
         /// </summary>
         private void OnApplicationPause(bool paused) { if (paused) ReleasePour(); }
 
+        /// <remarks>
+        /// 2026-11-11 사용자 "정원 팝업에서 닫기를 눌러도 안 닫힌다": 컨트롤 ID는 그리는 순서대로 매겨져서, 영업이 끝난 화면의 첫 버튼
+        /// (정원 창 [닫기] · 결과 창 · '?')이 지난 영업의 '꾹' 버튼과 같은 번호가 됨. 그런데 여기서 매 프레임 "hotControl == _pourId면 풀기"를 해서
+        /// 그 버튼을 누른 것까지 계속 풀어 버림 → 뗄 때 눌린 걸로 안 쳐짐. '꾹'을 실제로 누르고 있던 경우에만 한 번 풀도록.
+        /// </remarks>
         public void ReleasePour()
         {
-            if (_pourId != 0 && GUIUtility.hotControl == _pourId) GUIUtility.hotControl = 0;
+            if (_pourHeld)
+            {
+                if (_pourId != 0 && GUIUtility.hotControl == _pourId) GUIUtility.hotControl = 0;
+                _pourHeld = false;
+            }
             if (S.ShiftMode && S.Shift.Pouring) S.Shift.EndPour();
         }
 
@@ -166,7 +177,8 @@ namespace TodayDangol.Game
             var e = Event.current;
             if (!sh.AtMachine)
             {
-                if (GUIUtility.hotControl == id) GUIUtility.hotControl = 0;
+                if (GUIUtility.hotControl == id && _pourHeld) GUIUtility.hotControl = 0;   // '꾹'을 누른 채 머신을 떠남 (같은 번호의 다른 버튼은 건드리지 않음)
+                _pourHeld = false;
                 if (sh.PourFill > 0f) DrawCup(sh, k, 0.6f);     // 반쯤 찬 잔이 머신에 남아 있음
                 return;
             }
@@ -183,12 +195,13 @@ namespace TodayDangol.Game
                     if (!modal && b.Contains(e.mousePosition))
                     {
                         GUIUtility.hotControl = id;
+                        _pourHeld = true;
                         e.Use();
                         if (can) sh.BeginPour();
                     }
                     break;
                 case EventType.MouseUp:
-                    if (held) { GUIUtility.hotControl = 0; sh.EndPour(); e.Use(); }
+                    if (held) { GUIUtility.hotControl = 0; _pourHeld = false; sh.EndPour(); e.Use(); }
                     break;
                 case EventType.MouseDrag:
                     if (held) e.Use();
