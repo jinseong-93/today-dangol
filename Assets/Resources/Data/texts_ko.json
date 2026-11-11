@@ -3168,6 +3168,18 @@
     {
       "key": "ui.station_row_oven_next",
       "value": "올리면 값 +{0}% · {1}% 빨리 구움"
+    },
+    {
+      "key": "toast.celebrate_gift_coins",
+      "value": "단골들이 선물을 줬어요! 코인 +{0}"
+    },
+    {
+      "key": "toast.furniture_tier_shop",
+      "value": "소문이 나서 가게에 {0} 가구 {1}종이 들어왔어요"
+    },
+    {
+      "key": "toast.celebrate_hat_shift",
+      "value": "단골 축하! 사장님이 {0}를 받았어요"
     }
   ]
 }

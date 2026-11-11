@@ -61,8 +61,8 @@ namespace TodayDangol.Logic
             {
                 var goals = new List<int>();
                 foreach (var h in Config.guestStages.heartsNeeded) goals.Add(h);
-                if (TownEnabled && Config.town.stages != null) foreach (var d in Config.town.stages) goals.Add(d.heartsNeeded);
-                if (TownEnabled && Config.town.furnitureTiers != null) foreach (var t in Config.town.furnitureTiers) goals.Add(t.heartsNeeded);   // 새 가구 묶음도 목표
+                if (TownEnabled && !ShiftMode && Config.town.stages != null) foreach (var d in Config.town.stages) goals.Add(d.heartsNeeded);   // 영업 모드는 마을 넓히기가 숨겨져 있음
+                if (TownEnabled && Config.town.furnitureTiers != null) foreach (var t in Config.town.furnitureTiers) goals.Add(TierHearts(t));   // 새 가구 묶음도 목표
                 // 단골 축하(2026-11-08): 지난 축하 하나 + 다음 축하 — 목록 뒤로도 끝없이 이어져 막대가 비지 않음
                 int nc = NextCelebrationHearts;
                 if (nc > 0) { goals.Add(nc); int reached = CelebrationsReached; if (reached > 0) goals.Add(CelebrationHearts(reached - 1)); }
@@ -87,6 +87,7 @@ namespace TodayDangol.Logic
         {
             if (!TownEnabled) return;
             int now = TownStage;
+            if (ShiftMode) { _townStageSeen = now; return; }       // 영업 모드는 마을이 숨겨져 있어 '마을이 넓어졌어요' 알림을 안 냄
             if (_townStageSeen < 0) { _townStageSeen = now; return; }
             if (now <= _townStageSeen) return;
             int beds = 0;
@@ -102,8 +103,16 @@ namespace TodayDangol.Logic
         {
             if (!TownEnabled || Config.town.furnitureTiers == null) return false;
             foreach (var t in Config.town.furnitureTiers)
-                if (t.items != null && t.items.Contains(furnitureId) && Reputation < t.heartsNeeded) return true;
+                if (t.items != null && t.items.Contains(furnitureId) && Reputation < TierHearts(t)) return true;
             return false;
+        }
+
+        /// <summary>이 가구 묶음이 열리는 소문. 영업 모드는 config.shift.tierHearts(영업 모드 소문 속도에 맞춘 값)가 있으면 그것.</summary>
+        public int TierHearts(FurnitureTierDef t)
+        {
+            int i = Config.town.furnitureTiers.IndexOf(t);
+            var over = ShiftMode ? Config.shift.tierHearts : null;
+            return over != null && i >= 0 && i < over.Count ? over[i] : t.heartsNeeded;
         }
 
         /// <summary>새 가구 묶음이 열렸을 때 (묶음).</summary>
@@ -116,7 +125,7 @@ namespace TodayDangol.Logic
             bool first = _tiersOpen == null;
             if (first) _tiersOpen = new HashSet<FurnitureTierDef>();
             foreach (var t in Config.town.furnitureTiers)
-                if (Reputation >= t.heartsNeeded && _tiersOpen.Add(t) && !first) OnFurnitureTier?.Invoke(t);
+                if (Reputation >= TierHearts(t) && _tiersOpen.Add(t) && !first) OnFurnitureTier?.Invoke(t);
         }
 
         /// <summary>디버그: 소문을 다음 마을 단계까지 채움 (첫 무리 손님에게 하트로 — 소문은 하트 합이라).</summary>

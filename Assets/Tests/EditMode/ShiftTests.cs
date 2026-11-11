@@ -741,5 +741,34 @@ namespace TodayDangol.Tests
             Assert.AreEqual(1, sh.Stats.Served);
             Assert.AreEqual(0, sh.Stats.StaffServed);
         }
+        [Test]
+        public void 영업_모드는_가구_묶음과_축하가_영업_모드_소문_값으로_열린다()
+        {
+            // 2주 봇: 예전 값(3,300 · 5,600 · 8,000 / 모자 10,000~)이면 영업 모드 2주(소문 약 4,800)에 가구 18종·모자가 안 열렸음
+            var s = Session();
+            var town = s.Config.town;
+            town.enabled = true;
+            town.furnitureTiers = new List<FurnitureTierDef> { new FurnitureTierDef { heartsNeeded = 3300, nameKey = "tier.a", items = new List<string> { "plant" } } };
+            town.celebrations = new List<CelebrationDef> { new CelebrationDef { heartsNeeded = 10000, hat = "beret", nameKey = "hat.beret" } };
+            town.celebrationEvery = 1500; town.celebrationTokens = 15;
+            s.Config.shift.coinsOnly = true;
+            s.Config.shift.tierHearts = new List<int> { 30 };
+            s.Config.shift.celebrationHearts = new List<int> { 10 };
+            s.Config.shift.celebrationEvery = 40; s.Config.shift.celebrationCoins = 500;
+            Assert.IsTrue(s.TownEnabled && s.ShiftMode);
+            Assert.IsTrue(s.LockedByTier("plant"));
+            Assert.AreEqual(10, s.NextCelebrationHearts);
+            int gifts = 0; s.OnCelebration += (c, n) => { if (c == null) gifts += n; };
+            long before = s.Coins;
+            s.DebugAddHearts("cat_a", 12);
+            Assert.AreEqual("beret", s.OwnerHat, "소문 10에 첫 모자");
+            Assert.IsTrue(s.LockedByTier("plant"));
+            s.DebugAddHearts("cat_a", 20);                       // 소문 32
+            Assert.IsFalse(s.LockedByTier("plant"), "소문 30에 묶음이 열림");
+            s.DebugAddHearts("cat_a", 20);                       // 소문 52 ≥ 10 + 40
+            Assert.AreEqual(500, gifts, "모자 다음 축하는 코인 선물");
+            Assert.AreEqual(before + 500, s.Coins);
+            Assert.AreEqual(0, s.Tokens("forest"));
+        }
     }
 }

@@ -159,31 +159,7 @@ namespace TodayDangol.Tests
                 for (int i = 0; i < s.ShiftPlots.Count; i++)
                     if (s.ShiftPlots[i].Crop == null && crop != null && s.Plant(i, crop.id)) seedsBought++;
                 if (s.Shift.SpecialNow == null) { var av = s.AvailableSpecials(); if (av.Count > 0) s.SetTodaySpecial(av[0]); }
-                int wantSeats = 8 + 4 * s.FloorLevel;
-                if (s.SeatCount < wantSeats && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
-                // 직원: 자리 8이 되면 서빙 → 치우기. 둘 다 있으면 넓히기를 모음 (넓히면 손님이 더 와서 직원이 필요)
-                // 큰 것 사는 순서: 서빙 → 치우기 → 넓히기 1 → 바리스타 보조(넓혀서 바빠지면) → 넓히기 2
-                foreach (var id in new[] { "server", "busser" })
-                    if (s.SeatCount >= 8 && s.StaffLevel(id) <= 0 && s.Hire(id)) bought.Add("직원 " + id);
-                bool two = s.StaffLevel("server") > 0 && s.StaffLevel("busser") > 0;
-                if (two && s.FloorLevel == 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
-                if (s.FloorLevel >= 1 && s.StaffLevel("cook") <= 0 && s.Hire("cook")) bought.Add("직원 cook");
-                if (s.FloorLevel == 1 && s.StaffLevel("cook") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
-                // 큰 목표(다음 직원 · 넓히기)가 남아 있으면 가진 코인의 절반만 작은 것(기구 레벨·장식)에 씀 — 사람도 모으면서 삼
-                bool bigGoal = s.StaffLevel("cook") <= 0 || s.StaffLevel("busser") <= 0 || s.NextExpandCost >= 0;
-                long keep = bigGoal ? s.Coins / 2 : 0;
-                for (int guard = 0; guard < 8; guard++)
-                {
-                    // 기구 레벨(머신·오븐 중 싼 것)과 가장 싼 안 가진 장식 중 더 싼 쪽. 장식 놓을 벽 옆 칸이 다 차면 넓히기.
-                    string st = new[] { s.Config.shift.machineStation, s.Config.shift.kitchenStation }
-                        .Where(id => s.StationUpgradeCost(id) >= 0).OrderBy(id => s.StationUpgradeCost(id)).FirstOrDefault();
-                    bool room = SideSpot(s).HasValue;
-                    var decor = !room ? null : s.ShopFurniture.Where(f => !f.IsSeat && !f.IsTable && !f.IsTabletop && s.IsFurnitureUnlocked(f) && !Owns(s, f.id)).OrderBy(f => s.PriceOf(f)).FirstOrDefault();
-                    int stCost = st != null ? s.StationUpgradeCost(st) : int.MaxValue, dCost = decor != null ? s.PriceOf(decor) : int.MaxValue;
-                    if (stCost <= dCost && stCost <= s.Coins - keep && s.UpgradeStation(st)) { bought.Add($"{st} Lv{s.StationLevel(st)}"); continue; }
-                    if (dCost <= s.Coins - keep && s.Buy(decor.id) && s.PlaceFromInventory(s.Inventory.Count - 1, SideSpot(s).Value)) { bought.Add(decor.id); continue; }
-                    break;
-                }
+                SpendBetween(s, bought);
                 if (bought.Count == 0) emptyShops++;
                 var pr = new Pressure();
                 var stt = RunShift(s, bot, rng, out int seats, pr);
@@ -198,14 +174,86 @@ namespace TodayDangol.Tests
             Assert.Less(s.Coins, 5000, "코인이 쓸 데 없이 쌓이면 안 됨 (처음엔 40판 뒤 12,800)");
         }
 
+        /// <summary>영업 사이에 코인 쓰기 (봇): 자리 → 직원·넓히기(큰 목표) → 기구 레벨 · 직원 레벨 · 장식 중 가장 싼 것.</summary>
+        private static void SpendBetween(GameSession s, List<string> bought)
+        {
+            int wantSeats = 8 + 4 * s.FloorLevel;
+            if (s.SeatCount < wantSeats && s.Coins >= 180) { int n = AddSets(s, 1); if (n > 0) bought.Add("2인 세트"); }
+            // 직원: 자리 8이 되면 서빙 → 치우기. 둘 다 있으면 넓히기를 모음 (넓히면 손님이 더 와서 직원이 필요)
+            // 큰 것 사는 순서: 서빙 → 치우기 → 넓히기 1 → 바리스타 보조(넓혀서 바빠지면) → 넓히기 2
+            foreach (var id in new[] { "server", "busser" })
+                if (s.SeatCount >= 8 && s.StaffLevel(id) <= 0 && s.Hire(id)) bought.Add("직원 " + id);
+            bool two = s.StaffLevel("server") > 0 && s.StaffLevel("busser") > 0;
+            if (two && s.FloorLevel == 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+            if (s.FloorLevel >= 1 && s.StaffLevel("cook") <= 0 && s.Hire("cook")) bought.Add("직원 cook");
+            if (s.FloorLevel == 1 && s.StaffLevel("cook") > 0 && s.NextExpandCost >= 0 && s.Coins >= s.NextExpandCost && s.Expand()) bought.Add($"넓히기 7×{s.Layout.Height}");
+            // 큰 목표(다음 직원 · 넓히기)가 남아 있으면 가진 코인의 절반만 작은 것(기구 레벨·장식)에 씀 — 사람도 모으면서 삼
+            bool bigGoal = s.StaffLevel("cook") <= 0 || s.StaffLevel("busser") <= 0 || s.NextExpandCost >= 0;
+            long keep = bigGoal ? s.Coins / 2 : 0;
+            for (int guard = 0; guard < 8; guard++)
+            {
+                // 기구 레벨(머신·오븐 중 싼 것)과 가장 싼 안 가진 장식 중 더 싼 쪽. 장식 놓을 벽 옆 칸이 다 차면 넓히기.
+                string up = new[] { "busser", "server", "cook" }.Where(id => s.StaffLevel(id) > 0 && s.StaffUpgradeCost(id) >= 0).OrderBy(id => s.StaffUpgradeCost(id)).FirstOrDefault();
+                int upCost = up != null ? s.StaffUpgradeCost(up) : int.MaxValue;
+                string st = new[] { s.Config.shift.machineStation, s.Config.shift.kitchenStation }
+                    .Where(id => s.StationUpgradeCost(id) >= 0).OrderBy(id => s.StationUpgradeCost(id)).FirstOrDefault();
+                bool room = SideSpot(s).HasValue;
+                var decor = !room ? null : s.ShopFurniture.Where(f => !f.IsSeat && !f.IsTable && !f.IsTabletop && s.IsFurnitureUnlocked(f) && !Owns(s, f.id)).OrderBy(f => s.PriceOf(f)).FirstOrDefault();
+                int stCost = st != null ? s.StationUpgradeCost(st) : int.MaxValue, dCost = decor != null ? s.PriceOf(decor) : int.MaxValue;
+                if (upCost <= stCost && upCost <= dCost && upCost <= s.Coins - keep && s.UpgradeStaff(up)) { bought.Add($"직원 {up} Lv{s.StaffLevel(up)}"); continue; }
+                if (stCost <= dCost && stCost <= s.Coins - keep && s.UpgradeStation(st)) { bought.Add($"{st} Lv{s.StationLevel(st)}"); continue; }
+                if (dCost <= s.Coins - keep && s.Buy(decor.id) && s.PlaceFromInventory(s.Inventory.Count - 1, SideSpot(s).Value)) { bought.Add(decor.id); continue; }
+                break;
+            }
+        }
+
+        /// <summary>
+        /// 2주 전체 (2026-11-11, 목표 템포 '하루 30분씩 2주' = 하루 12판 × 14일 어림): 40판 뒤에도 살 게 있는지 · 손님 무리·친구·단짝(이야기)이 언제 열리는지.
+        /// 하루 한 줄. 봇은 '사람 어림'.
+        /// </summary>
+        [Test, Explicit]
+        public void 두_주_168판()
+        {
+            var bot = new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f };
+            var s = new GameSession(LoadDb(), 7);
+            var rng = new Random(99);
+            int unowned(GameSession x) => x.ShopFurniture.Count(f => !f.IsSeat && !f.IsTable && !f.IsTabletop && x.IsFurnitureUnlocked(f) && !Owns(x, f.id));
+            for (int day = 1; day <= 14; day++)
+            {
+                int coins = 0, missed = 0, stars = 0, served = 0, empty = 0; var big = new List<string>();
+                for (int k = 0; k < 12; k++)
+                {
+                    var bought = new List<string>();
+                    for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.IsPlotRipe(i)) s.HarvestPlot(i);
+                    var crop = BestCrop(s);
+                    for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.ShiftPlots[i].Crop == null && crop != null) s.Plant(i, crop.id);
+                    if (s.Shift.SpecialNow == null) { var av = s.AvailableSpecials(); if (av.Count > 0) s.SetTodaySpecial(av[0]); }
+                    SpendBetween(s, bought);
+                    if (bought.Count == 0) empty++;
+                    big.AddRange(bought.Where(b => b.StartsWith("넓히기") || (b.StartsWith("직원") && !b.Contains("Lv"))));
+                    var st = RunShift(s, bot, rng, out _, new Pressure());
+                    coins += st.Coins; missed += st.LeftUnserved; stars += st.Stars; served += st.Served;
+                }
+                int friends = s.Db.Guests.Count(g => s.AffectionLevel(g.id) >= 2), besties = s.Db.Guests.Count(g => s.AffectionLevel(g.id) >= 3), met = s.Db.Guests.Count(g => s.VisitCount(g.id) > 0);
+                TestContext.Progress.WriteLine($"{day,2}일 | 판당 코인 {coins / 12,4} · 손님 {served / 12.0:0.0} · 놓침 {missed / 12.0:0.0} · 별 {stars / 12.0:0.0} | 남은 코인 {s.Coins,6} · 살 게 없던 판 {empty,2}/12 | 바닥 {s.FloorLevel} · 자리 {s.SeatCount,2} · 머신 Lv{s.StationLevel("coffee_machine")} 오븐 Lv{s.StationLevel("oven")} · 직원 Lv {s.StaffLevel("busser")}/{s.StaffLevel("server")}/{s.StaffLevel("cook")} · 안 산 장식 {unowned(s),2} | 소문 {s.Reputation,5} 무리 {s.GuestStage} · 만난 손님 {met,2} · 친구 {friends,2} · 단짝 {besties,2} | {string.Join(", ", big)}");
+            }
+        }
+
         private static bool Owns(GameSession s, string id) =>
             s.Inventory.Contains(id) || s.Layout.AllItems().Any(kv => kv.Value == id);
 
-        /// <summary>장식 놓을 빈 칸: 벽 옆 줄(x = 0, 6) — 통로를 안 막고, 의자 옆 칸이면 좋아하는 소품 효과. 없으면 null.</summary>
+        /// <summary>
+        /// 장식 놓을 빈 칸: 먼저 벽 옆 줄(x = 0, 6) — 의자 줄(테이블 윗줄)은 빼서 사장님이 손님 옆에 설 자리를 남김. 다 차면 테이블 아랫줄(x = 1, 2, 4, 5).
+        /// 가운데 줄(x = 3)은 늘 통로. 없으면 null.
+        /// </summary>
         private static Cell? SideSpot(GameSession s)
         {
+            bool ChairRow(int y) => y >= 5 && y % 3 == 2;
             for (int y = 3; y < s.Layout.Height; y++)
                 foreach (int x in new[] { 0, s.Layout.Width - 1 })
+                    if (!ChairRow(y) && s.Layout.IsEmpty(new Cell(x, y))) return new Cell(x, y);
+            for (int y = 7; y < s.Layout.Height; y += 3)
+                foreach (int x in new[] { 1, 2, 4, 5 })
                     if (s.Layout.IsEmpty(new Cell(x, y))) return new Cell(x, y);
             return null;
         }

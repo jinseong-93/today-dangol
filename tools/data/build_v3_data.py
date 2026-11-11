@@ -201,6 +201,8 @@ cfg = {
               'baristaSeconds': 6,
               'staffSpeedRatio': 0.6, 'staffSpeedPerLevel': 0.05, 'staffSpeedMax': 0.9, 'staffActionSeconds': 0.5, 'staffTipRate': 0.5,
               'floorArrival': [1.0, 0.78, 0.7],
+              '_repNote': '영업 모드 소문 목표(2026-11-11 2주 봇: 소문이 하루 약 340 — 4일 900 · 7일 1,950 · 10일 3,100 · 14일 4,800). 예전 값은 마을 모드 기준(가구 묶음 3,300·5,600·8,000 · 모자 10,000~)이라 가구 18종·모자가 2주 안에 안 열렸음. 이틀에 하나쯤 열리게: 모자 400 → 손님 무리 600 → 숲+ 1,100 → 모자 1,500 → 바다+ 2,000 → 손님 무리 2,400 → 모자 2,800 → 레트로+ 3,300 → 모자 3,900 → 그 뒤 1,200마다 코인 선물',
+              'tierHearts': [1100, 2000, 3300], 'celebrationHearts': [400, 1500, 2800, 3900], 'celebrationEvery': 1200, 'celebrationCoins': 500,
               'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
                         {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf'},
                         {'id': 'strawberry_cake', 'pour': False, 'kitchenSeconds': 8, 'ingredient': 'strawberry'}],
@@ -220,7 +222,7 @@ cfg = {
     'shop': {'_note': '운영 모드 가게 값 배수(2026-11-08, 사용자 "응, 맞춰줘"): OpsPlaySim 14일 봇이 번 175만 중 가구에 6,400 — 장식이 30~1,200코인이라 꾸미기가 코인 목표가 못 됨. 의자·테이블·테이블 세트(좌석 → 손님·소문)는 그대로 두어 소문 템포를 안 건드리고 장식·벽·테이블 소품·정원·벽지만 곱함. 마을 모드(v4)는 공방 값을 씀',
              'decorMultiplier': 70, 'premiumMultiplier': 50, 'interiorMultiplier': 15,
              '_shiftNote': 'v6 영업 모드 값(2026-11-10 전체 점검): 한 판 300~500코인인데 ×70이면 가장 싼 장식이 2,100(6판) — 봇 40판에서 3판부터 넓히기(4,000)까지 살 게 없고 코인만 쌓였음. ×6이면 장식 180~840(한두 판에 하나), 상위 가구는 재화 없이 코인만 ×12 = 2,400~3,600(대여섯 판 목표)',
-             'shiftDecorMultiplier': 6, 'shiftPremiumMultiplier': 12,
+             'shiftDecorMultiplier': 6, 'shiftPremiumMultiplier': 20,
              '_sellNote': '되팔기(2026-11-08, 사용자 "자리 문제 고쳐줘"): 카페 바닥이 장식 42종쯤에서 꽉 차 상위 가구를 들일 자리가 없었음 → [회수] 후 보관함에서 [팔기] = 가게 값 × sellRatio, 재화는 안 돌려줌', 'sellRatio': 0.5},
     'start': {
         'coins': 30,
@@ -358,6 +360,9 @@ put('ui.expand_hint_shift', '더 붐벼요 · 직원 추천')
 put('ui.station_row_machine_next', '올리면 값 +{0}% · 완벽이 쉬워져요')
 put('ui.station_row_oven_next', '올리면 값 +{0}% · {1}% 빨리 구움')
 put('ui.staff_row_shift', 'Lv {0} · 빠르기 {1}%')
+put('toast.celebrate_hat_shift', '단골 축하! 사장님이 {0}를 받았어요')
+put('toast.celebrate_gift_coins', '단골들이 선물을 줬어요! 코인 +{0}')
+put('toast.furniture_tier_shop', '소문이 나서 가게에 {0} 가구 {1}종이 들어왔어요')
 put('staff.barista', '바리스타 보조')
 put('staff_desc.shift_pour', '음료를 천천히 내려 날라요')
 put('staff_desc.shift_clean', '다 먹은 그릇을 치워요')

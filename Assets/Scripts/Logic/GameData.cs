@@ -642,6 +642,15 @@ namespace TodayDangol.Logic
         public float baristaSeconds = 6f;
         /// <summary>직원이 건넨 주문의 팁 배수 (콤보 배율 없이).</summary>
         public float staffTipRate = 0.5f;
+        /// <summary>
+        /// 영업 모드의 소문 목표 (2026-11-11 2주 봇): 예전 값(가구 묶음 3,300 · 5,600 · 8,000, 모자 10,000~)은 마을 모드 소문 속도 기준이라
+        /// 영업 모드(2주에 약 4,800)에선 가구 18종과 모자가 2주 안에 안 열렸음. 비어 있으면 예전 값.
+        /// tierHearts[i] = config.town.furnitureTiers[i]가 열리는 소문 · celebrationHearts[i] = i번째 축하(모자), 그 뒤로는 celebrationEvery마다 코인 선물.
+        /// </summary>
+        public List<int> tierHearts = new List<int>();
+        public List<int> celebrationHearts = new List<int>();
+        public int celebrationEvery = 1200;
+        public int celebrationCoins = 500;
         /// <summary>바닥 단계별 손님 오는 간격 배수 (넓힌 카페일수록 자주 옴). 비면 1.</summary>
         public List<float> floorArrival = new List<float>();
         /// <summary>오늘 메뉴판: pour = 사장님이 내림, 아니면 주방이 kitchenSeconds초에 만들어 픽업대에. ingredient가 있으면 '특별 메뉴'(재료 1개씩 씀).</summary>

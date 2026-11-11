@@ -22,9 +22,11 @@ namespace TodayDangol.Logic
         {
             var list = Celebrations;
             if (list == null || list.Count == 0 || i < 0) return -1;
-            if (i < list.Count) return list[i].heartsNeeded;
-            int every = Math.Max(1, Config.town.celebrationEvery);
-            return list[list.Count - 1].heartsNeeded + (i - list.Count + 1) * every;
+            var over = ShiftMode ? Config.shift.celebrationHearts : null;      // 영업 모드 소문 속도에 맞춘 값 (없으면 예전 값)
+            bool useOver = over != null && over.Count >= list.Count;
+            if (i < list.Count) return useOver ? over[i] : list[i].heartsNeeded;
+            int every = Math.Max(1, useOver ? Config.shift.celebrationEvery : Config.town.celebrationEvery);
+            return (useOver ? over[list.Count - 1] : list[list.Count - 1].heartsNeeded) + (i - list.Count + 1) * every;
         }
 
         /// <summary>지금 소문으로 받았어야 할 축하 수.</summary>
@@ -50,7 +52,7 @@ namespace TodayDangol.Logic
             {
                 var r = new List<string>();
                 var list = Celebrations;
-                if (list != null) foreach (var c in list) if (!string.IsNullOrEmpty(c.hat) && Reputation >= c.heartsNeeded) r.Add(c.hat);
+                if (list != null) for (int i = 0; i < list.Count; i++) if (!string.IsNullOrEmpty(list[i].hat) && Reputation >= CelebrationHearts(i)) r.Add(list[i].hat);
                 return r;
             }
         }
@@ -73,6 +75,13 @@ namespace TodayDangol.Logic
                 }
                 else
                 {
+                    if (!UsesTokens)      // 영업 모드는 코인 하나 → 선물도 코인
+                    {
+                        int coins = Math.Max(0, Config.shift.celebrationCoins);
+                        Coins += coins;
+                        OnCelebration?.Invoke(null, coins);
+                        continue;
+                    }
                     int n = Math.Max(0, Config.town.celebrationTokens);
                     foreach (var theme in new[] { "forest", "ocean", "retro" }) { _tokens[theme] = Tokens(theme) + n; Metrics.tokensEarned += n; }
                     OnCelebration?.Invoke(null, n);
