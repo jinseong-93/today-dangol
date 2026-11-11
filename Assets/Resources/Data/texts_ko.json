@@ -3196,6 +3196,10 @@
     {
       "key": "toast.shift_menu",
       "value": "소문이 나서 새 메뉴가 생겼어요: {0}"
+    },
+    {
+      "key": "ui.shift_pour_menu",
+      "value": "꾹 눌러 내리기 · {0}"
     }
   ]
 }

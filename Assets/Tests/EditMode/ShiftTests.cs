@@ -809,5 +809,30 @@ namespace TodayDangol.Tests
             Assert.IsTrue(s.UpgradeStation("coffee_machine"));
             Assert.AreEqual(1.5f, s.ShiftPriceMultiplier(tea), 1e-4, "홍차(주전자)도 머신 레벨로 값이 오름");
         }
+        [Test]
+        public void 급한_손님_음료를_이미_들고_있으면_다음_잔은_다른_음료_손님_것이다()
+        {
+            // 음료가 여러 종일 때: 커피를 든 채 다시 내리면 또 커피가 나와 홍차 손님 것을 못 내렸음 (2026-11-11)
+            var s = Session(every: 0.6f, group: 2);
+            s.Db.Menus.Add(new MenuDef { id = "tea", nameKey = "menu.tea", price = 12, station = "teapot" });
+            s.Config.shift.menus.Add(new ShiftMenu { id = "tea", pour = true });
+            var sh = s.Shift;
+            sh.Start();
+            RunUntil(s, () => sh.Guests.Count(g => g.State == ShiftGuestState.Waiting) >= 2, 30f);
+            var w = sh.Guests.Where(g => g.State == ShiftGuestState.Waiting).OrderBy(g => g.PatienceLeft).ToList();
+            ShiftGuest a = w[0], b = w[1];
+            a.Menu = "coffee"; b.Menu = "tea"; a.Waited += 1f;   // 주문을 정해 둠 (무작위라), a가 더 급함
+            Assert.AreSame(a, sh.PourTarget, "가장 급한 손님부터");
+            sh.TapCell(sh.MachineCell);
+            RunUntil(s, () => sh.AtMachine);
+            Assert.AreEqual(a.Menu, sh.PourMenu);
+            PourTo(s, 0.75f);
+            Assert.AreEqual(a.Menu, sh.Hands[0].Menu);
+            Assert.AreSame(b, sh.PourTarget, "첫 손님 것은 손에 있으니 다음 잔은 둘째 손님 것");
+            Assert.AreEqual(b.Menu, sh.PourMenu);
+            PourTo(s, 0.75f);
+            Assert.AreEqual(b.Menu, sh.Hands[1].Menu);
+            Assert.IsNull(sh.PourTarget);
+        }
     }
 }

@@ -568,17 +568,31 @@ namespace TodayDangol.Logic
         /// <summary>지금 누르면 내려지나. 주문이 있을 때만 (2026-11-09 결정: 미리 내려 두기 없음).</summary>
         public bool CanPour => IsOpen && AtMachine && PourBlocked <= 0f && Hands.Count < HandsMax && (PourDemand > 0 || PourFill > 0f);
 
-        /// <summary>처음 내리는 음료 (머신에 잔이 놓일 때 정해짐). 기다리는 음료 주문 중 가장 급한 것.</summary>
-        public string PourMenu
+        /// <summary>
+        /// 지금 내리면 누구 것인가: 기다리는 음료 손님 중 가장 급한 손님 — 단, 사장님이 이미 그 음료를 들고 있는 손님은 건너뜀 (2026-11-11).
+        /// 왜: 음료가 여러 종이 되자, 급한 손님의 커피를 든 채 머신에 서면 또 커피가 내려져 홍차 손님 것을 못 내렸음.
+        /// 없으면 null (내릴 주문이 없음).
+        /// </summary>
+        public ShiftGuest PourTarget
         {
             get
             {
-                ShiftGuest worst = null;
-                foreach (var g in Guests)
-                    if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu) && (worst == null || g.PatienceLeft < worst.PatienceLeft)) worst = g;
-                return worst?.Menu ?? (_pourMenu ?? "coffee");
+                var waiting = new List<ShiftGuest>();
+                foreach (var g in Guests) if (g.State == ShiftGuestState.Waiting && g.Menu != null && IsPour(g.Menu)) waiting.Add(g);
+                waiting.Sort((a, b) => a.PatienceLeft.CompareTo(b.PatienceLeft));
+                var held = new Dictionary<string, int>();
+                foreach (var h in Hands) { held.TryGetValue(h.Menu, out int n); held[h.Menu] = n + 1; }
+                foreach (var g in waiting)
+                {
+                    if (held.TryGetValue(g.Menu, out int n) && n > 0) { held[g.Menu] = n - 1; continue; }   // 이 손님 것은 이미 손에 있음
+                    return g;
+                }
+                return null;
             }
         }
+
+        /// <summary>지금 머신의 잔에 내리는(내릴) 음료. 반쯤 찬 잔이 있으면 그 음료, 아니면 PourTarget의 주문.</summary>
+        public string PourMenu => PourFill > 0f && _pourMenu != null ? _pourMenu : PourTarget?.Menu ?? (_pourMenu ?? "coffee");
 
         private string _pourMenu;
 

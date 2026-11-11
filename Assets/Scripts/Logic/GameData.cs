@@ -726,6 +726,8 @@ namespace TodayDangol.Logic
         /// <summary>특별 메뉴 재료 (비어 있으면 기본 메뉴 — 늘 팖).</summary>
         public string ingredient;
         public bool IsSpecial => !string.IsNullOrEmpty(ingredient);
+        /// <summary>내리는 잔에 차오르는 색 (#RRGGBB, 음료만). 비면 커피색 — 무슨 음료를 내리는지 색으로도 보이게 (2026-11-11).</summary>
+        public string cupColor;
         /// <summary>이 소문(누적 하트)부터 메뉴판에 오름 (2026-11-11 새 메뉴 해금). 0 = 처음부터.</summary>
         public int unlockHearts;
     }

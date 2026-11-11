@@ -208,10 +208,10 @@ cfg = {
               '_repNote': '영업 모드 소문 목표(2026-11-11 2주 봇: 소문이 하루 약 340 — 4일 900 · 7일 1,950 · 10일 3,100 · 14일 4,800). 예전 값은 마을 모드 기준(가구 묶음 3,300·5,600·8,000 · 모자 10,000~)이라 가구 18종·모자가 2주 안에 안 열렸음. 이틀에 하나쯤 열리게: 모자 400 → 손님 무리 600 → 숲+ 1,100 → 모자 1,500 → 바다+ 2,000 → 손님 무리 2,400 → 모자 2,800 → 레트로+ 3,300 → 모자 3,900 → 그 뒤 1,200마다 코인 선물',
               'tierHearts': [1100, 2000, 3300], 'celebrationHearts': [400, 1500, 2800, 3900], 'celebrationEvery': 1200, 'celebrationCoins': 500,
               '_menuUnlockNote': '새 메뉴 해금(2026-11-11, 사용자 "새 메뉴 해금 추천대로"): 2주 봇에서 5일째 뒤로 영업이 같은 판 → 소문으로 기본 메뉴가 늘어남. 머핀 250(2일) · 홍차 850(4일) · 애플파이 1,800(6~7일) · 핫초코 3,000(10일). 음식 → 음료 번갈아: 음료는 사장님 손이라 음료 비율이 절반을 넘으면(홍차·핫초코를 먼저 열었더니 7~10일째 놓침 4.5 · 별 1.3) 너무 벅참. 값은 뒤로 갈수록 조금씩 높게',
-              'menus': [{'id': 'coffee', 'pour': True}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
-                        {'id': 'muffin', 'pour': False, 'kitchenSeconds': 6, 'unlockHearts': 250}, {'id': 'tea', 'pour': True, 'unlockHearts': 850},
-                        {'id': 'pie', 'pour': False, 'kitchenSeconds': 8, 'unlockHearts': 1800}, {'id': 'hot_choco', 'pour': True, 'unlockHearts': 3000},
-                        {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf'},
+              'menus': [{'id': 'coffee', 'pour': True, 'cupColor': '#6B4226'}, {'id': 'cookie', 'pour': False, 'kitchenSeconds': 6},
+                        {'id': 'muffin', 'pour': False, 'kitchenSeconds': 6, 'unlockHearts': 250}, {'id': 'tea', 'pour': True, 'unlockHearts': 850, 'cupColor': '#C98A2E'},
+                        {'id': 'pie', 'pour': False, 'kitchenSeconds': 8, 'unlockHearts': 1800}, {'id': 'hot_choco', 'pour': True, 'unlockHearts': 3000, 'cupColor': '#4A2C18'},
+                        {'id': 'latte', 'pour': True, 'ingredient': 'coffee_bean', 'cupColor': '#B98A5E'}, {'id': 'fruit_tea', 'pour': True, 'ingredient': 'tea_leaf', 'cupColor': '#E58A7A'},
                         {'id': 'strawberry_cake', 'pour': False, 'kitchenSeconds': 8, 'ingredient': 'strawberry'}],
               '_gardenNote': '정원(2026-11-09, 사용자 "1, 2 같이 진행하는 건? 그래야 게임성이 있을 것 같은데"): 영업 사이에 밭 3칸에 심음(코인) → 영업 판 수로 자람 → 수확 = 재료(재료마다 최대 9) → 오늘의 특별 메뉴(주문 하나에 재료 하나, 손님 35%가 시킴). 실제 시간으로 안 자람',
               '_gardenTuneNote': '2026-11-09 봇 8판(느긋 봇): 상한 5·씨앗 25/40/50이면 판당 순이익이 정원 없을 때와 같았음(273 vs 274) — 수확의 절반이 상한에 버려지고 씨앗 값이 나머지를 먹음 → 상한 9(밭 3칸 한 번 수확), 씨앗 10/20/25',
@@ -348,6 +348,7 @@ put('ui.shift_combo', '콤보 ×{0}')
 put('ui.shift_hint', '커피 머신을 누르고 가서 꾹 누르면 잔이 차요 · 선에서 떼면 완벽! · 쿠키는 픽업대에서 들고, 손님을 눌러 건네요 · 초록일 때 주면 콤보')
 put('ui.shift_pour', '꾹 눌러 내리기')
 put('ui.shift_pour_none', '주문이 들어오면 내려요')
+put('ui.shift_pour_menu', '꾹 눌러 내리기 · {0}')
 put('ui.shift_hands_full', '손이 꽉 찼어요')
 put('ui.pour_perfect', '완벽!')
 put('ui.pour_good', '좋아요')

@@ -333,7 +333,8 @@
     "menus": [
       {
         "id": "coffee",
-        "pour": true
+        "pour": true,
+        "cupColor": "#6B4226"
       },
       {
         "id": "cookie",
@@ -349,7 +350,8 @@
       {
         "id": "tea",
         "pour": true,
-        "unlockHearts": 850
+        "unlockHearts": 850,
+        "cupColor": "#C98A2E"
       },
       {
         "id": "pie",
@@ -360,17 +362,20 @@
       {
         "id": "hot_choco",
         "pour": true,
-        "unlockHearts": 3000
+        "unlockHearts": 3000,
+        "cupColor": "#4A2C18"
       },
       {
         "id": "latte",
         "pour": true,
-        "ingredient": "coffee_bean"
+        "ingredient": "coffee_bean",
+        "cupColor": "#B98A5E"
       },
       {
         "id": "fruit_tea",
         "pour": true,
-        "ingredient": "tea_leaf"
+        "ingredient": "tea_leaf",
+        "cupColor": "#E58A7A"
       },
       {
         "id": "strawberry_cake",

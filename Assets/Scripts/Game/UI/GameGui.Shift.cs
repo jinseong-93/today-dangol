@@ -194,11 +194,21 @@ namespace TodayDangol.Game
                     if (held) e.Use();
                     break;
             }
-            string label = can || sh.Pouring ? T("ui.shift_pour") : sh.Hands.Count >= sh.HandsMax ? T("ui.shift_hands_full") : T("ui.shift_pour_none");
+            // 무슨 음료를 내리는지 버튼에 이름으로 (2026-11-11: 음료가 여러 종인데 잔도 버튼도 늘 같아 뭘 내리는지 알 수 없었음)
+            string label = can || sh.Pouring ? string.Format(T("ui.shift_pour_menu"), MenuName(sh.PourMenu)) : sh.Hands.Count >= sh.HandsMax ? T("ui.shift_hands_full") : T("ui.shift_pour_none");
             var col = sh.Pouring ? new Color(0.85f, 0.55f, 0.3f) : can ? Orange : new Color(0.75f, 0.7f, 0.62f);
             var pr = held ? new Rect(b.x, b.y + 2 * k, b.width, b.height) : b;
             PaperPanel(new Rect(pr.x - 2, pr.y - 2, pr.width + 4, pr.height + 4), col, 2);
-            GUI.Label(pr, label, TitleCenter);
+            FitLabel(new Rect(pr.x + 12, pr.y, pr.width - 24, pr.height), label, TitleCenter);
+            // 이 잔을 받을 손님 말풍선에 금색 꺾쇠 (가장 급한, 아직 손에 없는 음료 손님)
+            var target = can && !sh.Pouring && sh.PourFill <= 0f ? sh.PourTarget : null;
+            if (target != null)
+            {
+                var head = _room.GuiAboveShiftGuest(target);
+                var bt = _sprites.Icon("bubble");
+                float bw = (bt != null ? bt.width : 22) * k, bh = (bt != null ? bt.height : 20) * k;
+                DrawGoalMark(new Rect(head.x - bw / 2f, head.y - bh, bw, bh), k);
+            }
         }
 
         private void DrawCup(Shift sh, int k, float alpha)
@@ -216,7 +226,18 @@ namespace TodayDangol.Game
             float band = ch * (sh.PerfectBand / of);   // 머신 레벨이 오르면 넓어짐
             Fill(new Rect(cup.x, lineY - band, cw, band * 2f), A(new Color(1f, 0.9f, 0.55f, 0.6f)));
             float fill = Mathf.Clamp01(sh.PourFill / of);
-            Fill(new Rect(cup.x + k, cup.yMax - ch * fill, cw - 2 * k, ch * fill), A(CoffeeBrown));
+            // 음료마다 다른 색 (config.shift.menus[].cupColor) + 잔 왼쪽에 그 음료 아이콘
+            string pm = sh.PourMenu;
+            var rule = cfg.menus.Find(m => m.id == pm);
+            Color liquid = rule != null && !string.IsNullOrEmpty(rule.cupColor) && ColorUtility.TryParseHtmlString(rule.cupColor, out var parsed) ? parsed : CoffeeBrown;
+            Fill(new Rect(cup.x + k, cup.yMax - ch * fill, cw - 2 * k, ch * fill), A(liquid));
+            var pic = _sprites.Icon("menu_" + pm);
+            if (pic != null && (sh.CanPour || sh.Pouring || sh.PourFill > 0f))
+            {
+                var oldCol = GUI.color; GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.DrawTexture(new Rect(cup.x - (pic.width + 3) * k, cup.y + ch / 2f - pic.height * k / 2f, pic.width * k, pic.height * k), pic);
+                GUI.color = oldCol;
+            }
             Fill(new Rect(cup.x - 3 * k, Mathf.Round(lineY - k / 2f), cw + 6 * k, Mathf.Max(1, k)), A(ShiftGold));
             // 넘침 중 잠깐 막힘
             if (sh.PourBlocked > 0f) Fill(cup, A(new Color(0.93f, 0.55f, 0.42f, 0.4f)));
