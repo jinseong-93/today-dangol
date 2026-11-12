@@ -349,6 +349,7 @@ put('ui.shift_hint', '커피 머신을 누르고 가서 꾹 누르면 잔이 차
 put('ui.shift_pour', '꾹 눌러 내리기')
 put('ui.shift_pour_none', '주문이 들어오면 내려요')
 put('ui.debug_rep', '소문 +200')
+put('ui.metrics_shift_line', '{0}판 | 손님 {1} · 놓침 {2} · 코인 {3} (팁 {4}) · 콤보 {5} · 완벽 {6} · 넘침 {7} · 별 {8} | 자리 {9} · 바닥 {10} · 직원 {11} (직원 서빙 {12}) · 소문 {13} · 메뉴 {14}')
 put('ui.shift_pour_menu', '꾹 눌러 내리기 · {0}')
 put('ui.shift_hands_full', '손이 꽉 찼어요')
 put('ui.pour_perfect', '완벽!')

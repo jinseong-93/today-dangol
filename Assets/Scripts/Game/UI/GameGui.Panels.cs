@@ -456,7 +456,8 @@ namespace TodayDangol.Game
             string line = string.Format(T("ui.metrics_copy_format"), Min(S.PlaySeconds), Min(m.firstServeAt), Min(m.firstPurchaseAt),
                 m.guestsServed, m.fastServes, m.coinsEarned, m.itemsBought, m.furniturePlaced, m.furnitureMoves,
                 m.heartsEarned, m.tokensEarned, Min(m.firstFriendAt), Min(m.firstRecipeAt), Min(m.firstPremiumAt), m.dishesCleared, m.rushes);
-            GUIUtility.systemCopyBuffer = line;
+            // v6: 이번에 켠 뒤로 한 영업 판들 (판마다 한 줄)을 클립보드에만 덧붙임 — 파일에는 판이 끝날 때 이미 한 줄씩 들어감
+            GUIUtility.systemCopyBuffer = line + RecentShiftLines();
             try
             {
                 string path = System.IO.Path.Combine(Application.persistentDataPath, "playtest_log.txt");

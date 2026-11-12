@@ -328,6 +328,7 @@ namespace TodayDangol.Game
             if (sh.Phase == ShiftPhase.Result)
             {
                 var st = sh.Stats;
+                LogShiftResult(sh);
                 var goals = S.Config.shift.starGoals;
                 bool byGoals = goals != null && goals.enabled;
                 var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.5f : 0.42f));
@@ -413,6 +414,33 @@ namespace TodayDangol.Game
                     $"{T("ui.special_title")}: {T(S.Db.Menus.Find(x => x.id == sp)?.nameKey ?? sp)} ×{n}", _small);
             }
         }
+
+        // ---- 플레이 기록 (2026-11-12): 판이 끝날 때마다 한 줄을 playtest_log.txt에 덧붙이고, 디버그 '지표 복사'에도 최근 판을 넣음.
+        // 왜: 수치를 전부 봇으로 어림해 왔음 — 사람이 실제로 한 판의 손님·놓침·콤보·별이 있어야 봇 어림을 고칠 수 있음.
+        private readonly List<string> _shiftLines = new List<string>();
+        private int _loggedShift = -1;
+
+        private void LogShiftResult(Shift sh)
+        {
+            if (_loggedShift == sh.ShiftCount) return;
+            _loggedShift = sh.ShiftCount;
+            var st = sh.Stats;
+            int staff = 0;
+            foreach (var d in S.Config.shift.staff) if (S.StaffLevel(d.id) > 0) staff++;
+            string line = string.Format(T("ui.metrics_shift_line"), S.ShiftsPlayed, st.Served, st.LeftUnserved, st.Coins, st.Tips, st.BestCombo, st.Perfects, st.Spills, st.Stars,
+                S.SeatCount, S.FloorLevel, staff, st.StaffServed, S.Reputation, sh.MenuBoard().Count);
+            _shiftLines.Add(line);
+            if (_shiftLines.Count > 40) _shiftLines.RemoveAt(0);
+            try
+            {
+                string path = System.IO.Path.Combine(Application.persistentDataPath, "playtest_log.txt");
+                System.IO.File.AppendAllText(path, System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  " + line + "\n");
+            }
+            catch (System.Exception e) { Debug.LogWarning("[지표] 영업 기록 저장 실패: " + e.Message); }
+        }
+
+        /// <summary>최근 영업 판 기록 (지표 복사용, 오래된 것부터).</summary>
+        private string RecentShiftLines() => _shiftLines.Count == 0 ? "" : "\n" + string.Join("\n", _shiftLines);
 
         private int _blockedSeats;
         private float _blockedSeatsAt;
