@@ -96,6 +96,8 @@ namespace TodayDangol.Logic
         public List<string> photos = new List<string>();
         /// <summary>읽은 손님 이야기 "{손님 id}.{단계}" (2026-11-06).</summary>
         public List<string> storiesRead = new List<string>();
+        /// <summary>한 번 본 영업 설명 (2026-11-13, 처음 겪을 때 한 줄씩).</summary>
+        public List<string> tipsSeen = new List<string>();
         /// <summary>한 번이라도 완성한 세트 id (도감).</summary>
         public List<string> setsDone = new List<string>();
         // 벽 장식·테이블 소품 (v3-M5-2). wallsInit = 시작 벽 장식을 이미 걸었는지 (예전 저장은 false → 처음 불러올 때 걸어 줌)
@@ -352,6 +354,7 @@ namespace TodayDangol.Logic
             _interiors.Clear();
             _photos.Clear();
             _storiesRead.Clear();
+            _tipsSeen.Clear();
             _setsDone.Clear();
             Visitor = null;
             _visitTimer = 0;
@@ -404,6 +407,7 @@ namespace TodayDangol.Logic
                 if (OwnsInterior(save.homeInterior)) HomeInterior = save.homeInterior;
                 if (save.photos != null) foreach (var id in save.photos) _photos.Add(id);
                 if (save.storiesRead != null) foreach (var k in save.storiesRead) _storiesRead.Add(k);
+                if (save.tipsSeen != null) foreach (var k in save.tipsSeen) _tipsSeen.Add(k);
                 GardenLevel = Math.Max(0, Math.Min(save.gardenLevel, MaxGardenLevel));
                 if (save.garden != null)
                     for (int i = 0; i < save.garden.Count && i < _garden.Length; i++)
@@ -528,6 +532,7 @@ namespace TodayDangol.Logic
             s.homeInterior = HomeInterior;
             s.photos.AddRange(_photos);
             s.storiesRead.AddRange(_storiesRead);
+            s.tipsSeen.AddRange(_tipsSeen);
             s.celebrationsDone = _celebrationsDone; s.ownerHat = OwnerHat ?? "";
             s.setsDone.AddRange(_setsDone);
             foreach (var t in Layout.Tables) s.tables.Add(new CellData { x = t.X, y = t.Y });

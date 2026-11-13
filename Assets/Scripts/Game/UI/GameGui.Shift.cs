@@ -311,13 +311,46 @@ namespace TodayDangol.Game
                 PaperPanel(cr, new Color(0.35f, 0.24f, 0.16f));
                 GUI.Label(cr, string.Format(T("ui.shift_combo"), sh.Combo), _popStyle);
             }
+            // 별 목표가 지금 어디까지 왔는지 (2026-11-13): 별이 뭔지 결과 창에서야 알 수 있었음 → 시간 띠 바로 아래에 늘 작게
+            float yNext = r.yMax + 4;
+            var goals = S.Config.shift.starGoals;
+            if (goals != null && goals.enabled)
+            {
+                var gr = new Rect(r.x, yNext, r.width, h * 0.85f);
+                PaperPanel(gr, new Color(1f, 0.97f, 0.9f, 0.92f), 1);
+                var st = sh.Stats;
+                string Star(bool ok) => ok ? "<color=#C7801A>★</color>" : "☆";
+                string track = string.Format(T("ui.goal_track"),
+                    Star(st.LeftUnserved <= goals.maxMissed), st.LeftUnserved, goals.maxMissed,
+                    Star(st.BestCombo >= goals.combo), st.BestCombo, goals.combo,
+                    Star(st.Perfects >= goals.perfects), st.Perfects, goals.perfects);
+                FitLabel(new Rect(gr.x + 10, gr.y, gr.width - 20, gr.height), track, _small);
+                yNext = gr.yMax + 4;
+            }
             // 지금 할 일 안내 (처음 3판, 또는 '?'로 켬)
-            if (ShowGuide) DrawGuideLine(new Rect(r.x, r.yMax + 4, region.width - 16, h * 1.25f));
+            if (ShowGuide) { DrawGuideLine(new Rect(r.x, yNext, region.width - 16, h * 1.25f)); yNext += h * 1.25f + 4; }
+            // 처음 겪는 일 한 줄 (빨간 손님 · 콤보 · 두 손 · 특별 메뉴 · 직원 · 그냥 간 손님): 6초, 한 번에 하나, 사이는 4초 띄움
+            if (Time.unscaledTime > _tipUntil + 4f)
+            {
+                string key = sh.PendingTip();
+                if (key != null && S.MarkTip(key)) { _tipKey = key; _tipUntil = Time.unscaledTime + 6f; }
+            }
+            if (_tipKey != null && Time.unscaledTime < _tipUntil)
+            {
+                var tr = new Rect(r.x, yNext, region.width - 16, h * 1.25f);
+                PaperPanel(tr, new Color(0.86f, 0.95f, 0.8f), 1);
+                if (_wrapStyle == null || _wrapStyle.fontSize != _small.fontSize) _wrapStyle = new GUIStyle(_small) { wordWrap = true, clipping = TextClipping.Clip };
+                GUI.Label(new Rect(tr.x + 10, tr.y + 2, tr.width - 20, tr.height - 4), T("tip." + _tipKey), _wrapStyle);
+                yNext = tr.yMax + 4;
+            }
             // '?' 영업 방법 카드
             float qs = h * 1.1f;
-            var qb = new Rect(region.xMax - qs - 10, r.yMax + 6 + (ShowGuide ? h * 1.3f : 0f), qs, qs);
+            var qb = new Rect(region.xMax - qs - 10, yNext + 2, qs, qs);
             if (SmallButton(qb, "?", new Color(0.62f, 0.78f, 0.5f))) _howToOpen = !_howToOpen;
         }
+
+        private string _tipKey;
+        private float _tipUntil = -99f;
 
         /// <summary>영업 전(시작 버튼)·뒤(결과). 꾸미기·가게·집은 이때 평소대로.</summary>
         private void DrawShiftIdle(Rect region, bool modal)
@@ -380,6 +413,16 @@ namespace TodayDangol.Game
             {
                 ClearSelection();
                 sh.Start();
+            }
+            // 한 판도 안 했으면 시작 버튼 위에 화살표 (카드를 닫고 나서 어디를 눌러야 하는지)
+            if (S.ShiftsPlayed == 0 && Event.current.type == EventType.Repaint)
+            {
+                var atex = _sprites.Icon("guide_arrow");
+                if (atex != null)
+                {
+                    float asz = atex.width * BubbleScale() * 1.5f, bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 10f;
+                    GUI.DrawTexture(new Rect(Mathf.Round(b.center.x - asz / 2f), Mathf.Round(b.y - asz - bob - 4), asz, asz), atex);
+                }
             }
             // 정원 버튼 (왼쪽) — 다 익은 게 있으면 '!' 깜빡
             var gb = new Rect(b.x - W * 0.25f, b.y, W * 0.22f, b.height);
@@ -461,6 +504,7 @@ namespace TodayDangol.Game
         // ---------------------------------------------------------------- 영업 방법 (2026-11-09, 사용자 "게임을 어떻게 하는지 모르겠다 — 쿠키는 어떻게 전달하는지, 커피는 어떻게 뽑고 주는지")
 
         private bool _howToOpen, _howToSeen;
+        private GUIStyle _wrapLabel;
         private string _guideText;
         private Vector2? _guideTarget;
 
@@ -541,25 +585,38 @@ namespace TodayDangol.Game
         private void DrawHowTo(Rect region, bool modal)
         {
             float H = Screen.height;
-            var p = new Rect(region.x + region.width * 0.06f, region.y + region.height * 0.12f, region.width * 0.88f, region.height * 0.66f);
+            // 처음 켰을 때는 꼭 필요한 세 줄만 크게 (2026-11-13 "처음 켰을 때 불친절": 글 6줄을 한꺼번에 보여 줬음). 나머지는 그 일이 처음 벌어질 때 한 줄씩(PendingTip).
+            // 한 판이라도 한 뒤 '?'로 열면 전부.
+            bool brief = S.ShiftsPlayed == 0;
+            var p = brief ? new Rect(region.x + region.width * 0.06f, region.y + region.height * 0.2f, region.width * 0.88f, region.height * 0.44f)
+                          : new Rect(region.x + region.width * 0.06f, region.y + region.height * 0.12f, region.width * 0.88f, region.height * 0.66f);
             PaperPanel(p);
             float lh = H * 0.034f, y = p.y + 14, pad = 16;
             GUI.Label(new Rect(p.x + pad, y, p.width - pad * 2, lh * 1.2f), T("ui.howto_title"), TitleCenter); y += lh * 1.6f;
             if (_wrapStyle == null || _wrapStyle.fontSize != _small.fontSize) _wrapStyle = new GUIStyle(_small) { wordWrap = true, clipping = TextClipping.Clip };
-            var rows = new (string icon, string key)[]
+            var rows = brief
+                ? new (string icon, string key)[] { ("menu_coffee", "ui.howto1_order"), ("station_coffee", "ui.howto1_make"), ("react_heart", "ui.howto1_give") }
+                : new (string icon, string key)[]
+                {
+                    ("menu_coffee", "ui.howto_order"), ("station_coffee", "ui.howto_coffee"), ("menu_cookie", "ui.howto_cookie"),
+                    ("react_heart", "ui.howto_give"), ("dish_dirty", "ui.howto_dish"), ("ing_strawberry", "ui.howto_garden"),
+                };
+            var rowStyle = brief ? _label : _wrapStyle;
+            if (brief)
             {
-                ("menu_coffee", "ui.howto_order"), ("station_coffee", "ui.howto_coffee"), ("menu_cookie", "ui.howto_cookie"),
-                ("react_heart", "ui.howto_give"), ("dish_dirty", "ui.howto_dish"), ("ing_strawberry", "ui.howto_garden"),
-            };
-            float rowH = (p.yMax - y - lh * 2.2f) / rows.Length;
+                if (_wrapLabel == null || _wrapLabel.fontSize != _label.fontSize) _wrapLabel = new GUIStyle(_label) { wordWrap = true, clipping = TextClipping.Clip };
+                rowStyle = _wrapLabel;
+            }
+            float rowH = (p.yMax - y - lh * (brief ? 3.4f : 2.2f)) / rows.Length;
             foreach (var (icon, key) in rows)
             {
                 var ic = _sprites.Icon(icon);
-                float isz = Mathf.Min(rowH - 6, lh * 1.4f);
+                float isz = Mathf.Min(rowH - 6, lh * (brief ? 2f : 1.4f));
                 if (ic != null) GUI.DrawTexture(new Rect(p.x + pad, y + (rowH - isz) / 2f, isz, isz), ic);
-                GUI.Label(new Rect(p.x + pad + isz + 10, y, p.width - pad * 2 - isz - 10, rowH), T(key), _wrapStyle);
+                GUI.Label(new Rect(p.x + pad + isz + 14, y, p.width - pad * 2 - isz - 14, rowH), T(key), rowStyle);
                 y += rowH;
             }
+            if (brief) GUI.Label(new Rect(p.x + pad, p.yMax - lh * 3.1f, p.width - pad * 2, lh), T("ui.howto1_more"), _smallCenter);
             if (Button(new Rect(p.center.x - p.width * 0.2f, p.yMax - lh * 1.8f, p.width * 0.4f, lh * 1.4f), T("ui.howto_ok"), Orange, !modal))
             { _howToOpen = false; _howToSeen = true; }
             if (!modal && Event.current.type == EventType.MouseDown && p.Contains(Event.current.mousePosition)) Event.current.Use();

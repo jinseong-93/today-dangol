@@ -3244,6 +3244,102 @@
     {
       "key": "hint.station",
       "value": "가게 → 기구: {0} 레벨을 올릴 수 있어요"
+    },
+    {
+      "key": "ui.howto1_order",
+      "value": "손님 머리 위에 주문이 떠요"
+    },
+    {
+      "key": "ui.howto1_make",
+      "value": "커피는 머신을 눌러 내리고, 쿠키는 픽업대에서 들어요"
+    },
+    {
+      "key": "ui.howto1_give",
+      "value": "주문한 손님을 눌러 건네요"
+    },
+    {
+      "key": "ui.howto1_more",
+      "value": "나머지는 하면서 하나씩 알려 드려요"
+    },
+    {
+      "key": "ui.goal_track",
+      "value": "{0} 놓침 {1}/{2}   {3} 콤보 {4}/{5}   {6} 완벽 {7}/{8}"
+    },
+    {
+      "key": "tip.red",
+      "value": "빨간 막대 손님은 곧 가요 · 먼저 챙겨 주세요"
+    },
+    {
+      "key": "tip.hands",
+      "value": "손은 두 개예요 · 두 개를 들고 한 번에 돌 수 있어요"
+    },
+    {
+      "key": "tip.combo",
+      "value": "초록 막대일 때 연달아 건네면 콤보! 팁이 커져요"
+    },
+    {
+      "key": "tip.special",
+      "value": "금색 띠 = 오늘의 특별 메뉴 · 값을 더 받아요"
+    },
+    {
+      "key": "tip.staff",
+      "value": "직원은 맡은 일 하나만 해요 · 급한 손님은 직접 가는 게 빨라요"
+    },
+    {
+      "key": "tip.left",
+      "value": "기다리다 간 손님은 벌점이 없어요 · 콤보만 끊겨요"
+    },
+    {
+      "key": "ui.shop_help_floor",
+      "value": "넓히면 가구 놓을 자리가 늘고 손님이 더 자주 와요. 직원이 없으면 바빠져요."
+    },
+    {
+      "key": "ui.shop_help_stations",
+      "value": "레벨을 올리면 그 메뉴 값이 올라요. 머신은 완벽이 쉬워지고, 오븐은 빨리 구워요."
+    },
+    {
+      "key": "ui.shop_help_staff",
+      "value": "고용하면 영업 때 나와 한 가지 일을 맡아요. 레벨을 올리면 빨라져요."
+    },
+    {
+      "key": "ui.shop_help_furniture",
+      "value": "분위기가 오르면 팁이 늘어요. 좋아하는 소품 곁에 앉은 손님은 더 오래 기다려요. 산 가구는 꾸미기에서 놓아요."
+    },
+    {
+      "key": "ui.sdesc_set",
+      "value": "자리 +{0} · 테이블과 의자를 한 번에"
+    },
+    {
+      "key": "ui.sdesc_table",
+      "value": "테이블 · 옆에 의자를 놓아요"
+    },
+    {
+      "key": "ui.sdesc_seat",
+      "value": "의자 · 테이블 옆에 놓으면 자리가 돼요"
+    },
+    {
+      "key": "ui.sdesc_seat_tag",
+      "value": "의자 · 쿠션 좋아하는 손님이 좋아해요"
+    },
+    {
+      "key": "ui.sdesc_top",
+      "value": "테이블 위에 올려요"
+    },
+    {
+      "key": "ui.sdesc_atmos",
+      "value": "분위기 +{0}"
+    },
+    {
+      "key": "ui.sdesc_tag",
+      "value": "{0} 좋아하는 손님용"
+    },
+    {
+      "key": "ui.sdesc_theme",
+      "value": "{0} 손님이 더 와요"
+    },
+    {
+      "key": "toast.bought",
+      "value": "{0} · 보관함에 넣었어요. 꾸미기에서 놓아요"
     }
   ]
 }

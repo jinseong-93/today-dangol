@@ -12,6 +12,7 @@ namespace TodayDangol.Game
         /// 가게 창 (v3-M4): 바닥 넓히기 → 조리 기구(들이기·레벨) → 직원(고용·레벨) → 가구 목록. 코인을 쓰는 곳을 한 창에 모음.
         /// </summary>
         private int _shopTab;
+        private GUIStyle _shopHelp;
         private static readonly int[] AllShopTabs = { 0, 1, 2, 3, 4, 5 }, ShiftShopTabs = { 0, 2, 3, 5 };
 
         private void DrawShop(float W, float H)
@@ -36,12 +37,20 @@ namespace TodayDangol.Game
             int stationRows = S.ShiftMode ? 2 : S.Db.Stations.Count, staffRows = S.ShiftMode ? S.Config.shift.staff.Count : S.Config.staff.Count;
             int[] tabRows = { 1, 1, stationRows, staffRows, 1, items.Count };
             int rows = tabRows[Mathf.Clamp(_shopTab, 0, tabRows.Length - 1)];
-            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 2);
+            float helpH = S.ShiftMode ? H * 0.058f : 0f;
+            var view = new Rect(0, 0, body.width - 20, rowH * rows + headH * 2 + helpH);
             _scroll = GUI.BeginScrollView(body, _scroll, view);
             float y = 0;
             float bw = W * 0.23f;
             Rect Btn(Rect r) => new Rect(r.xMax - bw - W * 0.02f, r.y + r.height * 0.15f, bw, r.height * 0.7f);
-            void Head(string key) { GUI.Label(new Rect(4, y, view.width, headH), $"<b>{T(key)}</b>", _label); y += headH; }
+            // 영업 모드: 제목 아래에 이 탭이 뭘 해 주는지 두 줄 (2026-11-13 "가게 안이 불친절": 사면 뭐가 달라지는지 탭 어디에도 없었음)
+            void Head(string key)
+            {
+                GUI.Label(new Rect(4, y, view.width, headH), $"<b>{T(key)}</b>", _label); y += headH;
+                if (!S.ShiftMode) return;
+                if (_shopHelp == null || _shopHelp.fontSize != _small.fontSize) _shopHelp = new GUIStyle(_small) { wordWrap = true, clipping = TextClipping.Clip };
+                GUI.Label(new Rect(4, y - 2, view.width - 8, helpH), T(key.Replace("ui.sec_", "ui.shop_help_")), _shopHelp); y += helpH + 2;
+            }
             Rect Row() { var r = new Rect(0, y, view.width, rowH - 4); y += rowH; return r; }
             Rect TextL(Rect r, float x0) => new Rect(r.x + x0, r.y, r.width - x0 - bw - W * 0.04f, r.height * 0.5f);
             Rect TextS(Rect r, float x0) => new Rect(r.x + x0, r.y + r.height * 0.5f, r.width - x0 - bw - W * 0.04f, r.height * 0.5f);
@@ -203,15 +212,36 @@ namespace TodayDangol.Game
                     PaperPanel(r);
                     DrawSprite(_sprites.Furniture(IconId(f)), new Rect(r.x + 6, r.y + 6, ix - 12, r.height - 12));
                     int owned = CountOwned(f.id);
-                    GUI.Label(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
-                    GUI.Label(TextS(r, ix), Describe(f), _small);
+                    FitLabel(TextL(r, ix), $"<b>{T(f.nameKey)}</b>  {PriceText(f)}" + (owned > 0 ? $"  ({T("ui.owned")} {owned})" : ""), _label);
+                    FitLabel(TextS(r, ix), S.ShiftMode ? DescribeShift(f) : Describe(f), _small);
                     // v4 (마을이 켜져 있으면) 가구는 공방에서 만듦 — 가게 줄은 보여 주되 버튼은 공방으로 (2026-11-07)
                     if (S.TownGuests) { if (Button(Btn(r), T("ui.workshop"), Orange)) { _panel = Panel.Workshop; _scroll = Vector2.zero; } }
-                    else if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f))) S.Buy(f.id);
+                    else if (Button(Btn(r), T("ui.buy"), f.IsPremium ? new Color(0.92f, 0.74f, 0.32f) : Orange, S.CanAfford(f)) && S.Buy(f.id))
+                        _c.ShowToastText(string.Format(T("toast.bought"), T(f.nameKey)));   // 산 게 어디로 갔는지 (보관함 → 꾸미기에서 놓음)
                 }
             }
 
             GUI.EndScrollView();
+        }
+
+        /// <summary>
+        /// 영업 모드 가구 한 줄 설명 (2026-11-13): 예전 설명은 '분위기 +3 · 책 · 숲속'처럼 낱말만 늘어놓아 사면 뭐가 좋은지 알 수 없었음.
+        /// 자리가 느는지 / 분위기(= 팁) / 누가 좋아하는지 중 가장 중요한 것 둘까지만.
+        /// </summary>
+        private string DescribeShift(FurnitureDef f)
+        {
+            if (f.IsTableSet) return string.Format(T("ui.sdesc_set"), f.chairs.Count);
+            if (f.IsTable) return T("ui.sdesc_table");
+            string atmos = f.atmosphere > 0 ? string.Format(T("ui.sdesc_atmos"), f.atmosphere) : "";
+            if (f.IsSeat) return T(string.IsNullOrEmpty(f.tag) ? "ui.sdesc_seat" : "ui.sdesc_seat_tag");
+            string who = !string.IsNullOrEmpty(f.tag) ? string.Format(T("ui.sdesc_tag"), T("tag." + f.tag))
+                       : !string.IsNullOrEmpty(f.theme) ? string.Format(T("ui.sdesc_theme"), T("theme." + f.theme)) : "";
+            string head = f.IsTabletop ? T("ui.sdesc_top") : "";
+            var parts = new List<string>();
+            if (head.Length > 0) parts.Add(head);
+            if (atmos.Length > 0) parts.Add(atmos);
+            if (who.Length > 0 && parts.Count < 2) parts.Add(who);
+            return parts.Count > 0 ? string.Join(" · ", parts) : T("ui.decor_kind");
         }
 
         /// <summary>아이콘 하나를 칸 안에 정수 배율로 가운데 그리기.</summary>

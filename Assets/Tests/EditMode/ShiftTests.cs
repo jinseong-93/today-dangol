@@ -910,5 +910,27 @@ namespace TodayDangol.Tests
             r = s.NextReputationReward();
             Assert.AreEqual(50, r.hearts); Assert.AreEqual("rep.guests", r.nameKey);
         }
+        [Test]
+        public void 처음_겪는_일은_한_번만_설명하고_저장된다()
+        {
+            var s = Session(every: 100f);
+            var sh = s.Shift;
+            Assert.IsNull(sh.PendingTip(), "영업 전엔 없음");
+            sh.Start();
+            var g = WaitGuest(s);
+            Assert.IsNull(sh.PendingTip(), "아직 아무 일도 없음");
+            g.Waited = g.Patience * 0.8f;                      // 빨강
+            Assert.AreEqual("red", sh.PendingTip());
+            Assert.IsTrue(s.MarkTip("red"));
+            Assert.IsNull(sh.PendingTip(), "본 건 다시 안 나옴");
+            Assert.IsFalse(s.MarkTip("red"));
+            Run(s, 10f);                                        // 손님이 그냥 감
+            Assert.AreEqual("left", sh.PendingTip());
+            s.MarkTip("left");
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(s.ToSaveData(0));
+            Assert.IsTrue(s2.TipSeen("red") && s2.TipSeen("left"), "다시 켜도 또 안 뜸");
+            Assert.IsFalse(s2.TipSeen("combo"));
+        }
     }
 }

@@ -187,9 +187,123 @@ def shop(tab):
     return im
 
 
+def wrap_text(im, rect, s, size, bold=False, draw=True):
+    """IMGUI wordWrap 어림: 폭에 맞게 줄을 나눠 그림. 칸 높이를 넘으면 TINY에 적음 (잘림)."""
+    d = ImageDraw.Draw(im); f = F(size, bold); lines = []; cur = ''
+    for word in s.split(' '):
+        trial = (cur + ' ' + word).strip()
+        if d.textlength(trial, font=f) <= rect[2] or not cur: cur = trial
+        else: lines.append(cur); cur = word
+    if cur: lines.append(cur)
+    lh = size * 1.25
+    if len(lines) * lh > rect[3] + 2: TINY.append('(칸 높이 넘침) ' + s)
+    if draw:
+        y = rect[1] + max(0, (rect[3] - len(lines) * lh) / 2)
+        for ln in lines: text(im, (rect[0], y + lh / 2), ln, size, bold); y += lh
+    return len(lines)
+
+
+def screen_first():
+    """처음 켰을 때: 세 줄짜리 영업 방법 카드 (GameGui.Shift.DrawHowTo, brief) + 닫은 뒤 시작 버튼 위 화살표."""
+    im = base(staff=False)
+    rx, ry, rw, rh = REGION
+    b = (rx + rw / 2 - W * 0.17, ry + rh - H * 0.085, W * 0.44, H * 0.06)
+    button(im, b, T['ui.shift_start'].format(1), ORANGE); button(im, (b[0] - W * 0.25, b[1], W * 0.22, b[3]), T['ui.sg'], GREEN)
+    ar = spr('Icons', 'guide_arrow'); asz = int(ar.width * 2 * 1.5)
+    im.alpha_composite(ar.resize((asz, asz), Image.NEAREST), (int(b[0] + b[2] / 2 - asz / 2), int(b[1] - asz - 8)))
+    p = (rx + rw * 0.06, ry + rh * 0.2, rw * 0.88, rh * 0.44)
+    nine(im, 'ui_paper', p, 3, K)
+    lh = H * 0.034; y = p[1] + 14; pad = 16
+    text(im, (p[0] + p[2] / 2, y + lh * 0.6), T['ui.howto_title'], TITLE, True, INK, 'mm'); y += lh * 1.6
+    rows = (('menu_coffee', 'ui.howto1_order'), ('station_coffee', 'ui.howto1_make'), ('react_heart', 'ui.howto1_give'))
+    rowH = (p[1] + p[3] - y - lh * 3.4) / len(rows)
+    for ic, key in rows:
+        isz = min(rowH - 6, lh * 2)
+        v.put_icon(im, ic, (p[0] + pad, y + (rowH - isz) / 2, isz, isz), 1.0)
+        wrap_text(im, (p[0] + pad + isz + 14, y, p[2] - pad * 2 - isz - 14, rowH), T[key], FS)
+        y += rowH
+    text(im, (p[0] + p[2] / 2, p[1] + p[3] - lh * 2.6), T['ui.howto1_more'], SMALL, False, INK, 'mm')
+    button(im, (p[0] + p[2] / 2 - p[2] * 0.2, p[1] + p[3] - lh * 1.8, p[2] * 0.4, lh * 1.4), T['ui.howto_ok'], ORANGE)
+    return im
+
+
+def screen_shift_top():
+    """영업 중 위쪽: 시간 띠 → 별 목표 진행 → 지금 할 일(처음 3판) → 처음 겪는 일 한 줄."""
+    im = base()
+    rx, ry, rw, rh = REGION
+    h = H * 0.034; r = (rx + 8, ry + 8, rw * 0.62, h)
+    nine(im, 'ui_paper', r, 3, K); text(im, (r[0] + 10, r[1] + h / 2), T['ui.shift_time'].format('1:12'), FS, True)
+    cr = (r[0] + r[2] + 6, r[1] - h * 0.2, rw - r[2] - 22, h * 1.4)
+    nine(im, 'ui_paper', cr, 3, K, (0.35, 0.24, 0.16)); text(im, (cr[0] + cr[2] / 2, cr[1] + cr[3] / 2), T['ui.shift_combo'].format(3), int(FS * 1.4), True, (255, 217, 89), 'mm')
+    y = r[1] + h + 4
+    g = SH['starGoals']
+    gr = (r[0], y, r[2], h * 0.85); nine(im, 'ui_paper', gr, 3, 1, (1.0, 0.97, 0.9))
+    left_fit(im, (gr[0] + 10, gr[1], gr[2] - 20, gr[3]), T['ui.goal_track'].format('★', 0, g['maxMissed'], '☆', 3, g['combo'], '☆', 10, g['perfects']), SMALL)
+    y += gr[3] + 4
+    guides = [T['ui.guide_give'].format(T['menu.strawberry_cake']), T['ui.guide_pour'], T['ui.guide_machine'].format(T['menu.hot_choco']), T['ui.guide_pickup'].format(T['menu.muffin']), T['ui.guide_kitchen'].format(T['menu.muffin']), T['ui.guide_dish'], T['ui.guide_wait']]
+    tips = [T['tip.' + k] for k in ('red', 'hands', 'combo', 'special', 'staff', 'left')]
+    box = (r[0] + 10, 0, rw - 16 - 20, h * 1.25 - 4)
+    for s_ in guides: wrap_text(im, box, '▶ ' + s_, SMALL, draw=False)
+    for s_ in tips: wrap_text(im, box, s_, SMALL, draw=False)
+    gl = (r[0], y, rw - 16, h * 1.25); nine(im, 'ui_paper', gl, 3, 1, (1.0, 0.95, 0.75))
+    wrap_text(im, (gl[0] + 10, gl[1] + 2, gl[2] - 20, gl[3] - 4), '▶ ' + max(guides, key=len), SMALL); y += gl[3] + 4
+    tl = (r[0], y, rw - 16, h * 1.25); nine(im, 'ui_paper', tl, 3, 1, (0.86, 0.95, 0.8))
+    wrap_text(im, (tl[0] + 10, tl[1] + 2, tl[2] - 20, tl[3] - 4), max(tips, key=len), SMALL); y += tl[3] + 4
+    qs = h * 1.1; button(im, (rx + rw - qs - 10, y + 2, qs, qs), '?', GREEN)
+    return im
+
+
+def sdesc(f):
+    """GameGui.Panels.DescribeShift."""
+    if f.get('chairs') and f['kind'] == 'table': return T['ui.sdesc_set'].format(len(f['chairs']))
+    if f['kind'] == 'table': return T['ui.sdesc_table']
+    if f['kind'] == 'seat': return T['ui.sdesc_seat_tag' if f.get('tag') else 'ui.sdesc_seat']
+    parts = []
+    if f['kind'] == 'tabletop': parts.append(T['ui.sdesc_top'])
+    if f['atmosphere'] > 0: parts.append(T['ui.sdesc_atmos'].format(f['atmosphere']))
+    who = T['ui.sdesc_tag'].format(T['tag.' + f['tag']]) if f.get('tag') else T['ui.sdesc_theme'].format(T['theme.' + f['theme']]) if f.get('theme') else ''
+    if who and len(parts) < 2: parts.append(who)
+    return ' · '.join(parts) if parts else T['ui.decor_kind']
+
+
+def screen_shop_furniture():
+    """가게 · 가구 탭: 탭 설명 두 줄 + 가구 줄(이름 · 값 / 한 줄 설명). 보이는 건 몇 줄이지만 가게에 나오는 가구 전부의 글자 폭을 검사."""
+    im = base()
+    fr = v.frame(im, f"{T['ui.shop']}   ({T['ui.coins']} 2,480)")
+    tabs = [(0, 'ui.tab_floor'), (2, 'ui.tab_stations'), (3, 'ui.tab_staff'), (5, 'ui.tab_furniture')]
+    tabH = H * 0.042; tabW = (fr[2] - (len(tabs) - 1) * 4) / len(tabs)
+    for i, (t, key) in enumerate(tabs): button(im, (fr[0] + i * (tabW + 4), fr[1], tabW, tabH), T[key], ORANGE if t == 5 else WOODL)
+    bx, y, vw = fr[0], fr[1] + tabH + 8, fr[2] - 20
+    rowH, headH, bw, helpH = H * 0.075, H * 0.04, W * 0.23, H * 0.058; ix = rowH * 0.9
+    text(im, (bx + 4, y + headH / 2), T['ui.sec_furniture'], FS, True); y += headH
+    for key in ('floor', 'stations', 'staff', 'furniture'): wrap_text(im, (bx + 4, 0, vw - 8, helpH), T['ui.shop_help_' + key], SMALL, draw=False)
+    wrap_text(im, (bx + 4, y - 2, vw - 8, helpH), T['ui.shop_help_furniture'], SMALL); y += helpH + 2
+    furn = [f for f in json.load(open(R + 'Data/furniture.json', encoding='utf-8'))['furniture'] if f['kind'] not in ('wall', 'garden')]
+    mul = CFG['shop']
+    tw = vw - ix - bw - W * 0.04
+    blank = Image.new('RGBA', (4, 4))
+    for f in furn:                                   # 전부 폭 검사 (그리지 않음)
+        m = 1 if f['kind'] in ('seat', 'table') and not f['tokenCost'] else mul['shiftPremiumMultiplier'] if f['tokenCost'] else mul['shiftDecorMultiplier']
+        left_fit(blank, (0, 0, tw, 10), f"{T[f['nameKey']]}  {round(f['price'] * m):,}  ({T['ui.owned']} 2)", FS, True)
+        left_fit(blank, (0, 0, tw, 10), sdesc(f), SMALL)
+    show = [next(f for f in furn if f['id'] == i) for i in ('table_set2', 'basic_chair', 'beanbag', 'flower_vase', 'bookshelf', 'gramophone', 'fireplace')]
+    for f in show:
+        m = 1 if f['kind'] in ('seat', 'table') and not f['tokenCost'] else mul['shiftPremiumMultiplier'] if f['tokenCost'] else mul['shiftDecorMultiplier']
+        rr = (bx, y, vw, rowH - 4); y += rowH; nine(im, 'ui_paper', rr, 3)
+        try:
+            sp = spr('Furniture', f['id']); sp = sp.crop(sp.getbbox()); kk = min((ix - 12) / sp.width, (rr[3] - 12) / sp.height)
+            sp = sp.resize((max(1, int(sp.width * kk)), max(1, int(sp.height * kk))), Image.NEAREST)
+            im.alpha_composite(sp, (int(rr[0] + 6 + (ix - 12 - sp.width) / 2), int(rr[1] + (rr[3] - sp.height) / 2)))
+        except Exception: pass
+        left_fit(im, (rr[0] + ix, rr[1], tw, rr[3] * 0.5), f"{T[f['nameKey']]}  {round(f['price'] * m):,}", FS, True)
+        left_fit(im, (rr[0] + ix, rr[1] + rr[3] * 0.5, tw, rr[3] * 0.5), sdesc(f), SMALL)
+        button(im, (rr[0] + rr[2] - bw - W * 0.02, rr[1] + rr[3] * 0.15, bw, rr[3] * 0.7), T['ui.buy'], ORANGE)
+    return im
+
+
 if __name__ == '__main__':
     shots = []
-    for name, f in (('① 영업 전', screen_idle), ('② 결과 창', screen_result), ('③ 가게·직원', lambda: shop(3)), ('④ 가게·바닥', lambda: shop(0)), ('⑤ 가게·기구', lambda: shop(2))):
+    for name, f in (('⓪ 처음 켰을 때', screen_first), ('① 영업 전', screen_idle), ('①-2 영업 중 위쪽', screen_shift_top), ('② 결과 창', screen_result), ('③ 가게·직원', lambda: shop(3)), ('④ 가게·바닥', lambda: shop(0)), ('⑤ 가게·기구', lambda: shop(2)), ('⑥ 가게·가구', screen_shop_furniture)):
         print(name); shots.append(f())
     sheet = Image.new('RGBA', (len(shots) * (W + 20) - 20, H), (255, 255, 255, 255))
     for i, s in enumerate(shots): sheet.paste(s, (i * (W + 20), 0))

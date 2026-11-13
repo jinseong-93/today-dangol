@@ -36,6 +36,12 @@ namespace TodayDangol.Logic
         // ---- 영업 사이 안내 (2026-11-13 사용자 "게임이 불친절하다는 평이 있어")
         // 영업 중에는 '지금 할 일'이 있는데, 영업 사이에는 코인으로 뭘 하면 좋은지 · 소문이 차면 뭐가 열리는지를 한 번도 안 알려 줬음.
 
+        // 처음 겪을 때 한 번만 뜨는 설명 (빨간 손님 · 콤보 · 두 손 · 특별 메뉴 · 직원 · 그냥 간 손님). 저장됨 — 다시 켜도 또 안 뜸.
+        private readonly HashSet<string> _tipsSeen = new HashSet<string>();
+        public bool TipSeen(string key) => _tipsSeen.Contains(key);
+        /// <summary>봤다고 적음. 처음이면 true.</summary>
+        public bool MarkTip(string key) => !string.IsNullOrEmpty(key) && _tipsSeen.Add(key);
+
         /// <summary>안내 한 줄: 문구 키 + 끼워 넣을 이름의 문구 키 (없으면 null).</summary>
         public class ShiftHintInfo { public string Key; public string ArgKey; }
 

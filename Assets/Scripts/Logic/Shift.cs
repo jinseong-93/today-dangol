@@ -436,6 +436,23 @@ namespace TodayDangol.Logic
             if (was > 1) OnComboBroken?.Invoke(was);
         }
 
+        /// <summary>
+        /// 지금 처음 겪는 일의 설명 키 (없으면 null) — 화면이 한 줄 띄우고 S.MarkTip으로 적음 (2026-11-13 "게임이 불친절하다 — 영업 중").
+        /// 영업 방법 카드에 다 써 두면 안 읽으니, 그 일이 처음 벌어진 순간에 한 줄씩.
+        /// </summary>
+        public string PendingTip()
+        {
+            if (!IsOpen) return null;
+            bool Waiting(Predicate<ShiftGuest> f) => Guests.Exists(g => g.State == ShiftGuestState.Waiting && f(g));
+            if (!S.TipSeen("red") && Waiting(g => BandOf(g) == PatienceBand.Red)) return "red";
+            if (!S.TipSeen("hands") && Hands.Count >= HandsMax && HandsMax > 1) return "hands";
+            if (!S.TipSeen("combo") && Combo >= 2) return "combo";
+            if (!S.TipSeen("special") && Waiting(g => g.Special)) return "special";
+            if (!S.TipSeen("staff") && Staff.Count > 0) return "staff";
+            if (!S.TipSeen("left") && Stats.LeftUnserved > 0) return "left";
+            return null;
+        }
+
         // ================================================================ 자리 (자동)
 
         public int GuestsSeated { get { int n = 0; foreach (var s in Seats.Values) if (s.Guest != null) n++; return n; } }
