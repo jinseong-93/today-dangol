@@ -3208,6 +3208,42 @@
     {
       "key": "ui.metrics_shift_line",
       "value": "{0}판 | 손님 {1} · 놓침 {2} · 코인 {3} (팁 {4}) · 콤보 {5} · 완벽 {6} · 넘침 {7} · 별 {8} | 자리 {9} · 바닥 {10} · 직원 {11} (직원 서빙 {12}) · 소문 {13} · 메뉴 {14}"
+    },
+    {
+      "key": "ui.reputation_next",
+      "value": "소문 {0}/{1} · 다음: {2}"
+    },
+    {
+      "key": "rep.guests",
+      "value": "새 손님들"
+    },
+    {
+      "key": "rep.gift",
+      "value": "단골 선물"
+    },
+    {
+      "key": "hint.harvest",
+      "value": "텃밭에 다 익은 게 있어요 · 눌러서 거두세요"
+    },
+    {
+      "key": "hint.buy_set",
+      "value": "가게 → 가구: {0} 놓으면 자리가 늘어요"
+    },
+    {
+      "key": "hint.hire",
+      "value": "가게 → 직원: {0} 고용할 수 있어요"
+    },
+    {
+      "key": "hint.expand",
+      "value": "가게 → 바닥: 카페를 넓힐 수 있어요"
+    },
+    {
+      "key": "hint.plant",
+      "value": "빈 밭에 씨앗을 심어 보세요 · 특별 메뉴가 돼요"
+    },
+    {
+      "key": "hint.station",
+      "value": "가게 → 기구: {0} 레벨을 올릴 수 있어요"
     }
   ]
 }

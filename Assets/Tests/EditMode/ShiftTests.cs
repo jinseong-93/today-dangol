@@ -868,5 +868,47 @@ namespace TodayDangol.Tests
             Assert.IsFalse(s2.Layout.IsTable(new Cell(5, 1)), "반쪽만 놓이지 않음");
             Assert.GreaterOrEqual(s2.Inventory.Count(id => id == "set2"), 1, "보관함으로");
         }
+        [Test]
+        public void 영업_사이_안내는_살_수_있는_것만_권하는_순서로_말한다()
+        {
+            var s = Session();
+            var c = s.Config.shift;
+            c.hintSet = "set2"; c.hintSeats = 4;
+            c.staff = new List<ShiftStaffDef> { new ShiftStaffDef { id = "busser", job = "clean" }, new ShiftStaffDef { id = "server", job = "serve" }, new ShiftStaffDef { id = "cook", job = "pour", nameKey = "staff.barista" } };
+            c.plots = 0;
+            s.Load(null);                                   // 밭 0칸으로 다시
+            s.StaffDefOf("busser").nameKey = "staff.busser"; s.StaffDefOf("server").nameKey = "staff.server";   // 테스트 데이터엔 이름이 비어 있음
+            Assert.IsNull(s.ShiftHint(), "코인 30: 살 게 없으면 재촉하지 않음");
+            s.DebugAddCoins(60);                            // 90 ≥ 그릇 알바 50
+            Assert.AreEqual("hint.hire", s.ShiftHint().Key);
+            Assert.AreEqual("staff.busser", s.ShiftHint().ArgKey, "싼 직원부터");
+            s.DebugAddCoins(100);                           // 190 ≥ 세트 150 → 자리가 먼저
+            Assert.AreEqual("hint.buy_set", s.ShiftHint().Key);
+            c.hintSeats = 2;                                // 자리는 이미 충분
+            Assert.IsTrue(s.Hire("busser")); Assert.IsTrue(s.Hire("server"));
+            Assert.IsNull(s.ShiftHint(), "바리스타 보조는 넓히기 전엔 안 권함 · 넓힐 코인도 없음");
+            s.DebugAddCoins(100000);
+            Assert.AreEqual("hint.expand", s.ShiftHint().Key, "직원 둘 뒤에 넓히기");
+            Assert.IsTrue(s.Expand());
+            Assert.AreEqual("hint.hire", s.ShiftHint().Key);
+            Assert.AreEqual("staff.barista", s.ShiftHint().ArgKey, "넓힌 뒤 바리스타 보조 (영업 모드 이름)");
+            s.Shift.Start();
+            Assert.IsNull(s.ShiftHint(), "영업 중엔 안 나옴");
+        }
+
+        [Test]
+        public void 소문_막대는_다음에_열리는_것의_이름을_안다()
+        {
+            var s = Session();
+            s.Db.Menus.Add(new MenuDef { id = "muffin", nameKey = "menu.muffin", price = 16, station = "oven", unlockStage = 99 });
+            s.Config.shift.menus.Add(new ShiftMenu { id = "muffin", pour = false, unlockHearts = 30 });
+            s.Config.guestStages.heartsNeeded = new List<int> { 0, 50, 90 };
+            var r = s.NextReputationReward();
+            Assert.AreEqual(30, r.hearts); Assert.AreEqual("menu.muffin", r.nameKey);
+            Assert.AreEqual(r.hearts, s.ReputationGoal.next, "막대의 다음 목표와 같은 값");
+            s.DebugAddHearts("cat_a", 35);
+            r = s.NextReputationReward();
+            Assert.AreEqual(50, r.hearts); Assert.AreEqual("rep.guests", r.nameKey);
+        }
     }
 }

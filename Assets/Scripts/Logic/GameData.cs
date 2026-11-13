@@ -615,6 +615,9 @@ namespace TodayDangol.Logic
         public float pourPerfectBandMax = 0.12f;
         public string machineStation = "coffee_machine";
         public string kitchenStation = "oven";
+        /// <summary>영업 사이 안내(GameSession.ShiftHint): 자리가 hintSeats보다 적으면 이 테이블 세트를 권함.</summary>
+        public string hintSet = "table_set2";
+        public int hintSeats = 8;
         /// <summary>테마 재화를 안 씀 (기획 v6 8장 '재화는 코인 하나'): 상위 가구도 코인만, 손님이 재화를 안 줌.</summary>
         public bool coinsOnly = false;
         // ---- 주방 (자동)

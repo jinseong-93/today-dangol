@@ -399,6 +399,16 @@ namespace TodayDangol.Game
                 PaperPanel(warn, new Color(1f, 0.8f, 0.72f), 1);
                 FitLabel(warn, string.Format(T("ui.shift_blocked_seats"), _blockedSeats), _smallCenter);
             }
+            // 지금 하면 좋은 일 한 줄 (2026-11-13): 살 수 있는 게 생겼을 때·밭이 익었을 때만. 0.5초마다 다시 봄
+            if (Time.unscaledTime >= _hintAt) { _hint = S.ShiftHint(); _hintAt = Time.unscaledTime + 0.5f; }
+            if (_hint != null)
+            {
+                float up = 0.045f + (S.TodaySpecial != null ? 0.045f : 0f) + (_blockedSeats > 0 ? 0.037f : 0f);
+                var hr = new Rect(gb.x, b.y - H * up, b.xMax - gb.x, H * 0.038f);
+                PaperPanel(hr, new Color(0.86f, 0.95f, 0.8f), 1);
+                string text = _hint.ArgKey != null ? string.Format(T(_hint.Key), T(_hint.ArgKey)) : T(_hint.Key);
+                FitLabel(new Rect(hr.x + 10, hr.y, hr.width - 20, hr.height), text, _smallCenter);
+            }
             // 오늘의 특별 메뉴 (버튼 위 작은 띠)
             var sp = S.TodaySpecial;
             if (sp != null)
@@ -442,6 +452,8 @@ namespace TodayDangol.Game
         /// <summary>최근 영업 판 기록 (지표 복사용, 오래된 것부터).</summary>
         private string RecentShiftLines() => _shiftLines.Count == 0 ? "" : "\n" + string.Join("\n", _shiftLines);
 
+        private GameSession.ShiftHintInfo _hint;
+        private float _hintAt;
         private int _blockedSeats;
         private float _blockedSeatsAt;
         private bool _gardenOpen;

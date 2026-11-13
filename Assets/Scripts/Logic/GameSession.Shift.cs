@@ -33,6 +33,64 @@ namespace TodayDangol.Logic
             return 1f + Config.stationUpgrade.priceBonusPerLevel * Math.Max(0, StationLevel(st) - 1);
         }
 
+        // ---- 영업 사이 안내 (2026-11-13 사용자 "게임이 불친절하다는 평이 있어")
+        // 영업 중에는 '지금 할 일'이 있는데, 영업 사이에는 코인으로 뭘 하면 좋은지 · 소문이 차면 뭐가 열리는지를 한 번도 안 알려 줬음.
+
+        /// <summary>안내 한 줄: 문구 키 + 끼워 넣을 이름의 문구 키 (없으면 null).</summary>
+        public class ShiftHintInfo { public string Key; public string ArgKey; }
+
+        /// <summary>
+        /// 영업 사이에 지금 하면 좋은 일 하나 (없으면 null). 순서 = 봇으로 잰 '권하는 순서':
+        /// 다 익은 밭 거두기 → 테이블 세트(자리 hintSeats까지) → 직원(싼 것부터, 바리스타 보조는 넓힌 뒤) → 넓히기(직원 둘 뒤) → 빈 밭에 심기 → 기구 레벨.
+        /// 살 수 있을 때만 말함 — 코인이 모자란 걸 재촉하지 않음.
+        /// </summary>
+        public ShiftHintInfo ShiftHint()
+        {
+            if (!ShiftMode || Shift.IsOpen) return null;
+            var sc = Config.shift;
+            if (AnyRipe) return new ShiftHintInfo { Key = "hint.harvest" };
+            var set = Db.GetFurniture(sc.hintSet);
+            if (set != null && SeatCount < sc.hintSeats && Coins >= PriceOf(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
+            int hired = 0;
+            foreach (var d in sc.staff) if (StaffLevel(d.id) > 0) hired++;
+            StaffDef pick = null; ShiftStaffDef pickShift = null;
+            foreach (var d in sc.staff)
+            {
+                var def = StaffDefOf(d.id);
+                if (def == null || StaffLevel(d.id) > 0 || !CanHire(def)) continue;
+                if (d.job == "pour" && FloorLevel < 1) continue;                       // 바리스타 보조는 넓혀서 바빠진 뒤에
+                if (pick == null || def.hireCost < pick.hireCost) { pick = def; pickShift = d; }
+            }
+            if (pick != null) return new ShiftHintInfo { Key = "hint.hire", ArgKey = !string.IsNullOrEmpty(pickShift.nameKey) ? pickShift.nameKey : pick.nameKey };
+            if (hired >= 2 && NextExpandCost >= 0 && Coins >= NextExpandCost) return new ShiftHintInfo { Key = "hint.expand" };
+            for (int i = 0; i < ShiftPlots.Count; i++)
+                if (ShiftPlots[i].Crop == null && sc.crops.Exists(c => Coins >= c.seedCost)) return new ShiftHintInfo { Key = "hint.plant" };
+            foreach (var id in new[] { sc.machineStation, sc.kitchenStation })
+            {
+                int cost = StationUpgradeCost(id);
+                var st = Db.GetStation(id);
+                if (st != null && cost >= 0 && Coins >= cost) return new ShiftHintInfo { Key = "hint.station", ArgKey = st.nameKey };
+            }
+            return null;
+        }
+
+        /// <summary>소문이 다음에 여는 것: (필요한 소문, 이름 문구 키). 영업 모드에서 열리는 것만 — 새 메뉴 · 손님 무리 · 가구 묶음 · 모자·선물. 없으면 hearts = -1.</summary>
+        public (int hearts, string nameKey) NextReputationReward()
+        {
+            int best = -1; string key = null;
+            void Try(int h, string k) { if (h > Reputation && (best < 0 || h < best)) { best = h; key = k; } }
+            foreach (var h in Config.guestStages.heartsNeeded) Try(h, "rep.guests");
+            if (ShiftMode) foreach (var m in Config.shift.menus) if (!m.IsSpecial && m.unlockHearts > 0) Try(m.unlockHearts, Db.Menus.Find(x => x.id == m.id)?.nameKey);
+            if (TownEnabled && Config.town.furnitureTiers != null) foreach (var t in Config.town.furnitureTiers) Try(TierHearts(t), t.nameKey);
+            int nc = NextCelebrationHearts;
+            if (nc > 0)
+            {
+                int i = CelebrationsReached; var list = Config.town.celebrations;
+                Try(nc, list != null && i < list.Count && !string.IsNullOrEmpty(list[i].hat) ? list[i].nameKey : "rep.gift");
+            }
+            return (best, key);
+        }
+
         // ---- 새 메뉴 해금 (소문으로, 2026-11-11): 2주 봇에서 5일째 뒤로 영업이 같은 판이었음 → 주문 종류가 늘어 영업이 달라지게
 
         /// <summary>새 메뉴가 메뉴판에 오름.</summary>

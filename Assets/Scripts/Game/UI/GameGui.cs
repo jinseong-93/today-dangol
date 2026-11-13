@@ -158,6 +158,12 @@ namespace TodayDangol.Game
                                      : string.Format(T("ui.guests_now"), S.Visits.Count, S.SeatCount);
             var gsz = _small.CalcSize(new GUIContent(guests));
             var label = string.Format(T(next < 0 ? "ui.reputation_max" : "ui.reputation"), rep, next);
+            // 영업 모드: 소문이 차면 뭐가 열리는지 이름으로 (2026-11-13 "게임이 불친절하다" — 숫자만 있고 왜 모으는지 안 보였음)
+            if (S.ShiftMode && next > 0)
+            {
+                var reward = S.NextReputationReward();
+                if (reward.hearts == next && !string.IsNullOrEmpty(reward.nameKey)) label = string.Format(T("ui.reputation_next"), rep, next, T(reward.nameKey));
+            }
             var lsz = _small.CalcSize(new GUIContent(label));
             float bx0 = bar.x + h2 * 0.5f + lsz.x + 10, bx1 = bar.xMax - h2 * 0.5f - gsz.x - 12;
             GUI.Label(new Rect(bar.x + h2 * 0.5f, bar.y, lsz.x + 4, bar.height), label, _small);

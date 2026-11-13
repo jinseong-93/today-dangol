@@ -56,7 +56,7 @@ def base(staff=True):
     pill(im, (pad + W * 0.22 + gap, y1, W * 0.25, h1), 'hud_atmos', T['ui.atmosphere_chip'].format(47))
     h2, y2 = H * 0.03, y1 + h1 + H * 0.006
     nine(im, 'ui_pill', (pad, y2, W - pad * 2, h2), 5, max(1, K - 1))
-    lab = T['ui.reputation'].format(372, 600); g = T['ui.guests_now'].format(0, 8)
+    lab = T['ui.reputation_next'].format(372, 400, T['hat.beret']); g = T['ui.guests_now'].format(0, 8)   # 가장 긴 보상 이름으로도 한 번 봄 (아래 검사)
     d = ImageDraw.Draw(im); lw = d.textlength(lab, font=F(SMALL)); gw = d.textlength(g, font=F(SMALL))
     text(im, (pad + h2 * 0.5, y2 + h2 / 2), lab, SMALL)
     bx0, bx1 = pad + h2 * 0.5 + lw + 10, W - pad - h2 * 0.5 - gw - 12
@@ -102,6 +102,18 @@ def screen_idle():
     warn = (gb[0], b[1] - H * 0.082, b[0] + b[2] - gb[0], H * 0.032)
     nine(im, 'ui_paper', warn, 3, 1, (1.0, 0.8, 0.72))
     center_fit(im, warn, T['ui.shift_blocked_seats'].format(2), SMALL)
+    # 지금 하면 좋은 일 한 줄 (GameGui.Shift: 특별 메뉴 띠·막힌 자리 띠 위). 가장 긴 문구들이 칸에 들어가는지도 같이 검사
+    hr = (gb[0], b[1] - H * (0.045 + 0.045 + 0.037), b[0] + b[2] - gb[0], H * 0.038)
+    nine(im, 'ui_paper', hr, 3, 1, (0.86, 0.95, 0.8))
+    hints = [T['hint.harvest'], T['hint.buy_set'].format(T['furn.table_set2']), T['hint.hire'].format(T['staff.barista']), T['hint.expand'], T['hint.plant'], T['hint.station'].format(T['station.coffee_machine'])]
+    longest = max(hints, key=lambda s_: ImageDraw.Draw(im).textlength(s_, font=F(SMALL)))
+    for s_ in hints:
+        if s_ is not longest: center_fit(Image.new('RGBA', (4, 4)), (0, 0, hr[2] - 20, hr[3]), s_, SMALL)     # 그리지 않고 폭만 검사
+    center_fit(im, (hr[0] + 10, hr[1], hr[2] - 20, hr[3]), longest, SMALL)
+    # 소문 막대 글자: 보상 이름이 길어도 손님 수 글자와 안 겹치는지 (막대 폭 − 손님 수 − 여백)
+    reps = [T['ui.reputation_next'].format(2850, 3000, T[k]) for k in ('menu.muffin', 'tier.retro', 'rep.guests', 'hat.beret', 'rep.gift')]
+    pad_ = W * 0.025; room = W - pad_ * 2 - ImageDraw.Draw(im).textlength(T['ui.guests_now'].format(16, 16), font=F(SMALL)) - 60
+    for s_ in reps: center_fit(Image.new('RGBA', (4, 4)), (0, 0, room, 10), s_, SMALL)
     qs = H * 0.04; button(im, (rx + rw - qs - 10, ry + 10, qs, qs), '?', GREEN)
     return im
 
