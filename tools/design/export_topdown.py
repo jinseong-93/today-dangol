@@ -166,7 +166,7 @@ for fid, name, kind, tag, theme, price, atmos, f in dp.DECOR:
 # 사용자가 이 폴더의 그림을 손으로 고치면 그대로 쓰임(여기서는 읽기만). 기준점 = 아래 가운데. 긴 테이블은 둥근 테이블을 늘려 만듦(아래 'wide').
 GEM_DIR = os.path.join(ROOT, 'docs/design/gem_refs/furniture')
 GEM = {'table': 'cut1/table', 'basic_chair': 'cut1b/basic_chair_front', 'basic_chair_py': 'cut1b/basic_chair_front',
-       'basic_chair_my': 'cut1b/basic_chair_back', 'basic_chair_mx': 'cut1b/basic_chair_side', 'basic_chair_px': 'cut1b/basic_chair_side|flip',
+       'basic_chair_my': 'cut1b/basic_chair_back', 'basic_chair_mx': 'cut1b/basic_chair_side|flip', 'basic_chair_px': 'cut1b/basic_chair_side',   # side 원본은 오른쪽을 봄 (2026-11-16: 거꾸로 붙어 옆 의자가 테이블을 등졌음)
        'table_wide': 'cut1/table|wide',
        'wood_stool': 'cut1/wood_stool', 'monstera': 'cut1/monstera', 'wildflower': 'cut1/wildflower', 'beanbag': 'cut1b/beanbag',
        # 2차 숲(2026-11-07, 칸이 안 맞아 덩어리로 자름 — gem_furniture_cut.py blobs). 작은 것은 거친 격자로 잘라 크기 맞춤(소품 13·15, 스툴·벽 선반 12)

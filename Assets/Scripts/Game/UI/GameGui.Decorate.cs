@@ -100,7 +100,9 @@ namespace TodayDangol.Game
             {
                 if (mode == 2) S.Turn(cell);
                 else if (mode == 1) S.Flip(cell);
-                else _c.ShowToast(S.ItemAt(cell)?.IsSeat == true || S.EditLayout.IsSetChair(cell) || S.ItemAt(cell)?.IsTable == true ? "ui.turn_fixed" : "ui.turn_none");
+                // 테이블 세트는 세로 그림이 없어 못 돌림 (2026-11-16 사용자 "회전이 안되는데?" — 예전엔 '테이블 쪽을 보는 의자예요'가 떠 엉뚱했음)
+                else if (S.ItemAt(cell)?.IsTable == true || S.EditLayout.IsSetChair(cell) || S.EditLayout.IsTable(cell)) _c.ShowToast("ui.turn_table");
+                else _c.ShowToast(S.ItemAt(cell)?.IsSeat == true ? "ui.turn_fixed" : "ui.turn_none");
             }
             if (Button(new Rect(x, y + bh + gap, bw, bh), T("ui.recall"), Wood, !modal && !locked))
             {

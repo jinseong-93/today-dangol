@@ -498,19 +498,38 @@ namespace TodayDangol.Game
         private void DrawMarks()
         {
             DrawPlotMarks();
+            var L = S.EditLayout;
             foreach (var c in HighlightCells)
                 if (IsWallCell(c)) Put(_wallMark, WallAnchor(c) + new Vector2(0f, 20f), -5500, HintTint);
                 else Put(_cellMark, CellCenter(c), -6500, HintTint);
             if (DragFrom.HasValue && DragTo.HasValue && DragTo.Value != DragFrom.Value)
             {
-                var d = DragTo.Value;
-                if (IsWallCell(d)) Put(_wallMark, WallAnchor(d) + new Vector2(0f, 20f), -5480, DragOk ? SelectTint : DragBadTint);
-                else Put(_cellMark, CellCenter(d), -6480, DragOk ? SelectTint : DragBadTint);
+                var f = DragFrom.Value; var d = DragTo.Value;
+                var tint = DragOk ? SelectTint : DragBadTint;
+                if (IsWallCell(d)) Put(_wallMark, WallAnchor(d) + new Vector2(0f, 20f), -5480, tint);
+                else foreach (var c in GroupCells(L, f))   // 세트는 의자·옆 테이블 칸까지 (2026-11-16 사용자: 노란 칸이 한 칸뿐)
+                    Put(_cellMark, CellCenter(new Cell(c.X + d.X - f.X, c.Y + d.Y - f.Y)), -6480, tint);
             }
             if (!SelectedCell.HasValue) return;
             var s = SelectedCell.Value;
             if (IsWallCell(s)) Put(_wallMark, WallAnchor(s) + new Vector2(0f, 20f), -5490, SelectTint);
-            else Put(_cellMark, CellCenter(s), -6490, SelectTint);
+            else foreach (var c in GroupCells(L, s)) Put(_cellMark, CellCenter(c), -6490, SelectTint);
+        }
+
+        /// <summary>고른·끄는 칸이 테이블이면 세트가 차지한 칸 전부, 아니면 그 칸 하나.</summary>
+        private static List<Cell> GroupCells(CafeLayout L, Cell c)
+        {
+            var t = L.SetTableOf(c) ?? c;
+            return L.IsTable(t) ? L.TableGroupCells(t) : new List<Cell> { c };
+        }
+
+        /// <summary>끄는 중인 테이블 세트에 딸린 칸(의자·옆 테이블)이면 옮겨 갈 칸.</summary>
+        private Cell? DragDest(CafeLayout L, Cell c)
+        {
+            if (!DragFrom.HasValue || !DragTo.HasValue || DragTo.Value == DragFrom.Value) return null;
+            var f = DragFrom.Value; var d = DragTo.Value;
+            if (c != f && L.SetTableOf(c) != f) return null;
+            return new Cell(c.X + d.X - f.X, c.Y + d.Y - f.Y);
         }
 
         private readonly List<(Rect face, int depth)> _guestFaces = new List<(Rect, int)>();
@@ -530,10 +549,11 @@ namespace TodayDangol.Game
                 var pos = CellCenter(kv.Key);
                 bool low = S.Db.GetFurniture(kv.Value)?.IsSeat ?? false;   // 의자·스툴은 흐리게 하지 않음
                 var tint = !flat && !low && CoversGuest(sp, pos, depth) ? SeeThrough : Color.white;
-                if (Dragging(kv.Key))
+                var dest = DragDest(L, kv.Key);   // 세트 의자도 테이블과 같이 반투명으로 따라옴
+                if (dest.HasValue)
                 {
-                    var to = DragTo.Value;
-                    var gsp = FurnitureSprite(ChairFacingId(L, to, kv.Value), out _) ?? sp;
+                    var to = dest.Value;
+                    var gsp = L.IsSetChair(kv.Key) ? sp : FurnitureSprite(ChairFacingId(L, to, kv.Value), out _) ?? sp;   // 세트 의자는 방향 그대로
                     Put(gsp, CellCenter(to), flat ? -7000 + to.Y : to.Y * 10 + 1, GhostTint, null, L.IsFlipped(kv.Key));
                     tint = GhostLeft;
                 }

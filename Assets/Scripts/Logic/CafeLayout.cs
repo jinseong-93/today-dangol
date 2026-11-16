@@ -284,18 +284,36 @@ namespace TodayDangol.Logic
         }
 
         /// <summary>테이블을 빈 칸으로 옮긴다. 순서(자리 번호)는 그대로.</summary>
-        public bool MoveTable(Cell from, Cell to)
+        /// <summary>테이블(세트면 의자·옆 테이블까지)을 from → to로 옮길 수 있나. 새 칸들이 비었거나 이 세트가 차지한 칸이어야 함.
+        /// 끄는 동안 초록·빨강 표시도 이걸로 (2026-11-16: 테이블 칸만 보고 초록을 띄웠다가 놓으면 의자 칸이 막혀 '못 놓음'이 떴음).</summary>
+        public bool CanMoveTable(Cell from, Cell to)
         {
-            int i = _tables.IndexOf(from);
-            if (i < 0 || from == to) return false;
-            // 세트면 의자도 같은 만큼 옮김: 새 자리가 비었거나 이 세트가 차지한 칸이어야 함
+            if (!_tables.Contains(from) || from == to) return false;
             var chairs = SetChairsOf(from);
             var extras = SetExtraTablesOf(from);
             int dx = to.X - from.X, dy = to.Y - from.Y;
-            bool Free(Cell c) => IsEmpty(c) || c == from || chairs.Contains(c) || extras.Contains(c);
-            if (!Free(to) || !InBounds(to)) return false;
-            foreach (var ch in chairs) { var nc = new Cell(ch.X + dx, ch.Y + dy); if (!InBounds(nc) || !Free(nc)) return false; }
-            foreach (var ex in extras) { var nc = new Cell(ex.X + dx, ex.Y + dy); if (!InBounds(nc) || !Free(nc)) return false; }
+            bool Free(Cell c) => InBounds(c) && (IsEmpty(c) || c == from || chairs.Contains(c) || extras.Contains(c));
+            if (!Free(to)) return false;
+            foreach (var ch in chairs) if (!Free(new Cell(ch.X + dx, ch.Y + dy))) return false;
+            foreach (var ex in extras) if (!Free(new Cell(ex.X + dx, ex.Y + dy))) return false;
+            return true;
+        }
+
+        /// <summary>테이블 하나가 차지한 칸 전부 (테이블 + 세트의 옆 테이블 + 세트 의자). 고르기·끌기 표시용.</summary>
+        public List<Cell> TableGroupCells(Cell table)
+        {
+            var list = new List<Cell> { table };
+            list.AddRange(SetExtraTablesOf(table));
+            list.AddRange(SetChairsOf(table));
+            return list;
+        }
+
+        public bool MoveTable(Cell from, Cell to)
+        {
+            if (!CanMoveTable(from, to)) return false;
+            var chairs = SetChairsOf(from);
+            var extras = SetExtraTablesOf(from);
+            int dx = to.X - from.X, dy = to.Y - from.Y;
             // 더 차지한 테이블 칸 (소품 포함) 먼저 옮김
             var extraTops = new List<string>();
             foreach (var ex in extras) { extraTops.Add(TabletopAt(ex)); _tabletops.Remove(ex); _tables.Remove(ex); _setTables.Remove(ex); }

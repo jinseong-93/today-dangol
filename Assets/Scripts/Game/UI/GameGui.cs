@@ -490,6 +490,7 @@ namespace TodayDangol.Game
         private const float DragThreshold = 14f;
         // 꾸미기 끌어서 옮기기 (2026-11-06, 사용자 "하우징 불편하다"): 가구 위에서 누르고 끌면 방 대신 가구가 따라옴
         private Cell? _dragItem;
+        private Vector2Int _dragGrab;   // 세트 의자를 잡고 끌면 잡은 칸과 테이블 칸의 차이 (손가락 밑에 잡은 칸이 따라오게)
         private bool _dragMoving;
 
         private bool Editing => _decorate || IsHome;
@@ -516,7 +517,10 @@ namespace TodayDangol.Game
                     EndItemDrag();
                     // 꾸미기·집: 가구(테이블·벽 장식 포함)를 누르면 끌 준비 — 들고 있는 게 없을 때만
                     if (Editing && _selectedInventory < 0 && TryRoomCell(e.mousePosition, out var pc) && S.ItemAt(pc) != null && !S.IsLocked(S.Norm(pc)))
+                    {
                         _dragItem = S.Norm(pc);
+                        _dragGrab = new Vector2Int(pc.X - _dragItem.Value.X, pc.Y - _dragItem.Value.Y);
+                    }
                     e.Use();
                     break;
                 case EventType.MouseDrag:
@@ -559,10 +563,12 @@ namespace TodayDangol.Game
             bool wall = EL.IsWallSlot(from);
             Cell to;
             bool hit = wall ? _room.TryGuiToWall(m, out to) : _room.TryGuiToCell(m, out to);
+            if (hit && !wall) to = new Cell(to.X - _dragGrab.x, to.Y - _dragGrab.y);
             _room.DragFrom = from;
             _room.DragTo = hit ? to : (Cell?)null;
+            // 테이블(세트)은 의자·옆 테이블 칸까지 다 들어가야 초록 (2026-11-16: 테이블 칸만 봤음). 자기 의자 칸 쪽으로 한 칸도 됨
             _room.DragOk = hit && to != from && (wall ? EL.CanHang(to) && EL.WallAt(to) == null
-                : EL.IsEmpty(to) || (EL.IsTable(from) && EL.SetTableOf(to) == from));   // 세트는 자기 의자 칸 쪽으로 한 칸도 됨
+                : EL.IsTable(from) ? EL.CanMoveTable(from, to) : EL.IsEmpty(to));
         }
 
         private void DropItemDrag()
