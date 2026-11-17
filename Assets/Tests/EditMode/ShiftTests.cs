@@ -336,7 +336,14 @@ namespace TodayDangol.Tests
             s.DebugAddIngredient("strawberry", 4);
             s.Plant(0, "strawberry_patch"); s.Plant(1, "strawberry_patch");
             PlayOneShift(s); PlayOneShift(s);
-            Assert.AreEqual(1, s.HarvestPlot(0), "4 + 3 → 상한 5 (넘친 건 버림)");
+            // 2026-11-17: 넘친 건 버리던 것 → 자리가 날 때까지 익은 채로 기다림 (씨앗 코인이 '+0'으로 날아가지 않게)
+            Assert.IsFalse(s.CanHarvest(0), "4 + 3 > 상한 5");
+            Assert.AreEqual(0, s.HarvestPlot(0));
+            Assert.IsTrue(s.IsPlotRipe(0), "익은 채로 남음");
+            Assert.AreEqual(4, s.Ingredient("strawberry"));
+            Assert.IsFalse(s.AnyHarvestable, "'거둬요' 안내도 안 뜸");
+            s.DebugAddIngredient("strawberry", -2);
+            Assert.AreEqual(3, s.HarvestPlot(0), "자리가 나면 거둠");
             Assert.AreEqual(5, s.Ingredient("strawberry"));
             s.Shift.Start();
             Assert.AreEqual(0, s.HarvestPlot(1), "영업 중엔 못 거둠");
@@ -567,6 +574,29 @@ namespace TodayDangol.Tests
             s.DebugAddCoins(1000);
             foreach (var id in hire) Assert.IsTrue(s.Hire(id), id);
             return s;
+        }
+
+        [Test]
+        public void 직원은_빠르기_상한에_닿으면_레벨을_더_팔지_않는다()
+        {
+            var s = StaffSession("coffee", "server");
+            Assert.AreEqual(4, s.ShiftStaffMaxLevel, "0.6 + 0.1 × 3 = 0.9");
+            Assert.AreEqual(50, s.StaffUpgradeCost("server"));
+            s.Config.shift.staffSpeedRatio = 0.9f;   // 처음부터 상한
+            Assert.AreEqual(1, s.ShiftStaffMaxLevel);
+            Assert.AreEqual(-1, s.StaffUpgradeCost("server"));
+            Assert.IsFalse(s.UpgradeStaff("server"));
+        }
+
+        [Test]
+        public void 산_세트가_보관함에_있으면_또_사라고_하지_않고_놓으라고_한다()
+        {
+            var s = Session();
+            s.Config.shift.hintSet = "set2"; s.Config.shift.hintSeats = 99;
+            s.DebugAddCoins(1000);
+            Assert.AreEqual("hint.buy_set", s.ShiftHint()?.Key);
+            Assert.IsTrue(s.Buy("set2"));
+            Assert.AreEqual("hint.place_set", s.ShiftHint()?.Key);
         }
 
         [Test]

@@ -1189,7 +1189,19 @@ namespace TodayDangol.Logic
         {
             var d = StaffDefOf(id);
             int lv = StaffLevel(id);
+            if (ShiftMode && lv >= ShiftStaffMaxLevel) return -1;   // 영업 모드: 빠르기 상한에 닿으면 더 올려도 그대로라 안 팖 (2026-11-17 코드 검토: Lv8이 코인만 들고 '빠르기 90%' 그대로)
             return d == null || lv <= 0 || lv - 1 >= d.levelCosts.Count || lv >= d.intervals.Count ? -1 : d.levelCosts[lv - 1];
+        }
+
+        /// <summary>영업 모드 직원이 빠르기 상한(staffSpeedMax)에 닿는 레벨.</summary>
+        public int ShiftStaffMaxLevel
+        {
+            get
+            {
+                var c = Config.shift;
+                if (c == null || c.staffSpeedPerLevel <= 0f) return 1;
+                return 1 + Math.Max(0, (int)Math.Ceiling((c.staffSpeedMax - c.staffSpeedRatio) / c.staffSpeedPerLevel - 1e-4));
+            }
         }
 
         public bool UpgradeStaff(string id)
@@ -1308,9 +1320,23 @@ namespace TodayDangol.Logic
         /// 지금 가게·꾸미기 줄에 보일 가구. v6 '마을 속 카페'는 벽이 배경 그림이라 벽 장식이 안 보이고, 예전 정원 빈터도 없음 →
         /// 사도 안 보이는 것(벽 장식·정원 가구)은 안 팖 (2026-11-10).
         /// </summary>
-        public List<FurnitureDef> ShopFurniture =>
-            CafeV6 && EditSpace == CafeSpace.Cafe ? (_shopV6 ?? (_shopV6 = Db.Furniture.FindAll(f => !f.IsWall && !f.IsGarden))) : Db.Furniture;
+        /// <summary>가게에 보이는 가구. v6 카페: 그림에 안 보이는 벽 장식·정원 가구를 빼고, 소문으로 아직 안 열린 묶음도 뺌
+        /// (2026-11-17 코드 검토: 잠긴 숲·바다·레트로 가구가 값을 보여 주면서 [사기]만 회색이었고, 열리면 '들어왔어요' 알림이 엇갈렸음).</summary>
+        public List<FurnitureDef> ShopFurniture
+        {
+            get
+            {
+                if (!(CafeV6 && EditSpace == CafeSpace.Cafe)) return Db.Furniture;
+                if (_shopV6 == null || _shopV6Rep != Reputation)
+                {
+                    _shopV6Rep = Reputation;
+                    _shopV6 = Db.Furniture.FindAll(f => !f.IsWall && !f.IsGarden && !LockedByTier(f.id));
+                }
+                return _shopV6;
+            }
+        }
         private List<FurnitureDef> _shopV6;
+        private int _shopV6Rep = -1;
 
         /// <summary>가게 코인 값. 운영 모드는 장식만 shop 배수(ShopConfig), 좌석·테이블은 그대로.</summary>
         public int PriceOf(FurnitureDef def)

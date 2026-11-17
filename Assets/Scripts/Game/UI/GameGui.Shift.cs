@@ -367,7 +367,7 @@ namespace TodayDangol.Game
                 var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.5f : 0.42f));
                 PaperPanel(p);
                 float y = p.y + 14, lh = H * 0.04f;
-                GUI.Label(new Rect(p.x, y, p.width, lh), string.Format(T("ui.shift_result_title"), sh.ShiftCount), TitleCenter); y += lh * 1.2f;
+                GUI.Label(new Rect(p.x, y, p.width, lh), string.Format(T("ui.shift_result_title"), S.ShiftsPlayed), TitleCenter); y += lh * 1.2f;
                 string stars = "";
                 for (int i = 0; i < 3; i++) stars += i < st.Stars ? "★" : "☆";
                 GUI.Label(new Rect(p.x, y, p.width, lh * 1.3f), stars, TitleCenter); y += lh * 1.4f;
@@ -409,7 +409,7 @@ namespace TodayDangol.Game
                 if (SmallButton(new Rect(region.xMax - qs - 10, region.y + 10, qs, qs), "?", new Color(0.62f, 0.78f, 0.5f), !modal)) _howToOpen = true;
             }
             var b = new Rect(region.center.x - W * 0.17f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
-            if (Button(b, string.Format(T("ui.shift_start"), sh.ShiftCount + 1), Orange, !modal))
+            if (Button(b, string.Format(T("ui.shift_start"), S.ShiftsPlayed + 1), Orange, !modal))
             {
                 ClearSelection();
                 sh.Start();
@@ -475,8 +475,8 @@ namespace TodayDangol.Game
 
         private void LogShiftResult(Shift sh)
         {
-            if (_loggedShift == sh.ShiftCount) return;
-            _loggedShift = sh.ShiftCount;
+            if (_loggedShift == S.ShiftsPlayed) return;   // 판 번호는 저장되는 ShiftsPlayed로 (Shift.ShiftCount는 켤 때마다 1부터)
+            _loggedShift = S.ShiftsPlayed;
             var st = sh.Stats;
             int staff = 0;
             foreach (var d in S.Config.shift.staff) if (S.StaffLevel(d.id) > 0) staff++;
@@ -654,17 +654,25 @@ namespace TodayDangol.Game
                     || (e.mousePosition - _plotDownPos).magnitude > DragThreshold) continue;
                 _plotDown = -1;
                 e.Use();
-                if (c != null && S.IsPlotRipe(i))
-                {
-                    int got = S.HarvestPlot(i);
-                    Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
-                    _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
-                }
+                if (c != null && S.IsPlotRipe(i)) TryHarvest(i, c);
                 else if (c != null) _c.ShowToastText(string.Format(T("ui.sg_growing"), T(c.nameKey), plot.Grown, c.shifts) + " · " + T("ui.sg_grow_hint"));
                 else { _gardenOpen = true; ClearSelection(); }
                 return true;
             }
             return false;
+        }
+
+        /// <summary>거두기: 창고에 자리가 없으면 거두지 않고 알림 (익은 채로 기다림).</summary>
+        private void TryHarvest(int i, ShiftCrop c)
+        {
+            if (!S.CanHarvest(i))
+            {
+                _c.ShowToastText(string.Format(T("ui.sg_store_full"), T("ing." + c.ingredient), S.Ingredient(c.ingredient), S.IngredientCap));
+                return;
+            }
+            int got = S.HarvestPlot(i);
+            Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
+            _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
         }
 
         /// <summary>
@@ -716,11 +724,7 @@ namespace TodayDangol.Game
                 {
                     GUI.Label(new Rect(tx, row.y, tw * 0.62f, row.height), string.Format(T("ui.sg_ripe"), T(c.nameKey)), _bold);
                     if (SmallButton(new Rect(row.xMax - tw * 0.34f - 6, row.y + row.height * 0.2f, tw * 0.34f, row.height * 0.6f), T("ui.sg_harvest"), Orange, !modal))
-                    {
-                        int got = S.HarvestPlot(i);
-                        Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
-                        _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
-                    }
+                        TryHarvest(i, c);
                 }
                 else
                 {

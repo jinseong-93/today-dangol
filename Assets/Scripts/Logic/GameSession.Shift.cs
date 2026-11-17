@@ -54,7 +54,10 @@ namespace TodayDangol.Logic
         {
             if (!ShiftMode || Shift.IsOpen) return null;
             var sc = Config.shift;
-            if (AnyRipe) return new ShiftHintInfo { Key = "hint.harvest" };
+            if (AnyHarvestable) return new ShiftHintInfo { Key = "hint.harvest" };
+            // 산 세트가 보관함에 있으면 또 사라고 하지 않고 놓으라고 (2026-11-17 코드 검토: 산 뒤에도 '사면 자리가 늘어요'가 계속 떴음)
+            var held = Inventory.Find(id => Db.GetFurniture(id)?.IsTableSet == true);
+            if (held != null) return new ShiftHintInfo { Key = "hint.place_set", ArgKey = Db.GetFurniture(held).nameKey };
             var set = Db.GetFurniture(sc.hintSet);
             if (set != null && SeatCount < sc.hintSeats && Coins >= PriceOf(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
             int hired = 0;

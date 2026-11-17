@@ -100,19 +100,31 @@ namespace TodayDangol.Logic
             return true;
         }
 
-        /// <summary>다 익은 밭을 거둠 → 재료 (창고 상한까지). 밭은 비워짐. 돌려줌 = 창고에 들어간 수 (넘친 건 버림).</summary>
+        /// <summary>다 익은 밭을 지금 거둘 수 있나: 창고에 거둔 것 전부가 들어갈 자리가 있어야 함.
+        /// A(넘친 건 버림 — 창고가 차 있으면 '+0'에 씨앗 코인만 날림) → B(자리가 날 때까지 익은 채로 기다림) (2026-11-17 코드 검토).</summary>
+        public bool CanHarvest(int plot)
+        {
+            if (ShiftBusy || !IsPlotRipe(plot)) return false;
+            var c = ShiftCropDef(ShiftPlots[plot].Crop);
+            return Ingredient(c.ingredient) + c.yield <= IngredientCap;
+        }
+
+        /// <summary>다 익은 밭을 거둠 → 재료. 밭은 비워짐. 돌려줌 = 거둔 수 (창고에 자리가 없으면 0, 밭은 익은 채).</summary>
         public int HarvestPlot(int plot)
         {
-            if (ShiftBusy || !IsPlotRipe(plot)) return 0;
+            if (!CanHarvest(plot)) return 0;
             var c = ShiftCropDef(ShiftPlots[plot].Crop);
             int have = Ingredient(c.ingredient);
-            int add = Math.Max(0, Math.Min(c.yield, IngredientCap - have));
-            if (add > 0) _ingredients[c.ingredient] = have + add;
+            int add = c.yield;
+            _ingredients[c.ingredient] = have + add;
             ShiftPlots[plot].Crop = null; ShiftPlots[plot].Grown = 0;
             Metrics.cropsHarvested++;
             if (TodaySpecial == null) TodaySpecial = AvailableSpecials().Find(m => SpecialIngredient(m) == c.ingredient);   // 처음 거두면 알아서 오늘의 특별 메뉴로
             return add;
         }
+
+        /// <summary>지금 거둘 수 있는 밭이 있나 (창고가 찬 재료는 빼고 — '거둬요' 안내가 계속 뜨지 않게).</summary>
+        public bool AnyHarvestable { get { for (int i = 0; i < ShiftPlots.Count; i++) if (CanHarvest(i)) return true; return false; } }
 
         public bool AnyRipe { get { for (int i = 0; i < ShiftPlots.Count; i++) if (IsPlotRipe(i)) return true; return false; } }
 
