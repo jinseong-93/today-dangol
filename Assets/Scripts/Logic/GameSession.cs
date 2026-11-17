@@ -1098,6 +1098,7 @@ namespace TodayDangol.Logic
             if (cost < 0 || Coins < cost) return false;
             Coins -= cost;
             FloorLevel++;
+            _undo.Clear();   // 되돌리기가 바닥 크기까지 옛것으로 돌려 넓힌 줄이 사라졌음 (2026-11-17 코드 검토)
             Layout.Grow(FloorWidth(FloorLevel), FloorDepth(FloorLevel));
             Metrics.expansions++;
             if (Metrics.firstExpandAt < 0) Metrics.firstExpandAt = PlaySeconds;
@@ -1354,9 +1355,23 @@ namespace TodayDangol.Logic
                 if (Metrics.firstPremiumAt < 0) Metrics.firstPremiumAt = PlaySeconds;
             }
             Inventory.Add(def.id);
+            _undo.Clear();   // 되돌리기가 보관함을 통째로 옛것으로 돌려 산 가구가 코인째 사라졌음 (2026-11-17 코드 검토)
             Metrics.itemsBought++;
             if (Metrics.firstPurchaseAt < 0) Metrics.firstPurchaseAt = PlaySeconds;
             return true;
+        }
+
+        /// <summary>보관함의 가구를 그 칸에 놓을 수 있나. 벽 장식은 빈 벽 칸, 테이블 소품은 소품이 없는 테이블,
+        /// 테이블 세트는 의자·옆 테이블 칸까지 빈 바닥, 나머지는 빈 바닥 (v3-M5 · 세트 2026-11-17).</summary>
+        public bool CanPlaceFromInventory(string furnitureId, Cell cell)
+        {
+            var def = Db.GetFurniture(furnitureId);
+            var L = EditLayout;
+            if (def == null || def.IsGarden) return false;   // 정원 가구는 PlaceGarden으로 빈터에만
+            return def.IsWall ? L.CanHang(cell) && L.WallAt(cell) == null
+                : def.IsTabletop ? L.IsTable(cell) && L.TabletopAt(cell) == null
+                : def.IsTableSet ? L.CanPlaceSet(cell, SeatsOf(def), ExtrasOf(def))
+                : L.IsEmpty(cell);
         }
 
         /// <summary>보관함의 가구를 빈 칸에 놓는다. 테이블은 테이블 자리로.</summary>
@@ -1365,12 +1380,7 @@ namespace TodayDangol.Logic
             if (inventoryIndex < 0 || inventoryIndex >= Inventory.Count) return false;
             var def = Db.GetFurniture(Inventory[inventoryIndex]);
             var L = EditLayout;
-            if (def == null || def.IsGarden) return false;   // 정원 가구는 PlaceGarden으로 빈터에만
-            // 벽 장식은 빈 벽 칸, 테이블 소품은 소품이 없는 테이블, 나머지는 빈 바닥 (v3-M5)
-            bool ok = def.IsWall ? L.CanHang(cell) && L.WallAt(cell) == null
-                : def.IsTabletop ? L.IsTable(cell) && L.TabletopAt(cell) == null
-                : L.IsEmpty(cell);
-            if (!ok) return false;
+            if (!CanPlaceFromInventory(Inventory[inventoryIndex], cell)) return false;
             PushUndo();
             if (def.IsWall) L.PlaceWall(def.id, cell);
             else if (def.IsTabletop) L.PlaceTabletop(def.id, cell);

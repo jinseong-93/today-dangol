@@ -41,5 +41,45 @@ namespace TodayDangol.Tests
             Assert.IsTrue(L.MoveTable(t, new Cell(2, 8)));
             Assert.AreEqual(6, L.TableGroupCells(new Cell(2, 8)).Count);
         }
+
+        // ---- 2026-11-17 코드 검토: 되돌리기 · 세트 놓을 자리
+
+        private static GameSession Rich() { var s = new GameSession(TestData.Db(), 1234); s.DebugAddCoins(100000); return s; }
+
+        [Test]
+        public void 산_뒤_되돌리기는_산_가구를_지우지_않는다()
+        {
+            var s = Rich();
+            s.Buy("plant");
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 0)));
+            Assert.IsTrue(s.Buy("set2"));
+            Assert.IsFalse(s.Undo(), "산 뒤엔 되돌릴 것이 없음");
+            CollectionAssert.Contains(s.Inventory, "set2");
+            Assert.AreEqual("plant", s.Layout.FurnitureAt(new Cell(0, 0)));
+        }
+
+        [Test]
+        public void 넓힌_뒤_되돌리기는_바닥을_줄이지_않는다()
+        {
+            var s = Rich();
+            s.Buy("plant");
+            s.PlaceFromInventory(s.Inventory.IndexOf("plant"), new Cell(0, 0));
+            int w = s.Layout.Width;
+            Assert.IsTrue(s.Expand());
+            Assert.IsFalse(s.Undo());
+            Assert.Greater(s.Layout.Width, w);
+        }
+
+        [Test]
+        public void 세트는_의자_칸까지_비어야_놓을_수_있다()
+        {
+            var s = Rich();
+            s.Buy("set2");
+            Assert.IsFalse(s.CanPlaceFromInventory("set2", new Cell(0, 0)), "왼쪽 의자가 바닥 밖");
+            Assert.IsFalse(s.PlaceFromInventory(s.Inventory.IndexOf("set2"), new Cell(0, 0)));
+            CollectionAssert.Contains(s.Inventory, "set2");
+            Assert.IsTrue(s.CanPlaceFromInventory("set2", new Cell(5, 5)));
+            Assert.IsTrue(s.PlaceFromInventory(s.Inventory.IndexOf("set2"), new Cell(5, 5)));
+        }
     }
 }

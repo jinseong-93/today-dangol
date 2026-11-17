@@ -115,6 +115,8 @@ namespace TodayDangol.Game
         private void AddDecorateGrid()
         {
             if (!_decorate) return;
+            // 테이블 세트를 들면 격자 대신 '통째로 들어가는 칸'만 (UpdateHighlights) — 모든 빈 칸이 똑같이 빛나 의자가 안 들어가는 칸도 되는 줄 알았음
+            if (_selectedInventory >= 0 && _selectedInventory < S.Inventory.Count && S.Db.GetFurniture(S.Inventory[_selectedInventory])?.IsTableSet == true) return;
             var L = S.EditLayout;
             for (int x = 0; x < L.Width; x++)
                 for (int y = 0; y < L.Height; y++)

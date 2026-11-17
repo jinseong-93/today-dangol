@@ -724,7 +724,12 @@ namespace TodayDangol.Game
                 // 걸린 벽 장식 자리를 누르면 바꿔 걸기 (걸려 있던 것은 창고로, 2026-11-07)
                 if (placing != null && placing.IsWall && S.EditLayout.WallAt(cell) != null && S.SwapWall(_selectedInventory, cell))
                 { _selectedInventory = -1; _c.ShowToast("ui.wall_swapped"); return; }
-                if (!S.PlaceFromInventory(_selectedInventory, cell)) { _selectedInventory = -1; SelectOrInspect(cell); }
+                if (!S.PlaceFromInventory(_selectedInventory, cell))
+                {
+                    // 빈 바닥인데 못 놓으면(세트 의자 칸이 막힘 등) 들고 있는 채로 알림 (2026-11-17 코드 검토: 말없이 손에서 놓쳤음)
+                    if (placing != null && !placing.IsWall && !placing.IsTabletop && S.EditLayout.IsEmpty(cell)) { _c.ShowToast("ui.set_no_room"); return; }
+                    _selectedInventory = -1; SelectOrInspect(cell);
+                }
                 else
                 {
                     _selectedInventory = -1;   // 같은 종류가 더 있으면 가구 바가 다시 고름
@@ -740,7 +745,7 @@ namespace TodayDangol.Game
                 var EL = S.EditLayout;
                 if (EL.IsEmpty(cell) || (EL.CanHang(cell) && EL.WallAt(cell) == null && EL.IsWallSlot(from)))
                 {
-                    if (!S.MoveItem(from, cell)) _c.ShowToast("ui.in_use");
+                    if (!S.MoveItem(from, cell)) _c.ShowToast(S.IsLocked(from) ? "ui.in_use" : "ui.drag_blocked");   // 세트 의자 칸이 막혀도 '쓰는 중'이라 했음
                     _selectedCell = null;
                     return;
                 }
@@ -813,6 +818,17 @@ namespace TodayDangol.Game
             if (def != null && def.IsTabletop)
             {
                 foreach (var t in EL.Tables) if (EL.TabletopAt(t) == null) _room.HighlightCells.Add(t);
+                return;
+            }
+            // 테이블 세트: 통째로 들어가는 칸만 (누른 칸 = 긴 테이블 왼쪽 칸). 들고 있을 때만 — 가구 바에서 보기만 할 땐 격자 그대로
+            if (def != null && def.IsTableSet && _selectedInventory >= 0)
+            {
+                for (int x = 0; x < EL.Width; x++)
+                    for (int y = 0; y < EL.Height; y++)
+                    {
+                        var c = new Cell(x, y);
+                        if (S.CanPlaceFromInventory(def.id, c)) _room.HighlightCells.Add(c);
+                    }
                 return;
             }
             if (def == null || !def.IsSeat) return;

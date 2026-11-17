@@ -155,12 +155,19 @@ namespace TodayDangol.Logic
             return list;
         }
 
-        /// <summary>테이블 세트 놓기: 테이블 칸과 의자 칸이 모두 비어 있어야 함. chairs = (의자 가구 id, 테이블 기준 dx, dy).</summary>
-        public bool PlaceSet(string tableId, Cell c, IList<(string id, int dx, int dy)> chairs, IList<(int dx, int dy)> extraTables = null)
+        /// <summary>테이블 세트가 c(긴 테이블 왼쪽 칸)에 통째로 들어가나: 테이블·옆 테이블·의자 칸이 모두 비어 있어야 함.</summary>
+        public bool CanPlaceSet(Cell c, IList<(string id, int dx, int dy)> chairs, IList<(int dx, int dy)> extraTables = null)
         {
             if (!IsEmpty(c)) return false;
             foreach (var ch in chairs) if (!IsEmpty(new Cell(c.X + ch.dx, c.Y + ch.dy))) return false;
             if (extraTables != null) foreach (var e in extraTables) if (!IsEmpty(new Cell(c.X + e.dx, c.Y + e.dy))) return false;
+            return true;
+        }
+
+        /// <summary>테이블 세트 놓기: 테이블 칸과 의자 칸이 모두 비어 있어야 함. chairs = (의자 가구 id, 테이블 기준 dx, dy).</summary>
+        public bool PlaceSet(string tableId, Cell c, IList<(string id, int dx, int dy)> chairs, IList<(int dx, int dy)> extraTables = null)
+        {
+            if (!CanPlaceSet(c, chairs, extraTables)) return false;
             AddTable(c, tableId);
             if (extraTables != null)
                 foreach (var e in extraTables)

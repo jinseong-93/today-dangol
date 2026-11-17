@@ -576,7 +576,12 @@ namespace TodayDangol.Game
                 }
                 var top = L.TabletopAt(t);
                 var topSprite = top != null ? FurnitureSprite(top, out _) : null;
-                if (topSprite != null) Put(topSprite, pos, t.Y * 10 + 3, Color.white);
+                if (topSprite != null)
+                {
+                    var dest = DragDest(L, t);   // 끄는 세트의 소품도 같이 따라옴
+                    if (dest.HasValue) Put(topSprite, CellCenter(dest.Value), dest.Value.Y * 10 + 3, GhostTint);
+                    Put(topSprite, pos, t.Y * 10 + 3, dest.HasValue ? GhostLeft : Color.white);
+                }
             }
 
             foreach (var kv in L.Walls)

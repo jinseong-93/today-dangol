@@ -399,8 +399,9 @@ namespace TodayDangol.Game
             int n = CountInInventory(id);
             foreach (var kv in S.Layout.Furniture) if (kv.Value == id && !S.Layout.IsSetChair(kv.Key)) n++;
             foreach (var kv in S.Home.Furniture) if (kv.Value == id && !S.Home.IsSetChair(kv.Key)) n++;
-            foreach (var t in S.Layout.Tables) if ((S.Layout.TableIdAt(t) ?? S.TableId) == id) n++;
-            foreach (var t in S.Home.Tables) if ((S.Home.TableIdAt(t) ?? S.TableId) == id) n++;
+            // 긴 테이블의 둘째 칸은 세지 않음 (2026-11-17 코드 검토: 처음부터 '테이블 (보유 2)'로 보였음)
+            foreach (var t in S.Layout.Tables) if (!S.Layout.IsSetExtraTable(t) && (S.Layout.TableIdAt(t) ?? S.TableId) == id) n++;
+            foreach (var t in S.Home.Tables) if (!S.Home.IsSetExtraTable(t) && (S.Home.TableIdAt(t) ?? S.TableId) == id) n++;
             return n;
         }
 
