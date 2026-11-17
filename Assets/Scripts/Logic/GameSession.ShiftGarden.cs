@@ -21,6 +21,8 @@ namespace TodayDangol.Logic
         public readonly List<ShiftPlot> ShiftPlots = new List<ShiftPlot>();
         /// <summary>오늘의 특별 메뉴 (메뉴 id, null = 없음). 영업 전에 고름.</summary>
         public string TodaySpecial { get; private set; }
+        /// <summary>사장님이 특별 메뉴를 '없음'으로 골랐는지 (null이 '안 고름'과 '없음'을 같이 뜻해 거두면 다시 알아서 골랐음, 2026-11-17 검토).</summary>
+        private bool _specialOff;
         public int ShiftsPlayed { get; private set; }
         /// <summary>한 판 최고 코인 (2026-11-10 '내 최고 기록 넘기').</summary>
         public int ShiftBestCoins { get; private set; }
@@ -39,7 +41,7 @@ namespace TodayDangol.Logic
         {
             ShiftPlots.Clear();
             for (int i = 0; i < Math.Max(0, SC?.plots ?? 0); i++) ShiftPlots.Add(new ShiftPlot());
-            TodaySpecial = null;
+            TodaySpecial = null; _specialOff = false;
             ShiftsPlayed = 0;
             ShiftBestCoins = 0;
         }
@@ -54,7 +56,8 @@ namespace TodayDangol.Logic
                     if (string.IsNullOrEmpty(c.id) || ShiftCropDef(c.id) == null) continue;
                     ShiftPlots[i].Crop = c.id; ShiftPlots[i].Grown = Math.Max(0, c.n);
                 }
-            TodaySpecial = string.IsNullOrEmpty(save.todaySpecial) ? null : save.todaySpecial;
+            _specialOff = save.todaySpecial == "-";
+            TodaySpecial = string.IsNullOrEmpty(save.todaySpecial) || _specialOff ? null : save.todaySpecial;
             ShiftsPlayed = Math.Max(0, save.shiftsPlayed);
             ShiftBestCoins = Math.Max(0, save.shiftBest);
             // v4 공방·텃밭에서 쌓인 재료(예: 커피콩 148개)는 v6 창고 상한으로 줄임 — 특별 메뉴가 끝없이 나오지 않게
@@ -66,9 +69,21 @@ namespace TodayDangol.Logic
         private void SaveShiftGarden(SaveData s)
         {
             foreach (var p in ShiftPlots) s.shiftPlots.Add(new CountData { id = p.Crop ?? "", n = p.Grown });
-            s.todaySpecial = TodaySpecial ?? "";
+            s.todaySpecial = TodaySpecial ?? (_specialOff ? "-" : "");
             s.shiftsPlayed = ShiftsPlayed;
             s.shiftBest = ShiftBestCoins;
+            // 영업 중 자동 저장: 아직 못 받은 특별 메뉴 주문의 재료는 돌려준 셈으로 저장 — 앱을 끄면 그 판은 저장 안 되어
+            // 재료만 사라졌음 (2026-11-17 검토). 판이 끝나 못 받고 가도 돌려주니 같은 결과.
+            if (Shift != null && Shift.IsOpen)
+                foreach (var g in Shift.Guests)
+                {
+                    if (!g.Special || g.State == ShiftGuestState.Eating || g.State == ShiftGuestState.Gone) continue;
+                    var ing = SpecialIngredient(g.Menu);
+                    if (string.IsNullOrEmpty(ing)) continue;
+                    var row = s.ingredients.Find(c => c.id == ing);
+                    if (row == null) s.ingredients.Add(row = new CountData { id = ing, n = 0 });
+                    row.n++;
+                }
         }
 
         public ShiftCrop ShiftCropDef(string id) => SC?.crops?.Find(c => c.id == id);
@@ -119,7 +134,7 @@ namespace TodayDangol.Logic
             _ingredients[c.ingredient] = have + add;
             ShiftPlots[plot].Crop = null; ShiftPlots[plot].Grown = 0;
             Metrics.cropsHarvested++;
-            if (TodaySpecial == null) TodaySpecial = AvailableSpecials().Find(m => SpecialIngredient(m) == c.ingredient);   // 처음 거두면 알아서 오늘의 특별 메뉴로
+            if (TodaySpecial == null && !_specialOff) TodaySpecial = AvailableSpecials().Find(m => SpecialIngredient(m) == c.ingredient);   // 처음 거두면 알아서 오늘의 특별 메뉴로
             return add;
         }
 
@@ -150,10 +165,10 @@ namespace TodayDangol.Logic
         public bool SetTodaySpecial(string menu)
         {
             if (ShiftBusy) return false;
-            if (menu == null) { TodaySpecial = null; return true; }
+            if (menu == null) { TodaySpecial = null; _specialOff = true; return true; }
             var r = SC?.menus?.Find(m => m.id == menu);
             if (r == null || !r.IsSpecial) return false;
-            TodaySpecial = menu;
+            TodaySpecial = menu; _specialOff = false;
             return true;
         }
 

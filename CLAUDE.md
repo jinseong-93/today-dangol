@@ -105,7 +105,7 @@
 - 저장: `persistentDataPath/save.json` version 3. 새 필드는 없으면 기본값으로 둔다.
 
 ## 검사·도구 명령
-- 로직 테스트: `dotnet test tools/LogicTests` (174개, 약 3분). 클라우드에 dotnet이 없으면 `apt-get update && apt-get install -y dotnet-sdk-8.0`.
+- 로직 테스트: `dotnet test tools/LogicTests` (176개, 약 3분). 클라우드에 dotnet이 없으면 `apt-get update && apt-get install -y dotnet-sdk-8.0`.
 - v6 영업 봇 시뮬: `ShiftBotSim` — 한 판 봇 3종 · 정원 8판 · **40판 이어 하기**(`판을_거듭하면_40판`: 판마다 살 게 있는지·벌이가 느는지·코인이 안 쌓이는지) · `넓히기와_직원`(바닥 단계 × 직원 수) · `두_주_168판`(Explicit, 하루 한 줄 — 살 게 언제 바닥나는지·소문·친구·단짝). 수치를 바꾸면 이걸로 다시 잰다. 출력은 `--logger "console;verbosity=detailed"`.
 - 240분 봇 시뮬(Explicit): `SIM_TIMELINE_DIR=$PWD/tools/economy/sim dotnet test tools/LogicTests --filter "FullyQualifiedName~PlaySessionSim&FullyQualifiedName~240"`.
   - 봇이 해냈다고 사람에게 쉬운 건 아니다. "할 수 있다" 확인용으로만 쓴다.

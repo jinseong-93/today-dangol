@@ -408,6 +408,43 @@ namespace TodayDangol.Tests
         }
 
         [Test]
+        public void 특별_메뉴를_없음으로_고르면_거둬도_다시_고르지_않고_저장된다()
+        {
+            var s = GardenSession();
+            Assert.IsTrue(s.SetTodaySpecial(null));
+            s.Plant(0, "strawberry_patch");
+            PlayOneShift(s); PlayOneShift(s);
+            Assert.AreEqual(3, s.HarvestPlot(0));
+            Assert.IsNull(s.TodaySpecial, "'없음'을 고른 채");
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(s.ToSaveData(0));
+            s2.Plant(0, "strawberry_patch");
+            PlayOneShift(s2); PlayOneShift(s2);
+            s2.DebugAddIngredient("strawberry", -3);
+            Assert.AreEqual(3, s2.HarvestPlot(0));
+            Assert.IsNull(s2.TodaySpecial, "불러온 뒤에도 '없음'");
+            Assert.IsTrue(s2.SetTodaySpecial("strawberry_cake"));
+        }
+
+        [Test]
+        public void 영업_중_저장에는_못_받은_특별_메뉴_재료가_돌아가_있다()
+        {
+            // 영업 중에 앱을 끄면 그 판은 저장 안 됨 → 주문에 쓴 재료만 사라졌음 (2026-11-17 검토)
+            var s = GardenSession();
+            s.DebugAddIngredient("strawberry", 3);
+            s.SetTodaySpecial("strawberry_cake");
+            var sh = s.Shift;
+            Assert.IsTrue(sh.Start());
+            RunUntil(s, () => sh.Guests.Exists(g => g.Special), 30f);
+            int used = sh.Guests.FindAll(g => g.Special && g.State != ShiftGuestState.Eating && g.State != ShiftGuestState.Gone).Count;
+            Assert.Greater(used, 0);
+            Assert.AreEqual(3 - used, s.Ingredient("strawberry"), "주문에 재료를 씀");
+            var save = s.ToSaveData(0);
+            Assert.AreEqual(3, save.ingredients.Find(c => c.id == "strawberry").n, "저장엔 돌려준 셈");
+            Assert.AreEqual(3 - used, s.Ingredient("strawberry"), "지금 판은 그대로");
+        }
+
+        [Test]
         public void 저장된_테이블이_카운터_칸에_있으면_보관함으로_간다()
         {
             // 옛 저장을 v6 마을 속 카페로 열면 카운터 앞판 칸에 테이블이 놓일 수 있었음 (2026-11-09 코드 검토)

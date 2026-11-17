@@ -158,7 +158,8 @@ namespace TodayDangol.Game
                     FitLabel(TextS(r, ix), row, _small);
                     // 비용은 버튼 위에 (UI v4 미리보기에서 설명 줄이 버튼 밑으로 잘려서, 2026-11-06)
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStation(st.id);
+                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost) && S.UpgradeStation(st.id))
+                        _c.ShowToastText(string.Format(T("toast.leveled"), T(st.nameKey), S.StationLevel(st.id)));   // 올렸다는 말이 없었음 (2026-11-17 검토)
                 }
             }
 
@@ -198,7 +199,8 @@ namespace TodayDangol.Game
                     int cost = S.StaffUpgradeCost(d.id);
                     FitLabel(TextS(r, ix), T(descKey), _small);
                     if (cost < 0) GUI.Label(Btn(r), T("ui.max_level"), _smallCenter);
-                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost)) S.UpgradeStaff(d.id);
+                    else if (Button(Btn(r), $"{cost:N0}", Orange, S.Coins >= cost) && S.UpgradeStaff(d.id))
+                        _c.ShowToastText(string.Format(T("toast.leveled"), staffName, S.StaffLevel(d.id)));
                 }
             }
 
