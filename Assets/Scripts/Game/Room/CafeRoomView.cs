@@ -506,7 +506,7 @@ namespace TodayDangol.Game
             {
                 var f = DragFrom.Value; var d = DragTo.Value;
                 var tint = DragOk ? SelectTint : DragBadTint;
-                if (IsWallCell(d)) Put(_wallMark, WallAnchor(d) + new Vector2(0f, 20f), -5480, tint);
+                if (IsWallCell(f)) Put(_wallMark, WallAnchor(d) + new Vector2(0f, 20f), -5480, tint);   // 벽 장식을 끌 때만 벽 표시 (세트를 의자로 잡고 맨 위로 끌면 d가 벽 줄이 됐음)
                 else foreach (var c in GroupCells(L, f))   // 세트는 의자·옆 테이블 칸까지 (2026-11-16 사용자: 노란 칸이 한 칸뿐)
                     Put(_cellMark, CellCenter(new Cell(c.X + d.X - f.X, c.Y + d.Y - f.Y)), -6480, tint);
             }

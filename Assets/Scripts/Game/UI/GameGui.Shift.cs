@@ -391,7 +391,7 @@ namespace TodayDangol.Game
                 }
                 else { GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), string.Format(T("ui.shift_result_more"), st.BestCombo, st.Perfects, st.LeftUnserved), _smallCenter); y += lh; }
                 string extra = (st.Specials > 0 ? string.Format(T("ui.shift_result_special"), st.Specials) : "")
-                             + (S.AnyRipe ? (st.Specials > 0 ? "  ·  " : "") + T("ui.sg_ripe_hint") : "");
+                             + (S.AnyHarvestable ? (st.Specials > 0 ? "  ·  " : "") + T("ui.sg_ripe_hint") : "");
                 if (extra.Length > 0) GUI.Label(new Rect(p.x + 16, y, p.width - 32, lh), extra, _smallCenter);
                 y += lh * 0.6f;
                 // 한 판 더 (합격 기준 '한 판 더 하고 싶다' — 바로 다시 시작) · 다음 영업 준비 (꾸미기·가게로)
@@ -427,7 +427,7 @@ namespace TodayDangol.Game
             // 정원 버튼 (왼쪽) — 다 익은 게 있으면 '!' 깜빡
             var gb = new Rect(b.x - W * 0.25f, b.y, W * 0.22f, b.height);
             if (Button(gb, T("ui.sg"), new Color(0.62f, 0.78f, 0.5f), !modal)) { _gardenOpen = true; ClearSelection(); _room.ScrollToV6Garden(); }
-            if (S.AnyRipe && Mathf.FloorToInt(Time.unscaledTime * 2f) % 2 == 0)
+            if (S.AnyHarvestable && Mathf.FloorToInt(Time.unscaledTime * 2f) % 2 == 0)
             {
                 var dot = new Rect(gb.xMax - 14 * BubbleScale() / 2f, gb.y - 6, 18, 18);
                 Fill(dot, Ink); Fill(new Rect(dot.x + 2, dot.y + 2, dot.width - 4, dot.height - 4), ShiftGold);
@@ -650,7 +650,7 @@ namespace TodayDangol.Game
                 if (r.width <= 0f) continue;
                 var plot = S.ShiftPlots[i];
                 var c = plot.Crop != null ? S.ShiftCropDef(plot.Crop) : null;
-                if (c != null && S.IsPlotRipe(i) && e.type == EventType.Repaint) DrawIconBubble(new Vector2(r.center.x, r.y), "ing_" + c.ingredient, k, "!");
+                if (c != null && S.CanHarvest(i) && e.type == EventType.Repaint) DrawIconBubble(new Vector2(r.center.x, r.y), "ing_" + c.ingredient, k, "!");
                 if (modal || e.type != EventType.MouseUp || _plotDown != i || !r.Contains(e.mousePosition) || _room.Pinching
                     || (e.mousePosition - _plotDownPos).magnitude > DragThreshold) continue;
                 _plotDown = -1;
@@ -663,7 +663,7 @@ namespace TodayDangol.Game
             return false;
         }
 
-        /// <summary>거두기: 창고에 자리가 없으면 거두지 않고 알림 (익은 채로 기다림).</summary>
+        /// <summary>거두기: 창고에 들어가는 만큼. 자리가 하나도 없으면 거두지 않고 알림 (익은 채로 기다림).</summary>
         private void TryHarvest(int i, ShiftCrop c)
         {
             if (!S.CanHarvest(i))
@@ -673,7 +673,8 @@ namespace TodayDangol.Game
             }
             int got = S.HarvestPlot(i);
             Sfx.I.Play("coin"); Sfx.I.Play("perfect", 0.5f);
-            _c.ShowToastText($"{T("ing." + c.ingredient)} +{got}");
+            int left = S.PlotLeft(i);   // 창고가 차서 일부만 거두면 나머지는 밭에
+            _c.ShowToastText(left > 0 ? string.Format(T("ui.sg_harvest_part"), T("ing." + c.ingredient), got, left) : $"{T("ing." + c.ingredient)} +{got}");
         }
 
         /// <summary>

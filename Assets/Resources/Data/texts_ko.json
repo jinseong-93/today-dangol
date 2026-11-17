@@ -3368,6 +3368,10 @@
     {
       "key": "hint.save_expand",
       "value": "넓히기까지 {0}코인 남았어요 · 모으는 중"
+    },
+    {
+      "key": "ui.sg_harvest_part",
+      "value": "{0} +{1} · 창고가 차서 {2}개는 밭에 남겨 뒀어요"
     }
   ]
 }

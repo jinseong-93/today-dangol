@@ -131,6 +131,8 @@ namespace TodayDangol.Logic
         public string ownerHat = "";
         /// <summary>v6 정원 (2026-11-09): 밭마다 작물 id("" = 빈 밭) · 자란 판 수, 오늘의 특별 메뉴, 지금까지 한 영업 판 수.</summary>
         public List<CountData> shiftPlots = new List<CountData>();
+        /// <summary>밭마다 이미 거둔 수 (일부만 거둔 밭, 2026-11-17). 없으면 0.</summary>
+        public List<int> shiftPlotTaken = new List<int>();
         public string todaySpecial = "";
         public int shiftsPlayed;
         public int shiftBest;

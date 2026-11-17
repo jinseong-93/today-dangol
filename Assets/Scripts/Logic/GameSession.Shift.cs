@@ -51,12 +51,20 @@ namespace TodayDangol.Logic
         /// 살 수 있을 때만 말함 — 코인이 모자란 걸 재촉하지 않음.
         /// </summary>
         /// <summary>이 테이블 세트를 놓을 칸이 하나라도 있나 (없으면 '사세요'를 권하지 않음 — 사도 못 놓음).</summary>
-        private bool CanPlaceAnywhere(FurnitureDef set)
+        private bool CanPlaceAnywhere(FurnitureDef set) => SetPlaceCells(set, Layout, 1).Count > 0;
+
+        /// <summary>이 테이블 세트를 통째로 놓을 수 있는 칸들 (긴 테이블 왼쪽 칸). limit개를 찾으면 멈춤.
+        /// 의자·옆 테이블 목록은 한 번만 만듦 (2026-11-17 검토: 세트를 든 동안 칸마다 새 목록을 만들었음).</summary>
+        public List<Cell> SetPlaceCells(FurnitureDef set, CafeLayout L = null, int limit = int.MaxValue)
         {
-            for (int y = 0; y < Layout.Height; y++)
-                for (int x = 0; x < Layout.Width; x++)
-                    if (Layout.CanPlaceSet(new Cell(x, y), SeatsOf(set), ExtrasOf(set))) return true;
-            return false;
+            L = L ?? EditLayout;
+            var list = new List<Cell>();
+            if (set == null || !set.IsTableSet) return list;
+            var seats = SeatsOf(set); var extras = ExtrasOf(set);
+            for (int y = 0; y < L.Height && list.Count < limit; y++)
+                for (int x = 0; x < L.Width && list.Count < limit; x++)
+                    if (L.CanPlaceSet(new Cell(x, y), seats, extras)) list.Add(new Cell(x, y));
+            return list;
         }
 
         public ShiftHintInfo ShiftHint()
@@ -65,10 +73,15 @@ namespace TodayDangol.Logic
             var sc = Config.shift;
             if (AnyHarvestable) return new ShiftHintInfo { Key = "hint.harvest" };
             // 산 세트가 보관함에 있으면 또 사라고 하지 않고 놓으라고 (2026-11-17 코드 검토: 산 뒤에도 '사면 자리가 늘어요'가 계속 떴음)
-            var held = Inventory.Find(id => Db.GetFurniture(id)?.IsTableSet == true);
-            if (held != null) return new ShiftHintInfo { Key = "hint.place_set", ArgKey = Db.GetFurniture(held).nameKey };
+            // 자리가 모자랄 때만 · 놓을 칸이 있을 때만 (2026-11-17 검토: 일부러 넣어 둔 세트나 놓을 데 없는 세트면 이 안내가 끝없이 떠 다른 안내를 가렸음)
+            int wantSeats = sc.hintSeats + sc.hintSeatsPerFloor * FloorLevel;
+            if (SeatCount < wantSeats)
+            {
+                var held = Inventory.Find(id => { var f = Db.GetFurniture(id); return f != null && f.IsTableSet && CanPlaceAnywhere(f); });
+                if (held != null) return new ShiftHintInfo { Key = "hint.place_set", ArgKey = Db.GetFurniture(held).nameKey };
+            }
             var set = Db.GetFurniture(sc.hintSet);
-            if (set != null && SeatCount < sc.hintSeats + sc.hintSeatsPerFloor * FloorLevel && Coins >= PriceOf(set) && CanPlaceAnywhere(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
+            if (set != null && SeatCount < wantSeats && Coins >= PriceOf(set) && CanPlaceAnywhere(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
             int hired = 0;
             foreach (var d in sc.staff) if (StaffLevel(d.id) > 0) hired++;
             StaffDef pick = null; ShiftStaffDef pickShift = null;

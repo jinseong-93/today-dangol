@@ -121,7 +121,7 @@ namespace TodayDangol.Tests
                     {
                         if (garden)
                         {
-                            for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.IsPlotRipe(i)) s.HarvestPlot(i);
+                            for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.CanHarvest(i)) s.HarvestPlot(i);
                             var best = BestCrop(s);
                             for (int i = 0; i < s.ShiftPlots.Count; i++)
                                 if (s.ShiftPlots[i].Crop == null && best != null && s.Coins >= best.seedCost + 20) { s.Plant(i, best.id); seedSpent += best.seedCost; }
@@ -153,7 +153,7 @@ namespace TodayDangol.Tests
             for (int k = 1; k <= 40; k++)
             {
                 var bought = new List<string>();
-                for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.IsPlotRipe(i)) s.HarvestPlot(i);
+                for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.CanHarvest(i)) s.HarvestPlot(i);
                 var crop = BestCrop(s);
                 int seedsBought = 0;
                 for (int i = 0; i < s.ShiftPlots.Count; i++)
@@ -322,7 +322,7 @@ namespace TodayDangol.Tests
                 for (int k = 0; k < 12; k++)
                 {
                     var bought = new List<string>();
-                    for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.IsPlotRipe(i)) s.HarvestPlot(i);
+                    for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.CanHarvest(i)) s.HarvestPlot(i);
                     var crop = BestCrop(s);
                     for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.ShiftPlots[i].Crop == null && crop != null) s.Plant(i, crop.id);
                     if (s.Shift.SpecialNow == null) { var av = s.AvailableSpecials(); if (av.Count > 0) s.SetTodaySpecial(av[0]); }

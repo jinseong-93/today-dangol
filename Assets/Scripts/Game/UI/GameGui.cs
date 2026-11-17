@@ -823,12 +823,7 @@ namespace TodayDangol.Game
             // 테이블 세트: 통째로 들어가는 칸만 (누른 칸 = 긴 테이블 왼쪽 칸). 들고 있을 때만 — 가구 바에서 보기만 할 땐 격자 그대로
             if (def != null && def.IsTableSet && _selectedInventory >= 0)
             {
-                for (int x = 0; x < EL.Width; x++)
-                    for (int y = 0; y < EL.Height; y++)
-                    {
-                        var c = new Cell(x, y);
-                        if (S.CanPlaceFromInventory(def.id, c)) _room.HighlightCells.Add(c);
-                    }
+                _room.HighlightCells.AddRange(S.SetPlaceCells(def));
                 return;
             }
             if (def == null || !def.IsSeat) return;

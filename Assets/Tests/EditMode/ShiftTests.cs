@@ -336,15 +336,20 @@ namespace TodayDangol.Tests
             s.DebugAddIngredient("strawberry", 4);
             s.Plant(0, "strawberry_patch"); s.Plant(1, "strawberry_patch");
             PlayOneShift(s); PlayOneShift(s);
-            // 2026-11-17: 넘친 건 버리던 것 → 자리가 날 때까지 익은 채로 기다림 (씨앗 코인이 '+0'으로 날아가지 않게)
-            Assert.IsFalse(s.CanHarvest(0), "4 + 3 > 상한 5");
-            Assert.AreEqual(0, s.HarvestPlot(0));
-            Assert.IsTrue(s.IsPlotRipe(0), "익은 채로 남음");
-            Assert.AreEqual(4, s.Ingredient("strawberry"));
-            Assert.IsFalse(s.AnyHarvestable, "'거둬요' 안내도 안 뜸");
-            s.DebugAddIngredient("strawberry", -2);
-            Assert.AreEqual(3, s.HarvestPlot(0), "자리가 나면 거둠");
+            // 2026-11-17: 넘친 건 버리던 것 → 들어가는 만큼만 거두고 나머지는 밭에 남김 (씨앗 코인이 '+0'으로 날아가지 않게)
+            Assert.AreEqual(1, s.HarvestPlot(0), "4 + 3 → 상한 5까지 1개");
             Assert.AreEqual(5, s.Ingredient("strawberry"));
+            Assert.AreEqual(2, s.PlotLeft(0), "나머지 2개는 밭에");
+            Assert.IsTrue(s.IsPlotRipe(0), "익은 채로 남음");
+            Assert.IsFalse(s.CanHarvest(0), "창고가 꽉 참");
+            Assert.IsFalse(s.AnyHarvestable, "'거둬요' 안내도 안 뜸");
+            var s2 = new GameSession(s.Db, 3);
+            s2.Load(s.ToSaveData(0));
+            Assert.AreEqual(2, s2.PlotLeft(0), "남은 수확도 저장됨");
+            s.DebugAddIngredient("strawberry", -3);
+            Assert.AreEqual(2, s.HarvestPlot(0), "자리가 나면 남은 것 거둠");
+            Assert.IsNull(s.ShiftPlots[0].Crop, "다 거두면 빈 밭");
+            Assert.AreEqual(4, s.Ingredient("strawberry"));
             s.Shift.Start();
             Assert.AreEqual(0, s.HarvestPlot(1), "영업 중엔 못 거둠");
             Assert.IsFalse(s.Plant(0, "strawberry_patch"), "영업 중엔 못 심음");
@@ -634,6 +639,8 @@ namespace TodayDangol.Tests
             Assert.AreEqual("hint.buy_set", s.ShiftHint()?.Key);
             Assert.IsTrue(s.Buy("set2"));
             Assert.AreEqual("hint.place_set", s.ShiftHint()?.Key);
+            s.Config.shift.hintSeats = 0;   // 자리가 넉넉하면 일부러 넣어 둔 세트를 놓으라고 하지 않음 (다른 안내를 가렸음)
+            Assert.AreNotEqual("hint.place_set", s.ShiftHint()?.Key);
         }
 
         [Test]

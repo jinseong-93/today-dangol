@@ -8,6 +8,8 @@ namespace TodayDangol.Logic
     {
         public string Crop;
         public int Grown;
+        /// <summary>이미 거둔 수 (창고가 차서 일부만 거두면 나머지는 밭에 남음, 2026-11-17).</summary>
+        public int Taken;
     }
 
     /// <summary>
@@ -55,6 +57,7 @@ namespace TodayDangol.Logic
                     var c = save.shiftPlots[i];
                     if (string.IsNullOrEmpty(c.id) || ShiftCropDef(c.id) == null) continue;
                     ShiftPlots[i].Crop = c.id; ShiftPlots[i].Grown = Math.Max(0, c.n);
+                    if (save.shiftPlotTaken != null && i < save.shiftPlotTaken.Count) ShiftPlots[i].Taken = Math.Max(0, save.shiftPlotTaken[i]);
                 }
             _specialOff = save.todaySpecial == "-";
             TodaySpecial = string.IsNullOrEmpty(save.todaySpecial) || _specialOff ? null : save.todaySpecial;
@@ -68,7 +71,7 @@ namespace TodayDangol.Logic
 
         private void SaveShiftGarden(SaveData s)
         {
-            foreach (var p in ShiftPlots) s.shiftPlots.Add(new CountData { id = p.Crop ?? "", n = p.Grown });
+            foreach (var p in ShiftPlots) { s.shiftPlots.Add(new CountData { id = p.Crop ?? "", n = p.Grown }); s.shiftPlotTaken.Add(p.Taken); }
             s.todaySpecial = TodaySpecial ?? (_specialOff ? "-" : "");
             s.shiftsPlayed = ShiftsPlayed;
             s.shiftBest = ShiftBestCoins;
@@ -110,29 +113,41 @@ namespace TodayDangol.Logic
             if (!CanPlant(plot, crop)) return false;
             var c = ShiftCropDef(crop);
             Coins -= c.seedCost;
-            ShiftPlots[plot].Crop = crop; ShiftPlots[plot].Grown = 0;
+            ShiftPlots[plot].Crop = crop; ShiftPlots[plot].Grown = 0; ShiftPlots[plot].Taken = 0;
             Metrics.cropsPlanted++;
             return true;
         }
 
-        /// <summary>다 익은 밭을 지금 거둘 수 있나: 창고에 거둔 것 전부가 들어갈 자리가 있어야 함.
-        /// A(넘친 건 버림 — 창고가 차 있으면 '+0'에 씨앗 코인만 날림) → B(자리가 날 때까지 익은 채로 기다림) (2026-11-17 코드 검토).</summary>
+        /// <summary>
+        /// 다 익은 밭을 지금 거둘 수 있나: 창고에 한 칸이라도 자리가 있어야 함.
+        /// A(넘친 건 버림 — 창고가 차 있으면 '+0'에 씨앗 코인만 날림) → B(전부 들어갈 때만 거둠 — 6/9에도 '꽉 찼어요'가 떠 엉뚱했음)
+        /// → C(들어가는 만큼만 거두고 나머지는 밭에 남김, 저장됨) (2026-11-17 코드 검토 두 번).
+        /// </summary>
         public bool CanHarvest(int plot)
         {
             if (ShiftBusy || !IsPlotRipe(plot)) return false;
             var c = ShiftCropDef(ShiftPlots[plot].Crop);
-            return Ingredient(c.ingredient) + c.yield <= IngredientCap;
+            return Ingredient(c.ingredient) < IngredientCap;
         }
 
-        /// <summary>다 익은 밭을 거둠 → 재료. 밭은 비워짐. 돌려줌 = 거둔 수 (창고에 자리가 없으면 0, 밭은 익은 채).</summary>
+        /// <summary>밭에 남은 수확 (거두기 전이면 수확량 전부).</summary>
+        public int PlotLeft(int plot)
+        {
+            var p = ShiftPlots[plot];
+            var c = p.Crop != null ? ShiftCropDef(p.Crop) : null;
+            return c == null ? 0 : Math.Max(0, c.yield - p.Taken);
+        }
+
+        /// <summary>다 익은 밭을 거둠 → 재료 (창고에 들어가는 만큼). 다 거두면 밭이 비워짐. 돌려줌 = 거둔 수.</summary>
         public int HarvestPlot(int plot)
         {
             if (!CanHarvest(plot)) return 0;
             var c = ShiftCropDef(ShiftPlots[plot].Crop);
             int have = Ingredient(c.ingredient);
-            int add = c.yield;
+            int add = Math.Min(PlotLeft(plot), IngredientCap - have);
             _ingredients[c.ingredient] = have + add;
-            ShiftPlots[plot].Crop = null; ShiftPlots[plot].Grown = 0;
+            ShiftPlots[plot].Taken += add;
+            if (PlotLeft(plot) <= 0) { ShiftPlots[plot].Crop = null; ShiftPlots[plot].Grown = 0; ShiftPlots[plot].Taken = 0; }
             Metrics.cropsHarvested++;
             if (TodaySpecial == null && !_specialOff) TodaySpecial = AvailableSpecials().Find(m => SpecialIngredient(m) == c.ingredient);   // 처음 거두면 알아서 오늘의 특별 메뉴로
             return add;
