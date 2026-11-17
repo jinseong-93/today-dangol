@@ -618,6 +618,8 @@ namespace TodayDangol.Logic
         /// <summary>영업 사이 안내(GameSession.ShiftHint): 자리가 hintSeats보다 적으면 이 테이블 세트를 권함.</summary>
         public string hintSet = "table_set2";
         public int hintSeats = 8;
+        /// <summary>넓힐 때마다 권하는 자리 수를 이만큼 늘림 (2026-11-17 '안내만 따르는 봇': 넓혀도 자리 8에서 멈춰 넓힌 카페가 비었음).</summary>
+        public int hintSeatsPerFloor = 4;
         /// <summary>테마 재화를 안 씀 (기획 v6 8장 '재화는 코인 하나'): 상위 가구도 코인만, 손님이 재화를 안 줌.</summary>
         public bool coinsOnly = false;
         // ---- 주방 (자동)

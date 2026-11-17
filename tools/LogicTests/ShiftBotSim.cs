@@ -174,6 +174,104 @@ namespace TodayDangol.Tests
             Assert.Less(s.Coins, 5000, "코인이 쓸 데 없이 쌓이면 안 됨 (처음엔 40판 뒤 12,800)");
         }
 
+        /// <summary>
+        /// 안내만 따르는 사람 (2026-11-17): 영업 사이 연두색 안내 한 줄(ShiftHint)만 보고 그대로 하고, 그 밖엔 아무것도 안 삼.
+        /// 보는 것: 안내대로 했는데 안 되는 일(막힘)이 없는지 · 같은 안내가 끝없이 되풀이되지 않는지 · 안내만으로 직원·넓히기까지 가는지.
+        /// </summary>
+        [Test]
+        public void 안내만_따르면_40판()
+        {
+            var bot = new Bot { Think = 1.6f, PourSd = 0.09f, Sloppy = 0.4f };
+            var s = new GameSession(LoadDb(), 7);
+            var rng = new Random(99);
+            var stuck = new List<string>();
+            var seen = new Dictionary<string, int>();
+            int firstTen = 0, lastTen = 0;
+            for (int k = 1; k <= 40; k++)
+            {
+                var did = new List<string>();
+                for (int step = 0; step < 12; step++)
+                {
+                    var h = s.ShiftHint();
+                    if (h == null) break;
+                    seen[h.Key] = seen.TryGetValue(h.Key, out var n) ? n + 1 : 1;
+                    if (h.Key == "hint.save_expand") { did.Add($"모으는 중({h.Num})"); break; }   // 할 일 없음 — 모으라는 말
+                    if (!FollowHint(s, h)) { stuck.Add($"{k}판 {h.Key} {h.ArgKey}"); break; }
+                    did.Add(h.Key.Replace("hint.", ""));
+                    if (step == 11) stuck.Add($"{k}판 안내가 12번 넘게 이어짐 ({h.Key})");
+                }
+                var st = RunShift(s, bot, rng, out int seats, new Pressure());
+                if (k <= 10) firstTen += st.Coins; if (k > 30) lastTen += st.Coins;
+                TestContext.Progress.WriteLine($"{k,2}판 | 자리 {seats,2} · 바닥 {s.FloorLevel} · 직원 {s.StaffLevel("busser")}/{s.StaffLevel("server")}/{s.StaffLevel("cook")} · 머신 Lv{s.StationLevel(s.Config.shift.machineStation)} 오븐 Lv{s.StationLevel(s.Config.shift.kitchenStation)} | 코인 +{st.Coins,4} 남은 {s.Coins,5} · 놓침 {st.LeftUnserved} | 한 것: {string.Join(", ", did)}");
+            }
+            TestContext.Progress.WriteLine($"[안내만] 나온 안내 {string.Join(" · ", seen.Select(kv => kv.Key.Replace("hint.", "") + " " + kv.Value))} · 처음 10판 평균 {firstTen / 10} → 마지막 10판 평균 {lastTen / 10} · 남은 코인 {s.Coins}");
+            foreach (var x in stuck) TestContext.Progress.WriteLine("  막힘: " + x);
+            Assert.IsEmpty(stuck, "안내대로 했는데 안 되거나 끝없이 이어지는 곳");
+            Assert.AreEqual(3, new[] { "busser", "server", "cook" }.Count(id => s.StaffLevel(id) > 0), "안내만으로 직원 셋까지");
+            Assert.GreaterOrEqual(s.FloorLevel, 1, "안내만으로 넓히기까지");
+            Assert.Greater(lastTen, firstTen * 1.2, "안내만 따라도 벌이가 늘어야 함");
+        }
+
+        /// <summary>안내 한 줄을 사람처럼 따라 함. 안 되면 false (= 막힘).</summary>
+        private static bool FollowHint(GameSession s, GameSession.ShiftHintInfo h)
+        {
+            var sc = s.Config.shift;
+            switch (h.Key)
+            {
+                case "hint.harvest":
+                {
+                    bool any = false;
+                    for (int i = 0; i < s.ShiftPlots.Count; i++) if (s.CanHarvest(i) && s.HarvestPlot(i) > 0) any = true;
+                    return any;
+                }
+                case "hint.buy_set": return s.Buy(sc.hintSet);
+                case "hint.place_set":
+                {
+                    int idx = s.Inventory.FindIndex(id => s.Db.GetFurniture(id)?.IsTableSet == true);
+                    if (idx < 0) return false;
+                    string id0 = s.Inventory[idx];
+                    // 사람은 빛나는 칸 아무 데나 — 통로를 남기는 시작 배치 모양 먼저, 없으면 빛나는 첫 칸
+                    for (int y = 6; y < s.Layout.Height - 1; y += 3)
+                        foreach (int x in new[] { 1, 4 })
+                            if (s.CanPlaceFromInventory(id0, new Cell(x, y))) return s.PlaceFromInventory(idx, new Cell(x, y));
+                    for (int y = 0; y < s.Layout.Height; y++)
+                        for (int x = 0; x < s.Layout.Width; x++)
+                            if (s.CanPlaceFromInventory(id0, new Cell(x, y))) return s.PlaceFromInventory(idx, new Cell(x, y));
+                    return false;   // 놓을 데가 없는데 '놓으세요'
+                }
+                case "hint.hire":
+                    foreach (var d in sc.staff)
+                    {
+                        var def = s.StaffDefOf(d.id);
+                        string name = !string.IsNullOrEmpty(d.nameKey) ? d.nameKey : def?.nameKey;
+                        if (name == h.ArgKey && s.StaffLevel(d.id) <= 0) return s.Hire(d.id);
+                    }
+                    return false;
+                case "hint.expand": return s.Expand();
+                case "hint.plant":
+                {
+                    var crop = BestCrop(s);
+                    bool any = false;
+                    for (int i = 0; i < s.ShiftPlots.Count; i++)
+                        if (s.ShiftPlots[i].Crop == null && crop != null && s.Plant(i, crop.id)) any = true;
+                    return any;
+                }
+                case "hint.staff_up":
+                    foreach (var d in sc.staff)
+                    {
+                        var def = s.StaffDefOf(d.id);
+                        string name = !string.IsNullOrEmpty(d.nameKey) ? d.nameKey : def?.nameKey;
+                        if (name == h.ArgKey && s.StaffLevel(d.id) > 0) return s.UpgradeStaff(d.id);
+                    }
+                    return false;
+                case "hint.station":
+                    foreach (var id in new[] { sc.machineStation, sc.kitchenStation })
+                        if (s.Db.GetStation(id)?.nameKey == h.ArgKey) return s.UpgradeStation(id);
+                    return false;
+            }
+            return false;
+        }
+
         /// <summary>영업 사이에 코인 쓰기 (봇): 자리 → 직원·넓히기(큰 목표) → 기구 레벨 · 직원 레벨 · 장식 중 가장 싼 것.</summary>
         private static void SpendBetween(GameSession s, List<string> bought)
         {

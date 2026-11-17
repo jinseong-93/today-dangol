@@ -449,7 +449,8 @@ namespace TodayDangol.Game
                 float up = 0.045f + (S.TodaySpecial != null ? 0.045f : 0f) + (_blockedSeats > 0 ? 0.037f : 0f);
                 var hr = new Rect(gb.x, b.y - H * up, b.xMax - gb.x, H * 0.038f);
                 PaperPanel(hr, new Color(0.86f, 0.95f, 0.8f), 1);
-                string text = _hint.ArgKey != null ? string.Format(T(_hint.Key), T(_hint.ArgKey)) : T(_hint.Key);
+                string text = _hint.Num >= 0 ? string.Format(T(_hint.Key), _hint.Num.ToString("N0"))
+                            : _hint.ArgKey != null ? string.Format(T(_hint.Key), T(_hint.ArgKey)) : T(_hint.Key);
                 FitLabel(new Rect(hr.x + 10, hr.y, hr.width - 20, hr.height), text, _smallCenter);
             }
             // 오늘의 특별 메뉴 (버튼 위 작은 띠)

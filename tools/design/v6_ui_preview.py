@@ -105,7 +105,7 @@ def screen_idle():
     # 지금 하면 좋은 일 한 줄 (GameGui.Shift: 특별 메뉴 띠·막힌 자리 띠 위). 가장 긴 문구들이 칸에 들어가는지도 같이 검사
     hr = (gb[0], b[1] - H * (0.045 + 0.045 + 0.037), b[0] + b[2] - gb[0], H * 0.038)
     nine(im, 'ui_paper', hr, 3, 1, (0.86, 0.95, 0.8))
-    hints = [T['hint.harvest'], T['hint.buy_set'].format(T['furn.table_set2']), T['hint.place_set'].format(T['furn.table_set4']), T['hint.hire'].format(T['staff.barista']), T['hint.expand'], T['hint.plant'], T['hint.station'].format(T['station.coffee_machine'])]
+    hints = [T['hint.harvest'], T['hint.buy_set'].format(T['furn.table_set2']), T['hint.place_set'].format(T['furn.table_set4']), T['hint.staff_up'].format(T['staff.barista']), T['hint.save_expand'].format('4,463'), T['hint.hire'].format(T['staff.barista']), T['hint.expand'], T['hint.plant'], T['hint.station'].format(T['station.coffee_machine'])]
     longest = max(hints, key=lambda s_: ImageDraw.Draw(im).textlength(s_, font=F(SMALL)))
     for s_ in hints:
         if s_ is not longest: center_fit(Image.new('RGBA', (4, 4)), (0, 0, hr[2] - 20, hr[3]), s_, SMALL)     # 그리지 않고 폭만 검사

@@ -43,13 +43,22 @@ namespace TodayDangol.Logic
         public bool MarkTip(string key) => !string.IsNullOrEmpty(key) && _tipsSeen.Add(key);
 
         /// <summary>안내 한 줄: 문구 키 + 끼워 넣을 이름의 문구 키 (없으면 null).</summary>
-        public class ShiftHintInfo { public string Key; public string ArgKey; }
+        public class ShiftHintInfo { public string Key; public string ArgKey; public long Num = -1; }
 
         /// <summary>
         /// 영업 사이에 지금 하면 좋은 일 하나 (없으면 null). 순서 = 봇으로 잰 '권하는 순서':
         /// 다 익은 밭 거두기 → 테이블 세트(자리 hintSeats까지) → 직원(싼 것부터, 바리스타 보조는 넓힌 뒤) → 넓히기(직원 둘 뒤) → 빈 밭에 심기 → 기구 레벨.
         /// 살 수 있을 때만 말함 — 코인이 모자란 걸 재촉하지 않음.
         /// </summary>
+        /// <summary>이 테이블 세트를 놓을 칸이 하나라도 있나 (없으면 '사세요'를 권하지 않음 — 사도 못 놓음).</summary>
+        private bool CanPlaceAnywhere(FurnitureDef set)
+        {
+            for (int y = 0; y < Layout.Height; y++)
+                for (int x = 0; x < Layout.Width; x++)
+                    if (Layout.CanPlaceSet(new Cell(x, y), SeatsOf(set), ExtrasOf(set))) return true;
+            return false;
+        }
+
         public ShiftHintInfo ShiftHint()
         {
             if (!ShiftMode || Shift.IsOpen) return null;
@@ -59,7 +68,7 @@ namespace TodayDangol.Logic
             var held = Inventory.Find(id => Db.GetFurniture(id)?.IsTableSet == true);
             if (held != null) return new ShiftHintInfo { Key = "hint.place_set", ArgKey = Db.GetFurniture(held).nameKey };
             var set = Db.GetFurniture(sc.hintSet);
-            if (set != null && SeatCount < sc.hintSeats && Coins >= PriceOf(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
+            if (set != null && SeatCount < sc.hintSeats + sc.hintSeatsPerFloor * FloorLevel && Coins >= PriceOf(set) && CanPlaceAnywhere(set)) return new ShiftHintInfo { Key = "hint.buy_set", ArgKey = set.nameKey };
             int hired = 0;
             foreach (var d in sc.staff) if (StaffLevel(d.id) > 0) hired++;
             StaffDef pick = null; ShiftStaffDef pickShift = null;
@@ -74,12 +83,26 @@ namespace TodayDangol.Logic
             if (hired >= 2 && NextExpandCost >= 0 && Coins >= NextExpandCost) return new ShiftHintInfo { Key = "hint.expand" };
             for (int i = 0; i < ShiftPlots.Count; i++)
                 if (ShiftPlots[i].Crop == null && sc.crops.Exists(c => Coins >= c.seedCost)) return new ShiftHintInfo { Key = "hint.plant" };
+            // 기구 · 직원 레벨 중 가장 싼 것 (2026-11-17 '안내만 따르는 봇': 직원 레벨은 안내에 없어 코인이 5,000 넘게 쌓였음)
+            // 넓히기가 남았으면 가진 코인의 절반까지만 권함 — 작은 것에 다 쓰면 넓히기(5,000)에 못 감 (봇 SpendBetween과 같은 규칙)
+            long spend = NextExpandCost >= 0 ? Coins / 2 : Coins;
+            ShiftHintInfo best = null; int bestCost = int.MaxValue;
             foreach (var id in new[] { sc.machineStation, sc.kitchenStation })
             {
                 int cost = StationUpgradeCost(id);
                 var st = Db.GetStation(id);
-                if (st != null && cost >= 0 && Coins >= cost) return new ShiftHintInfo { Key = "hint.station", ArgKey = st.nameKey };
+                if (st != null && cost >= 0 && spend >= cost && cost < bestCost) { bestCost = cost; best = new ShiftHintInfo { Key = "hint.station", ArgKey = st.nameKey }; }
             }
+            foreach (var d in sc.staff)
+            {
+                var def = StaffDefOf(d.id);
+                int cost = StaffUpgradeCost(d.id);
+                if (def != null && cost >= 0 && spend >= cost && cost < bestCost)
+                { bestCost = cost; best = new ShiftHintInfo { Key = "hint.staff_up", ArgKey = !string.IsNullOrEmpty(d.nameKey) ? d.nameKey : def.nameKey }; }
+            }
+            if (best != null) return best;
+            // 살 게 없고 넓히기를 모으는 중이면 얼마 남았는지 (2026-11-17 '안내만 따르는 봇': 모으는 판엔 안내가 없어 왜 아무것도 안 권하는지 몰랐음)
+            if (hired >= 2 && NextExpandCost > Coins) return new ShiftHintInfo { Key = "hint.save_expand", Num = NextExpandCost - Coins };
             return null;
         }
 

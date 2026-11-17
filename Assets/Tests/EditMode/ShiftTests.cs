@@ -953,10 +953,14 @@ namespace TodayDangol.Tests
             Assert.AreEqual("hint.buy_set", s.ShiftHint().Key);
             c.hintSeats = 2;                                // 자리는 이미 충분
             Assert.IsTrue(s.Hire("busser")); Assert.IsTrue(s.Hire("server"));
-            Assert.IsNull(s.ShiftHint(), "바리스타 보조는 넓히기 전엔 안 권함 · 넓힐 코인도 없음");
+            var save = s.ShiftHint();   // 바리스타 보조는 넓히기 전엔 안 권함 · 넓힐 코인도 없음 → 모으는 중 (2026-11-17)
+            Assert.AreEqual("hint.save_expand", save?.Key);
+            Assert.AreEqual(s.NextExpandCost - s.Coins, save.Num, "넓히기까지 남은 코인");
             s.DebugAddCoins(100000);
             Assert.AreEqual("hint.expand", s.ShiftHint().Key, "직원 둘 뒤에 넓히기");
             Assert.IsTrue(s.Expand());
+            Assert.AreEqual("hint.buy_set", s.ShiftHint().Key, "넓히면 권하는 자리도 늘어남 (2026-11-17)");
+            s.Config.shift.hintSeatsPerFloor = 0;
             Assert.AreEqual("hint.hire", s.ShiftHint().Key);
             Assert.AreEqual("staff.barista", s.ShiftHint().ArgKey, "넓힌 뒤 바리스타 보조 (영업 모드 이름)");
             s.Shift.Start();

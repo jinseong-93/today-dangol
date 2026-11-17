@@ -3360,6 +3360,14 @@
     {
       "key": "toast.leveled",
       "value": "{0} 레벨 업! Lv {1}"
+    },
+    {
+      "key": "hint.staff_up",
+      "value": "가게 → 직원: {0} 레벨을 올리면 더 빨라져요"
+    },
+    {
+      "key": "hint.save_expand",
+      "value": "넓히기까지 {0}코인 남았어요 · 모으는 중"
     }
   ]
 }
