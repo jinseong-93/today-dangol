@@ -843,8 +843,36 @@ def draw(art):
             p[x, y] = PAL[ch]
     return im
 
+# 음식·재료 아이콘은 외곽선을 '맞닿은 색의 진한 버전'으로 (2026-11-19 그림 다듬기 — 처음 보는 검토자: 카운터 위 음식의 외곽선만
+# 검정에 가까워 배경·나무 쟁반과 따로 놂). 잉크 점마다 상하좌우의 채움 색 중 가장 많은 것을 따뜻하게 어둡게. 채움이 안 닿은 잉크(김 등)는 그대로.
+SELOUT = ("menu_", "ing_")
+
+
+def selout(im):
+    src = im.copy(); q = src.load(); p = im.load(); w, h = im.size
+    ink = PAL["k"]
+    for y in range(h):
+        for x in range(w):
+            if q[x, y] != ink: continue
+            near = [q[x + i, y + j] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + i < w and 0 <= y + j < h]
+            fills = [c for c in near if c[3] and c != ink]
+            if not fills: continue
+            r, g, b, _ = max(set(fills), key=fills.count)
+            c = (int(r * 0.48), int(g * 0.4), int(b * 0.34))
+            def clear(i, j): return not (0 <= x + i < w and 0 <= y + j < h) or q[x + i, y + j][3] == 0
+            outer = any(clear(i, j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            shade_side = clear(0, 1) or clear(1, 0)   # 아래·오른쪽 바깥 = 그늘 쪽 (빛은 왼쪽 위)
+            # 바깥 테두리는 진하게(크림색 UI 위에서도 또렷이), 아래·오른쪽은 더 진하게(검토: 쿠키 밑변이 나무 쟁반에 묻힘), 안쪽 선만 밝게 허용
+            cap = 140 if shade_side else 190 if outer else 280
+            if sum(c) > cap:
+                k = cap / sum(c); c = tuple(int(v * k) for v in c)
+            p[x, y] = c + (255,)
+    return im
+
+
 for name, art in ICONS.items():
     im = draw(art); assert im.size == (16, 16), (name, im.size)
+    if name.startswith(SELOUT): im = selout(im)
     im.save(os.path.join(OUT, name + ".png"))
 # 오른쪽을 가리키는 안내 화살표 = 아래 화살표를 반시계로 90도
 Image.open(os.path.join(OUT, 'guide_arrow.png')).rotate(90).save(os.path.join(OUT, 'guide_arrow_r.png'))
