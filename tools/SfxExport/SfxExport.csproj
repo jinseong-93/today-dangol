@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 효과음을 Unity 없이 WAV로 뽑고 잼 (2026-11-19). 게임과 같은 SfxSynth.cs를 그대로 씀.
+       사용: dotnet run (project tools/SfxExport) 뒤에 출력 폴더 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Game/Core/SfxSynth.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

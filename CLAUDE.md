@@ -115,6 +115,7 @@
 - 그림 다시 만들기: `python3 tools/design/export_topdown.py .`
   - 방 그림은 픽셀이 같아도 다시 저장된다. `python3 tools/design/revert_same_rooms.py`로 보이는 점이 같은 것만 되돌린다. — 이유: RGBA `getbbox()`는 알파만 봐서 색이 바뀐 방까지 되돌린 적이 있다.
   - 그림 검사: `python3 tools/design/check_sprites.py`
+- 효과음: 합성은 `Game/Core/SfxSynth.cs`(순수 C#). `dotnet run --project tools/SfxExport -- docs/design/drafts/sfx/새것`로 WAV + 숫자 표(크기 dB · 끝 '딱' · 고리 이음새). 소리를 바꾸면 돌려서 사용자가 듣게 한다.
 - 데이터: `python3 tools/data/build_v3_data.py`. 경제 엑셀: `python3 tools/economy/build_econ_v3.py`.
 - 실행 환경: Python 3 + Pillow, 한글 라벨은 NanumGothic(apt fonts-nanum).
 - PNG는 LFS를 쓰지 않는다. `docs/**`·`Assets/Resources/Sprites/**`·`Assets/Art/AppIcon` 등은 `.gitattributes`에서 일반 파일이다. — 이유: 클라우드 세션은 LFS 업로드가 막혀 있다. 새 PNG 폴더도 여기에 추가한다.
