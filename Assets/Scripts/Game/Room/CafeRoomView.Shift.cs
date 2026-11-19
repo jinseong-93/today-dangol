@@ -258,7 +258,8 @@ namespace TodayDangol.Game
                     var ic = IconSprite("menu_" + sh.Pickup[i]);
                     if (ic == null) continue;
                     float x = (i - (sh.Pickup.Count - 1) / 2f) * 12f;
-                    Put(ic, pp + new Vector2(x - (V6Room ? 3f : 4f), (V6Room ? CounterTopV6 + 1f : CounterTop) + (i % 2) * 3f), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(V6Room ? 1.1f : 0.85f, V6Room ? 1.1f : 0.85f));
+                    // v6: 음식 밑변을 쟁반 윗면 가운데로 (2026-11-19: 아이콘 아래 빈 2줄 때문에 쟁반 뒤 가장자리에 떠 보였음)
+                    Put(ic, pp + new Vector2(x - (V6Room ? 3f : 4f), (V6Room ? CounterTopV6 - 3f : CounterTop) + (i % 2) * (V6Room ? 2f : 3f)), sh.PickupCell.Y * 10 + 2 + i, Color.white, new Vector2(V6Room ? 1.1f : 0.85f, V6Room ? 1.1f : 0.85f));
                 }
             }
             foreach (var w in _shiftWalkers.Values) DrawShiftGuest(w);
