@@ -5,7 +5,7 @@ B = 세로 테이블 시안: drafts/mockup/table_long_v.png(1칸 테이블 그�
 사용: python3 tools/design/v6_decorated_mockup.py [out.png]
 """
 import json, os, sys
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'docs/design/drafts/꾸민_카페_목업.png'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'docs/design/drafts/꾸민_카페_비교.png'
 sys.argv = [sys.argv[0], '/dev/null']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import v6_ui_preview as u
@@ -17,18 +17,21 @@ LAY = json.load(open(u.R + 'Data/sprite_layout.json', encoding='utf-8')); GP = (
 LONG_V = Image.open('docs/design/drafts/mockup/table_long_v.png').convert('RGBA')
 
 
-def render(items, scroll=0.0):
+def render(items, scroll=0.0, view=None):
     """items = [(층 y, 순서, 그리기(layer, r, H1))] → 방 영역 그림 (scroll: 위에서부터 내린 비율 0~1)."""
     bg = spr('Room', D['day'])
     W1, H1 = round(bg.width / PPU), round(bg.height / PPU)
     r = {'pivotX': D['pivotX'] / PPU, 'pivotY': D['pivotY'] / PPU}
     layer = Image.new('RGBA', (W1, H1), (0, 0, 0, 0))
     for _, _, f in sorted(items, key=lambda t: (t[0], t[1])): f(layer, r, H1)
-    k = REGION[2] / D['viewW']
+    # view = (왼쪽 월드 x, 보이는 폭) — 없으면 게임 지금처럼 배경 폭 전체(viewW)를 화면 폭에 맞춤
+    x0, vw = view if view else (-r['pivotX'], D['viewW'])
+    k = REGION[2] / vw
     full = bg.resize((round(W1 * k), round(H1 * k)), Image.LANCZOS)
     full.alpha_composite(layer.resize(full.size, Image.NEAREST))
+    left = int((r['pivotX'] + x0) * k)
     top = int((full.height - REGION[3]) * scroll)
-    return full.crop((0, top, int(REGION[2]), top + int(REGION[3])))
+    return full.crop((left, top, left + int(REGION[2]), top + int(REGION[3])))
 
 
 def at(layer, r, H1, im, wx, wy, pivx, pivy, flip=False):
@@ -103,28 +106,35 @@ def plan_b():
     return it
 
 
-def screen(items, scroll, title_note):
+def plan_c():
+    """덜어낸 배치: 한 테마(숲 · 나무색)로 가구 넷, 세트 둘 + 2인 테이블 하나, 빈 바닥을 남김."""
+    it = [actor('Owner', 'owner_front', 2, 2), actor('Staff', 'server_side', 3, 7)]
+    it += [chair('py', 1, 4), chair('py', 2, 4), furn('table_wide', 1, 5, 2), top_item('flower_vase', 2, 5), guest('cat_a', 'py', 1, 4), guest('rabbit_a', 'py', 2, 4)]
+    it += [chair('py', 4, 4), chair('py', 5, 4), furn('table_wide', 4, 5, 2), guest('penguin_a', 'py', 5, 4)]
+    it += [chair('py', 3, 9), chair('my', 3, 10), furn('table', 3, 9, 2), top_item('mini_cactus', 3, 9), guest('bear_b', 'py', 3, 8)]
+    it += [furn('monstera', 0, 3), furn('bookshelf', 0, 8), furn('wildflower', 6, 3), furn('herbarium_shelf', 6, 8)]
+    return it
+
+
+def screen(items, scroll, title_note, view=None):
     im = u.base(staff=False)
-    im.paste(render(items, scroll), (int(REGION[0]), int(REGION[1])))
+    im.paste(render(items, scroll, view), (int(REGION[0]), int(REGION[1])))
     u.room_buttons(im)
     return im
 
 
 if __name__ == '__main__':
-    a, b = screen(plan_a(), 0.0, ''), screen(plan_b(), 0.0, '')
-    # 좌석 부분 확대 (방 영역 가운데 아래 — 1인 테이블 · 세로 테이블 줄)
-    rx, ry, rw, rh = REGION
-    def zoom(im):
-        box = (int(rx + rw * 0.08), int(ry + rh * 0.42), int(rx + rw * 0.92), int(ry + rh * 0.78))
-        c = im.crop(box); return c.resize((W, int(c.height * W / c.width)), Image.NEAREST)
-    shots = [('A · 지금 게임으로 가능한 배치', a), ('A · 1인 테이블 + 사방 의자 (확대)', zoom(a)),
-             ('B · 세로 테이블 시안', b), ('B · 세로 테이블 (확대)', zoom(b))]
+    BIG = (-12, 7 * 48 + 24)    # 카페 바닥(7칸 = 336) + 양옆 12px만 보이게 → 지금보다 약 1.18배
+    shots = [('지금 (A)', screen(plan_a(), 0.0, '')),
+             ('① 덜어내기', screen(plan_c(), 0.0, '')),
+             ('② 덜어내기 + 카페 크게', screen(plan_c(), 0.0, '', BIG)),
+             ('③ 지금 배치 + 카페 크게', screen(plan_a(), 0.0, '', BIG))]
     lab = 90
     sheet = Image.new('RGB', (len(shots) * (W + 40) + 40, H + lab + 80), (246, 240, 230))
     d = ImageDraw.Draw(sheet)
     for i, (name, im) in enumerate(shots):
         x = 40 + i * (W + 40)
-        d.text((x, 40), name, font=F(52, True), fill=(70, 50, 38))
+        d.text((x, 40), name, font=F(56, True), fill=(70, 50, 38))
         sheet.paste(im.convert('RGB'), (x, 40 + lab))
     sheet = sheet.resize((sheet.width * 2 // 5, sheet.height * 2 // 5), Image.LANCZOS)
     sheet.save(OUT); print('ok', OUT, sheet.size)
