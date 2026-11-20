@@ -422,6 +422,15 @@ namespace TodayDangol.Game
         private ShiftStationSpot StationSpot(Cell c) => S.ShiftStations.Find(s => s.x == c.X && s.y == c.Y);
 
         /// <summary>기구 그림의 가운데 (월드). v6 배경은 그림에서 잰 x(ax), 아니면 칸 가운데.</summary>
+        /// <summary>v6 영업 사이 사장님을 누르는 칸 (모자 바꾸기, 2026-11-20). 그림보다 조금 넓게.</summary>
+        public Rect GuiOwnerRect()
+        {
+            if (_cam == null) return new Rect();
+            var a = WorldToGui(_owner.Pos + new Vector2(-18f, 60f));
+            var b = WorldToGui(_owner.Pos + new Vector2(18f, -4f));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
         private Vector2 StationCenter(Cell c)
         {
             var p = CellCenter(c);

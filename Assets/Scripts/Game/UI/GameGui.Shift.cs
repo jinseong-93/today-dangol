@@ -440,6 +440,7 @@ namespace TodayDangol.Game
             }
             // v6 텃밭 바로 누르기 — 버튼을 먼저 그려 버튼 위 누르기는 버튼이 가져감
             DrawV6PlotTaps(region, modal);
+            DrawOwnerHatTap(region, modal);
             // 가구에 길이 막힌 자리 (2026-11-10): 그런 자리엔 영업 때 손님이 안 앉음 → 왜 손님이 적은지 알려 줌. 0.5초마다 다시 셈.
             if (Time.unscaledTime >= _blockedSeatsAt) { _blockedSeats = sh.UnreachableSeatCount(); _blockedSeatsAt = Time.unscaledTime + 0.5f; }
             if (_blockedSeats > 0)
@@ -627,6 +628,33 @@ namespace TodayDangol.Game
             if (Button(new Rect(p.center.x - p.width * 0.2f, p.yMax - lh * 1.8f, p.width * 0.4f, lh * 1.4f), T("ui.howto_ok"), Orange, !modal))
             { _howToOpen = false; _howToSeen = true; }
             if (!modal && Event.current.type == EventType.MouseDown && p.Contains(Event.current.mousePosition)) Event.current.Use();
+        }
+
+        /// <summary>
+        /// 영업 사이에 사장님을 누르면 받은 모자를 차례로 바꿔 씀 (2026-11-20: 영업 모드엔 모자를 바꿀 곳이 없었음 — 마을 모드에만 있었음).
+        /// 모자가 없으면 아무 일도 안 함(누르기는 방 이동 그대로).
+        /// </summary>
+        private bool _ownerDown;
+        private Vector2 _ownerDownPos;
+
+        private void DrawOwnerHatTap(Rect region, bool modal)
+        {
+            if (S.OwnedHats.Count == 0 || _decorate || IsHome || _gardenOpen) return;   // 꾸미기·집·정원 창에선 칸 누르기가 먼저
+            var e = Event.current;
+            var r = _room.GuiOwnerRect();
+            if (e.type == EventType.MouseDown)
+            {
+                _ownerDown = !modal && !_room.Pinching && region.Contains(e.mousePosition) && r.Contains(e.mousePosition);
+                _ownerDownPos = e.mousePosition;
+                return;
+            }
+            if (e.type != EventType.MouseUp || !_ownerDown) return;
+            _ownerDown = false;
+            if (modal || !r.Contains(e.mousePosition) || (e.mousePosition - _ownerDownPos).magnitude > DragThreshold) return;
+            e.Use();
+            string h = S.CycleOwnerHat();
+            Sfx.I.Play("tap");
+            _c.ShowToastText(string.Format(T("toast.owner_hat"), T(h == "" ? "hat.none" : "hat." + h)));
         }
 
         /// <summary>
