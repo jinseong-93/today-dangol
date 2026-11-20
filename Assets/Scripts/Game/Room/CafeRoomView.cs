@@ -301,8 +301,11 @@ namespace TodayDangol.Game
         private void ClampPan()
         {
             var l = PanLimit;
-            _pan = new Vector2(Mathf.Clamp(_pan.x, -l.x, l.x), Mathf.Clamp(_pan.y, -l.y, l.y));
+            _pan = new Vector2(Mathf.Clamp(_pan.x, -l.x, l.x), Mathf.Clamp(_pan.y, -l.y - BottomOverscroll, l.y));
         }
+
+        /// <summary>v6: 아래쪽 버튼 띠(정원 · 영업 시작) 높이만큼 그림 끝보다 더 내려 볼 수 있게 (2026-11-20 목업: 맨 아래 텃밭 상자가 버튼에 가려 안 보였음).</summary>
+        private float BottomOverscroll => V6Room && _ppx > 0f ? Screen.height * 0.1f / _ppx : 0f;
 
         private bool _viewingGarden;
         /// <summary>화면 가운데가 앞 데크보다 아래(정원)인지 — 카운터를 접는 데 씀. 경계에서 깜빡이지 않게 60px 여유 (2026-11-05).</summary>
