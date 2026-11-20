@@ -14,7 +14,7 @@
 - 지금 단계: v6 확인판을 **사용자가 Unity에서 3판 해 보고 재미를 판정하기 전**이다(기획 v6 10-3).
   - 확인 순서: `docs/unity-check-v6.md`. v3·v4 기능(마을·직원·예전 정원)은 영업 모드에서 숨겨져 있다(지우지 않음). 예전 확인 순서는 `docs/unity-check-v3.md`.
   - 영업 모드 가게는 영업에 닿는 것만 판다(바닥 · 머신·오븐 레벨 · 직원 3명 · 가구). 사도 영업·화면이 안 달라지는 건 숨긴다. — 이유: 2026-11-10 점검에서 안 움직이는 직원·안 보이는 벽 장식을 팔고 있었다.
-  - 맥 Claude Code가 Unity MCP로 확인을 대신 하게: `docs/unity-mcp-setup.md`(연결 단계는 '확인 필요' — 클라우드에서 Unity 문서 접속 불가).
+  - 맥 Claude Code가 Unity MCP로 확인을 대신 하게: `docs/unity-mcp-setup.md`(연결 단계는 '확인 필요' — 클라우드에서 Unity 문서 접속 불가). 장면 찍기는 `V6Check.Step(outDir)`(Assets/Editor, 내 저장 백업·되돌림).
   - 폰 빌드: `docs/phone-build.md`. Active Input Handling은 **Both**로 둔다 — New만이면 빌드한 앱에서 OnGUI가 입력을 못 받는다(이 게임 UI는 전부 OnGUI).
 
 ## 바꾸지 않는 원칙 (기획 확정)

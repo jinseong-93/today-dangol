@@ -39,6 +39,16 @@ namespace TodayDangol.Game
             _selectedInventory = S.Inventory.IndexOf(furnitureId);
         }
 
+        /// <summary>v6 자동 확인 (2026-11-20, Editor/V6Check): 처음 켰을 때 영업 방법 카드를 닫은 것처럼.</summary>
+        public void DebugCloseHowTo() { _howToOpen = false; _howToSeen = true; }
+
+        /// <summary>v6 자동 확인: 화면을 텃밭 쪽으로 내리고, open이면 정원 창도 엶. false면 창을 닫고 맨 위로.</summary>
+        public void DebugShowGarden(bool scroll, bool open)
+        {
+            _gardenOpen = open;
+            if (scroll) _room?.ScrollToV6Garden(); else _room?.ScrollToWorld(UnityEngine.Vector2.zero);
+        }
+
         public string DebugSelection => _selectedCell.HasValue ? $"cell {_selectedCell.Value.X},{_selectedCell.Value.Y}"
             : _selectedInventory >= 0 ? $"inventory {_selectedInventory}" : _barFocusId ?? "none";
     }
