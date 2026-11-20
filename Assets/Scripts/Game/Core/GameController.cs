@@ -204,6 +204,8 @@ namespace TodayDangol.Game
         {
             var t = Session.Db.Texts;
             string key = "toast.level_" + level;
+            // 테마 재화를 안 쓰는 모드(v6 영업)에선 '가끔 도토리를 줘요'가 없는 문구 (2026-11-20: 숨긴 재화를 준다고 했음)
+            if (!Session.UsesTokens && t.Has(key + "_coin")) key += "_coin";
             if (t.Has(key)) ShowToastText(string.Format(t.Get(key), t.Get(g.nameKey), t.Get("token." + g.theme)));
             LastLevelUpGuest = g.id;
             LastLevelUpAt = UnityEngine.Time.unscaledTime;

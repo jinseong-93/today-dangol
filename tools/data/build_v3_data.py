@@ -489,6 +489,8 @@ for k, v in {
     'aff.1': '처음 보는 손님', 'aff.2': '친구', 'aff.3': '단짝',
     'token.forest': '도토리', 'token.ocean': '조개', 'token.retro': '레트로 티켓',
     'toast.level_2': '{0}와(과) 친구가 됐어요! 수첩에 이야기가 생겼어요 · 이제 가끔 {1}을(를) 줘요',
+    'toast.level_2_coin': '{0}와(과) 친구가 됐어요! 영업 사이에 수첩에서 이야기를 읽어 보세요',
+    'toast.level_3_coin': '{0}와(과) 단짝이 됐어요! 수첩에 편지가 왔어요',
     'toast.level_3': '{0}와(과) 단짝이 됐어요! 수첩에 편지가 왔어요',
     'ui.hearts_progress': '♥ {0}/{1}', 'ui.hearts_max': '♥ {0}',
     'ui.guest_line': '{0} · {1}', 'ui.notebook': '손님', 'ui.notebook_title': '손님 수첩',
