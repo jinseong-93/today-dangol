@@ -25,52 +25,87 @@ TEA_TIP = hx('#C6E08A')
 SPROUT, SPROUT_L = hx('#58A04B'), hx('#9BD27A')
 
 
+SOIL_SH = (52, 32, 24, 90)   # 그림자: 흙을 따뜻하게 어둡게 (2회차: 차가운 회색 줄이 줄마다 떠 보였음)
+
+
 def shadow(cv, x, y, w):
-    """식물 밑 오른쪽 아래 그림자 (흙을 어둡게 — 반투명)."""
-    for i in range(w): cv.darken(x + i, y + 1, 0.35)
+    """식물 밑 오른쪽 아래 짧은 그림자 (반투명, 비어 있는 점만)."""
+    for i in range(w):
+        xx, yy = x + i, y + 1
+        if 0 <= xx < W and 0 <= yy < H and cv.p[xx, yy][3] == 0: cv.p[xx, yy] = SOIL_SH
 
 
-def plant(cv, kind, stage, x, y, rnd, k=1.0):
-    if stage == 0:            # 막 심음: 떡잎 두 장
-        shadow(cv, x, y, 3)
-        cv.set(x, y, SPROUT); cv.set(x, y - 1, SPROUT); cv.set(x - 1, y - 2, SPROUT_L); cv.set(x + 1, y - 2, SPROUT)
+def tone(pal, t):
+    """잎 색 한 단계 밝게/어둡게 (2회차: 같은 공이 복사된 것처럼 보였음)."""
+    f = 1.0 + 0.08 * t
+    return [tuple(min(255, int(v * f)) for v in c[:3]) + (255,) for c in pal]
+
+
+def plant(cv, kind, stage, x, y, rnd, k=1.0, t=0):
+    if stage == 0:            # 막 심음: 작물마다 다른 새싹 (2회차: 셋 다 같은 점이었음)
+        if kind == 'tea_field':           # 마주 난 두 잎 (V)
+            shadow(cv, x, y, 3)
+            cv.set(x, y, SPROUT); cv.set(x, y - 1, SPROUT)
+            cv.set(x - 1, y - 2, SPROUT_L); cv.set(x - 2, y - 2, SPROUT); cv.set(x + 1, y - 2, SPROUT); cv.set(x + 2, y - 3, SPROUT_L)
+        elif kind == 'strawberry_patch':  # 납작한 세 잎 (로제트)
+            shadow(cv, x - 1, y, 4)
+            for a, b, c in ((-2, 0, SPROUT), (2, 0, SPROUT), (0, -1, SPROUT_L), (-1, 0, SPROUT_L), (1, 0, SPROUT), (0, 0, GREEN_O)):
+                cv.set(x + a, y + b, c)
+        else:                              # 커피: 곧은 줄기 + 윤기 나는 잎 두 장
+            shadow(cv, x, y, 2)
+            for j in range(4): cv.set(x, y - j, TRUNK[1])
+            cv.set(x - 1, y - 3, GREEN[2]); cv.set(x - 2, y - 3, GREEN[1]); cv.set(x + 1, y - 4, GREEN[2]); cv.set(x + 2, y - 4, GREEN[3])
         return
-    if kind == 'strawberry_patch':          # 낮은 잎 덤불 + 하얀 꽃(2) + 빨간 딸기(다 익음)
-        r = (3.4 if stage == 1 else 4.4) * k
-        shadow(cv, x - 1, y, int(r * 2))
-        canopy(cv, [(x, y - r + 1, r, 0), (x - 2, y - r + 2, r * 0.7, -0.5)], palette=BERRY, outline=BERRY_O)
-        if stage == 2: cv.set(x - 1, y - int(r) - 1, WHITE); cv.set(x + 2, y - int(r), WHITE)
-        if stage == 3:
-            for a, b in ((-3, -1), (2, -2), (0, 0)):
-                cv.set(x + a, y + b, RED); cv.set(x + a + 1, y + b, RED_D); cv.set(x + a, y + b + 1, RED_D); cv.set(x + a, y + b - 1, hx('#7FA05E'))
+    if kind == 'strawberry_patch':          # 낮고 넓은 잎 덤불 + 하얀 꽃(2) + 잎 밖으로 늘어진 딸기(다 익음)
+        r = (3.0 if stage == 1 else 3.8) * k
+        shadow(cv, x + 1, y, int(r * 2))
+        pal = tone(BERRY, t)
+        canopy(cv, [(x - r * 0.6, y - r * 0.6, r * 0.75, 0), (x + r * 0.6, y - r * 0.6, r * 0.75, 0), (x, y - r * 0.9, r * 0.8, 0.3)], palette=pal, outline=BERRY_O)
+        if stage == 2: cv.set(x - 1, y - int(r * 1.5), WHITE); cv.set(x + 2, y - int(r * 1.2), WHITE)
+        if stage == 3:   # 딸기 2×3: 빨강 + 왼쪽 위 반짝 + 초록 꼭지, 잎 앞쪽 아래로
+            for a in (-3, 2):
+                bx, by = x + a, y - 1
+                cv.set(bx, by - 1, hx('#7FA05E'))
+                for (i, j, c) in ((0, 0, hx('#F08070')), (1, 0, RED), (0, 1, RED), (1, 1, RED_D), (0, 2, RED_D)):
+                    cv.set(bx + i, by + j, c)
     elif kind == 'tea_field':               # 둥근 차나무 덤불, 다 익으면 연두 새순
-        r = (3.6 if stage == 1 else 4.8 if stage == 2 else 5.9) * k   # 다 익으면 옆과 살짝 붙어 생울타리처럼
-        shadow(cv, x - 1, y, int(r * 2))
-        canopy(cv, [(x, y - r + 1, r, 0)], palette=GREEN, outline=GREEN_O, rnd=rnd)
-        if stage == 3:   # 새순: 윗면에 연두 잎 두 장씩 (3회차: 1px로는 자라는 중과 구분이 안 됐음)
+        r = (3.6 if stage == 1 else 4.6 if stage == 2 else 5.2) * k
+        shadow(cv, x, y, int(r * 1.5))
+        canopy(cv, [(x, y - r + 1, r, 0)], palette=tone(GREEN, t), outline=GREEN_O, rnd=rnd)
+        if stage == 3:   # 새순: 윗면에 연두 잎 두 장씩
             top = y - int(r * 2) + 2
             for a in (-3, 0, 3):
                 yy = top + abs(a) // 2
                 cv.set(x + a, yy, TEA_TIP); cv.set(x + a + 1, yy, TEA_TIP); cv.set(x + a, yy - 1, hx('#E4F2B0'))
-    elif kind == 'coffee_tree':             # 작은 나무: 줄기 + 잎 뭉치, 다 익으면 빨간 열매
-        h = 5 if stage == 1 else 9 if stage == 2 else 11
-        r = (3.0 if stage == 1 else 4.0 if stage == 2 else 4.8) * k
-        h = round(h * (0.9 + 0.2 * (k - 0.85) / 0.27))
-        shadow(cv, x, y, 4)
-        for j in range(h - int(r) + 1): cv.set(x, y - j, TRUNK[0]); cv.set(x + 1, y - j, TRUNK[1]) if j < h - int(r) else None
-        canopy(cv, [(x + 0.5, y - h + 1, r, 0)], palette=GREEN, outline=GREEN_O, rnd=rnd)
-        if stage == 3:   # 빨간 열매 2×2 송이 (3회차: 1px 점은 안 보였음)
-            for a, b in ((-3, -h + 2), (2, -h + 1), (-1, -h + 4)):
-                cv.set(x + a, y + b, CHERRY); cv.set(x + a + 1, y + b, CHERRY); cv.set(x + a, y + b + 1, RED_D); cv.set(x + a + 1, y + b + 1, CHERRY)
-                cv.set(x + a, y + b, hx('#F08070'))   # 반짝 (왼쪽 위)
+    elif kind == 'coffee_tree':             # 작은 나무: 2px 줄기 + 위로 긴 잎 뭉치(둘 겹침), 다 익으면 빨간 열매 송이
+        h = round((5 if stage == 1 else 9 if stage == 2 else 11) * (0.9 + 0.2 * (k - 0.85) / 0.27))
+        r = (2.8 if stage == 1 else 3.4 if stage == 2 else 3.8) * k
+        shadow(cv, x + 1, y, 3)
+        for j in range(h - int(r) + 1): cv.set(x, y - j, TRUNK[0]); cv.set(x + 1, y - j, TRUNK[1])
+        pal = tone(GREEN, t)
+        canopy(cv, [(x + 0.5, y - h + 2, r, 0), (x + 0.5, y - h - r * 0.6 + 2, r * 0.75, 0.5)], palette=pal, outline=GREEN_O, rnd=rnd)
+        if stage == 3:   # 빨간 열매 2~3알 송이 (가지 따라 양옆)
+            for a, b in ((-r + 0.5, -h + 3), (r - 0.5, -h + 1)):
+                bx, by = int(x + a), int(y + b)
+                for (i, j, c) in ((0, 0, hx('#F08070')), (1, 0, CHERRY), (0, 1, CHERRY), (1, 1, RED_D)):
+                    cv.set(bx + i, by + j, c)
+
+
+def layout(kind, stage):
+    """심는 자리 (밑동 x, y). 다 익은 차는 14그루로 줄여 흙이 보이게, 커피나무는 키가 커서 한 줄 아래로 (2회차: 앞 테두리를 덮었음)."""
+    if kind == 'tea_field' and stage == 3:
+        rows = {15: [9 + 14 * k for k in range(5)], 23: [16 + 14 * k for k in range(4)], 31: [9 + 14 * k for k in range(5)]}
+    else:
+        rows = {y: COLS[i] for i, y in enumerate(ROWS)}
+    dy = 3 if kind == 'coffee_tree' else 0
+    return [(x, y + dy) for y, xs in rows.items() for x in xs]
 
 
 def sprite(kind, stage, seed=3):
-    """3줄 심기. 자리마다 ±1px 흔들고 크기도 조금씩 달리 (1회차: 똑같은 공이 줄 맞춰 찍혀 기계적으로 보였음)."""
+    """자리마다 ±1px 흔들고 크기·잎 색도 조금씩 달리 (1·2회차: 같은 공이 줄 맞춰 찍혀 기계적으로 보였음)."""
     cv = Canvas(W, H, sprite=True); rnd = random.Random(seed); jit = random.Random(seed * 7 + stage)
-    for r, y in enumerate(ROWS):
-        for x in COLS[r]:
-            plant(cv, kind, stage, x + jit.choice((-1, 0, 0, 1)), y + jit.choice((-1, 0, 0, 1)), rnd, jit.uniform(0.85, 1.12))
+    for (x, y) in layout(kind, stage):
+        plant(cv, kind, stage, x + jit.choice((-1, 0, 0, 1)), y + jit.choice((-1, 0, 0, 1)), rnd, jit.uniform(0.85, 1.12), jit.choice((-1, 0, 0, 1)))
     return cv.im
 
 
