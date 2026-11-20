@@ -352,6 +352,8 @@ namespace TodayDangol.Game
             if (SmallButton(qb, "?", new Color(0.62f, 0.78f, 0.5f))) _howToOpen = !_howToOpen;
         }
 
+        private static readonly Color ModalDim = new Color(0.12f, 0.08f, 0.05f, 0.35f);   // 결과 창·영업 방법 카드 뒤 (따뜻한 어둠)
+
         private string _tipKey;
         private float _tipUntil = -99f;
 
@@ -368,6 +370,7 @@ namespace TodayDangol.Game
                 var goals = S.Config.shift.starGoals;
                 bool byGoals = goals != null && goals.enabled;
                 var p = new Rect(region.x + region.width * 0.1f, region.y + region.height * 0.18f, region.width * 0.8f, region.height * (byGoals ? 0.5f : 0.42f));
+                Fill(region, ModalDim);   // 뒤를 살짝 어둡게 (2026-11-20: 결과 창 위쪽이 같은 크림색 카페 벽과 섞여 창문이 창 안에 든 것처럼 보였음)
                 PaperPanel(p);
                 float y = p.y + 14, lh = H * 0.04f;
                 GUI.Label(new Rect(p.x, y, p.width, lh), string.Format(T("ui.shift_result_title"), S.ShiftsPlayed), TitleCenter); y += lh * 1.2f;
@@ -593,6 +596,7 @@ namespace TodayDangol.Game
             bool brief = S.ShiftsPlayed == 0;
             var p = brief ? new Rect(region.x + region.width * 0.06f, region.y + region.height * 0.2f, region.width * 0.88f, region.height * 0.44f)
                           : new Rect(region.x + region.width * 0.06f, region.y + region.height * 0.12f, region.width * 0.88f, region.height * 0.66f);
+            Fill(region, ModalDim);
             PaperPanel(p);
             float lh = H * 0.034f, y = p.y + 14, pad = 16;
             GUI.Label(new Rect(p.x + pad, y, p.width - pad * 2, lh * 1.2f), T("ui.howto_title"), TitleCenter); y += lh * 1.6f;

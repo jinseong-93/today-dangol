@@ -118,10 +118,20 @@ def screen_idle():
     return im
 
 
+
+def dim(im):
+    """GameGui.Shift ModalDim: 결과 창·영업 방법 카드 뒤를 따뜻하게 어둡게 (2026-11-20)."""
+    rx, ry, rw, rh = REGION
+    ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(ov).rectangle((rx, ry, rx + rw, ry + rh), fill=(31, 20, 13, 89))
+    im.alpha_composite(ov)
+
+
 def screen_result():
     im = base()
     rx, ry, rw, rh = REGION
     p = (rx + rw * 0.1, ry + rh * 0.18, rw * 0.8, rh * 0.5)
+    dim(im)
     nine(im, 'ui_paper', p, 3, K)
     lh = H * 0.04; y = p[1] + 14
     text(im, (p[0] + p[2] / 2, y + lh / 2), T['ui.shift_result_title'].format(12), TITLE, True, INK, 'mm'); y += lh * 1.2
@@ -212,6 +222,7 @@ def screen_first():
     ar = spr('Icons', 'guide_arrow'); asz = int(ar.width * 2 * 1.5)
     im.alpha_composite(ar.resize((asz, asz), Image.NEAREST), (int(b[0] + b[2] / 2 - asz / 2), int(b[1] - asz - 8)))
     p = (rx + rw * 0.06, ry + rh * 0.2, rw * 0.88, rh * 0.44)
+    dim(im)
     nine(im, 'ui_paper', p, 3, K)
     lh = H * 0.034; y = p[1] + 14; pad = 16
     text(im, (p[0] + p[2] / 2, y + lh * 0.6), T['ui.howto_title'], TITLE, True, INK, 'mm'); y += lh * 1.6
