@@ -412,7 +412,8 @@ namespace TodayDangol.Game
             if (_howToOpen || (S.ShiftsPlayed == 0 && !_howToSeen)) { DrawHowTo(region, modal); return; }
             {
                 float qs = Screen.height * 0.04f;
-                if (SmallButton(new Rect(region.xMax - qs - 10, region.y + 10, qs, qs), "?", new Color(0.62f, 0.78f, 0.5f), !modal)) _howToOpen = true;
+                // 왼쪽 위 (2026-11-20: 오른쪽 위는 '가게' 둥근 버튼 자리 — 겹쳐서 '?'가 먼저 눌려 가게 대신 영업 방법이 열렸음)
+                if (SmallButton(new Rect(region.x + 10, region.y + 10, qs, qs), "?", new Color(0.62f, 0.78f, 0.5f), !modal)) _howToOpen = true;
             }
             var b = new Rect(region.center.x - W * 0.17f, region.yMax - H * 0.085f, W * 0.44f, H * 0.06f);
             if (Button(b, string.Format(T("ui.shift_start"), S.ShiftsPlayed + 1), Orange, !modal))

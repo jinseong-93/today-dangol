@@ -114,8 +114,18 @@ def screen_idle():
     reps = [T['ui.reputation_next'].format(2850, 3000, T[k]) for k in ('menu.muffin', 'tier.retro', 'rep.guests', 'hat.beret', 'rep.gift')]
     pad_ = W * 0.025; room = W - pad_ * 2 - ImageDraw.Draw(im).textlength(T['ui.guests_now'].format(16, 16), font=F(SMALL)) - 60
     for s_ in reps: center_fit(Image.new('RGBA', (4, 4)), (0, 0, room, 10), s_, SMALL)
-    qs = H * 0.04; button(im, (rx + rw - qs - 10, ry + 10, qs, qs), '?', GREEN)
+    qs = H * 0.04; button(im, (rx + 10, ry + 10, qs, qs), '?', GREEN)
+    room_buttons(im)
     return im
+
+
+def room_buttons(im):
+    """GameGui.Decorate.DrawRoomButtons (영업 사이): 오른쪽 위에서 아래로 가게 · 수첩 · 꾸미기 + 작은 톱니."""
+    rx, ry, rw, rh = REGION
+    size = W * 0.105; step = size * 1.5; x = rx + rw - size - 6; y = ry + 6
+    for ic, key in (('btn_shop', 'ui.shop'), ('btn_book', 'ui.notebook'), ('btn_brush', 'ui.decorate')):   # 집은 영업 모드에서 숨김
+        v.round_btn(im, (x, y, size, size), ic, T[key], WOODL); y += step
+    v.round_btn(im, (x + size * 0.2, y, size * 0.6, size * 0.6), 'btn_gear', None, (0.85, 0.83, 0.8))
 
 
 

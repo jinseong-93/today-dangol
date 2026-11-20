@@ -45,7 +45,8 @@ namespace TodayDangol.Game
             var brushR = Slot(); Mark("decorate", brushR);
             if (RoundButton(brushR, "btn_brush", _decorate ? L("ui.decorate_done") : L("ui.decorate"), _decorate ? Orange : WoodLight, !modal))
             { _decorate = !_decorate; ClearSelection(); }
-            if (RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? L("ui.go_cafe") : L("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
+            // 집은 v6 영업 모드에서 숨긴 기능 (2026-11-20: 버튼만 남아 있었음). 이미 집에 있으면 카페로 돌아가는 버튼은 둠
+            if ((!S.ShiftMode || IsHome) && RoundButton(Slot(), IsHome ? "menu_coffee" : "btn_home", IsHome ? L("ui.go_cafe") : L("ui.go_home"), IsHome ? Orange : WoodLight, !modal))
             {
                 if (!S.SetEditSpace(IsHome ? CafeSpace.Cafe : CafeSpace.Home)) _c.ShowToast("ui.home_locked");
                 ClearSelection();
