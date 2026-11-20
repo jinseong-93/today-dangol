@@ -1,6 +1,21 @@
-# 폰 빌드 준비 (2026-11-06)
+# 폰 빌드 준비 (2026-11-06 · v6 영업 모드 기준으로 고침 2026-11-20)
 
-Unity 확인(docs/unity-check-v3.md)이 끝난 뒤, 내 폰에 처음 올려 보는 순서. 스토어 출시 전 체크는 맨 아래.
+내 폰에 처음 올려 보는 순서. 스토어 출시 전 체크는 맨 아래.
+
+## ★ v6 확인판을 폰에서 3판 하기 (2026-11-20)
+맥 앞에 앉지 않아도 재미 판정(`docs/unity-check-v6.md`의 A)을 폰으로 할 수 있게.
+1. `git pull origin main` → Unity를 **한 번 껐다 켬** (입력 설정이 바뀌어서 — 아래 '고친 것').
+2. 아래 'Android (가장 쉬움)' 1~3으로 Build And Run. (iOS는 그 아래)
+3. 폰에서: 톱니 → 저장 초기화 → 3판 → 톱니 → **지표 복사** → 메신저 등에 붙여 넣어 보내기.
+   - 지표 복사가 클립보드에 안 들어가면(폰마다 다를 수 있음, 확인 필요) 결과 창 스크린샷 3장이면 충분해요.
+4. 같이 볼 것: 아래 '폰에서만 보이는 것' 중 ★ 표시.
+
+### 고친 것 (2026-11-20): 폰에서 버튼이 안 눌렸을 문제
+- 프로젝트가 Unity 템플릿 기본값 그대로 **Active Input Handling = Input System Package (New)** 였음. 이 설정이면 **빌드한 앱(폰·PC)에서 OnGUI가 입력을 하나도 못 받음** — 에디터에선 되기 때문에 몰랐음. 이 게임의 버튼·탭은 전부 OnGUI(IMGUI).
+  - Unity 문서(Input System UI support): "Active Input Handling이 Input System Package면 플레이어 코드의 OnGUI는 입력 이벤트를 받지 못한다 — Both로 두면 된다". 터치 → IMGUI는 옛 입력 관리자에 묶여 있음(버그 보고 1199321, 'By Design').
+- → `ProjectSettings.asset`의 `activeInputHandler: 2`(**Both**). 두 손가락 확대는 새 Input System(`Touchscreen`)으로 그대로.
+- Unity 6.3에서 Both는 콘솔에 '옛 Input Manager는 곧 없어질 예정' 경고가 뜰 수 있음(동작은 함). 나중에 OnGUI를 UI Toolkit 등으로 바꾸면 다시 New로.
+- 확인 필요: Unity를 다시 켠 뒤 Project Settings → Player → Other Settings → Active Input Handling이 'Both'로 보이는지.
 
 ## 이미 해 둔 것 (커밋됨)
 - **세로 고정**: Player Settings → Resolution and Presentation → Default Orientation = Portrait, 가로·거꾸로 회전 끔.
@@ -37,7 +52,10 @@ Unity 확인(docs/unity-check-v3.md)이 끝난 뒤, 내 폰에 처음 올려 보
 4. 폰: 설정 → 일반 → VPN 및 기기 관리 → 개발자 앱 신뢰
 
 ## 폰에서만 보이는 것 (에디터로는 못 봄)
-- [ ] 노치 아래로 위 HUD가 내려왔나, 아래 카운터가 홈 막대에 안 가리나
+- [ ] ★ **버튼·탭이 눌리나** (영업 시작 · 손님 · 머신 · 정원) — 안 눌리면 Active Input Handling이 Both인지 먼저
+- [ ] ★ **꾹 눌러 내리기**: 손가락을 떼면 바로 멈추나, 금색 선 맞추기가 손가락으로도 할 만한가
+- [ ] ★ 지표 복사가 클립보드에 들어가나
+- [ ] 노치 아래로 위 HUD가 내려왔나, 아래 버튼(정원 · 영업 시작)이 홈 막대에 안 가리나
 - [ ] 두 손가락 확대·축소·이동(에디터에선 휠만 됨) — 지도가 손가락을 따라오나
 - [ ] 글자 크기: 폰에서 읽기 편한가 (Galmuri 12px 배수, `GameGui.Widgets` unit)
 - [ ] 버튼 크기: 엄지로 누르기 편한가 (둥근 버튼 화면 폭 10.5%, 카운터 주문표·선반)
@@ -53,4 +71,4 @@ Unity 확인(docs/unity-check-v3.md)이 끝난 뒤, 내 폰에 처음 올려 보
 - [ ] 광고: `IRewardedAdService` 더미 → 실제 SDK, 광고 ID는 커밋 금지
 - [ ] 개인정보처리방침 페이지(광고 SDK를 넣으면 필수), 스토어 스크린샷(세로 1080×1920 — 디버그 '중반 상태'·'후반 상태'로 찍기 좋음), 짧은 설명
 - [ ] 디버그 창 숨기기: 지금은 톱니 버튼이 늘 디버그 창을 엶(테스트 빌드엔 편함). 출시 전 `Debug.isDebugBuild`일 때만 보이게 + 진짜 설정 창(소리 등)으로
-- [ ] 사운드 (아직 없음)
+- [ ] 사운드: 지금은 코드로 합성한 임시 효과음(`SfxSynth`, 2026-11-19 다듬음) — 출시 전 정식 소리로 바꿀지
