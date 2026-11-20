@@ -3372,6 +3372,14 @@
     {
       "key": "ui.sg_harvest_part",
       "value": "{0} +{1} · 창고가 차서 {2}개는 밭에 남겨 뒀어요"
+    },
+    {
+      "key": "menu.waffle",
+      "value": "꿀 와플"
+    },
+    {
+      "key": "menu.matcha_latte",
+      "value": "말차 라떼"
     }
   ]
 }

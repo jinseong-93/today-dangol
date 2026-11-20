@@ -42,6 +42,22 @@
       "unlockStage": 99
     },
     {
+      "id": "waffle",
+      "nameKey": "menu.waffle",
+      "price": 22,
+      "station": "oven",
+      "cookSeconds": 6,
+      "unlockStage": 99
+    },
+    {
+      "id": "matcha_latte",
+      "nameKey": "menu.matcha_latte",
+      "price": 21,
+      "station": "coffee_machine",
+      "cookSeconds": 4,
+      "unlockStage": 99
+    },
+    {
       "id": "cookie",
       "nameKey": "menu.cookie",
       "price": 15,
