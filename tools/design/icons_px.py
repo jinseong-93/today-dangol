@@ -20,7 +20,7 @@ PAL = {
     "u": hx("#5AA6C8"), "d": hx("#3E3A40"), "D": hx("#5A5560"),   # 바다 물결, 레코드판
     "m": hx("#9E9A94"), "M": hx("#7A756F"),                       # 회색(거품기)
     "i": hx("#4A4E9E"),                                           # 블루베리
-    "e": hx("#9A6A44"),                                           # 커피콩 밝은 면 (2026-11-20: 두 알이 한 덩어리로 보였음)
+    "e": hx("#9A6A44"), "n": hx("#C9A27A"),                       # 커피콩 밝은 면 · 가운데 홈(밝은 황갈색, 검토 3회: 어두운 홈은 2배 크기에서 안 보였음)                                           # 커피콩 밝은 면 (2026-11-20: 두 알이 한 덩어리로 보였음)
     "h": hx("#E07E1E"),                                           # 꿀 (와플, 2026-11-20)
     "q": hx("#8DB85A"), "Q": hx("#6E9A40"),                       # 말차 (말차 라떼, 2026-11-20 — 찻잔 띠 초록은 회색빛이라 허브차 같았음)
     ".": (0, 0, 0, 0),
@@ -103,12 +103,12 @@ ICONS = {
 ...........kbgk.
 ..........krrrk.
 ..........krRRk.
-....kkkkkkkkkk..
-..ktoToooTcotk..
-.ktocqToocTootk.
-.ktToooTcooTotk.
-.ktoToocTqooTtk.
-.ktooTcqoTocotk.
+....ktktktkkkk..
+..ktoToooTootk..
+.ktoooToooTootk.
+.ktTooqToooTotk.
+.ktoToooToooTtk.
+.ktooToooTqootk.
 ..kkkkkkkkkkkk..
 ..kbbbbbbbbbbk..
 ..kBBBBBBBBBBk..
@@ -724,14 +724,14 @@ ICONS.update({
 ................
 .......kkk......
 .....kkeebk.....
-....keebbBk.....
-...kebbbBbk.....
-...kebbBbk..kkk.
-...kbbBbbk.kebbk
-...kbBbbk..kebBk
-....kBbbk.kebBbk
-.....kkk..kbBbk.
-..........kbBbk.
+....keennBk.....
+...kebbnbBk.....
+...kebnbBk..kkk.
+...kbnbbBk.kennk
+...kbnbBk..kebnk
+....kbbBk.kebnbk
+.....kkk..kbnbk.
+..........kbbBk.
 ...........kkk..
 ................
 ................
