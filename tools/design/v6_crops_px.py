@@ -62,21 +62,24 @@ def plant(cv, kind, stage, x, y, rnd, k=1.0, t=0):
         pal = tone(BERRY, t)
         canopy(cv, [(x - r * 0.6, y - r * 0.6, r * 0.75, 0), (x + r * 0.6, y - r * 0.6, r * 0.75, 0), (x, y - r * 0.9, r * 0.8, 0.3)], palette=pal, outline=BERRY_O)
         if stage == 2: cv.set(x - 1, y - int(r * 1.5), WHITE); cv.set(x + 2, y - int(r * 1.2), WHITE)
-        if stage == 3:   # 딸기 2×3: 빨강 + 왼쪽 위 반짝 + 초록 꼭지, 잎 앞쪽 아래로
-            for a in (-3, 2):
-                bx, by = x + a, y - 1
-                cv.set(bx, by - 1, hx('#7FA05E'))
-                for (i, j, c) in ((0, 0, hx('#F08070')), (1, 0, RED), (0, 1, RED), (1, 1, RED_D), (0, 2, RED_D)):
+        if stage == 3:   # 딸기: 3×3 위가 넓고 아래가 뾰족, 노란 씨 점 · 그루마다 1~3알을 다른 자리에(일부는 흙 위에 옆으로) — 3회차: 똑같은 두 줄이 무처럼 보였음
+            spots = [(-4, 0), (2, -1), (-1, 1), (4, 1), (-2, -2)]
+            rnd.shuffle(spots)
+            for (a, b) in spots[:rnd.choice((1, 2, 2, 3))]:
+                bx, by = x + a, y + b
+                cv.set(bx + 1, by - 1, hx('#7FA05E'))                                   # 꼭지
+                for (i, j, c) in ((0, 0, RED), (1, 0, hx('#F08070')), (2, 0, RED), (0, 1, RED_D), (1, 1, RED), (2, 1, RED_D), (1, 2, RED_D)):
                     cv.set(bx + i, by + j, c)
+                cv.set(bx, by, hx('#F2D27A'))                                            # 씨
     elif kind == 'tea_field':               # 둥근 차나무 덤불, 다 익으면 연두 새순
         r = (3.6 if stage == 1 else 4.6 if stage == 2 else 5.2) * k
         shadow(cv, x, y, int(r * 1.5))
-        canopy(cv, [(x, y - r + 1, r, 0)], palette=tone(GREEN, t), outline=GREEN_O, rnd=rnd)
-        if stage == 3:   # 새순: 윗면에 연두 잎 두 장씩
+        canopy(cv, [(x, y - r + 1, r, 0)], palette=tone(GREEN, t + (1 if stage == 3 else 0)), outline=GREEN_O, rnd=rnd)   # 다 익으면 한 단계 밝게
+        if stage == 3:   # 새순: 덤불 위로 2~3px 솟은 연두 순 (3회차: 윗면 점으로는 약했음)
             top = y - int(r * 2) + 2
             for a in (-3, 0, 3):
                 yy = top + abs(a) // 2
-                cv.set(x + a, yy, TEA_TIP); cv.set(x + a + 1, yy, TEA_TIP); cv.set(x + a, yy - 1, hx('#E4F2B0'))
+                cv.set(x + a, yy, TEA_TIP); cv.set(x + a, yy - 1, TEA_TIP); cv.set(x + a, yy - 2, hx('#E4F2B0')); cv.set(x + a + 1, yy - 1, hx('#E4F2B0'))
     elif kind == 'coffee_tree':             # 작은 나무: 2px 줄기 + 위로 긴 잎 뭉치(둘 겹침), 다 익으면 빨간 열매 송이
         h = round((5 if stage == 1 else 9 if stage == 2 else 11) * (0.9 + 0.2 * (k - 0.85) / 0.27))
         r = (2.8 if stage == 1 else 3.4 if stage == 2 else 3.8) * k
