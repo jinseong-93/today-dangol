@@ -20,6 +20,7 @@ C6 = json.load(open(R + 'Data/cafe_v6.json', encoding='utf-8')); D = C6['depths'
 TOP, BOTTOM = H * 0.105, H * 0.985
 REGION = (W * 0.01, TOP, W * 0.98, BOTTOM - TOP)
 GREEN = (0.62, 0.78, 0.5)
+VIEW_W = 7 * 48 + 24      # CafeRoomView.ViewWidth (v6 카페 바닥 폭 + 양옆 12px)
 
 
 def spr(folder, name): return Image.open(R + f'Sprites/{folder}/{name}.png').convert('RGBA')
@@ -41,10 +42,12 @@ def cafe(staff=True):
     if staff:
         actor('Staff', 'cook', 0, 2); actor('Staff', 'server', 4, 2); actor('Staff', 'busser', 5, 2)
     for tx in (1, 4): place(layer, r, 'table_wide', *cellc(tx, 6))
-    k = REGION[2] / D['viewW']
+    # CafeRoomView.ViewWidth (2026-11-20): 카페 바닥 7칸 + 양옆 12px를 화면 폭에 — 양옆 숲은 일부만 보임
+    k = REGION[2] / VIEW_W
     full = bg.resize((round(W1 * k), round(H1 * k)), Image.LANCZOS)
     full.alpha_composite(layer.resize(full.size, Image.NEAREST))
-    return full.crop((0, 0, int(REGION[2]), int(REGION[3])))
+    left = int((r['pivotX'] - 12) * k)
+    return full.crop((left, 0, left + int(REGION[2]), int(REGION[3])))
 
 
 def base(staff=True):

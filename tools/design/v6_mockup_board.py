@@ -33,16 +33,17 @@ def world(extra, focus_wy=None, crops=None):
         for pl, sid in zip(D['plots'], crops):
             im = spr('Garden', sid)
             layer.alpha_composite(im, (int(round(r['pivotX'] + pl['x'] - im.width / 2)), int(round(H1 - r['pivotY'] - pl['y'] - im.height / 2))))
-    k = REGION[2] / D['viewW']
+    k = REGION[2] / u.VIEW_W
     full = bg.resize((round(W1 * k), round(H1 * k)), Image.LANCZOS)
     full.alpha_composite(layer.resize(full.size, Image.NEAREST))
+    left = int((r['pivotX'] - 12) * k)
     top = 0
     if focus_wy is not None:   # 이 월드 y가 방 영역 42% 높이에 오게 내려 봄 (정원 쪽으로 내리기)
         over = H * 0.1                      # CafeRoomView.BottomOverscroll: 버튼 띠만큼 그림 끝보다 더 내려 봄
         top = int(max(0, min(full.height - REGION[3] + over, (H1 - r['pivotY'] - focus_wy) * k - REGION[3] * 0.42)))
     view = Image.new('RGBA', (int(REGION[2]), int(REGION[3])), (64, 51, 43, 255))   # 그림 밖 = 카메라 바탕(FrameColor)
-    view.alpha_composite(full.crop((0, top, int(REGION[2]), min(full.height, top + int(REGION[3])))), (0, 0))
-    to_screen = lambda wx, wy: (REGION[0] + (r['pivotX'] + wx) * k, REGION[1] + (H1 - r['pivotY'] - wy) * k - top)
+    view.alpha_composite(full.crop((left, top, left + int(REGION[2]), min(full.height, top + int(REGION[3])))), (0, 0))
+    to_screen = lambda wx, wy: (REGION[0] + (r['pivotX'] + wx) * k - left, REGION[1] + (H1 - r['pivotY'] - wy) * k - top)
     return view, to_screen, k
 
 

@@ -228,6 +228,9 @@ namespace TodayDangol.Game
         /// <summary>처음(배율 1) 화면 폭에 맞추는 폭: 카페 = 가운데 띠(카페·정원·마을), 넓힌 양옆은 끌거나 줄여서 봄.</summary>
         private float ViewWidth(Bounds b)
         {
+            // v6 '마을 속 카페': 카페 바닥(7칸) + 양옆 12px만 화면 폭에 (2026-11-20 사용자 "카페도 작고" — 배경 전체 폭을 맞춰 카페가 화면의 75%뿐이었음).
+            // 양옆 숲·마을은 끌거나 줄여서 봄
+            if (V6Room && S.EditSpace == CafeSpace.Cafe) return S.Layout.Width * CW + 24f;
             var cr = S.EditSpace == CafeSpace.Cafe ? CafeRoom : null;
             return cr != null && cr.viewW > 1f ? cr.viewW : b.size.x;
         }
