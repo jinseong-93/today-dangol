@@ -228,7 +228,8 @@ def screen_first():
 
 
 def screen_shift_top():
-    """영업 중 위쪽: 시간 띠 → 별 목표 진행 → 지금 할 일(처음 3판) → 처음 겪는 일 한 줄."""
+    """영업 중 위쪽: 시간 띠 → 별 목표 진행 → 지금 할 일(처음 3판) 자리 — 처음 겪는 일이 뜬 6초 동안은 그 한 줄이 대신 (최대 3줄, 2026-11-20).
+    폭 검사는 안내·설명 문구 전부. 그림은 처음 겪는 일이 뜬 순간."""
     im = base()
     rx, ry, rw, rh = REGION
     h = H * 0.034; r = (rx + 8, ry + 8, rw * 0.62, h)
@@ -245,8 +246,6 @@ def screen_shift_top():
     box = (r[0] + 10, 0, rw - 16 - 20, h * 1.25 - 4)
     for s_ in guides: wrap_text(im, box, '▶ ' + s_, SMALL, draw=False)
     for s_ in tips: wrap_text(im, box, s_, SMALL, draw=False)
-    gl = (r[0], y, rw - 16, h * 1.25); nine(im, 'ui_paper', gl, 3, 1, (1.0, 0.95, 0.75))
-    wrap_text(im, (gl[0] + 10, gl[1] + 2, gl[2] - 20, gl[3] - 4), '▶ ' + max(guides, key=len), SMALL); y += gl[3] + 4
     tl = (r[0], y, rw - 16, h * 1.25); nine(im, 'ui_paper', tl, 3, 1, (0.86, 0.95, 0.8))
     wrap_text(im, (tl[0] + 10, tl[1] + 2, tl[2] - 20, tl[3] - 4), max(tips, key=len), SMALL); y += tl[3] + 4
     qs = h * 1.1; button(im, (rx + rw - qs - 10, y + 2, qs, qs), '?', GREEN)

@@ -327,15 +327,17 @@ namespace TodayDangol.Game
                 FitLabel(new Rect(gr.x + 10, gr.y, gr.width - 20, gr.height), track, _small);
                 yNext = gr.yMax + 4;
             }
-            // 지금 할 일 안내 (처음 3판, 또는 '?'로 켬)
-            if (ShowGuide) { DrawGuideLine(new Rect(r.x, yNext, region.width - 16, h * 1.25f)); yNext += h * 1.25f + 4; }
             // 처음 겪는 일 한 줄 (빨간 손님 · 콤보 · 두 손 · 특별 메뉴 · 직원 · 그냥 간 손님): 6초, 한 번에 하나, 사이는 4초 띄움
             if (Time.unscaledTime > _tipUntil + 4f)
             {
                 string key = sh.PendingTip();
                 if (key != null && S.MarkTip(key)) { _tipKey = key; _tipUntil = Time.unscaledTime + 6f; }
             }
-            if (_tipKey != null && Time.unscaledTime < _tipUntil)
+            bool tipNow = _tipKey != null && Time.unscaledTime < _tipUntil;
+            // 지금 할 일 안내 (처음 3판, 또는 '?'로 켬). 처음 겪는 일이 뜬 6초 동안은 그 자리를 비켜 줌
+            // (2026-11-20 다듬기: 위쪽 띠가 최대 4줄이라 창·카운터 위를 가렸음 → 최대 3줄)
+            if (ShowGuide && !tipNow) { DrawGuideLine(new Rect(r.x, yNext, region.width - 16, h * 1.25f)); yNext += h * 1.25f + 4; }
+            if (tipNow)
             {
                 var tr = new Rect(r.x, yNext, region.width - 16, h * 1.25f);
                 PaperPanel(tr, new Color(0.86f, 0.95f, 0.8f), 1);
