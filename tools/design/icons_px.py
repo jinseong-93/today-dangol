@@ -20,6 +20,7 @@ PAL = {
     "u": hx("#5AA6C8"), "d": hx("#3E3A40"), "D": hx("#5A5560"),   # 바다 물결, 레코드판
     "m": hx("#9E9A94"), "M": hx("#7A756F"),                       # 회색(거품기)
     "i": hx("#4A4E9E"),                                           # 블루베리
+    "e": hx("#9A6A44"),                                           # 커피콩 밝은 면 (2026-11-20: 두 알이 한 덩어리로 보였음)
     "h": hx("#E07E1E"),                                           # 꿀 (와플, 2026-11-20)
     "q": hx("#8DB85A"), "Q": hx("#6E9A40"),                       # 말차 (말차 라떼, 2026-11-20 — 찻잔 띠 초록은 회색빛이라 허브차 같았음)
     ".": (0, 0, 0, 0),
@@ -98,20 +99,20 @@ ICONS = {
 ................
 """,
 "menu_pie": """
-................
-................
-..........kkk...
-.......kkktTTk..
-.....kktTttTTk..
-...kktTtttTTTk..
-..ktTttttTyyTk..
-.kTtttttTyyYTk..
-.kttttTyyYyyTk..
-.kTTTyyyYyyyTk..
-.kyyYyyyyyTTTk..
-.kyyyyyTTTtttk..
-.kTTTTTtttttTk..
-..kkkkkkkkkkk...
+............kk..
+...........kbgk.
+..........krrrk.
+..........krRRk.
+....kkkkkkkkkk..
+..ktoToooTcotk..
+.ktocqToocTootk.
+.ktToooTcooTotk.
+.ktoToocTqooTtk.
+.ktooTcqoTocotk.
+..kkkkkkkkkkkk..
+..kbbbbbbbbbbk..
+..kBBBBBBBBBBk..
+...kkkkkkkkkk...
 ................
 ................
 """,
@@ -721,17 +722,17 @@ ICONS.update({
 "ing_coffee_bean": """
 ................
 ................
-.....kkkk.......
-....kbbbbk......
-...kbbbBbbk.....
-...kbbbBbbk..kk.
-...kbbBbbbk.kbbk
-...kbbBbbbkkbBbk
-....kbBbbk.kbBbk
-.....kkkk..kbBbk
-...........kbBk.
-............kk..
-................
+.......kkk......
+.....kkeebk.....
+....keebbBk.....
+...kebbbBbk.....
+...kebbBbk..kkk.
+...kbbBbbk.kebbk
+...kbBbbk..kebBk
+....kBbbk.kebBbk
+.....kkk..kbBbk.
+..........kbBbk.
+...........kkk..
 ................
 ................
 ................
