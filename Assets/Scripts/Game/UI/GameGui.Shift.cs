@@ -336,6 +336,7 @@ namespace TodayDangol.Game
             bool tipNow = _tipKey != null && Time.unscaledTime < _tipUntil;
             // 지금 할 일 안내 (처음 3판, 또는 '?'로 켬). 처음 겪는 일이 뜬 6초 동안은 그 자리를 비켜 줌
             // (2026-11-20 다듬기: 위쪽 띠가 최대 4줄이라 창·카운터 위를 가렸음 → 최대 3줄)
+            if (ShowGuide) PickGuide(sh);   // 안내 화살표가 늘 지금 할 일을 가리키게 — 줄을 숨긴 6초 동안 예전 대상에 멈춰 있었음 (2026-11-20 검토)
             if (ShowGuide && !tipNow) { DrawGuideLine(new Rect(r.x, yNext, region.width - 16, h * 1.25f)); yNext += h * 1.25f + 4; }
             if (tipNow)
             {
@@ -567,7 +568,6 @@ namespace TodayDangol.Game
 
         private void DrawGuideLine(Rect r)
         {
-            PickGuide(S.Shift);
             PaperPanel(r, new Color(1f, 0.95f, 0.75f), 1);
             if (_wrapStyle == null || _wrapStyle.fontSize != _small.fontSize) _wrapStyle = new GUIStyle(_small) { wordWrap = true, clipping = TextClipping.Clip };
             GUI.Label(new Rect(r.x + 10, r.y + 2, r.width - 20, r.height - 4), "▶ " + _guideText, _wrapStyle);
