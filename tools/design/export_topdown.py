@@ -598,6 +598,10 @@ layout = {
 json.dump(layout, open(os.path.join(ROOT, 'Assets/Resources/Data/sprite_layout.json'), 'w'), ensure_ascii=False, indent=2)
 print('sprites', len(pivots), 'rooms', len(rooms))
 
+# ---- 가구 색을 v6 배경(밝고 연한 색)에 맞춤 (2026-11-20, harmonize_px — 새로 만든 그림이라 도장을 지우고 전부)
+import harmonize_px
+harmonize_px.apply(ROOT, fresh=True)
+
 # ---- 그림 자동 검사 (2026-11-06): 손님 기준 크기·외곽선·잡티·복셀로 되돌아감을 숫자로 잡음. 실패하면 종료 코드 1
 import check_sprites
 check_sprites.main()

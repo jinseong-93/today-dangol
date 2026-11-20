@@ -6,6 +6,7 @@ B = 세로 테이블 시안: drafts/mockup/table_long_v.png(1칸 테이블 그�
 """
 import json, os, sys
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'docs/design/drafts/꾸민_카페_비교.png'
+MODE = sys.argv[2] if len(sys.argv) > 2 else ''
 sys.argv = [sys.argv[0], '/dev/null']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import v6_ui_preview as u
@@ -39,8 +40,25 @@ def at(layer, r, H1, im, wx, wy, pivx, pivy, flip=False):
     layer.alpha_composite(im, (int(round(r['pivotX'] + wx - pivx)), int(round(H1 - r['pivotY'] - wy - (im.height - pivy)))))
 
 
+GRADE = None   # (s, v) 주면 가구 그림을 harmonize_px.grade로 (비교용)
+_cache = {}
+
+
+def furn_img(fid):
+    if GRADE is None: return None
+    if (fid, GRADE) not in _cache:
+        import harmonize_px as hp
+        _cache[(fid, GRADE)] = hp.grade(spr('Furniture', fid), *GRADE)
+    return _cache[(fid, GRADE)]
+
+
 def furn(fid, x, y, order=0):
-    return (y, order, lambda layer, r, H1: place(layer, r, fid, *cellc(x, y)))
+    def f(layer, r, H1):
+        g = furn_img(fid)
+        if g is None: place(layer, r, fid, *cellc(x, y)); return
+        pv = next(q for q in LAY['furniture'] if q['id'] == fid)
+        at(layer, r, H1, g, *cellc(x, y), pv['x'], pv['y'])
+    return (y, order, f)
 
 
 def chair(face, x, y):   # face: py(뒤 자리, 앞을 봄) · my(앞 자리, 등) · px(테이블 왼쪽, 오른쪽을 봄) · mx(테이블 오른쪽, 왼쪽을 봄)
@@ -124,17 +142,22 @@ def screen(items, scroll, title_note, view=None):
 
 
 if __name__ == '__main__':
-    BIG = (-12, 7 * 48 + 24)    # 카페 바닥(7칸 = 336) + 양옆 12px만 보이게 → 지금보다 약 1.18배
-    shots = [('지금 (A)', screen(plan_a(), 0.0, '')),
-             ('① 덜어내기', screen(plan_c(), 0.0, '')),
-             ('② 덜어내기 + 카페 크게', screen(plan_c(), 0.0, '', BIG)),
-             ('③ 지금 배치 + 카페 크게', screen(plan_a(), 0.0, '', BIG))]
+    BIG = (-12, 7 * 48 + 24)
+    if MODE == 'grade':   # 가구 색 맞추기 비교
+        shots = []
+        for name, g in (('지금 색', None), ('조금 (채도 -12%, 밝게 15%)', (0.12, 0.15)), ('중간 (-18%, 22%) ← 적용', (0.18, 0.22)), ('많이 (-28%, 32%)', (0.28, 0.32))):
+            GRADE = g; shots.append((name, screen(plan_a(), 0.0, '', BIG)))
+    else:
+        shots = [('지금 (A)', screen(plan_a(), 0.0, '')),
+                 ('① 덜어내기', screen(plan_c(), 0.0, '')),
+                 ('② 덜어내기 + 카페 크게', screen(plan_c(), 0.0, '', BIG)),
+                 ('③ 지금 배치 + 카페 크게', screen(plan_a(), 0.0, '', BIG))]
     lab = 90
     sheet = Image.new('RGB', (len(shots) * (W + 40) + 40, H + lab + 80), (246, 240, 230))
     d = ImageDraw.Draw(sheet)
     for i, (name, im) in enumerate(shots):
         x = 40 + i * (W + 40)
-        d.text((x, 40), name, font=F(56, True), fill=(70, 50, 38))
+        d.text((x, 40), name, font=F(48, True), fill=(70, 50, 38))
         sheet.paste(im.convert('RGB'), (x, 40 + lab))
     sheet = sheet.resize((sheet.width * 2 // 5, sheet.height * 2 // 5), Image.LANCZOS)
     sheet.save(OUT); print('ok', OUT, sheet.size)
