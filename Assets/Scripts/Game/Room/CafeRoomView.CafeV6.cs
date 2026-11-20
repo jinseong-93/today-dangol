@@ -126,9 +126,11 @@ namespace TodayDangol.Game
 
         // ---------------------------------------------------------------- 텃밭 (배경의 흙 상자 위에 작물)
 
-        private const float PlotCropScale = 1.6f;
-
-        /// <summary>정원 밭: 배경 텃밭 상자 가운데에 작물 그림 (자라는 단계별), 다 익으면 살짝 통통.</summary>
+        /// <summary>
+        /// 정원 밭: 배경 텃밭 상자의 흙 위에 작물 그림(자라는 단계별), 다 익으면 살짝 통통.
+        /// 2026-11-20: 예전엔 정원 빈터용 그림(회색 틀 + 흙 + 식물)을 1.6배로 얹어 상자 위에 상자가 떠 있었고 점 크기도 달랐음 →
+        /// 식물만 그린 Sprites/Garden/v6crop_*(tools/design/v6_crops_px.py)을 1배로, 기준점 = 그림 가운데 = 흙 가운데(plots).
+        /// </summary>
         private void DrawV6Garden()
         {
             if (!V6Room || !S.ShiftMode) return;
@@ -142,13 +144,23 @@ namespace TodayDangol.Game
                 if (c == null) continue;
                 bool ripe = S.IsPlotRipe(i);
                 int stage = Mathf.Clamp(plot.Grown * 3 / Mathf.Max(1, c.shifts), 0, 2);
-                var sp = FurnitureSprite(ripe ? c.id : c.id + "_s" + stage, out _);
+                var sp = GardenSprite("v6crop_" + (ripe ? c.id : c.id + "_s" + stage));
                 if (sp == null) continue;
-                var pos = d.plots[i] + new Vector2(0f, -8f);
-                float bob = ripe ? Mathf.Abs(Mathf.Sin(Time.time * 3f + i)) * 2f : 0f;
+                var pos = d.plots[i];
+                float bob = ripe ? Mathf.Abs(Mathf.Sin(Time.time * 3f + i)) * 1f : 0f;
                 int depth = Mathf.FloorToInt(-pos.y / CD);
-                Put(sp, pos + new Vector2(0f, bob), depth * 10 + 3, Color.white, new Vector2(PlotCropScale, PlotCropScale));
+                Put(sp, pos + new Vector2(0f, bob), depth * 10 + 3, Color.white);
             }
+        }
+
+        /// <summary>텃밭 작물 그림: 기준점 = 그림 가운데.</summary>
+        private Sprite GardenSprite(string id)
+        {
+            if (_sprites.TryGetValue("g:" + id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Sprites/Garden/" + id);
+            s = tex == null ? null : MakeSprite("g:" + id, tex, tex.width / 2f, tex.height / 2f);
+            _sprites["g:" + id] = s;
+            return s;
         }
 
         /// <summary>밭 i를 누르는 칸 (IMGUI). 없으면 빈 Rect.</summary>
