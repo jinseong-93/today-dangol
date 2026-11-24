@@ -122,7 +122,7 @@
 - PNG는 LFS를 쓰지 않는다. `docs/**`·`Assets/Resources/Sprites/**`·`Assets/Art/AppIcon` 등은 `.gitattributes`에서 일반 파일이다. — 이유: 클라우드 세션은 LFS 업로드가 막혀 있다. 새 PNG 폴더도 여기에 추가한다.
 
 ## 참고
-- Notion: 프로토타입 명세서 v1, 손님 설계 v1(24명), 플레이테스트 기록 DB(collection://41d72755-9ad8-45dd-a07d-f110d5bc74f2).
+- Notion: 「오늘의 단골 — 기획·개발 일지」(명세서 · 손님 설계 · 플레이테스트 기록 등)는 2026-11-24 사용자 요청으로 휴지통으로 옮김.
 - 플레이테스트: 디버그 '지표 복사'(클립보드 + persistentDataPath/playtest_log.txt), `docs/playtest-guide.md`.
 - 손님 뒷·옆모습 Gemini 요청서: `docs/design/gemini-request-back-side.md`.
 - v1·v2 프로토타입(취향 추리) 마지막 커밋은 `a526d7d`다. 맥에서 `git tag proto-v2 a526d7d`를 권장한다.
