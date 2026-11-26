@@ -123,6 +123,7 @@
 
 ## 참고
 - Notion: 「오늘의 단골 — 기획·개발 일지」(명세서 · 손님 설계 · 플레이테스트 기록 등)는 2026-11-24 사용자 요청으로 휴지통으로 옮김.
+- Notion 회고(이력서용): 프로젝트 목록 「오늘의 단골 — Unity 힐링 카페 경영 게임 (개인 · 회고)」(2026-11-26, 상태 보류 · 포트폴리오 공개).
 - 플레이테스트: 디버그 '지표 복사'(클립보드 + persistentDataPath/playtest_log.txt), `docs/playtest-guide.md`.
 - 손님 뒷·옆모습 Gemini 요청서: `docs/design/gemini-request-back-side.md`.
 - v1·v2 프로토타입(취향 추리) 마지막 커밋은 `a526d7d`다. 맥에서 `git tag proto-v2 a526d7d`를 권장한다.
